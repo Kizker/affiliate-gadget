@@ -642,13 +642,10 @@ function AdminChatContent() {
           if (curr) {
             return curr
           }
-          if (
-            typeof window !== 'undefined' &&
-            window.innerWidth >= 1024 &&
-            mappedRooms.length > 0
-          ) {
+          if (typeof window !== 'undefined' && mappedRooms.length > 0) {
             // Untuk Superadmin, default buka chat CS miliknya atau yang bisa dibalas
             if (isSuperAdmin) {
+              if (window.innerWidth < 1024) return null
               const myCsRoom = mappedRooms.find(
                 (r) =>
                   !r.storeId ||
@@ -656,8 +653,24 @@ function AdminChatContent() {
                   r.claimedById === currentUserId
               )
               if (myCsRoom) return myCsRoom
+              return mappedRooms[0]
             }
-            return mappedRooms[0]
+            // Untuk Mitra Servis (atau Admin Toko) saat tanpa ?cs=true, prioritaskan room konsultasi pelanggan
+            if (!paramCs) {
+              const customerRoom = mappedRooms.find(
+                (r) =>
+                  !r.isStoreHelpToSuperAdmin &&
+                  !(
+                    r.customerId === currentUserId &&
+                    r.storeId === null &&
+                    r.claimedById !== currentUserId
+                  )
+              )
+              if (customerRoom) return customerRoom
+            }
+            if (window.innerWidth >= 1024) {
+              return mappedRooms[0]
+            }
           }
           return null
         })
@@ -670,8 +683,21 @@ function AdminChatContent() {
         if (!isPolling) setLoading(false)
       }
     },
-    [paramRoomId, paramOrderId]
+    [paramRoomId, paramOrderId, paramCs, isSuperAdmin, currentUserId]
   )
+
+  // Auto-open chat window on mobile for Mitra when a customer room is auto-selected
+  useEffect(() => {
+    if (
+      userRole === 'MITRA' &&
+      !paramCs &&
+      selectedRoom &&
+      !showChatOnMobile &&
+      rooms.length === 1
+    ) {
+      setShowChatOnMobile(true)
+    }
+  }, [userRole, paramCs, selectedRoom, showChatOnMobile, rooms.length])
 
   // Priority auto-selection from URL parameters (e.g. from Order Detail modal "Hubungi via Chat")
   useEffect(() => {

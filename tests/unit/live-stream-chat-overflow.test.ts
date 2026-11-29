@@ -10,11 +10,15 @@ describe('Live Stream Chat Bubble Anti-Overflow & Mobile Compact Layout Verifica
     )
     const content = fs.readFileSync(filePath, 'utf-8')
 
-    // Floating comments bubble: single-line ellipsis truncation & full right expansion
+    // Floating comments bubble: single-line ellipsis truncation & tap-to-expand full message
     expect(content).toContain('[overflow-wrap:anywhere]')
     expect(content).toContain('[word-break:break-word]')
-    expect(content).toContain('min-w-0 flex-1 truncate')
-    expect(content).toContain('w-fit max-w-full min-w-0')
+    expect(content).toContain('min-w-0 flex-1')
+    expect(content).toContain('truncate')
+    expect(content).toContain('expandedMsgId')
+    expect(content).toContain('setExpandedMsgId')
+    expect(content).toContain('maxLength={300}')
+    expect(content).toContain('w-fit min-w-0 max-w-full')
 
     // Reduced comment stack height before fading (max-h-[24dvh])
     expect(content).toContain('max-h-[24dvh]')
@@ -27,7 +31,7 @@ describe('Live Stream Chat Bubble Anti-Overflow & Mobile Compact Layout Verifica
     )
   })
 
-  it('verifies that live-stream-broadcaster.tsx has compact comment height, single-line ellipsis truncation, and full-width pinned card', () => {
+  it('verifies that live-stream-broadcaster.tsx has compact comment height, single-line ellipsis truncation, tap-to-expand, max 300 chars, and full-width pinned card', () => {
     const filePath = path.resolve(
       process.cwd(),
       'src/components/live/live-stream-broadcaster.tsx'
@@ -35,7 +39,10 @@ describe('Live Stream Chat Bubble Anti-Overflow & Mobile Compact Layout Verifica
     const content = fs.readFileSync(filePath, 'utf-8')
 
     expect(content).toContain('[overflow-wrap:anywhere]')
-    expect(content).toContain('min-w-0 flex-1 truncate')
+    expect(content).toContain('min-w-0 flex-1')
+    expect(content).toContain('truncate')
+    expect(content).toContain('expandedMsgId')
+    expect(content).toContain('maxLength={300}')
     expect(content).toContain('max-h-[24dvh]')
     expect(content).not.toContain('max-h-[46dvh]')
     expect(content).toContain(

@@ -77,6 +77,7 @@ function CustomerChatContent() {
     useState<ActiveOrderContext | null>(null)
 
   const [isInitializingRoom, setIsInitializingRoom] = useState(false)
+  const isInitializingRoomRef = useRef(false)
   const lastInitializedKeyRef = useRef<string | null>(null)
   const loadedRoomIdRef = useRef<string | null>(null)
   const hasAutoSelectedRef = useRef(false)
@@ -346,8 +347,10 @@ function CustomerChatContent() {
       typeof window !== 'undefined' &&
       window.innerWidth >= 1024
     ) {
-      hasAutoSelectedRef.current = true
-      setSelectedRoom(rooms[0])
+      if (!hasAutoSelectedRef.current && !isInitializingRoomRef.current) {
+        hasAutoSelectedRef.current = true
+        setSelectedRoom(rooms[0])
+      }
     }
   }, [
     rooms,
@@ -855,6 +858,7 @@ function CustomerChatContent() {
 
     async function initStoreRoom() {
       try {
+        isInitializingRoomRef.current = true
         setIsInitializingRoom(true)
 
         const isMitraRoom = !!paramMitraId && !paramStoreId && !paramOrderId
@@ -865,6 +869,7 @@ function CustomerChatContent() {
         const fetchBody = isMitraRoom
           ? JSON.stringify({
               mitraId: paramMitraId,
+              mitraName: resolvedMitraName || undefined,
               serviceContext: resolvedServiceContext || undefined,
             })
           : JSON.stringify({
@@ -898,7 +903,9 @@ function CustomerChatContent() {
           const targetRoom: ChatRoom = {
             id: data.roomId,
             customerId: session?.user?.id,
-            storeId: data.store?.id || paramStoreId || null,
+            storeId: isMitraRoom
+              ? null
+              : data.store?.id || paramStoreId || null,
             claimedById: data.claimedBy?.id || null,
             claimedBy: data.claimedBy || null,
             orderId: paramOrderId ? data.orderId || null : null,
@@ -1023,6 +1030,7 @@ function CustomerChatContent() {
         console.error('Error auto-opening store room:', error)
         toast.error('Gagal menghubungkan ke chat toko')
       } finally {
+        isInitializingRoomRef.current = false
         setIsInitializingRoom(false)
       }
     }
@@ -1575,7 +1583,9 @@ function CustomerChatContent() {
   const isMitraActive =
     (selectedRoom?.claimedBy as any)?.role === 'MITRA' ||
     Boolean((selectedRoom?.claimedBy as any)?.mitra) ||
-    Boolean((selectedRoom as any)?.mitra)
+    Boolean((selectedRoom as any)?.mitra) ||
+    Boolean((activeStore as any)?.isMitra) ||
+    Boolean(activeServiceContext)
 
   // Support CS Superadmin chat mode (Hanya jika bukan mitra servis)
   const isCsActive =
@@ -1612,7 +1622,9 @@ function CustomerChatContent() {
   })()
 
   const rawStoreName = isMitraActive
-    ? (selectedRoom?.claimedBy as any)?.mitra?.businessName ||
+    ? activeStore?.name ||
+      (selectedRoom?.claimedBy as any)?.mitra?.businessName ||
+      activeServiceContext?.mitraName ||
       selectedRoom?.claimedBy?.name ||
       'Mitra Servis'
     : isAfterSalesActive

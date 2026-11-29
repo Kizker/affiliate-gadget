@@ -220,6 +220,13 @@ export async function GET() {
         messages: { some: {} },
       }
     } else if (user.role === 'MITRA') {
+      const myMitraProfile = await prisma.mitra
+        .findUnique({
+          where: { userId: session.user.id },
+          select: { id: true, businessName: true },
+        })
+        .catch(() => null)
+
       whereClause = {
         OR: [
           // Bantuan langsung Mitra ke Superadmin
@@ -230,6 +237,29 @@ export async function GET() {
           },
           // Percakapan konsultasi servis yang diklaim oleh mitra ini
           { claimedById: session.user.id },
+          // Fallback self-healing: percakapan yang mengandung kartu service_reference untuk mitra ini
+          ...(myMitraProfile
+            ? [
+                {
+                  messages: {
+                    some: {
+                      OR: [
+                        { content: { contains: myMitraProfile.id } },
+                        ...(myMitraProfile.businessName
+                          ? [
+                              {
+                                content: {
+                                  contains: `"mitraName":"${myMitraProfile.businessName}"`,
+                                },
+                              },
+                            ]
+                          : []),
+                      ],
+                    },
+                  },
+                },
+              ]
+            : []),
         ],
       }
     } else {

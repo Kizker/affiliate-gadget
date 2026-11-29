@@ -54,7 +54,67 @@ export async function POST(req: NextRequest) {
 
     // Self-healing fallback: jika room tidak ditemukan (misal terhapus oleh cleanup lama)
     if (!room) {
-      if (isCs) {
+      // Self-healing: jika pesan yang dikirim adalah konsultasi Mitra Servis (service_reference),
+      // pastikan room ditautkan ke akun Mitra Servis terkait (bukan Admin Toko pesanan lama!)
+      let serviceMitraId: string | null = null
+      let serviceMitraName: string | null = null
+      if (
+        messageType === 'service_reference' ||
+        content?.includes('"service_reference"')
+      ) {
+        try {
+          const parsed = JSON.parse(content?.trim() || '{}')
+          serviceMitraId = parsed.mitraId || null
+          serviceMitraName = parsed.mitraName || null
+        } catch {}
+      }
+
+      if (serviceMitraId || serviceMitraName) {
+        const mitraRecord = await prisma.mitra.findFirst({
+          where: {
+            OR: [
+              ...(serviceMitraId
+                ? [{ id: serviceMitraId }, { userId: serviceMitraId }]
+                : []),
+              ...(serviceMitraName
+                ? [
+                    {
+                      businessName: {
+                        equals: serviceMitraName,
+                        mode: 'insensitive' as const,
+                      },
+                    },
+                  ]
+                : []),
+            ],
+          },
+          select: { userId: true },
+        })
+        const partnerUserId = mitraRecord?.userId || serviceMitraId
+        if (partnerUserId) {
+          room = await prisma.adminChatRoom.findFirst({
+            where: {
+              customerId: session.user.id,
+              claimedById: partnerUserId,
+              storeId: null,
+            },
+            orderBy: { lastMessageAt: 'desc' },
+          })
+          if (!room) {
+            room = await prisma.adminChatRoom.create({
+              data: {
+                customerId: session.user.id,
+                claimedById: partnerUserId,
+                storeId: null,
+                claimedAt: new Date(),
+                lastMessageAt: new Date(),
+              },
+            })
+          }
+        }
+      }
+
+      if (!room && isCs) {
         // Direct room ke Superadmin CS platform
         const superAdmin = await prisma.user.findFirst({
           where: { role: 'SUPER_ADMIN', isActive: true },
@@ -85,7 +145,7 @@ export async function POST(req: NextRequest) {
             },
           })
         }
-      } else {
+      } else if (!room) {
         // Prioritaskan order yang dikirim dari client jika ada
         const targetOrder = reqOrderId
           ? await prisma.order.findFirst({

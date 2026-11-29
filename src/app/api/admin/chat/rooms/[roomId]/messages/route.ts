@@ -139,7 +139,53 @@ export async function GET(
     if (user.role === 'MITRA') {
       const isSuperAdminHelp =
         room.customerId === session.user.id && room.storeId === null
-      if (!isSuperAdminHelp && room.claimedById !== session.user.id) {
+
+      let isMyMitraConsultation = room.claimedById === session.user.id
+      if (!isSuperAdminHelp && !isMyMitraConsultation) {
+        const myMitraProfile = await prisma.mitra
+          .findUnique({
+            where: { userId: session.user.id },
+            select: { id: true, businessName: true },
+          })
+          .catch(() => null)
+        if (myMitraProfile) {
+          const matchingMsg = await prisma.adminChatMessage.findFirst({
+            where: {
+              roomId,
+              OR: [
+                { content: { contains: myMitraProfile.id } },
+                ...(myMitraProfile.businessName
+                  ? [
+                      {
+                        content: {
+                          contains: `"mitraName":"${myMitraProfile.businessName}"`,
+                        },
+                      },
+                    ]
+                  : []),
+              ],
+            },
+            select: { id: true },
+          })
+          if (matchingMsg) {
+            isMyMitraConsultation = true
+            if (!room.storeId) {
+              await prisma.adminChatRoom
+                .update({
+                  where: { id: roomId },
+                  data: {
+                    claimedById: session.user.id,
+                    claimedAt: new Date(),
+                  },
+                })
+                .catch(() => {})
+              room.claimedById = session.user.id
+            }
+          }
+        }
+      }
+
+      if (!isSuperAdminHelp && !isMyMitraConsultation) {
         return NextResponse.json(
           { error: 'Akses percakapan ditolak' },
           { status: 403 }
@@ -450,7 +496,53 @@ export async function POST(
     if (user.role === 'MITRA') {
       const isSuperAdminHelp =
         room.customerId === session.user.id && room.storeId === null
-      if (!isSuperAdminHelp && room.claimedById !== session.user.id) {
+
+      let isMyMitraConsultation = room.claimedById === session.user.id
+      if (!isSuperAdminHelp && !isMyMitraConsultation) {
+        const myMitraProfile = await prisma.mitra
+          .findUnique({
+            where: { userId: session.user.id },
+            select: { id: true, businessName: true },
+          })
+          .catch(() => null)
+        if (myMitraProfile) {
+          const matchingMsg = await prisma.adminChatMessage.findFirst({
+            where: {
+              roomId,
+              OR: [
+                { content: { contains: myMitraProfile.id } },
+                ...(myMitraProfile.businessName
+                  ? [
+                      {
+                        content: {
+                          contains: `"mitraName":"${myMitraProfile.businessName}"`,
+                        },
+                      },
+                    ]
+                  : []),
+              ],
+            },
+            select: { id: true },
+          })
+          if (matchingMsg) {
+            isMyMitraConsultation = true
+            if (!room.storeId) {
+              await prisma.adminChatRoom
+                .update({
+                  where: { id: roomId },
+                  data: {
+                    claimedById: session.user.id,
+                    claimedAt: new Date(),
+                  },
+                })
+                .catch(() => {})
+              room.claimedById = session.user.id
+            }
+          }
+        }
+      }
+
+      if (!isSuperAdminHelp && !isMyMitraConsultation) {
         return NextResponse.json(
           { error: 'Akses percakapan ditolak' },
           { status: 403 }

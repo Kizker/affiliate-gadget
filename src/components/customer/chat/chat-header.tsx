@@ -74,7 +74,8 @@ export function ChatHeader({
               <span className="font-semibold text-blue-600 dark:text-blue-400">
                 Pusat Layanan & Bantuan CS Superadmin Platform
               </span>
-            ) : (selectedRoom.claimedBy as any)?.role === 'MITRA' ? (
+            ) : (selectedRoom.claimedBy as any)?.role === 'MITRA' ||
+              (selectedRoom.store as any)?.isMitra ? (
               <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                 Mitra Servis Resmi:{' '}
                 {selectedRoom.store?.name || selectedRoom.claimedBy?.name}

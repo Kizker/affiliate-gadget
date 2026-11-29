@@ -84,6 +84,7 @@ export function LiveStreamViewer({
 
   // Mobile IG Live states
   const [mobileInputText, setMobileInputText] = useState('')
+  const [expandedMsgId, setExpandedMsgId] = useState<string | null>(null)
   const [isProductDrawerOpen, setIsProductDrawerOpen] = useState(false)
   const mobileChatScrollRef = useRef<HTMLDivElement>(null)
   const playerContainerRef = useRef<HTMLDivElement>(null)
@@ -93,21 +94,32 @@ export function LiveStreamViewer({
 
   // Fullscreen & Orientation states
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [isMobileCleanPortraitFs, setIsMobileCleanPortraitFs] = useState(false)
   const [isLandscape, setIsLandscape] = useState(false)
   const [fullscreenInputText, setFullscreenInputText] = useState('')
   const [showFullscreenChat, setShowFullscreenChat] = useState(true)
   const fullscreenChatScrollRef = useRef<HTMLDivElement>(null)
 
-  // Listen to fullscreen changes
+  // Listen to fullscreen changes (including webkitfullscreenchange for iOS/Safari)
   useEffect(() => {
     const handleFsChange = () => {
-      setIsFullscreen(!!document.fullscreenElement)
+      const fsEl =
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        null
+      const active = !!fsEl
+      setIsFullscreen(active)
+      if (!active && !isMobile) {
+        setIsMobileCleanPortraitFs(false)
+      }
     }
     document.addEventListener('fullscreenchange', handleFsChange)
+    document.addEventListener('webkitfullscreenchange', handleFsChange)
     return () => {
       document.removeEventListener('fullscreenchange', handleFsChange)
+      document.removeEventListener('webkitfullscreenchange', handleFsChange)
     }
-  }, [])
+  }, [isMobile])
 
   // Listen to orientation changes via matchMedia (zero forced reflow / no layout thrashing)
   useEffect(() => {
@@ -248,26 +260,61 @@ export function LiveStreamViewer({
     return () => cancelAnimationFrame(rafId)
   }, [messages.length])
 
-  // Fullscreen handler for Desktop and Mobile
+  // Fullscreen handler for Desktop and Mobile (Portrait Fullscreen on Mobile)
   const handleFullscreen = () => {
-    const target = isMobile
-      ? mobileRootRef.current || document.documentElement
-      : playerContainerRef.current
+    if (isMobile) {
+      const nextState = !isMobileCleanPortraitFs
+      setIsMobileCleanPortraitFs(nextState)
+
+      const target = (mobileRootRef.current || document.documentElement) as any
+      const doc = document as any
+      const fsEl = doc.fullscreenElement || doc.webkitFullscreenElement
+
+      if (nextState) {
+        try {
+          if (target?.requestFullscreen) {
+            target.requestFullscreen().catch(() => {})
+          } else if (target?.webkitRequestFullscreen) {
+            target.webkitRequestFullscreen()
+          }
+          // Kunci orientasi tetap Portrait di mobile
+          if (screen.orientation && (screen.orientation as any).lock) {
+            ;(screen.orientation as any).lock('portrait').catch(() => {})
+          }
+        } catch {}
+      } else {
+        try {
+          if (fsEl) {
+            if (doc.exitFullscreen) {
+              doc.exitFullscreen().catch(() => {})
+            } else if (doc.webkitExitFullscreen) {
+              doc.webkitExitFullscreen()
+            }
+          }
+          if (screen.orientation && (screen.orientation as any).unlock) {
+            ;(screen.orientation as any).unlock()
+          }
+        } catch {}
+      }
+      return
+    }
+
+    const target = playerContainerRef.current as any
     if (!target) return
 
-    if (!document.fullscreenElement) {
-      target.requestFullscreen().catch(() => {})
-      if (isMobile && screen.orientation && (screen.orientation as any).lock) {
-        ;(screen.orientation as any).lock('landscape').catch(() => {})
+    const doc = document as any
+    const fsEl = doc.fullscreenElement || doc.webkitFullscreenElement
+    if (!fsEl) {
+      if (target.requestFullscreen) {
+        target.requestFullscreen().catch(() => {})
+      } else if (target.webkitRequestFullscreen) {
+        target.webkitRequestFullscreen()
       }
     } else {
-      document.exitFullscreen().catch(() => {})
-      if (
-        isMobile &&
-        screen.orientation &&
-        (screen.orientation as any).unlock
-      ) {
-        ;(screen.orientation as any).unlock()
+      if (doc.exitFullscreen) {
+        doc.exitFullscreen().catch(() => {})
+      } else if (doc.webkitExitFullscreen) {
+        doc.webkitExitFullscreen()
       }
     }
   }
@@ -275,7 +322,7 @@ export function LiveStreamViewer({
   // Handle Fullscreen Comment Send
   const handleSendFullscreenComment = (e?: React.FormEvent) => {
     if (e) e.preventDefault()
-    const trimmed = fullscreenInputText.trim()
+    const trimmed = fullscreenInputText.trim().slice(0, 300)
     if (!trimmed) return
     sendMessage(trimmed)
     setFullscreenInputText('')
@@ -284,7 +331,7 @@ export function LiveStreamViewer({
   // Handle Mobile Comment Send
   const handleSendMobileComment = (e?: React.FormEvent) => {
     if (e) e.preventDefault()
-    const trimmed = mobileInputText.trim()
+    const trimmed = mobileInputText.trim().slice(0, 300)
     if (!trimmed) return
     sendMessage(trimmed)
     setMobileInputText('')
@@ -424,8 +471,8 @@ export function LiveStreamViewer({
   // 1. MOBILE VIEW: INSTAGRAM LIVE STYLE (Full-bleed 9:16 Portrait)
   // ===================================================================
   if (isMobile) {
-    // Mode Mobile Miring / Landscape Fullscreen
-    if (isLandscape || isFullscreen) {
+    // Mode Mobile Miring / Landscape (Hanya jika handphone diputar miring secara fisik)
+    if (isLandscape) {
       return (
         <div
           ref={mobileRootRef}
@@ -501,7 +548,10 @@ export function LiveStreamViewer({
               <input
                 type="text"
                 value={mobileInputText}
-                onChange={(e) => setMobileInputText(e.target.value)}
+                onChange={(e) =>
+                  setMobileInputText(e.target.value.slice(0, 300))
+                }
+                maxLength={300}
                 placeholder="Komentar..."
                 aria-label="Ketik komentar"
                 className="w-full rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs text-white placeholder-white/50 outline-none focus:border-orange-500 focus:bg-white/15"
@@ -548,276 +598,329 @@ export function LiveStreamViewer({
         {likeCount > 0 && <FloatingHeartsOverlay triggerCount={likeCount} />}
 
         {/* Top Header Floating Card (Store info, viewers, LIVE badge, close button) */}
-        <div className="pointer-events-auto relative z-30 flex items-center justify-between gap-2 p-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))]">
-          {/* Sisi Kiri: Profil Toko + Badge Penonton di Luar Profil */}
-          <div className="flex items-center gap-2">
-            {/* 1. Pill Profil Toko */}
-            <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/60 py-1 pl-1 pr-3 shadow-lg backdrop-blur-md">
-              <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-orange-500/50 bg-white">
-                {stream.store?.logo ? (
-                  <img
-                    src={stream.store.logo}
-                    alt={stream.store.name || 'Toko'}
-                    className="h-full w-full object-cover"
-                    onError={(e) => {
-                      ;(e.currentTarget as HTMLElement).style.display = 'none'
-                    }}
-                  />
-                ) : (
-                  <Store className="m-auto h-4 w-4 text-orange-500" />
-                )}
-              </div>
-              <span className="max-w-[100px] truncate text-xs font-bold leading-none text-white sm:max-w-[130px]">
-                {stream.store?.name}
-              </span>
-              <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wider text-white">
-                LIVE
-              </span>
-            </div>
-
-            {/* 2. Badge Jumlah Penonton (Di luar profil, di sebelah kanan) */}
-            <div
-              className="flex items-center justify-center rounded-full border border-white/15 bg-black/60 px-2.5 py-1.5 text-xs font-bold text-white shadow-lg backdrop-blur-md"
-              title={`${displayViewerCount} penonton sedang menyaksikan siaran ini`}
-            >
-              <span className="font-mono text-[11px] leading-none">
-                {displayViewerCount}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleShare}
-              className="flex items-center gap-1 rounded-full border border-white/10 bg-black/50 p-2 text-white/90 backdrop-blur-md transition-all hover:bg-black/70 active:scale-90"
-              title="Bagikan Siaran"
-              aria-label="Bagikan siaran"
-            >
-              {copied ? (
-                <CheckCheck className="h-4 w-4 text-emerald-400" />
-              ) : (
-                <Share2 className="h-4 w-4 text-white" />
-              )}
-            </button>
-            <Link
-              href="/"
-              className="rounded-full border border-white/10 bg-black/50 p-2 text-white/90 backdrop-blur-md transition-all hover:bg-black/70 active:scale-90"
-              title="Tutup Siaran"
-              aria-label="Tutup siaran"
-            >
-              <X className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Instagram Live Bottom Section */}
-        <div
-          className="pointer-events-none relative z-30 flex flex-col justify-end gap-2.5 p-3 pb-4"
-          style={{
-            paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 14px))',
-          }}
-        >
-          {/* Floating Comments Stream */}
-          <div
-            ref={mobileChatScrollRef}
-            className="pointer-events-auto flex max-h-[24dvh] w-full min-w-0 max-w-full flex-col gap-1.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            style={{
-              maskImage:
-                messages.length > 2
-                  ? 'linear-gradient(to bottom, transparent 0%, black 28%)'
-                  : undefined,
-              WebkitMaskImage:
-                messages.length > 2
-                  ? 'linear-gradient(to bottom, transparent 0%, black 28%)'
-                  : undefined,
-            }}
-          >
-            {messages.slice(-25).map((msg) => {
-              if (
-                msg.message === 'bergabung ke siaran' ||
-                (msg as any).type === 'JOIN'
-              ) {
-                return (
-                  <div
-                    key={msg.id}
-                    className="shadow-xs flex max-w-full items-center gap-1.5 self-start rounded-full border border-white/10 bg-black/40 px-2.5 py-0.5 text-[11px] text-white/80 backdrop-blur-sm"
-                  >
-                    <span className="truncate font-semibold text-amber-300">
-                      {msg.userName}
-                    </span>
-                    <span className="shrink-0 text-white/70">bergabung</span>
-                  </div>
-                )
-              }
-
-              return (
-                <div
-                  key={msg.id}
-                  className="flex w-fit min-w-0 max-w-full items-center gap-1.5 self-start rounded-2xl border border-white/10 bg-black/60 px-3 py-1.5 text-xs text-white shadow-sm backdrop-blur-md"
-                >
-                  <span className="shrink-0 font-bold text-orange-400">
-                    {msg.userName}:
-                  </span>
-                  <span
-                    className="min-w-0 flex-1 truncate leading-snug text-white/95 [overflow-wrap:anywhere] [word-break:break-word]"
-                    title={msg.message}
-                  >
-                    {msg.message}
-                  </span>
-                </div>
-              )
-            })}
-            {messages.length === 0 && (
-              <div className="self-start rounded-full bg-black/40 px-3 py-1 text-[11px] italic text-white/70 backdrop-blur-sm">
-                Kirim sapaan pertama ke host siaran...
-              </div>
-            )}
-          </div>
-
-          {/* Pinned Product Floating Card on Mobile */}
-          {pinnedProduct && !isEnded && (
-            <div className="pointer-events-auto relative flex w-full max-w-full items-center justify-between gap-2.5 self-stretch rounded-2xl border border-orange-500/40 bg-white/95 p-2.5 text-slate-900 shadow-2xl shadow-black/20 backdrop-blur-md animate-in slide-in-from-bottom-2">
-              <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-                  {pinnedProduct.productImage ? (
+        {!isMobileCleanPortraitFs && (
+          <div className="pointer-events-auto relative z-30 flex items-center justify-between gap-2 p-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))]">
+            {/* Sisi Kiri: Profil Toko + Badge Penonton di Luar Profil */}
+            <div className="flex items-center gap-2">
+              {/* 1. Pill Profil Toko */}
+              <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/60 py-1 pl-1 pr-3 shadow-lg backdrop-blur-md">
+                <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-orange-500/50 bg-white">
+                  {stream.store?.logo ? (
                     <img
-                      src={pinnedProduct.productImage}
-                      alt={pinnedProduct.productTitle || 'Produk'}
+                      src={stream.store.logo}
+                      alt={stream.store.name || 'Toko'}
                       className="h-full w-full object-cover"
                       onError={(e) => {
                         ;(e.currentTarget as HTMLElement).style.display = 'none'
                       }}
                     />
                   ) : (
-                    <ShoppingBag className="h-5 w-5 text-orange-500" />
+                    <Store className="m-auto h-4 w-4 text-orange-500" />
                   )}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p
-                    className="truncate text-xs font-bold text-slate-900 sm:text-sm"
-                    title={pinnedProduct.productTitle}
-                  >
-                    {pinnedProduct.productTitle}
-                  </p>
-                  {pinnedProduct.variantName && (
-                    <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-700">
-                      Varian: {pinnedProduct.variantName}
-                    </span>
-                  )}
-                  {pinnedProduct.discountPrice &&
-                  pinnedProduct.discountPrice <
-                    (pinnedProduct.originalPrice ||
-                      pinnedProduct.productPrice ||
-                      0) ? (
-                    <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
-                      <p className="text-xs font-extrabold text-orange-600 sm:text-sm">
-                        Rp {pinnedProduct.discountPrice.toLocaleString('id-ID')}
-                      </p>
-                      <p className="text-[10px] text-slate-400 line-through">
-                        Rp{' '}
-                        {(
-                          pinnedProduct.originalPrice ||
-                          pinnedProduct.productPrice
-                        )?.toLocaleString('id-ID')}
-                      </p>
-                    </div>
-                  ) : (
-                    <p className="mt-0.5 text-xs font-extrabold text-orange-600 sm:text-sm">
-                      Rp {pinnedProduct.productPrice?.toLocaleString('id-ID')}
-                    </p>
-                  )}
-                </div>
+                <span className="max-w-[100px] truncate text-xs font-bold leading-none text-white sm:max-w-[130px]">
+                  {stream.store?.name}
+                </span>
+                <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wider text-white">
+                  LIVE
+                </span>
               </div>
-              <Link
-                href={
-                  pinnedProduct.dealToken
-                    ? `/gadget/${pinnedProduct.productId}?dealToken=${pinnedProduct.dealToken}${pinnedProduct.variantId ? `&variantId=${pinnedProduct.variantId}` : ''}`
-                    : `/gadget/${pinnedProduct.productId}${pinnedProduct.variantId ? `?variantId=${pinnedProduct.variantId}` : ''}`
-                }
-                target="_blank"
-                className="shrink-0 rounded-xl bg-orange-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-md shadow-orange-500/20 transition-all hover:bg-orange-600 active:scale-95"
+
+              {/* 2. Badge Jumlah Penonton (Di luar profil, di sebelah kanan) */}
+              <div
+                className="flex items-center justify-center rounded-full border border-white/15 bg-black/60 px-2.5 py-1.5 text-xs font-bold text-white shadow-lg backdrop-blur-md"
+                title={`${displayViewerCount} penonton sedang menyaksikan siaran ini`}
               >
-                Beli
+                <span className="font-mono text-[11px] leading-none">
+                  {displayViewerCount}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleShare}
+                className="flex items-center gap-1 rounded-full border border-white/10 bg-black/50 p-2 text-white/90 backdrop-blur-md transition-all hover:bg-black/70 active:scale-90"
+                title="Bagikan Siaran"
+                aria-label="Bagikan siaran"
+              >
+                {copied ? (
+                  <CheckCheck className="h-4 w-4 text-emerald-400" />
+                ) : (
+                  <Share2 className="h-4 w-4 text-white" />
+                )}
+              </button>
+              <Link
+                href="/"
+                className="rounded-full border border-white/10 bg-black/50 p-2 text-white/90 backdrop-blur-md transition-all hover:bg-black/70 active:scale-90"
+                title="Tutup Siaran"
+                aria-label="Tutup siaran"
+              >
+                <X className="h-4 w-4" />
               </Link>
             </div>
-          )}
+          </div>
+        )}
 
-          {/* Action Bar Paling Bawah */}
-          <div className="pointer-events-auto mt-1 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsProductDrawerOpen(true)}
-              className="relative shrink-0 rounded-full border border-white/20 bg-black/60 p-2.5 text-white backdrop-blur-md transition-all hover:bg-black/80 active:scale-90"
-              title="Lihat Produk Toko"
-              aria-label="Lihat produk toko"
-            >
-              <ShoppingBag className="h-4 w-4 text-orange-400" />
-              {stream.featuredProducts &&
-                stream.featuredProducts.length > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-orange-500 text-[9px] font-black text-white">
-                    {stream.featuredProducts.length}
-                  </span>
-                )}
-            </button>
-
-            {/* Pill Input Comment Form */}
-            <form
-              onSubmit={handleSendMobileComment}
-              className="flex flex-1 items-center rounded-full border border-white/20 bg-black/60 px-3.5 py-2 backdrop-blur-md transition-colors focus-within:border-orange-500"
-            >
-              <input
-                type="text"
-                value={mobileInputText}
-                onChange={(e) => setMobileInputText(e.target.value)}
-                onFocus={() => {
-                  if (typeof window !== 'undefined') {
-                    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-                  }
-                }}
-                placeholder="Tambahkan komentar..."
-                aria-label="Tambahkan komentar"
-                enterKeyHint="send"
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="sentences"
-                style={{ fontSize: 16, outline: 'none', boxShadow: 'none' }}
-                className="w-full bg-transparent text-white placeholder-white/60 outline-none focus:outline-none focus:ring-0"
-              />
-              {mobileInputText.trim() && (
-                <button
-                  type="submit"
-                  aria-label="Kirim komentar"
-                  className="ml-1.5 shrink-0 text-orange-400 transition-all hover:text-orange-300 active:scale-90"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </form>
-
-            {/* Heart / Like Button */}
-            <button
-              type="button"
-              onClick={() => sendLike(1)}
-              className="shrink-0 rounded-full border border-rose-500/40 bg-rose-500/25 p-2.5 text-rose-500 shadow-lg backdrop-blur-md transition-all hover:bg-rose-500/35 active:scale-75"
-              title="Kirim Suka"
-              aria-label="Kirim suka"
-            >
-              <Heart className="h-4 w-4 fill-rose-500" />
-            </button>
-
-            {/* Fullscreen / Rotate Button */}
+        {/* Mode Fullscreen Portrait Mobile: Hanya video kamera utuh + tombol keluar fullscreen */}
+        {isMobileCleanPortraitFs && (
+          <div
+            className="pointer-events-auto relative z-30 mt-auto flex items-center justify-end p-3 pb-4"
+            style={{
+              paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 14px))',
+            }}
+          >
             <button
               type="button"
               onClick={handleFullscreen}
-              className="shrink-0 rounded-full border border-white/20 bg-black/60 p-2.5 text-white backdrop-blur-md transition-all hover:bg-black/80 active:scale-90"
-              title="Layar Penuh / Miring"
-              aria-label="Layar penuh atau miring"
+              className="flex items-center gap-1.5 rounded-full border border-white/25 bg-black/65 px-3 py-2 text-xs font-bold text-white shadow-xl backdrop-blur-md transition-all hover:bg-black/85 active:scale-90"
+              title="Keluar Layar Penuh"
+              aria-label="Keluar layar penuh"
             >
-              <Maximize2 className="h-4 w-4" />
+              <Minimize2 className="h-4 w-4 text-orange-400" />
+              <span>Tampilkan UI</span>
             </button>
           </div>
-        </div>
+        )}
+
+        {/* Instagram Live Bottom Section */}
+        {!isMobileCleanPortraitFs && (
+          <div
+            className="pointer-events-none relative z-30 flex flex-col justify-end gap-2.5 p-3 pb-4"
+            style={{
+              paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 14px))',
+            }}
+          >
+            {/* Floating Comments Stream */}
+            <div
+              ref={mobileChatScrollRef}
+              className="pointer-events-auto flex max-h-[24dvh] w-full min-w-0 max-w-full flex-col gap-1.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              style={{
+                maskImage:
+                  messages.length > 2
+                    ? 'linear-gradient(to bottom, transparent 0%, black 28%)'
+                    : undefined,
+                WebkitMaskImage:
+                  messages.length > 2
+                    ? 'linear-gradient(to bottom, transparent 0%, black 28%)'
+                    : undefined,
+              }}
+            >
+              {messages.slice(-25).map((msg) => {
+                if (
+                  msg.message === 'bergabung ke siaran' ||
+                  (msg as any).type === 'JOIN'
+                ) {
+                  return (
+                    <div
+                      key={msg.id}
+                      className="shadow-xs flex max-w-full items-center gap-1.5 self-start rounded-full border border-white/10 bg-black/40 px-2.5 py-0.5 text-[11px] text-white/80 backdrop-blur-sm"
+                    >
+                      <span className="truncate font-semibold text-amber-300">
+                        {msg.userName}
+                      </span>
+                      <span className="shrink-0 text-white/70">bergabung</span>
+                    </div>
+                  )
+                }
+
+                const isExpanded = expandedMsgId === msg.id
+
+                return (
+                  <div
+                    key={msg.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() =>
+                      setExpandedMsgId((prev) =>
+                        prev === msg.id ? null : msg.id
+                      )
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        setExpandedMsgId((prev) =>
+                          prev === msg.id ? null : msg.id
+                        )
+                      }
+                    }}
+                    className={`flex w-fit min-w-0 max-w-full cursor-pointer select-none gap-1.5 self-start rounded-2xl border border-white/10 bg-black/60 px-3 py-1.5 text-xs text-white shadow-sm backdrop-blur-md transition-all active:scale-[0.99] ${
+                      isExpanded ? 'items-start' : 'items-center'
+                    }`}
+                  >
+                    <span className="shrink-0 font-bold text-orange-400">
+                      {msg.userName}:
+                    </span>
+                    <span
+                      className={`min-w-0 flex-1 leading-snug text-white/95 [overflow-wrap:anywhere] [word-break:break-word] ${
+                        isExpanded
+                          ? 'whitespace-pre-wrap break-words'
+                          : 'truncate'
+                      }`}
+                      title={msg.message}
+                    >
+                      {msg.message}
+                    </span>
+                  </div>
+                )
+              })}
+              {messages.length === 0 && (
+                <div className="self-start rounded-full bg-black/40 px-3 py-1 text-[11px] italic text-white/70 backdrop-blur-sm">
+                  Kirim sapaan pertama ke host siaran...
+                </div>
+              )}
+            </div>
+
+            {/* Pinned Product Floating Card on Mobile */}
+            {pinnedProduct && !isEnded && (
+              <div className="pointer-events-auto relative flex w-full max-w-full items-center justify-between gap-2.5 self-stretch rounded-2xl border border-orange-500/40 bg-white/95 p-2.5 text-slate-900 shadow-2xl shadow-black/20 backdrop-blur-md animate-in slide-in-from-bottom-2">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                    {pinnedProduct.productImage ? (
+                      <img
+                        src={pinnedProduct.productImage}
+                        alt={pinnedProduct.productTitle || 'Produk'}
+                        className="h-full w-full object-cover"
+                        onError={(e) => {
+                          ;(e.currentTarget as HTMLElement).style.display =
+                            'none'
+                        }}
+                      />
+                    ) : (
+                      <ShoppingBag className="h-5 w-5 text-orange-500" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className="truncate text-xs font-bold text-slate-900 sm:text-sm"
+                      title={pinnedProduct.productTitle}
+                    >
+                      {pinnedProduct.productTitle}
+                    </p>
+                    {pinnedProduct.variantName && (
+                      <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-700">
+                        Varian: {pinnedProduct.variantName}
+                      </span>
+                    )}
+                    {pinnedProduct.discountPrice &&
+                    pinnedProduct.discountPrice <
+                      (pinnedProduct.originalPrice ||
+                        pinnedProduct.productPrice ||
+                        0) ? (
+                      <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+                        <p className="text-xs font-extrabold text-orange-600 sm:text-sm">
+                          Rp{' '}
+                          {pinnedProduct.discountPrice.toLocaleString('id-ID')}
+                        </p>
+                        <p className="text-[10px] text-slate-400 line-through">
+                          Rp{' '}
+                          {(
+                            pinnedProduct.originalPrice ||
+                            pinnedProduct.productPrice
+                          )?.toLocaleString('id-ID')}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="mt-0.5 text-xs font-extrabold text-orange-600 sm:text-sm">
+                        Rp {pinnedProduct.productPrice?.toLocaleString('id-ID')}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <Link
+                  href={
+                    pinnedProduct.dealToken
+                      ? `/gadget/${pinnedProduct.productId}?dealToken=${pinnedProduct.dealToken}${pinnedProduct.variantId ? `&variantId=${pinnedProduct.variantId}` : ''}`
+                      : `/gadget/${pinnedProduct.productId}${pinnedProduct.variantId ? `?variantId=${pinnedProduct.variantId}` : ''}`
+                  }
+                  target="_blank"
+                  className="shrink-0 rounded-xl bg-orange-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-md shadow-orange-500/20 transition-all hover:bg-orange-600 active:scale-95"
+                >
+                  Beli
+                </Link>
+              </div>
+            )}
+
+            {/* Action Bar Paling Bawah */}
+            <div className="pointer-events-auto mt-1 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsProductDrawerOpen(true)}
+                className="relative shrink-0 rounded-full border border-white/20 bg-black/60 p-2.5 text-white backdrop-blur-md transition-all hover:bg-black/80 active:scale-90"
+                title="Lihat Produk Toko"
+                aria-label="Lihat produk toko"
+              >
+                <ShoppingBag className="h-4 w-4 text-orange-400" />
+                {stream.featuredProducts &&
+                  stream.featuredProducts.length > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-orange-500 text-[9px] font-black text-white">
+                      {stream.featuredProducts.length}
+                    </span>
+                  )}
+              </button>
+
+              {/* Pill Input Comment Form */}
+              <form
+                onSubmit={handleSendMobileComment}
+                className="flex flex-1 items-center rounded-full border border-white/20 bg-black/60 px-3.5 py-2 backdrop-blur-md transition-colors focus-within:border-orange-500"
+              >
+                <input
+                  type="text"
+                  value={mobileInputText}
+                  onChange={(e) =>
+                    setMobileInputText(e.target.value.slice(0, 300))
+                  }
+                  maxLength={300}
+                  onFocus={() => {
+                    if (typeof window !== 'undefined') {
+                      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+                    }
+                  }}
+                  placeholder="Tambahkan komentar..."
+                  aria-label="Tambahkan komentar"
+                  enterKeyHint="send"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="sentences"
+                  style={{ fontSize: 16, outline: 'none', boxShadow: 'none' }}
+                  className="w-full bg-transparent text-white placeholder-white/60 outline-none focus:outline-none focus:ring-0"
+                />
+                {mobileInputText.trim() && (
+                  <button
+                    type="submit"
+                    aria-label="Kirim komentar"
+                    className="ml-1.5 shrink-0 text-orange-400 transition-all hover:text-orange-300 active:scale-90"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </form>
+
+              {/* Heart / Like Button */}
+              <button
+                type="button"
+                onClick={() => sendLike(1)}
+                className="shrink-0 rounded-full border border-rose-500/40 bg-rose-500/25 p-2.5 text-rose-500 shadow-lg backdrop-blur-md transition-all hover:bg-rose-500/35 active:scale-75"
+                title="Kirim Suka"
+                aria-label="Kirim suka"
+              >
+                <Heart className="h-4 w-4 fill-rose-500" />
+              </button>
+
+              {/* Fullscreen Portrait Toggle Button */}
+              <button
+                type="button"
+                onClick={handleFullscreen}
+                className="shrink-0 rounded-full border border-white/20 bg-black/60 p-2.5 text-white backdrop-blur-md transition-all hover:bg-black/80 active:scale-90"
+                title="Layar Penuh Portrait"
+                aria-label="Layar penuh portrait"
+              >
+                <Maximize2 className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Instagram Shopping Bottom Sheet Drawer (Mobile) */}
         {isProductDrawerOpen && (
@@ -1077,7 +1180,10 @@ export function LiveStreamViewer({
                       <input
                         type="text"
                         value={fullscreenInputText}
-                        onChange={(e) => setFullscreenInputText(e.target.value)}
+                        onChange={(e) =>
+                          setFullscreenInputText(e.target.value.slice(0, 300))
+                        }
+                        maxLength={300}
                         placeholder="Kirim komentar..."
                         aria-label="Ketik komentar"
                         className="w-full rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs text-white placeholder-white/50 outline-none focus:border-orange-500 focus:bg-white/15"

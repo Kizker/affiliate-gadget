@@ -10,11 +10,12 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Non-blocking cleanup of abandoned empty rooms in background
+    // Non-blocking cleanup of abandoned empty rooms in background (only rooms older than 15 minutes)
     await prisma.adminChatRoom
       .deleteMany({
         where: {
           messages: { none: {} },
+          createdAt: { lt: new Date(Date.now() - 15 * 60 * 1000) },
         },
       })
       .catch(() => {})
@@ -357,7 +358,12 @@ export async function GET() {
 
       const isMitraChat =
         (resolvedClaimedBy as any)?.role === 'MITRA' ||
-        Boolean((resolvedClaimedBy as any)?.mitra)
+        Boolean((resolvedClaimedBy as any)?.mitra) ||
+        room.messages?.some(
+          (m) =>
+            m.messageType === 'service_reference' ||
+            m.content?.includes('"service_reference"')
+        )
       const mitra = (resolvedClaimedBy as any)?.mitra
       const baseStore = room.store || resolvedOrder?.store || null
 
@@ -375,31 +381,30 @@ export async function GET() {
             logo: (resolvedClaimedBy as any)?.image || null,
             isAfterSales: true,
           }
-        : baseStore
+        : isMitraChat && !room.storeId
           ? {
-              ...baseStore,
-              name: baseStore.name,
-              companyName: baseStore.companyName,
-              isAfterSales: false,
+              id: mitra?.id || (resolvedClaimedBy as any)?.id || 'mitra',
+              name:
+                mitra?.businessName ||
+                (resolvedClaimedBy as any)?.name ||
+                'Mitra Servis',
+              companyName: mitra?.businessName || 'Mitra Servis Resmi Platform',
+              phone: mitra?.phone || '0812-3456-7890',
+              city: mitra?.city || 'Workshop',
+              logo:
+                mitra?.banner ||
+                mitra?.images?.[0]?.url ||
+                (resolvedClaimedBy as any)?.image ||
+                null,
+              isActive: true,
+              isMitra: true,
             }
-          : isMitraChat
+          : baseStore
             ? {
-                id: mitra?.id || (resolvedClaimedBy as any)?.id || 'mitra',
-                name:
-                  mitra?.businessName ||
-                  (resolvedClaimedBy as any)?.name ||
-                  'Mitra Servis',
-                companyName:
-                  mitra?.businessName || 'Mitra Servis Resmi Platform',
-                phone: mitra?.phone || '0812-3456-7890',
-                city: mitra?.city || 'Workshop',
-                logo:
-                  mitra?.banner ||
-                  mitra?.images?.[0]?.url ||
-                  (resolvedClaimedBy as any)?.image ||
-                  null,
-                isActive: true,
-                isMitra: true,
+                ...baseStore,
+                name: baseStore.name,
+                companyName: baseStore.companyName,
+                isAfterSales: false,
               }
             : {
                 id: 'superadmin',

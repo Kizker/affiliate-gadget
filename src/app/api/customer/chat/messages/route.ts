@@ -315,6 +315,8 @@ export async function GET(req: NextRequest) {
     }
 
     const mitra = (resolvedClaimedBy as any)?.mitra
+    const isMitraRoom =
+      (resolvedClaimedBy as any)?.role === 'MITRA' || Boolean(mitra)
     const baseStore = room.store || resolvedOrder?.store || null
     const resolvedStore = baseStore
       ? {
@@ -327,15 +329,23 @@ export async function GET(req: NextRequest) {
             : baseStore.companyName,
           isAfterSales: isAfterSalesRoom,
         }
-      : mitra
+      : isMitraRoom
         ? {
-            id: mitra.id,
-            name: mitra.businessName,
-            companyName: mitra.businessName,
-            phone: mitra.phone,
-            city: mitra.city,
-            logo: mitra.banner || mitra.images?.[0]?.url || null,
-            isActive: mitra.isActive,
+            id: mitra?.id || (resolvedClaimedBy as any)?.id || 'mitra',
+            name:
+              mitra?.businessName ||
+              (resolvedClaimedBy as any)?.name ||
+              'Mitra Servis',
+            companyName: mitra?.businessName || 'Mitra Servis Resmi Platform',
+            phone: mitra?.phone || '-',
+            city: mitra?.city || 'Workshop',
+            logo:
+              mitra?.banner ||
+              mitra?.images?.[0]?.url ||
+              (resolvedClaimedBy as any)?.image ||
+              null,
+            isActive: mitra?.isActive ?? true,
+            isMitra: true,
           }
         : {
             id: 'superadmin',

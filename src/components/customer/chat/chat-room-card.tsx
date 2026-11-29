@@ -20,7 +20,13 @@ export function ChatRoomCard({
   const isMitraRoom =
     (room.claimedBy as any)?.role === 'MITRA' ||
     Boolean((room.claimedBy as any)?.mitra) ||
-    Boolean((room as any).mitra)
+    Boolean((room as any).mitra) ||
+    Boolean((storeObj as any)?.isMitra) ||
+    room.messages?.some(
+      (m) =>
+        m.messageType === 'service_reference' ||
+        m.content?.includes('"service_reference"')
+    )
   const isCsRoom =
     !isMitraRoom &&
     ((storeObj as any)?.isCs ||

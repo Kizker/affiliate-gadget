@@ -148,6 +148,7 @@ function LiveKitStudioControls({
   )
   const [copied, setCopied] = useState(false)
   const [hostInputText, setHostInputText] = useState('')
+  const [expandedMsgId, setExpandedMsgId] = useState<string | null>(null)
   const [isProductDrawerOpen, setIsProductDrawerOpen] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
   const [discountInputs, setDiscountInputs] = useState<Record<string, string>>(
@@ -687,7 +688,7 @@ function LiveKitStudioControls({
   // Handle send host reply comment
   const handleSendHostComment = (e?: React.FormEvent) => {
     if (e) e.preventDefault()
-    const trimmed = hostInputText.trim()
+    const trimmed = hostInputText.trim().slice(0, 300)
     if (!trimmed) return
     sendMessage(trimmed)
     setHostInputText('')
@@ -905,10 +906,29 @@ function LiveKitStudioControls({
                 )
               }
 
+              const isExpanded = expandedMsgId === msg.id
+
               return (
                 <div
                   key={msg.id}
-                  className="flex w-fit min-w-0 max-w-full items-center gap-1.5 self-start rounded-2xl border border-white/10 bg-black/60 px-3 py-1.5 text-xs text-white shadow-sm backdrop-blur-md"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() =>
+                    setExpandedMsgId((prev) =>
+                      prev === msg.id ? null : msg.id
+                    )
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setExpandedMsgId((prev) =>
+                        prev === msg.id ? null : msg.id
+                      )
+                    }
+                  }}
+                  className={`flex w-fit min-w-0 max-w-full cursor-pointer select-none gap-1.5 self-start rounded-2xl border border-white/10 bg-black/60 px-3 py-1.5 text-xs text-white shadow-sm backdrop-blur-md transition-all active:scale-[0.99] ${
+                    isExpanded ? 'items-start' : 'items-center'
+                  }`}
                 >
                   <span className="shrink-0 font-bold text-orange-500">
                     {msg.userName === 'Host Toko' ? (
@@ -919,7 +939,11 @@ function LiveKitStudioControls({
                     {msg.userName}:
                   </span>
                   <span
-                    className="min-w-0 flex-1 truncate break-all leading-snug text-white/95 [overflow-wrap:anywhere]"
+                    className={`min-w-0 flex-1 leading-snug text-white/95 [overflow-wrap:anywhere] [word-break:break-word] ${
+                      isExpanded
+                        ? 'whitespace-pre-wrap break-words'
+                        : 'truncate'
+                    }`}
                     title={msg.message}
                   >
                     {msg.message}
@@ -1014,7 +1038,8 @@ function LiveKitStudioControls({
               <input
                 type="text"
                 value={hostInputText}
-                onChange={(e) => setHostInputText(e.target.value)}
+                onChange={(e) => setHostInputText(e.target.value.slice(0, 300))}
+                maxLength={300}
                 onFocus={() => {
                   if (typeof window !== 'undefined') {
                     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })

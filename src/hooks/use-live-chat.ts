@@ -331,7 +331,7 @@ export function useLiveChat({
   // 4. Send Message function
   const sendMessage = useCallback(
     (msgText: string, customUserName?: string) => {
-      const trimmed = msgText.trim()
+      const trimmed = msgText.trim().slice(0, 300)
       if (
         !trimmed ||
         !socketRef.current ||

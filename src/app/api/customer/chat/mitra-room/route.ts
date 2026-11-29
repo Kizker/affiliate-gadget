@@ -11,11 +11,11 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json().catch(() => ({}))
-    const { mitraId, serviceContext } = body
+    const { mitraId, mitraName, serviceContext } = body
 
-    if (!mitraId || typeof mitraId !== 'string') {
+    if (!mitraId && !mitraName) {
       return NextResponse.json(
-        { error: 'Parameter mitraId wajib disertakan.' },
+        { error: 'Parameter mitraId atau mitraName wajib disertakan.' },
         { status: 400 }
       )
     }
@@ -23,7 +23,19 @@ export async function POST(req: NextRequest) {
     // 1. Resolve Mitra Servis & Account User
     let mitra = await prisma.mitra.findFirst({
       where: {
-        OR: [{ id: mitraId }, { userId: mitraId }],
+        OR: [
+          ...(mitraId ? [{ id: mitraId }, { userId: mitraId }] : []),
+          ...(mitraName
+            ? [
+                {
+                  businessName: {
+                    equals: mitraName,
+                    mode: 'insensitive' as const,
+                  },
+                },
+              ]
+            : []),
+        ],
       },
       include: {
         user: {
@@ -39,23 +51,56 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    if (!mitra) {
-      // Fallback: check if mitraId is User ID with role MITRA
+    if (!mitra && (mitraId || mitraName)) {
+      // Fallback: check if mitraId/mitraName matches a User with role MITRA
       const mitraUser = await prisma.user.findFirst({
-        where: { id: mitraId, role: 'MITRA' },
+        where: {
+          role: 'MITRA',
+          OR: [
+            ...(mitraId ? [{ id: mitraId }] : []),
+            ...(mitraName
+              ? [{ name: { equals: mitraName, mode: 'insensitive' as const } }]
+              : []),
+          ],
+        },
         include: { mitra: true },
       })
-      if (mitraUser && mitraUser.mitra) {
-        mitra = {
-          ...mitraUser.mitra,
-          user: {
+      if (mitraUser) {
+        if (mitraUser.mitra) {
+          mitra = {
+            ...mitraUser.mitra,
+            user: {
+              id: mitraUser.id,
+              name: mitraUser.name,
+              email: mitraUser.email,
+              image: mitraUser.image,
+              role: mitraUser.role,
+              isActive: mitraUser.isActive,
+            },
+          }
+        } else {
+          // Synthetic mitra profile if User is MITRA but Mitra record was missing
+          mitra = {
             id: mitraUser.id,
-            name: mitraUser.name,
-            email: mitraUser.email,
-            image: mitraUser.image,
-            role: mitraUser.role,
+            userId: mitraUser.id,
+            businessName: mitraUser.name || mitraName || 'Mitra Servis',
+            city: 'Workshop',
+            province: 'Indonesia',
+            address: '-',
+            phone: mitraUser.phone || '-',
+            whatsapp: mitraUser.phone || '-',
+            banner: mitraUser.image || null,
             isActive: mitraUser.isActive,
-          },
+            isApproved: true,
+            user: {
+              id: mitraUser.id,
+              name: mitraUser.name,
+              email: mitraUser.email,
+              image: mitraUser.image,
+              role: mitraUser.role,
+              isActive: mitraUser.isActive,
+            },
+          } as any
         }
       }
     }
@@ -68,6 +113,18 @@ export async function POST(req: NextRequest) {
     }
 
     const partnerUserId = mitra.user.id
+
+    // Self-healing: pastikan akun pemilik Mitra memiliki role 'MITRA' di database
+    // sehingga chat header dan dashboard Mitra Servis mengenalinya sebagai Mitra Servis (bukan Admin Toko)
+    if (mitra.user.role !== 'MITRA' && mitra.user.role !== 'SUPER_ADMIN') {
+      await prisma.user
+        .update({
+          where: { id: partnerUserId },
+          data: { role: 'MITRA' },
+        })
+        .catch(() => {})
+      mitra.user.role = 'MITRA' as any
+    }
 
     // 2. Find or Create Unified Chat Room between this customer & this Mitra Servis
     let room = await prisma.adminChatRoom.findFirst({

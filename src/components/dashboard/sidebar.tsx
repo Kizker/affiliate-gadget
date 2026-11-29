@@ -867,9 +867,11 @@ export function Sidebar({
                   href={
                     effectiveRole === 'AFTER_SALES'
                       ? '/dashboard/after-sales/settings'
-                      : effectiveRole === 'CUSTOMER'
-                        ? '/dashboard/customer/settings'
-                        : '/dashboard/admin/settings'
+                      : effectiveRole === 'MITRA'
+                        ? '/dashboard/mitra/settings'
+                        : effectiveRole === 'CUSTOMER'
+                          ? '/dashboard/customer/settings'
+                          : '/dashboard/admin/settings'
                   }
                   className="flex min-w-0 items-center gap-2.5 transition hover:opacity-80"
                   title="Buka Pengaturan Akun"
@@ -922,9 +924,11 @@ export function Sidebar({
                             ? 'Admin Platform'
                             : effectiveRole === 'AFTER_SALES'
                               ? 'Admin After Sales'
-                              : effectiveRole === 'TECHNICIAN'
-                                ? 'Teknisi Servis'
-                                : 'Customer'}
+                              : effectiveRole === 'MITRA'
+                                ? 'Mitra Servis'
+                                : effectiveRole === 'TECHNICIAN'
+                                  ? 'Teknisi Servis'
+                                  : 'Customer'}
                     </span>
                   </div>
                 </Link>
