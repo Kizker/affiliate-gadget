@@ -3047,23 +3047,27 @@ function AdminChatContent() {
                 {/* Action Shortcuts (khusus chat yang bisa dibalas, sembunyikan di Bantuan Superadmin & Mode Pantau) */}
                 {!isSelectedStoreHelpChat && canReply && (
                   <div className="no-scrollbar flex w-full items-center gap-2 overflow-x-auto pb-0.5">
-                    <button
-                      onClick={openCatalogModal}
-                      type="button"
-                      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                    >
-                      <Package className="h-3 w-3 text-orange-500" />
-                      <span>Rekomendasikan Gadget</span>
-                    </button>
+                    {userRole !== 'MITRA' && (
+                      <>
+                        <button
+                          onClick={openCatalogModal}
+                          type="button"
+                          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        >
+                          <Package className="h-3 w-3 text-orange-500" />
+                          <span>Rekomendasikan Gadget</span>
+                        </button>
 
-                    <button
-                      onClick={openOrderModal}
-                      type="button"
-                      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                    >
-                      <ShoppingBag className="h-3 w-3 text-blue-500" />
-                      <span>Bagikan Order</span>
-                    </button>
+                        <button
+                          onClick={openOrderModal}
+                          type="button"
+                          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        >
+                          <ShoppingBag className="h-3 w-3 text-blue-500" />
+                          <span>Bagikan Order</span>
+                        </button>
+                      </>
+                    )}
 
                     <button
                       onClick={() => setShowTemplateModal(true)}

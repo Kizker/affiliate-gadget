@@ -368,57 +368,61 @@ export async function GET() {
             m.content?.includes('"service_reference"')
         )
       const mitra = (resolvedClaimedBy as any)?.mitra
-      const baseStore = room.store || resolvedOrder?.store || null
+      const baseStore = isMitraChat
+        ? null
+        : room.store || resolvedOrder?.store || null
 
-      const resolvedStore = isAfterSalesRoom
-        ? {
-            id: (resolvedClaimedBy as any)?.id || 'aftersales-group',
-            name: baseStore
-              ? `Layanan Purna Jual (${baseStore.name})`
-              : 'Layanan Purna Jual Resmi',
-            companyName: resolvedOrder?.orderNumber
-              ? `Pesanan #${resolvedOrder.orderNumber}`
-              : 'Admin After Sales & Garansi Terpusat',
-            phone: '0812-3456-7890',
-            city: 'Pusat Garansi',
-            logo: (resolvedClaimedBy as any)?.image || null,
-            isAfterSales: true,
-          }
-        : isMitraChat && !room.storeId
+      const resolvedStore =
+        isAfterSalesRoom && !isMitraChat
           ? {
-              id: mitra?.id || (resolvedClaimedBy as any)?.id || 'mitra',
-              name:
-                mitra?.businessName ||
-                (resolvedClaimedBy as any)?.name ||
-                'Mitra Servis',
-              companyName: mitra?.businessName || 'Mitra Servis Resmi Platform',
-              phone: mitra?.phone || '0812-3456-7890',
-              city: mitra?.city || 'Workshop',
-              logo:
-                mitra?.banner ||
-                mitra?.images?.[0]?.url ||
-                (resolvedClaimedBy as any)?.image ||
-                null,
-              isActive: true,
-              isMitra: true,
+              id: (resolvedClaimedBy as any)?.id || 'aftersales-group',
+              name: baseStore
+                ? `Layanan Purna Jual (${baseStore.name})`
+                : 'Layanan Purna Jual Resmi',
+              companyName: resolvedOrder?.orderNumber
+                ? `Pesanan #${resolvedOrder.orderNumber}`
+                : 'Admin After Sales & Garansi Terpusat',
+              phone: '0812-3456-7890',
+              city: 'Pusat Garansi',
+              logo: (resolvedClaimedBy as any)?.image || null,
+              isAfterSales: true,
             }
-          : baseStore
+          : isMitraChat
             ? {
-                ...baseStore,
-                name: baseStore.name,
-                companyName: baseStore.companyName,
-                isAfterSales: false,
-              }
-            : {
-                id: 'superadmin',
-                name: 'Customer Service (Superadmin)',
-                companyName: 'Pusat Bantuan CS Platform',
-                phone: '0812-3456-7890',
-                city: 'Kantor Pusat',
-                logo: null,
+                id: mitra?.id || (resolvedClaimedBy as any)?.id || 'mitra',
+                name:
+                  mitra?.businessName ||
+                  (resolvedClaimedBy as any)?.name ||
+                  'Mitra Servis',
+                companyName:
+                  mitra?.businessName || 'Mitra Servis Resmi Platform',
+                phone: mitra?.phone || '0812-3456-7890',
+                city: mitra?.city || 'Workshop',
+                logo:
+                  mitra?.banner ||
+                  mitra?.images?.[0]?.url ||
+                  (resolvedClaimedBy as any)?.image ||
+                  null,
                 isActive: true,
-                isCs: true,
+                isMitra: true,
               }
+            : baseStore
+              ? {
+                  ...baseStore,
+                  name: baseStore.name,
+                  companyName: baseStore.companyName,
+                  isAfterSales: false,
+                }
+              : {
+                  id: 'superadmin',
+                  name: 'Customer Service (Superadmin)',
+                  companyName: 'Pusat Bantuan CS Platform',
+                  phone: '0812-3456-7890',
+                  city: 'Kantor Pusat',
+                  logo: null,
+                  isActive: true,
+                  isCs: true,
+                }
 
       return {
         ...room,

@@ -169,7 +169,8 @@ export async function GET(
           })
           if (matchingMsg) {
             isMyMitraConsultation = true
-            if (!room.storeId) {
+            // Self-heal: klaim room ini ke Mitra Servis agar Mitra dapat membalas pesan
+            if (room.claimedById !== session.user.id) {
               await prisma.adminChatRoom
                 .update({
                   where: { id: roomId },
@@ -219,10 +220,18 @@ export async function GET(
       )
 
       // Isolasi Purna Jual: Percakapan retur / penukaran barang TIDAK masuk ke Admin Toko HANYA jika toko sudah memiliki Group After Sales
+      // dan room tidak sedang di-claim langsung oleh Admin Toko ini (untuk pesanan berlangsung seperti SHIPPED/PAID)
+      const isDirectStoreAdminRoom =
+        room.claimedById === session.user.id &&
+        room.order?.status !== 'COMPLETED' &&
+        room.order?.status !== 'RETURNED'
+
       const isReturnRelated =
-        Boolean(
+        !isDirectStoreAdminRoom &&
+        (Boolean(
           room.order?.returnRequests && room.order.returnRequests.length > 0
-        ) || room.claimedBy?.role === 'AFTER_SALES'
+        ) ||
+          room.claimedBy?.role === 'AFTER_SALES')
 
       if (hasExternalAfterSales && isReturnRelated) {
         return NextResponse.json(
@@ -426,10 +435,17 @@ export async function POST(
         )
       }
 
+      const isDirectStoreAdminRoom =
+        room.claimedById === session.user.id &&
+        room.order?.status !== 'COMPLETED' &&
+        room.order?.status !== 'RETURNED'
+
       const isReturnRelated =
-        Boolean(
+        !isDirectStoreAdminRoom &&
+        (Boolean(
           room.order?.returnRequests && room.order.returnRequests.length > 0
-        ) || room.claimedBy?.role === 'AFTER_SALES'
+        ) ||
+          room.claimedBy?.role === 'AFTER_SALES')
 
       if (hasExternalAfterSales && isReturnRelated) {
         return NextResponse.json(
@@ -526,7 +542,8 @@ export async function POST(
           })
           if (matchingMsg) {
             isMyMitraConsultation = true
-            if (!room.storeId) {
+            // Self-heal: klaim room ini ke Mitra Servis agar Mitra dapat membalas pesan
+            if (room.claimedById !== session.user.id) {
               await prisma.adminChatRoom
                 .update({
                   where: { id: roomId },
@@ -588,8 +605,8 @@ export async function POST(
         })
       }
     } else if (room.claimedById !== session.user.id) {
-      // Cegah pengiriman KECUALI pengirim adalah SUPER_ADMIN atau pemilik inquiry (admin toko yang meminta bantuan)
-      if (!isSuperAdmin && !isRoomCustomer) {
+      // Cegah pengiriman KECUALI pengirim adalah SUPER_ADMIN, pemilik inquiry (admin toko yang meminta bantuan), atau MITRA yang sudah lolos verifikasi di atas
+      if (!isSuperAdmin && !isRoomCustomer && user.role !== 'MITRA') {
         return NextResponse.json(
           { error: 'This chat is already claimed by another admin' },
           { status: 403 }

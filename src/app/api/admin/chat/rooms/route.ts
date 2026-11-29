@@ -95,9 +95,8 @@ export async function GET() {
           ...(hasExternalAfterSales
             ? {
                 NOT: [
-                  // Isolasi Purna Jual: Percakapan retur, komplain, dan pertukaran barang TIDAK masuk ke Admin Toko jika sudah ada Group After Sales
-                  { order: { returnRequests: { some: {} } } },
-                  { order: { complaints: { some: {} } } },
+                  // Isolasi Purna Jual: Percakapan yang eksplisit untuk retur/komplain atau sudah di-claim After Sales TIDAK masuk ke Admin Toko
+                  // (Namun room konsultasi toko langsung yang kebetulan terikat ke order berstatus SHIPPED/PAID tetap muncul jika di-claim oleh Admin Toko sendiri)
                   { messages: { some: { messageType: 'return_reference' } } },
                   {
                     messages: {
@@ -108,6 +107,22 @@ export async function GET() {
                     AND: [
                       { claimedById: { not: null } },
                       { claimedBy: { role: 'AFTER_SALES' } },
+                    ],
+                  },
+                  {
+                    AND: [
+                      {
+                        OR: [
+                          { claimedById: null },
+                          { claimedById: { not: session.user.id } },
+                        ],
+                      },
+                      {
+                        OR: [
+                          { order: { returnRequests: { some: {} } } },
+                          { order: { complaints: { some: {} } } },
+                        ],
+                      },
                     ],
                   },
                 ],
