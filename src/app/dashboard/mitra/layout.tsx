@@ -3,8 +3,7 @@
 import { useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { Navbar } from '@/components/layouts/navbar'
-import { Footer } from '@/components/layouts/footer'
+import { AdminLayoutClient } from '@/components/dashboard/admin-layout-client'
 import { Loader2 } from 'lucide-react'
 
 export default function MitraLayout({
@@ -82,12 +81,8 @@ export default function MitraLayout({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-orange-500 selection:text-white dark:bg-slate-950 dark:text-slate-100">
-      <Navbar variant="light" />
-      <main className="min-h-screen pb-12 pt-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">{children}</div>
-      </main>
-      <Footer variant="light" />
-    </div>
+    <AdminLayoutClient userRole="MITRA" isUserActive={true} hasStore={true}>
+      <div className="mx-auto max-w-7xl px-2 sm:px-4">{children}</div>
+    </AdminLayoutClient>
   )
 }

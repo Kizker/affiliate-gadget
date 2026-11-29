@@ -405,52 +405,6 @@ const Header = ({
           </p>
         </div>
       </div>
-
-      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-        <Link href="/dashboard/admin/chat">
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className="shadow-2xs inline-flex items-center gap-1.5 rounded-xl border border-orange-500 bg-orange-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-orange-600"
-          >
-            <MessageSquare className="h-3.5 w-3.5" />
-            <span>Chat Konsultasi Pelanggan</span>
-          </motion.button>
-        </Link>
-
-        <Link href="/dashboard/admin/chat?cs=true">
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className="shadow-2xs inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/80 px-3.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300"
-          >
-            <Headphones className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-            <span>Bantuan Superadmin</span>
-          </motion.button>
-        </Link>
-
-        <Link href="/dashboard/mitra/settings">
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className="shadow-2xs inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            <Settings className="h-3.5 w-3.5 text-slate-500" />
-            <span>Pengaturan</span>
-          </motion.button>
-        </Link>
-
-        <Link href="/dashboard/mitra/profile/edit">
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/25 transition hover:bg-orange-600 active:scale-95"
-          >
-            <Edit3 className="h-3.5 w-3.5" />
-            <span>Edit Profil Toko</span>
-          </motion.button>
-        </Link>
-      </div>
     </motion.div>
   )
 }

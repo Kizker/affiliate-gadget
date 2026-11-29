@@ -448,10 +448,37 @@ function AdminChatContent() {
     isStoreAdmin || userRole === 'AFTER_SALES' || userRole === 'MITRA'
 
   useEffect(() => {
-    if (paramCs && isAllowedHelpUser && isAllowed) {
-      handleOpenSuperAdminCsChat()
+    if (isAllowedHelpUser && isAllowed) {
+      if (paramCs) {
+        handleOpenSuperAdminCsChat()
+      } else if (
+        selectedRoom?.isStoreHelpToSuperAdmin ||
+        (selectedRoom?.customerId === currentUserId &&
+          selectedRoom?.storeId === null &&
+          selectedRoom?.claimedById !== currentUserId)
+      ) {
+        // Beralih kembali dari Bantuan Superadmin ke Chat Konsultasi Pelanggan / Toko
+        const firstCustomerRoom = rooms.find(
+          (r) =>
+            !r.isStoreHelpToSuperAdmin &&
+            !(
+              r.customerId === currentUserId &&
+              r.storeId === null &&
+              r.claimedById !== currentUserId
+            )
+        )
+        setSelectedRoom(firstCustomerRoom || null)
+      }
     }
-  }, [paramCs, isAllowedHelpUser, isAllowed, handleOpenSuperAdminCsChat])
+  }, [
+    paramCs,
+    isAllowedHelpUser,
+    isAllowed,
+    handleOpenSuperAdminCsChat,
+    rooms,
+    selectedRoom,
+    currentUserId,
+  ])
   const [activeOrderContext, setActiveOrderContext] = useState<{
     orderId: string
     orderNumber: string
@@ -2112,20 +2139,29 @@ function AdminChatContent() {
       return true
     })
 
-    // Deduplikasi defensif: 1 customer + 1 toko/CS context = 1 kartu percakapan di sidebar
+    // Deduplikasi defensif: 1 customer + 1 toko/CS/Mitra context = 1 kartu percakapan di sidebar
     const seen = new Set<string>()
     return matched.filter((room) => {
-      const key = `${room.customerId}_${room.storeId || 'CS'}`
+      const isHelpRoom =
+        (room.customerId === currentUserId &&
+          room.storeId === null &&
+          room.claimedById !== currentUserId) ||
+        Boolean(room.isStoreHelpToSuperAdmin)
+      const key =
+        userRole === 'MITRA'
+          ? `${room.customerId}_${isHelpRoom ? 'CS_HELP' : room.claimedById || 'MITRA'}`
+          : `${room.customerId}_${room.storeId || 'CS'}`
       if (seen.has(key)) return false
       seen.add(key)
       return true
     })
-  }, [rooms, searchQuery, roomFilter])
+  }, [rooms, searchQuery, roomFilter, currentUserId, userRole, selectedRoom])
 
   const isSelectedStoreHelpChat =
     !!selectedRoom &&
     ((selectedRoom.customerId === currentUserId &&
-      selectedRoom.storeId === null) ||
+      selectedRoom.storeId === null &&
+      selectedRoom.claimedById !== currentUserId) ||
       !!selectedRoom.isStoreHelpToSuperAdmin)
 
   // Hak membalas: Superadmin hanya boleh membalas chat CS Platform atau Bantuan Toko ke Superadmin
@@ -2294,7 +2330,8 @@ function AdminChatContent() {
                 const isSelected = selectedRoom?.id === room.id
                 const isStoreHelpChat =
                   (room.customerId === currentUserId &&
-                    room.storeId === null) ||
+                    room.storeId === null &&
+                    room.claimedById !== currentUserId) ||
                   room.isStoreHelpToSuperAdmin
                 const isStoreAdminUser =
                   room.isStoreAdminUser ||

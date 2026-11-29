@@ -260,7 +260,11 @@ export default auth((req) => {
         )
       }
 
-      if (isAdminRoute && !isAdminStaff) {
+      // Izinkan MITRA mengakses sub-route yang diizinkan di ADMIN_SUBROUTE_ACCESS (seperti /dashboard/admin/chat)
+      const isMitraAllowedSubRoute =
+        isMitra && userRole && isSubRouteAllowed(pathname, userRole)
+
+      if (isAdminRoute && !isAdminStaff && !isMitraAllowedSubRoute) {
         return NextResponse.redirect(getSafeRedirectUrl(destinationCms, req))
       }
 

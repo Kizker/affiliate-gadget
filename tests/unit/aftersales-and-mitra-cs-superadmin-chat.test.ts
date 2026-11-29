@@ -22,7 +22,19 @@ describe('After Sales & Mitra CS Superadmin Consultation Chat Suite', () => {
     expect(content).toContain('/dashboard/admin/chat?cs=true')
   })
 
-  it('2. verifies Mitra dashboard includes Bantuan Superadmin quick action button', () => {
+  it('2. verifies Mitra dashboard uses Sidebar via AdminLayoutClient and moves quick action buttons to Sidebar', () => {
+    const mitraLayoutPath = path.join(
+      rootDir,
+      'src',
+      'app',
+      'dashboard',
+      'mitra',
+      'layout.tsx'
+    )
+    const layoutContent = fs.readFileSync(mitraLayoutPath, 'utf-8')
+    expect(layoutContent).toContain('AdminLayoutClient')
+    expect(layoutContent).toContain('userRole="MITRA"')
+
     const mitraDashboardPath = path.join(
       rootDir,
       'src',
@@ -32,21 +44,31 @@ describe('After Sales & Mitra CS Superadmin Consultation Chat Suite', () => {
       'page.tsx'
     )
     const content = fs.readFileSync(mitraDashboardPath, 'utf-8')
-    expect(content).toContain('/dashboard/admin/chat?cs=true')
-    expect(content).toContain('Bantuan Superadmin')
+    expect(content).not.toContain('Chat Konsultasi Pelanggan')
+    expect(content).not.toContain('Bantuan Superadmin')
   })
 
-  it('3. verifies middleware and auth-guard grant AFTER_SALES and MITRA access to /dashboard/admin/chat', () => {
+  it('3. verifies middleware, auth-guard, and usePageGuard grant AFTER_SALES and MITRA access to /dashboard/admin/chat', () => {
     const middlewarePath = path.join(rootDir, 'src', 'middleware.ts')
     const middlewareContent = fs.readFileSync(middlewarePath, 'utf-8')
 
     const authGuardPath = path.join(rootDir, 'src', 'lib', 'auth-guard.ts')
     const authGuardContent = fs.readFileSync(authGuardPath, 'utf-8')
 
+    const pageGuardPath = path.join(
+      rootDir,
+      'src',
+      'hooks',
+      'use-page-guard.ts'
+    )
+    const pageGuardContent = fs.readFileSync(pageGuardPath, 'utf-8')
+
     expect(middlewareContent).toContain("'AFTER_SALES'")
     expect(middlewareContent).toContain("'MITRA'")
+    expect(middlewareContent).toContain('isMitraAllowedSubRoute')
     expect(authGuardContent).toContain("'AFTER_SALES'")
     expect(authGuardContent).toContain("'MITRA'")
+    expect(pageGuardContent).toContain("'MITRA'")
   })
 
   it('4. verifies chat client handles cs parameter for After Sales and Mitra', () => {
@@ -79,9 +101,7 @@ describe('After Sales & Mitra CS Superadmin Consultation Chat Suite', () => {
     )
     const roomsContent = fs.readFileSync(roomsRoutePath, 'utf-8')
     expect(roomsContent).toContain("user.role === 'MITRA'")
-    expect(roomsContent).toContain(
-      '{ customerId: session.user.id, storeId: null }'
-    )
+    expect(roomsContent).toContain('claimedById: session.user.id')
 
     const msgRoutePath = path.join(
       rootDir,

@@ -37,6 +37,7 @@ interface LiveKitSubscriberVideoProps {
   coverImage?: string | null
   isMuted?: boolean
   onToggleMute?: () => void
+  onRequestTokenRefresh?: () => void
 }
 
 function LiveKitSubscriberVideo({
@@ -52,8 +53,10 @@ function LiveKitSubscriberVideo({
   coverImage,
   isMuted: isMutedProp,
   onToggleMute,
+  onRequestTokenRefresh,
 }: LiveKitSubscriberVideoProps) {
   const isMobile = useIsMobile()
+  const room = useRoomContext()
   const [internalMuted, setInternalMuted] = useState(false)
   const isMuted = isMutedProp !== undefined ? isMutedProp : internalMuted
   const handleToggleMute =
@@ -70,16 +73,29 @@ function LiveKitSubscriberVideo({
     (t) => t.publication.source === Track.Source.Camera && !!t.publication.track
   )
   const activeTrack = hostCameraTrack?.publication?.track
+  const activeTrackSid = hostCameraTrack?.publication?.trackSid
 
   useEffect(() => {
     const el = videoRef.current
     const ambientEl = ambientVideoRef.current
     if (!activeTrack || !el) return
 
-    activeTrack.attach(el)
-    if (ambientEl) {
-      activeTrack.attach(ambientEl)
+    const attachAndPlay = () => {
+      try {
+        activeTrack.attach(el)
+        if (ambientEl) {
+          activeTrack.attach(ambientEl)
+          ambientEl.muted = true
+          ambientEl.playsInline = true
+          ambientEl.play().catch(() => {})
+        }
+        el.muted = true
+        el.playsInline = true
+        el.play().catch(() => {})
+      } catch {}
     }
+
+    attachAndPlay()
 
     const checkOrientation = () => {
       if (el.videoWidth > 0 && el.videoHeight > 0) {
@@ -89,22 +105,116 @@ function LiveKitSubscriberVideo({
       }
     }
 
+    // Auto-resume saat video sempat pause/stalled/waiting karena fluktuasi jaringan atau lag
+    const handleRecoverPlayback = () => {
+      if (el.paused || el.readyState < 3) {
+        el.play().catch(() => {
+          try {
+            activeTrack.detach(el)
+            activeTrack.attach(el)
+            el.play().catch(() => {})
+          } catch {}
+        })
+      }
+      if (ambientEl && ambientEl.paused) {
+        ambientEl.play().catch(() => {})
+      }
+    }
+
     el.addEventListener('loadedmetadata', checkOrientation)
     el.addEventListener('resize', checkOrientation)
+    el.addEventListener('stalled', handleRecoverPlayback)
+    el.addEventListener('waiting', handleRecoverPlayback)
+    el.addEventListener('suspend', handleRecoverPlayback)
     checkOrientation()
 
-    // Pastikan pemutaran elemen video kamera lancar (selalu muted karena audio dikelola terpisah oleh RoomAudioRenderer)
-    el.muted = true
-    el.playsInline = true
-    el.play().catch(() => {})
+    // Watchdog anti-freeze: periksa setiap 2.5 detik apakah frame video macet (currentTime tidak bergerak)
+    let lastTime = el.currentTime
+    let stuckTicks = 0
+    const watchdog = setInterval(() => {
+      if (!el || document.visibilityState !== 'visible') return
+      const curr = el.currentTime
+      if (el.paused || (curr > 0 && curr === lastTime)) {
+        stuckTicks += 1
+        if (stuckTicks === 1) {
+          el.play().catch(() => {})
+        } else if (stuckTicks >= 2) {
+          stuckTicks = 0
+          try {
+            activeTrack.detach(el)
+            activeTrack.attach(el)
+            el.muted = true
+            el.playsInline = true
+            el.play().catch(() => {})
+            if (ambientEl) {
+              activeTrack.detach(ambientEl)
+              activeTrack.attach(ambientEl)
+              ambientEl.play().catch(() => {})
+            }
+          } catch {}
+        }
+      } else {
+        stuckTicks = 0
+      }
+      lastTime = curr
+    }, 2500)
 
     return () => {
+      clearInterval(watchdog)
       activeTrack.detach(el)
       if (ambientEl) activeTrack.detach(ambientEl)
       el.removeEventListener('loadedmetadata', checkOrientation)
       el.removeEventListener('resize', checkOrientation)
+      el.removeEventListener('stalled', handleRecoverPlayback)
+      el.removeEventListener('waiting', handleRecoverPlayback)
+      el.removeEventListener('suspend', handleRecoverPlayback)
     }
-  }, [activeTrack, onOrientationChange, videoRef])
+  }, [activeTrack, activeTrackSid, onOrientationChange, videoRef])
+
+  // Auto-recovery saat koneksi LiveKit terputus atau host restart track
+  useEffect(() => {
+    if (!room || isStreamEnded) return
+
+    const handleRoomReconnected = () => {
+      const el = videoRef.current
+      if (activeTrack && el) {
+        try {
+          activeTrack.detach(el)
+          activeTrack.attach(el)
+          el.muted = true
+          el.playsInline = true
+          el.play().catch(() => {})
+        } catch {}
+      }
+    }
+
+    room.on(RoomEvent.Reconnected, handleRoomReconnected)
+    room.on(RoomEvent.TrackSubscribed, handleRoomReconnected)
+    room.on(RoomEvent.TrackUnmuted, handleRoomReconnected)
+
+    // Jika room benar-benar jatuh ke state Disconnected akibat gangguan jaringan berat,
+    // minta token baru otomatis setelah 2.5 detik agar langsung nyambung lagi tanpa refresh halaman
+    let disconnectTimer: NodeJS.Timeout | null = null
+    if (connectionState === ConnectionState.Disconnected) {
+      disconnectTimer = setTimeout(() => {
+        onRequestTokenRefresh?.()
+      }, 2500)
+    }
+
+    return () => {
+      if (disconnectTimer) clearTimeout(disconnectTimer)
+      room.off(RoomEvent.Reconnected, handleRoomReconnected)
+      room.off(RoomEvent.TrackSubscribed, handleRoomReconnected)
+      room.off(RoomEvent.TrackUnmuted, handleRoomReconnected)
+    }
+  }, [
+    room,
+    connectionState,
+    activeTrack,
+    isStreamEnded,
+    onRequestTokenRefresh,
+    videoRef,
+  ])
 
   const statusTitle =
     connectionState === ConnectionState.Connected
@@ -131,7 +241,7 @@ function LiveKitSubscriberVideo({
           <Radio className="h-8 w-8 text-orange-500 opacity-60" />
         </div>
         <h4 className="text-lg font-bold text-white sm:text-xl">
-          Siaran Langsung Telah Berakhir
+          Siaran sudah berakhir
         </h4>
         <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate-400">
           Host toko cabang telah menyelesaikan sesi siaran langsung ini. Terima
@@ -297,6 +407,7 @@ export interface LiveKitStreamPlayerProps {
   isStreamEnded?: boolean
   isFullscreen?: boolean
   coverImage?: string | null
+  onRequestTokenRefresh?: () => void
 }
 
 interface AudioAutoPlayerProps {
@@ -413,6 +524,7 @@ export function LiveKitStreamPlayer({
   isStreamEnded = false,
   isFullscreen = false,
   coverImage,
+  onRequestTokenRefresh,
 }: LiveKitStreamPlayerProps) {
   const [isMuted, setIsMuted] = useState(false)
 
@@ -441,6 +553,7 @@ export function LiveKitStreamPlayer({
         coverImage={coverImage}
         isMuted={isMuted}
         onToggleMute={() => setIsMuted((prev) => !prev)}
+        onRequestTokenRefresh={onRequestTokenRefresh}
       />
     </LiveKitRoom>
   )

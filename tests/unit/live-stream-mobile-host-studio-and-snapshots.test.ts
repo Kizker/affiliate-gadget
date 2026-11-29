@@ -32,11 +32,14 @@ describe('Live Stream Mobile Host Studio, Clean Pinned Card, Adaptive Desktop & 
   const livePageCode = fs.readFileSync(livePagePath, 'utf-8')
   const snapshotHelperCode = fs.readFileSync(snapshotHelperPath, 'utf-8')
 
-  it('1. Mobile Viewer Pinned Card: eliminates bulky "Disematkan Host" badge and provides prominent title & price', () => {
+  it('1. Mobile Viewer Pinned Card: eliminates bulky "Disematkan Host" & "Diskon Sematan Live" badges, stretches full width, and provides prominent title & price', () => {
     // Card exists on mobile viewer
     expect(viewerCode).toContain('{pinnedProduct && (')
-    // The bulky "Disematkan Host" badge is removed
+    // The bulky "Disematkan Host" and "Diskon Sematan Live" badges are removed
     expect(viewerCode).not.toContain('Disematkan Host')
+    expect(viewerCode).not.toContain('Diskon Sematan Live (1x checkout)')
+    // Pinned card is stretched full width
+    expect(viewerCode).toContain('w-full max-w-full')
     // Title and price are rendered prominently
     expect(viewerCode).toContain('pinnedProduct.productTitle')
     expect(viewerCode).toContain('pinnedProduct.productPrice')
@@ -52,9 +55,9 @@ describe('Live Stream Mobile Host Studio, Clean Pinned Card, Adaptive Desktop & 
       'createPortal(mobileStudio, document.body)'
     )
     expect(broadcasterCode).toContain('mobile-live-active')
-    // Floating live chat stream on video with max-h-[46dvh] without min-height so empty state sits snug at bottom
+    // Floating live chat stream on video with compact max-h-[24dvh] without min-height so host isn't covered
     expect(broadcasterCode).toContain('mobileChatScrollRef')
-    expect(broadcasterCode).toContain('max-h-[46dvh]')
+    expect(broadcasterCode).toContain('max-h-[24dvh]')
     expect(broadcasterCode).not.toContain('min-h-[160px]')
     expect(broadcasterCode).toContain('Balas komentar sebagai Host...')
     expect(broadcasterCode).toContain('handleSendHostComment')
@@ -64,7 +67,7 @@ describe('Live Stream Mobile Host Studio, Clean Pinned Card, Adaptive Desktop & 
     expect(broadcasterCode).toContain('bg-white p-4 text-slate-900')
     // Keyboard avoidance
     expect(broadcasterCode).toContain('useKeyboardInset')
-    expect(broadcasterCode).toContain('translateY(-${keyboardInset}px)')
+    expect(broadcasterCode).toContain('keyboardInset > 0')
   })
 
   it('3. Desktop Viewer Adaptive View: detects mobile vertical stream and displays uncropped with ambient backdrop', () => {

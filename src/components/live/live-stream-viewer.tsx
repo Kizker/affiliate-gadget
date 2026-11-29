@@ -180,7 +180,31 @@ export function LiveStreamViewer({
     token: livekitToken,
     wsUrl: livekitWsUrl,
     loading: isTokenLoading,
+    refetch: refetchLiveKitToken,
   } = useLiveKitToken(streamId, 'viewer', undefined, initialToken, isLive)
+
+  // Poll status siaran ringan di background agar jika host mengakhiri live / reconnect saat WS sempat putus,
+  // status viewer seketika tersinkronisasi tanpa harus refresh manual
+  useEffect(() => {
+    if (!streamId || isEnded) return
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/live-streams/${streamId}`, {
+          cache: 'no-store',
+        })
+        if (!res.ok) return
+        const json = await res.json()
+        if (json.success && json.data) {
+          setStream((prev) =>
+            prev?.status !== json.data.status ? json.data : prev
+          )
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    }, 8000)
+    return () => clearInterval(interval)
+  }, [streamId, isEnded])
 
   const { keyboardInset } = useKeyboardInset(isMobile)
 
@@ -330,18 +354,14 @@ export function LiveStreamViewer({
 
   // Render Video Box (Single Instance Provider to prevent LiveKit duplicate identity conflicts)
   const renderLiveVideo = (showOverlayControls = true) => {
-    if (!isLive) {
+    if (!isLive || isEnded) {
       return (
         <div className="flex h-full w-full flex-col items-center justify-center bg-slate-950 p-6 text-center text-white">
           <Radio className="mb-3 h-12 w-12 animate-pulse text-slate-500" />
-          <h3 className="text-base font-bold">
-            {stream.status === 'ENDED'
-              ? 'Siaran Telah Berakhir'
-              : 'Siaran Belum Dimulai'}
-          </h3>
+          <h3 className="text-base font-bold">Siaran sudah berakhir</h3>
           <p className="mt-1 text-xs text-slate-400">
-            Host toko fisik akan kembali menyiarkan produk gadget pilihan
-            segera.
+            Host toko fisik telah mengakhiri sesi siaran langsung ini. Terima
+            kasih telah menonton!
           </p>
           <Link
             href="/"
@@ -392,6 +412,7 @@ export function LiveStreamViewer({
               isStreamEnded={isEnded}
               isFullscreen={isFullscreen}
               coverImage={stream.coverImage}
+              onRequestTokenRefresh={refetchLiveKitToken}
             />
           )}
         </div>
@@ -600,15 +621,15 @@ export function LiveStreamViewer({
           {/* Floating Comments Stream */}
           <div
             ref={mobileChatScrollRef}
-            className="pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col gap-1.5 overflow-y-auto pr-14 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="pointer-events-auto flex max-h-[24dvh] w-full min-w-0 max-w-full flex-col gap-1.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             style={{
               maskImage:
-                messages.length > 3
-                  ? 'linear-gradient(to bottom, transparent 0%, black 12%)'
+                messages.length > 2
+                  ? 'linear-gradient(to bottom, transparent 0%, black 28%)'
                   : undefined,
               WebkitMaskImage:
-                messages.length > 3
-                  ? 'linear-gradient(to bottom, transparent 0%, black 12%)'
+                messages.length > 2
+                  ? 'linear-gradient(to bottom, transparent 0%, black 28%)'
                   : undefined,
             }}
           >
@@ -620,12 +641,12 @@ export function LiveStreamViewer({
                 return (
                   <div
                     key={msg.id}
-                    className="shadow-xs flex items-center gap-1.5 self-start rounded-full border border-white/10 bg-black/40 px-2.5 py-0.5 text-[11px] text-white/80 backdrop-blur-sm"
+                    className="shadow-xs flex max-w-full items-center gap-1.5 self-start rounded-full border border-white/10 bg-black/40 px-2.5 py-0.5 text-[11px] text-white/80 backdrop-blur-sm"
                   >
-                    <span className="font-semibold text-amber-300">
+                    <span className="truncate font-semibold text-amber-300">
                       {msg.userName}
                     </span>
-                    <span className="text-white/70">bergabung</span>
+                    <span className="shrink-0 text-white/70">bergabung</span>
                   </div>
                 )
               }
@@ -633,12 +654,15 @@ export function LiveStreamViewer({
               return (
                 <div
                   key={msg.id}
-                  className="flex min-w-0 max-w-[82%] items-start gap-1.5 self-start break-all rounded-2xl border border-white/10 bg-black/60 px-3 py-1.5 text-xs text-white shadow-sm backdrop-blur-md [overflow-wrap:anywhere] sm:max-w-[85%]"
+                  className="flex w-fit min-w-0 max-w-full items-center gap-1.5 self-start rounded-2xl border border-white/10 bg-black/60 px-3 py-1.5 text-xs text-white shadow-sm backdrop-blur-md"
                 >
                   <span className="shrink-0 font-bold text-orange-400">
                     {msg.userName}:
                   </span>
-                  <span className="min-w-0 flex-1 break-all leading-snug text-white/95 [overflow-wrap:anywhere]">
+                  <span
+                    className="min-w-0 flex-1 truncate leading-snug text-white/95 [overflow-wrap:anywhere] [word-break:break-word]"
+                    title={msg.message}
+                  >
                     {msg.message}
                   </span>
                 </div>
@@ -653,8 +677,8 @@ export function LiveStreamViewer({
 
           {/* Pinned Product Floating Card on Mobile */}
           {pinnedProduct && !isEnded && (
-            <div className="pointer-events-auto relative flex max-w-[62%] items-center justify-between gap-2 self-start rounded-2xl border border-orange-500/40 bg-white/95 p-2 text-slate-900 shadow-2xl shadow-black/20 backdrop-blur-md animate-in slide-in-from-bottom-2 sm:max-w-[280px]">
-              <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="pointer-events-auto relative flex w-full max-w-full items-center justify-between gap-2.5 self-stretch rounded-2xl border border-orange-500/40 bg-white/95 p-2.5 text-slate-900 shadow-2xl shadow-black/20 backdrop-blur-md animate-in slide-in-from-bottom-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
                   {pinnedProduct.productImage ? (
                     <img
@@ -686,23 +710,17 @@ export function LiveStreamViewer({
                     (pinnedProduct.originalPrice ||
                       pinnedProduct.productPrice ||
                       0) ? (
-                    <div className="space-y-0.5">
-                      <span className="inline-flex items-center gap-1 rounded bg-rose-50 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-600">
-                        🔥 Diskon Sematan Live (1x checkout)
-                      </span>
-                      <div className="flex flex-wrap items-baseline gap-1">
-                        <p className="text-xs font-extrabold text-orange-600 sm:text-sm">
-                          Rp{' '}
-                          {pinnedProduct.discountPrice.toLocaleString('id-ID')}
-                        </p>
-                        <p className="text-[10px] text-slate-400 line-through">
-                          Rp{' '}
-                          {(
-                            pinnedProduct.originalPrice ||
-                            pinnedProduct.productPrice
-                          )?.toLocaleString('id-ID')}
-                        </p>
-                      </div>
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+                      <p className="text-xs font-extrabold text-orange-600 sm:text-sm">
+                        Rp {pinnedProduct.discountPrice.toLocaleString('id-ID')}
+                      </p>
+                      <p className="text-[10px] text-slate-400 line-through">
+                        Rp{' '}
+                        {(
+                          pinnedProduct.originalPrice ||
+                          pinnedProduct.productPrice
+                        )?.toLocaleString('id-ID')}
+                      </p>
                     </div>
                   ) : (
                     <p className="mt-0.5 text-xs font-extrabold text-orange-600 sm:text-sm">
@@ -718,7 +736,7 @@ export function LiveStreamViewer({
                     : `/gadget/${pinnedProduct.productId}${pinnedProduct.variantId ? `?variantId=${pinnedProduct.variantId}` : ''}`
                 }
                 target="_blank"
-                className="shrink-0 rounded-xl bg-orange-500 px-3 py-1.5 text-xs font-bold text-white shadow-md shadow-orange-500/20 transition-all hover:bg-orange-600 active:scale-95"
+                className="shrink-0 rounded-xl bg-orange-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-md shadow-orange-500/20 transition-all hover:bg-orange-600 active:scale-95"
               >
                 Beli
               </Link>

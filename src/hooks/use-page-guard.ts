@@ -50,6 +50,7 @@ const ROUTE_ACCESS_MATRIX: Record<string, string[]> = {
     'STORE_ADMIN',
     'STORE_SALES',
     'AFTER_SALES',
+    'MITRA',
   ],
   '/dashboard/admin/etalase': [
     'SUPER_ADMIN',
@@ -101,6 +102,8 @@ export function usePageGuard(routePrefix: string) {
     if (allowedRoles && !allowedRoles.includes(role)) {
       if (role === 'AFTER_SALES') {
         router.replace('/dashboard/after-sales')
+      } else if (role === 'MITRA') {
+        router.replace('/dashboard/mitra')
       } else {
         router.replace('/dashboard/admin')
       }

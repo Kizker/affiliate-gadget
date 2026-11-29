@@ -238,7 +238,7 @@ const mitraNavSections: NavSection[] = [
     items: [
       {
         icon: MessageSquare,
-        label: 'Pesan Konsultasi',
+        label: 'Chat Konsultasi Pelanggan',
         href: '/dashboard/admin/chat',
       },
     ],
@@ -253,7 +253,7 @@ const mitraNavSections: NavSection[] = [
       },
       {
         icon: Settings,
-        label: 'Pengaturan Akun',
+        label: 'Pengaturan',
         href: '/dashboard/mitra/settings',
       },
       {
@@ -629,7 +629,7 @@ export function Sidebar({
                       Affiliate<span className="text-orange-500">Gadget</span>
                     </span>
                     <span className="text-[10px] font-bold uppercase leading-none tracking-wider text-slate-400 dark:text-slate-500">
-                      Admin
+                      {effectiveRole === 'MITRA' ? 'Mitra Servis' : 'Admin'}
                     </span>
                   </div>
                 </Link>

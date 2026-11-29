@@ -102,10 +102,15 @@ export async function POST(req: NextRequest) {
         },
       })
 
+      // Penting: jika pemohon adalah Mitra Servis, pastikan room CS ke Superadmin tidak tertukar
+      // dengan room konsultasi pelanggan yang mana claimedById-nya adalah Mitra itu sendiri
       let room = await prisma.adminChatRoom.findFirst({
         where: {
           customerId: session.user.id,
           storeId: null,
+          NOT: {
+            claimedById: session.user.id,
+          },
         },
         orderBy: { lastMessageAt: 'desc' },
       })

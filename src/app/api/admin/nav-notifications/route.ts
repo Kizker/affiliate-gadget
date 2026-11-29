@@ -8,7 +8,10 @@ export async function GET() {
   try {
     const session = await auth()
 
-    if (!session?.user?.id || !isAdminStaffRole(session.user.role)) {
+    if (
+      !session?.user?.id ||
+      (!isAdminStaffRole(session.user.role) && session.user.role !== 'MITRA')
+    ) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
@@ -19,6 +22,41 @@ export async function GET() {
 
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    }
+
+    // Role MITRA: Khusus memantau chat konsultasi pelanggan dan bantuan superadmin
+    if (user.role === 'MITRA') {
+      const unreadChat = await prisma.adminChatMessage.count({
+        where: {
+          isRead: false,
+          senderId: { not: user.id },
+          room: {
+            OR: [
+              { claimedById: user.id },
+              { customerId: user.id, storeId: null },
+            ],
+          },
+        },
+      })
+
+      const counts = {
+        orders: 0,
+        ordersNeedProcessing: 0,
+        ordersPendingPayment: 0,
+        chat: unreadChat,
+        finance: 0,
+        complaints: 0,
+        returns: 0,
+        ads: 0,
+        live: 0,
+        mitras: 0,
+        total: unreadChat,
+      }
+
+      return NextResponse.json({
+        success: true,
+        counts,
+      })
     }
 
     // Role AFTER_SALES: Khusus memantau percakapan pesanan COMPLETED dan komplain/retur cabang binaan

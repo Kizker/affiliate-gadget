@@ -51,23 +51,34 @@ describe('Mitra Servis Chat & Consultation Context Verification', () => {
     expect(adminChatContent).toContain('Konsultasi Servis')
   })
 
-  it('4. Mitra Servis has Pesan Konsultasi in Sidebar and Dashboard', () => {
+  it('4. Mitra Servis has Chat Konsultasi Pelanggan, Edit Profil Toko, Pengaturan, and Bantuan Superadmin in Sidebar while removing redundant buttons from Mitra Dashboard header', () => {
     const sidebarPath = path.resolve(
       process.cwd(),
       'src/components/dashboard/sidebar.tsx'
     )
     const sidebarContent = fs.readFileSync(sidebarPath, 'utf-8')
 
-    expect(sidebarContent).toContain("label: 'Pesan Konsultasi'")
+    expect(sidebarContent).toContain("label: 'Chat Konsultasi Pelanggan'")
     expect(sidebarContent).toContain("href: '/dashboard/admin/chat'")
+    expect(sidebarContent).toContain("label: 'Edit Profil Toko'")
+    expect(sidebarContent).toContain("label: 'Pengaturan'")
+    expect(sidebarContent).toContain("label: 'Bantuan Superadmin'")
+
+    const mitraLayoutPath = path.resolve(
+      process.cwd(),
+      'src/app/dashboard/mitra/layout.tsx'
+    )
+    const layoutContent = fs.readFileSync(mitraLayoutPath, 'utf-8')
+    expect(layoutContent).toContain('AdminLayoutClient')
+    expect(layoutContent).toContain('userRole="MITRA"')
 
     const mitraDashboardPath = path.resolve(
       process.cwd(),
       'src/app/dashboard/mitra/page.tsx'
     )
     const dashboardContent = fs.readFileSync(mitraDashboardPath, 'utf-8')
-    expect(dashboardContent).toContain('Chat Konsultasi Pelanggan')
-    expect(dashboardContent).toContain('href="/dashboard/admin/chat"')
+    expect(dashboardContent).not.toContain('Chat Konsultasi Pelanggan')
+    expect(dashboardContent).not.toContain('Bantuan Superadmin')
   })
 
   it('5. ChatHeader displays Mitra Servis: [Name] in emerald instead of Admin Toko', () => {

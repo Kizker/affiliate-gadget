@@ -221,11 +221,14 @@ export async function GET() {
       }
     } else if (user.role === 'MITRA') {
       whereClause = {
-        messages: { some: {} },
         OR: [
           // Bantuan langsung Mitra ke Superadmin
-          { customerId: session.user.id, storeId: null },
-          // Percakapan yang diklaim oleh mitra ini
+          {
+            customerId: session.user.id,
+            storeId: null,
+            NOT: { claimedById: session.user.id },
+          },
+          // Percakapan konsultasi servis yang diklaim oleh mitra ini
           { claimedById: session.user.id },
         ],
       }
@@ -340,7 +343,9 @@ export async function GET() {
 
     const enrichedRooms = rooms.map((room) => {
       const isStoreHelpToSuperAdmin =
-        room.customerId === session.user.id && room.storeId === null
+        room.customerId === session.user.id &&
+        room.storeId === null &&
+        room.claimedById !== session.user.id
 
       const isCompletedHandover = room.order?.status === 'COMPLETED'
       const isStoreAdminUser =
@@ -362,9 +367,12 @@ export async function GET() {
 
     for (const room of enrichedRooms) {
       const isAfterSalesRole = user.role === 'AFTER_SALES'
+      const isMitraRole = user.role === 'MITRA'
       const key = isAfterSalesRole
         ? `${room.customerId}_aftersales_order_${room.orderId || room.id}`
-        : `${room.customerId}_${room.storeId || 'CS'}`
+        : isMitraRole
+          ? `${room.customerId}_${room.isStoreHelpToSuperAdmin ? 'CS_HELP' : room.claimedById || 'MITRA'}`
+          : `${room.customerId}_${room.storeId || 'CS'}`
 
       if (!seenRoomKeys.has(key)) {
         seenRoomKeys.add(key)

@@ -284,11 +284,11 @@ export function useLiveChat({
           pingIntervalRef.current = null
         }
 
-        // Exponential backoff reconnect: 1s, 2s, 4s, 8s (max 5 tries)
-        if (reconnectAttemptsRef.current < 5 && !isStreamEnded && enabled) {
+        // Unlimited auto-reconnect dengan exponential backoff (maks 5 detik) selama siaran belum berakhir
+        if (!isStreamEnded && enabled) {
           const timeout = Math.min(
-            1000 * Math.pow(2, reconnectAttemptsRef.current),
-            10000
+            1000 * Math.pow(1.6, reconnectAttemptsRef.current),
+            5000
           )
           reconnectAttemptsRef.current += 1
           reconnectTimeoutRef.current = setTimeout(connectWs, timeout)

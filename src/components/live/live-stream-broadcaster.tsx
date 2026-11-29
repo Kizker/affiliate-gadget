@@ -875,15 +875,15 @@ function LiveKitStudioControls({
           {/* Floating Comments Stream (Overlay di atas video, menempel di bawah / di atas barang sematan) */}
           <div
             ref={mobileChatScrollRef}
-            className="pointer-events-auto flex max-h-[46dvh] w-full min-w-0 max-w-full flex-col gap-1.5 overflow-y-auto pr-16 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="pointer-events-auto flex max-h-[24dvh] w-full min-w-0 max-w-full flex-col gap-1.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             style={{
               maskImage:
-                messages.length > 3
-                  ? 'linear-gradient(to bottom, transparent 0%, black 12%)'
+                messages.length > 2
+                  ? 'linear-gradient(to bottom, transparent 0%, black 28%)'
                   : undefined,
               WebkitMaskImage:
-                messages.length > 3
-                  ? 'linear-gradient(to bottom, transparent 0%, black 12%)'
+                messages.length > 2
+                  ? 'linear-gradient(to bottom, transparent 0%, black 28%)'
                   : undefined,
             }}
           >
@@ -895,12 +895,12 @@ function LiveKitStudioControls({
                 return (
                   <div
                     key={msg.id}
-                    className="shadow-xs flex items-center gap-1.5 self-start rounded-full border border-white/10 bg-black/40 px-2.5 py-0.5 text-[11px] text-white/80 backdrop-blur-sm"
+                    className="shadow-xs flex max-w-full items-center gap-1.5 self-start rounded-full border border-white/10 bg-black/40 px-2.5 py-0.5 text-[11px] text-white/80 backdrop-blur-sm"
                   >
-                    <span className="font-semibold text-amber-300">
+                    <span className="truncate font-semibold text-amber-300">
                       {msg.userName}
                     </span>
-                    <span className="text-white/70">bergabung</span>
+                    <span className="shrink-0 text-white/70">bergabung</span>
                   </div>
                 )
               }
@@ -908,7 +908,7 @@ function LiveKitStudioControls({
               return (
                 <div
                   key={msg.id}
-                  className="flex min-w-0 max-w-[82%] items-start gap-1.5 self-start break-all rounded-2xl border border-white/10 bg-black/60 px-3 py-1.5 text-xs text-white shadow-sm backdrop-blur-md [overflow-wrap:anywhere] sm:max-w-[85%]"
+                  className="flex w-fit min-w-0 max-w-full items-center gap-1.5 self-start rounded-2xl border border-white/10 bg-black/60 px-3 py-1.5 text-xs text-white shadow-sm backdrop-blur-md"
                 >
                   <span className="shrink-0 font-bold text-orange-500">
                     {msg.userName === 'Host Toko' ? (
@@ -918,7 +918,10 @@ function LiveKitStudioControls({
                     ) : null}
                     {msg.userName}:
                   </span>
-                  <span className="min-w-0 flex-1 break-all leading-snug text-white/95 [overflow-wrap:anywhere]">
+                  <span
+                    className="min-w-0 flex-1 truncate break-all leading-snug text-white/95 [overflow-wrap:anywhere]"
+                    title={msg.message}
+                  >
                     {msg.message}
                   </span>
                 </div>
@@ -931,10 +934,10 @@ function LiveKitStudioControls({
             )}
           </div>
 
-          {/* Floating Pinned Product Card (Light Mode Bersih - Setengah Lebar) */}
+          {/* Floating Pinned Product Card (Light Mode Bersih - Lebar Maksimal Sesuai Layar) */}
           {pinnedProduct && (
-            <div className="pointer-events-auto relative flex max-w-[62%] items-center justify-between gap-2 self-start rounded-2xl border border-orange-500/40 bg-white/95 p-2 text-slate-900 shadow-2xl shadow-black/20 backdrop-blur-md animate-in slide-in-from-bottom-2 sm:max-w-[280px]">
-              <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="pointer-events-auto relative flex w-full max-w-full items-center justify-between gap-2.5 self-stretch rounded-2xl border border-orange-500/40 bg-white/95 p-2.5 text-slate-900 shadow-2xl shadow-black/20 backdrop-blur-md animate-in slide-in-from-bottom-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
                   {pinnedProduct.productImage ? (
                     <img
@@ -958,7 +961,7 @@ function LiveKitStudioControls({
                     (pinnedProduct.originalPrice ||
                       pinnedProduct.productPrice ||
                       0) ? (
-                    <div className="flex flex-wrap items-baseline gap-1">
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
                       <p className="text-xs font-extrabold text-orange-600">
                         Rp {pinnedProduct.discountPrice.toLocaleString('id-ID')}
                       </p>
@@ -971,7 +974,7 @@ function LiveKitStudioControls({
                       </p>
                     </div>
                   ) : (
-                    <p className="text-xs font-extrabold text-orange-600">
+                    <p className="mt-0.5 text-xs font-extrabold text-orange-600">
                       Rp {pinnedProduct.productPrice?.toLocaleString('id-ID')}
                     </p>
                   )}
