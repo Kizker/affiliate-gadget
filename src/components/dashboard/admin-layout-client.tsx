@@ -2,10 +2,13 @@
 
 import React, { useState, useEffect } from 'react'
 import { SidebarProvider, useSidebar } from '@/context/sidebar-context'
-import { AdminNotificationsProvider } from '@/context/admin-notifications-context'
+import {
+  AdminNotificationsProvider,
+  useAdminNotifications,
+} from '@/context/admin-notifications-context'
 import { Sidebar } from '@/components/dashboard/sidebar'
 import { AdminNotificationBell } from '@/components/dashboard/admin-notification-bell'
-import { ExternalLink, Store } from 'lucide-react'
+import { ExternalLink, MessageSquare, Store } from 'lucide-react'
 import { AdminFooter } from '@/components/dashboard/admin-footer'
 
 import Link from 'next/link'
@@ -25,11 +28,17 @@ function AdminLayoutInner({
   hasStore?: boolean
 }) {
   const { isCollapsed } = useSidebar()
+  const { counts } = useAdminNotifications()
   const pathname = usePathname()
   const router = useRouter()
   const isChatPage =
     pathname?.startsWith('/dashboard/admin/chat') ||
     pathname?.startsWith('/dashboard/after-sales/chat')
+  const chatHref =
+    userRole === 'AFTER_SALES'
+      ? '/dashboard/after-sales/chat'
+      : '/dashboard/admin/chat'
+  const unreadChatCount = counts.chat || 0
   const isOnboardingPage = pathname?.startsWith('/dashboard/admin/onboarding')
 
   const [activeSlug, setActiveSlug] = useState<string | null>(storeSlug || null)
@@ -121,6 +130,24 @@ function AdminLayoutInner({
 
           {/* Right Header Quick Links & Notifications */}
           <div className="flex items-center gap-2.5">
+            <Link
+              href={chatHref}
+              aria-label="Pesan Chat Belum Dibaca"
+              title={
+                unreadChatCount > 0
+                  ? `${unreadChatCount} percakapan pesan belum dibaca`
+                  : 'Pesan & Live Chat'
+              }
+              className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-700 transition hover:bg-blue-50 hover:text-blue-600 active:scale-95 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-blue-950/40 dark:hover:text-blue-400"
+            >
+              <MessageSquare className="h-4 w-4" />
+              {unreadChatCount > 0 && (
+                <span className="shadow-xs absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[9px] font-black text-white">
+                  {unreadChatCount > 99 ? '99+' : unreadChatCount}
+                </span>
+              )}
+            </Link>
+
             <AdminNotificationBell />
 
             {userRole !== 'AFTER_SALES' && (

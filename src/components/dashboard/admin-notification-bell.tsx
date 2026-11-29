@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation'
 import {
   Bell,
   ShoppingCart,
-  MessageSquare,
   Wallet,
   ShieldCheck,
   RotateCcw,
@@ -47,20 +46,10 @@ export function AdminNotificationBell() {
     }
   }, [isOpen])
 
-  // Items configuration with counts
+  // Items configuration with counts (khusus notifikasi operasional/sistem; chat dipisah ke badge Pesan tersendiri)
   const currentActiveItems = useMemo(() => {
     if (isAfterSales) {
       return [
-        {
-          id: 'chat',
-          title: 'Pesan Purna Jual Pelanggan',
-          count: counts.chat,
-          description: 'Pesan pelanggan pesanan selesai',
-          href: '/dashboard/after-sales/chat',
-          icon: MessageSquare,
-          color:
-            'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400',
-        },
         {
           id: 'returns',
           title: 'Pengajuan Retur / Refund',
@@ -94,16 +83,6 @@ export function AdminNotificationBell() {
         icon: ShoppingCart,
         color:
           'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400',
-      },
-      {
-        id: 'chat',
-        title: 'Pesan Pelanggan',
-        count: counts.chat,
-        description: 'Pesan chat baru belum dibaca',
-        href: '/dashboard/admin/chat',
-        icon: MessageSquare,
-        color:
-          'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400',
       },
       {
         id: 'finance',

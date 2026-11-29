@@ -18,6 +18,7 @@ export interface AdminNavCounts {
   ordersNeedProcessing: number
   ordersPendingPayment: number
   chat: number
+  chatHelp: number
   finance: number
   complaints: number
   returns: number
@@ -32,6 +33,7 @@ const defaultCounts: AdminNavCounts = {
   ordersNeedProcessing: 0,
   ordersPendingPayment: 0,
   chat: 0,
+  chatHelp: 0,
   finance: 0,
   complaints: 0,
   returns: 0,
@@ -118,6 +120,7 @@ export function AdminNotificationsProvider({
   }, [session?.user?.id])
 
   const prevChatCountRef = useRef<number | null>(null)
+  const prevChatHelpCountRef = useRef<number | null>(null)
 
   // Load persisted read counts on mount
   useEffect(() => {
@@ -196,15 +199,23 @@ export function AdminNotificationsProvider({
         if (data.counts) {
           // Trigger audio chime if incoming unread chat count increased
           const incomingChat = Number(data.counts.chat) || 0
+          const incomingChatHelp = Number(data.counts.chatHelp) || 0
           if (
-            prevChatCountRef.current !== null &&
-            incomingChat > prevChatCountRef.current
+            (prevChatCountRef.current !== null &&
+              incomingChat > prevChatCountRef.current) ||
+            (prevChatHelpCountRef.current !== null &&
+              incomingChatHelp > prevChatHelpCountRef.current)
           ) {
             playChatNotificationSound()
           }
           prevChatCountRef.current = incomingChat
+          prevChatHelpCountRef.current = incomingChatHelp
 
-          setRawCounts(data.counts)
+          setRawCounts({
+            ...defaultCounts,
+            ...data.counts,
+            chatHelp: incomingChatHelp,
+          })
 
           // If user is currently on an active section, automatically sync and mark as read
           if (pathname) {
@@ -291,6 +302,7 @@ export function AdminNotificationsProvider({
       ordersNeedProcessing: rawCounts.ordersNeedProcessing,
       ordersPendingPayment: rawCounts.ordersPendingPayment,
       chat: rawCounts.chat,
+      chatHelp: rawCounts.chatHelp || 0,
       finance: rawCounts.finance,
       complaints: rawCounts.complaints,
       returns: rawCounts.returns,

@@ -545,6 +545,11 @@ export function Sidebar({
   const getItemBadgeCount = (href: string): number => {
     if (href === '/dashboard/admin/orders') return counts.orders
     if (
+      href === '/dashboard/admin/chat?cs=true' ||
+      href === '/dashboard/after-sales/chat?cs=true'
+    )
+      return counts.chatHelp || 0
+    if (
       href === '/dashboard/admin/chat' ||
       href === '/dashboard/after-sales/chat'
     )
@@ -728,6 +733,27 @@ export function Sidebar({
                       const rawBadge = getItemBadgeCount(item.href)
                       const dynamicBadge = rawBadge
                       const hasDynamicBadge = dynamicBadge > 0
+                      const isCustomerChatItem =
+                        item.href === '/dashboard/admin/chat' ||
+                        item.href === '/dashboard/after-sales/chat'
+                      const isHelpChatItem =
+                        item.href === '/dashboard/admin/chat?cs=true' ||
+                        item.href === '/dashboard/after-sales/chat?cs=true'
+                      const badgeBgClass = isCustomerChatItem
+                        ? 'bg-blue-600 text-white dark:bg-blue-500 dark:text-white'
+                        : isHelpChatItem
+                          ? 'bg-indigo-600 text-white dark:bg-indigo-500 dark:text-white'
+                          : 'bg-rose-500 text-white dark:bg-rose-600 dark:text-white'
+                      const dotBgClass = isCustomerChatItem
+                        ? 'bg-blue-500'
+                        : isHelpChatItem
+                          ? 'bg-indigo-500'
+                          : 'bg-rose-500'
+                      const dotPingClass = isCustomerChatItem
+                        ? 'bg-blue-400'
+                        : isHelpChatItem
+                          ? 'bg-indigo-400'
+                          : 'bg-rose-400'
                       const isLiveItem =
                         item.isLive ||
                         (item.href === '/dashboard/admin/live' &&
@@ -778,11 +804,7 @@ export function Sidebar({
                           {/* Dynamic Notification Count Badge (Expanded Mode) */}
                           {!isCollapsed && hasDynamicBadge && (
                             <span
-                              className={`shadow-xs inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-black leading-none ${
-                                isActive
-                                  ? 'bg-rose-500 text-white'
-                                  : 'bg-rose-500 text-white dark:bg-rose-600 dark:text-white'
-                              }`}
+                              className={`shadow-xs inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-black leading-none ${badgeBgClass}`}
                             >
                               {dynamicBadge > 99 ? '99+' : dynamicBadge}
                             </span>
@@ -807,8 +829,12 @@ export function Sidebar({
                           {/* Collapsed Mini Alert Dot */}
                           {isCollapsed && hasDynamicBadge && (
                             <span className="absolute right-1.5 top-1.5 flex h-2.5 w-2.5">
-                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" />
-                              <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-white bg-rose-500 dark:border-slate-950" />
+                              <span
+                                className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${dotPingClass}`}
+                              />
+                              <span
+                                className={`relative inline-flex h-2.5 w-2.5 rounded-full border border-white dark:border-slate-950 ${dotBgClass}`}
+                              />
                             </span>
                           )}
 
@@ -817,7 +843,9 @@ export function Sidebar({
                             <div className="pointer-events-none invisible absolute left-full top-1/2 z-50 ml-3 flex -translate-y-1/2 scale-95 items-center gap-2 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white opacity-0 shadow-xl transition-all duration-150 group-hover:visible group-hover:scale-100 group-hover:opacity-100 dark:bg-white dark:text-slate-950">
                               <span>{item.label}</span>
                               {hasDynamicBadge ? (
-                                <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                                <span
+                                  className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${badgeBgClass}`}
+                                >
                                   {dynamicBadge > 99 ? '99+' : dynamicBadge}
                                 </span>
                               ) : item.badge ? (

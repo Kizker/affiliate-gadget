@@ -638,7 +638,9 @@ function AdminChatContent() {
           return hasDiff ? nextRooms : prev
         })
         const unreadCount = mappedRooms.filter(
-          (r) => (r._count?.messages || 0) > 0
+          (r) =>
+            (r._count?.messages || 0) > 0 &&
+            (isSuperAdmin || paramCs || !r.isStoreHelpToSuperAdmin)
         ).length
         if (
           prevAdminUnreadRef.current !== null &&
@@ -779,6 +781,11 @@ function AdminChatContent() {
           )
           return hasDiff ? newMsgs : prev
         })
+
+        // Sinkronkan badge Pesan sidebar & header segera setelah pesan ditandai terbaca
+        if (!isPolling && typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('admin-notifications-refresh'))
+        }
       } catch (error: any) {
         if (!isPolling) {
           console.error('Error fetching messages:', error)
