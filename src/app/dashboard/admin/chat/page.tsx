@@ -386,10 +386,11 @@ function AdminChatContent() {
   const [activePinnedOrder, setActivePinnedOrder] =
     useState<PinnedOrderContext | null>(null)
 
-  // Handler untuk membuka/membuat ruang bantuan CS Superadmin (khusus Store Admin / Sales)
+  const csInitializedRef = useRef<boolean>(false)
+
+  // Handler untuk membuka/membuat ruang bantuan CS Superadmin (khusus Store Admin / Sales / After Sales / Mitra)
   const handleOpenSuperAdminCsChat = useCallback(async () => {
     try {
-      setLoading(true)
       const res = await fetch('/api/customer/chat/store-room', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -427,12 +428,13 @@ function AdminChatContent() {
         _count: { messages: 0 },
       }
 
-      setSelectedRoom(csRoom)
+      setSelectedRoom((curr) => (curr?.id === csRoom.id ? curr : csRoom))
       setShowChatOnMobile(true)
       setRooms((prev) => {
         const exists = prev.some((r) => r.id === csRoom.id)
-        if (exists)
-          return prev.map((r) => (r.id === csRoom.id ? { ...r, ...csRoom } : r))
+        if (exists) {
+          return prev
+        }
         return [csRoom, ...prev]
       })
     } catch (err) {
@@ -441,23 +443,36 @@ function AdminChatContent() {
     } finally {
       setLoading(false)
     }
-  }, [currentUserId, session?.user, userRole])
+  }, [
+    currentUserId,
+    session?.user?.name,
+    session?.user?.email,
+    session?.user?.image,
+    userRole,
+  ])
 
   // Auto-buka CS room jika diakses via parameter ?cs=true (Store Admin, After Sales, & Mitra)
   const isAllowedHelpUser =
     isStoreAdmin || userRole === 'AFTER_SALES' || userRole === 'MITRA'
 
   useEffect(() => {
-    if (isAllowedHelpUser && isAllowed) {
-      if (paramCs) {
+    if (!isAllowedHelpUser || !isAllowed) return
+
+    if (paramCs) {
+      if (!csInitializedRef.current) {
+        csInitializedRef.current = true
         handleOpenSuperAdminCsChat()
-      } else if (
-        selectedRoom?.isStoreHelpToSuperAdmin ||
-        (selectedRoom?.customerId === currentUserId &&
-          selectedRoom?.storeId === null &&
-          selectedRoom?.claimedById !== currentUserId)
-      ) {
-        // Beralih kembali dari Bantuan Superadmin ke Chat Konsultasi Pelanggan / Toko
+      }
+    } else {
+      csInitializedRef.current = false
+      setSelectedRoom((curr) => {
+        const isCurrentHelp =
+          curr?.isStoreHelpToSuperAdmin ||
+          (curr?.customerId === currentUserId &&
+            curr?.storeId === null &&
+            curr?.claimedById !== currentUserId)
+        if (!isCurrentHelp) return curr
+
         const firstCustomerRoom = rooms.find(
           (r) =>
             !r.isStoreHelpToSuperAdmin &&
@@ -467,8 +482,8 @@ function AdminChatContent() {
               r.claimedById !== currentUserId
             )
         )
-        setSelectedRoom(firstCustomerRoom || null)
-      }
+        return firstCustomerRoom || null
+      })
     }
   }, [
     paramCs,
@@ -476,7 +491,6 @@ function AdminChatContent() {
     isAllowed,
     handleOpenSuperAdminCsChat,
     rooms,
-    selectedRoom,
     currentUserId,
   ])
   const [activeOrderContext, setActiveOrderContext] = useState<{
@@ -600,8 +614,19 @@ function AdminChatContent() {
         )
 
         setRooms((prev) => {
-          if (prev.length !== mappedRooms.length) return mappedRooms
-          const hasDiff = mappedRooms.some((r, i) => {
+          // Pertahankan room Bantuan Superadmin yang sedang aktif dibuka jika belum ada pesan
+          // agar tidak hilang ketika background polling fetchRooms berjalan
+          const activeHelpRoom = prev.find(
+            (r) =>
+              r.isStoreHelpToSuperAdmin &&
+              !mappedRooms.some((m) => m.id === r.id)
+          )
+          const nextRooms = activeHelpRoom
+            ? [activeHelpRoom, ...mappedRooms]
+            : mappedRooms
+
+          if (prev.length !== nextRooms.length) return nextRooms
+          const hasDiff = nextRooms.some((r, i) => {
             const p = prev[i]
             return (
               !p ||
@@ -610,7 +635,7 @@ function AdminChatContent() {
               (r._count?.messages || 0) !== (p._count?.messages || 0)
             )
           })
-          return hasDiff ? mappedRooms : prev
+          return hasDiff ? nextRooms : prev
         })
         const unreadCount = mappedRooms.filter(
           (r) => (r._count?.messages || 0) > 0

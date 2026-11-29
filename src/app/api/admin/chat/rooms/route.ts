@@ -104,7 +104,12 @@ export async function GET() {
                       some: { content: { contains: 'return_reference' } },
                     },
                   },
-                  { claimedBy: { role: 'AFTER_SALES' } },
+                  {
+                    AND: [
+                      { claimedById: { not: null } },
+                      { claimedBy: { role: 'AFTER_SALES' } },
+                    ],
+                  },
                 ],
               }
             : {}),
@@ -233,7 +238,10 @@ export async function GET() {
           {
             customerId: session.user.id,
             storeId: null,
-            NOT: { claimedById: session.user.id },
+            OR: [
+              { claimedById: null },
+              { claimedById: { not: session.user.id } },
+            ],
           },
           // Percakapan konsultasi servis yang diklaim oleh mitra ini
           { claimedById: session.user.id },

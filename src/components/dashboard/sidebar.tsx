@@ -375,9 +375,25 @@ export function Sidebar({
   const { data: session } = useSession()
 
   const [mounted, setMounted] = useState(false)
+  const [currentSearch, setCurrentSearch] = useState('')
   useEffect(() => {
     setMounted(true)
-  }, [])
+    if (typeof window !== 'undefined') {
+      setCurrentSearch(window.location.search)
+    }
+  }, [pathname])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const syncSearch = () => setCurrentSearch(window.location.search)
+    syncSearch()
+    const timer = setInterval(syncSearch, 300)
+    window.addEventListener('popstate', syncSearch)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('popstate', syncSearch)
+    }
+  }, [pathname])
 
   const [liveAvatar, setLiveAvatar] = useState<string | null>(null)
 
@@ -497,6 +513,21 @@ export function Sidebar({
 
   // Helper to check if item is active
   const checkIsActive = (href: string) => {
+    const [hrefPath, hrefQuery] = href.split('?')
+    const isCsQuery = mounted && currentSearch.includes('cs=true')
+
+    if (hrefQuery === 'cs=true') {
+      return pathname === hrefPath && isCsQuery
+    }
+
+    if (
+      (hrefPath === '/dashboard/admin/chat' ||
+        hrefPath === '/dashboard/after-sales/chat') &&
+      !hrefQuery
+    ) {
+      return pathname === hrefPath && !isCsQuery
+    }
+
     if (
       href === '/dashboard/admin' ||
       href === '/dashboard/mitra' ||
@@ -505,7 +536,8 @@ export function Sidebar({
       return pathname === href
     }
     return (
-      pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
+      pathname === hrefPath ||
+      (hrefPath !== '/' && pathname.startsWith(hrefPath + '/'))
     )
   }
 

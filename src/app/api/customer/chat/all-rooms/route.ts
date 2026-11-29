@@ -10,12 +10,15 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Non-blocking cleanup of abandoned empty rooms in background (only rooms older than 15 minutes)
+    // Non-blocking cleanup of abandoned empty store/CS rooms (exclude Mitra consultation rooms)
     await prisma.adminChatRoom
       .deleteMany({
         where: {
           messages: { none: {} },
-          createdAt: { lt: new Date(Date.now() - 15 * 60 * 1000) },
+          OR: [
+            { claimedById: null },
+            { claimedBy: { role: { not: 'MITRA' } } },
+          ],
         },
       })
       .catch(() => {})

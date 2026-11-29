@@ -108,9 +108,10 @@ export async function POST(req: NextRequest) {
         where: {
           customerId: session.user.id,
           storeId: null,
-          NOT: {
-            claimedById: session.user.id,
-          },
+          OR: [
+            { claimedById: null },
+            { claimedById: { not: session.user.id } },
+          ],
         },
         orderBy: { lastMessageAt: 'desc' },
       })
