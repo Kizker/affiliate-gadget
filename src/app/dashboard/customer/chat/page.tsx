@@ -221,8 +221,18 @@ function CustomerChatContent() {
           return prevRooms
         })
       }
+      const preserveId =
+        selectedRoomRef.current?.id &&
+        (!selectedRoomRef.current.messages ||
+          selectedRoomRef.current.messages.length === 0)
+          ? selectedRoomRef.current.id
+          : null
+      const allRoomsUrl = preserveId
+        ? `/api/customer/chat/all-rooms?preserveRoomId=${encodeURIComponent(preserveId)}`
+        : '/api/customer/chat/all-rooms'
+
       const [adminRes, techRes] = await Promise.all([
-        fetch('/api/customer/chat/all-rooms'),
+        fetch(allRoomsUrl),
         fetch('/api/chat/rooms'),
       ])
 
@@ -1262,16 +1272,33 @@ function CustomerChatContent() {
       if (!res.ok) throw new Error('Gagal mengirim pesan')
 
       const data = await res.json()
+      const resolvedRoomId = data.roomId || selectedRoom.id
+      if (data.roomId && data.roomId !== selectedRoom.id) {
+        setSelectedRoom((prev) =>
+          prev && prev.id === selectedRoom.id
+            ? { ...prev, id: data.roomId }
+            : prev
+        )
+        if (typeof window !== 'undefined') {
+          window.history.replaceState(
+            { chatRoomMobile: true, roomId: data.roomId },
+            '',
+            `/dashboard/customer/chat?roomId=${data.roomId}`
+          )
+        }
+      }
+
       setMessages((prev) =>
         prev.map((m) => (m.id === tempId ? data.message : m))
       )
       setShouldScrollToBottom(true)
 
       setRooms((prev) => {
-        const roomExists = prev.some((r) => r.id === selectedRoom.id)
+        const roomExists = prev.some((r) => r.id === resolvedRoomId)
         if (!roomExists) {
           const newRoomInList: ChatRoom = {
             ...selectedRoom,
+            id: resolvedRoomId,
             lastMessageAt: new Date().toISOString(),
             messages: [
               {
@@ -1285,7 +1312,7 @@ function CustomerChatContent() {
           return [newRoomInList, ...prev]
         }
         return prev.map((r) =>
-          r.id === selectedRoom.id
+          r.id === resolvedRoomId
             ? {
                 ...r,
                 lastMessageAt: new Date().toISOString(),
@@ -1367,6 +1394,10 @@ function CustomerChatContent() {
     setShouldScrollToBottom(true)
 
     try {
+      const isCsRoom =
+        Boolean((selectedRoom.store as any)?.isCs) ||
+        selectedRoom.storeId === 'superadmin' ||
+        selectedRoom.storeId === 'cs'
       const res = await fetch('/api/customer/chat/message', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1374,6 +1405,9 @@ function CustomerChatContent() {
           roomId: selectedRoom.id,
           content: contentToSend,
           messageType,
+          orderId: order.id,
+          storeId: isCsRoom ? undefined : selectedRoom.storeId || undefined,
+          isCs: isCsRoom,
         }),
       })
 
@@ -1442,6 +1476,10 @@ function CustomerChatContent() {
 
       let res
       if (selectedRoom.type === 'admin') {
+        const isCsRoom =
+          Boolean((selectedRoom.store as any)?.isCs) ||
+          selectedRoom.storeId === 'superadmin' ||
+          selectedRoom.storeId === 'cs'
         res = await fetch('/api/customer/chat/message', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1450,6 +1488,10 @@ function CustomerChatContent() {
             content: defaultText,
             messageType,
             mediaUrl: uploadData.url,
+            orderId:
+              selectedRoom.orderId || activeOrderContext?.orderId || undefined,
+            storeId: isCsRoom ? undefined : selectedRoom.storeId || undefined,
+            isCs: isCsRoom,
           }),
         })
       } else {

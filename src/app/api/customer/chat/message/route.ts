@@ -146,7 +146,17 @@ export async function POST(req: NextRequest) {
           })
         }
       } else if (!room) {
-        // Prioritaskan order yang dikirim dari client jika ada
+        let targetStoreId: string | null = null
+        if (reqStoreId && reqStoreId !== 'superadmin' && reqStoreId !== 'cs') {
+          const storeExists = await prisma.store.findFirst({
+            where: { OR: [{ id: reqStoreId }, { slug: reqStoreId }] },
+            select: { id: true },
+          })
+          if (storeExists) targetStoreId = storeExists.id
+        }
+
+        // Hanya tautkan pesanan jika reqOrderId eksplisit dikirim dari client!
+        // Jangan pernah menarik pesanan lama secara acak ketika customer sedang chat langsung dari halaman toko/produk.
         const targetOrder = reqOrderId
           ? await prisma.order.findFirst({
               where: { id: reqOrderId, userId: session.user.id },
@@ -160,96 +170,145 @@ export async function POST(req: NextRequest) {
                     },
                   },
                 },
-              },
-            })
-          : await prisma.order.findFirst({
-              where: { userId: session.user.id },
-              orderBy: { createdAt: 'desc' },
-              include: {
-                store: {
-                  include: {
-                    group: {
-                      include: {
-                        afterSalesUser: true,
-                      },
-                    },
-                  },
+                returnRequests: {
+                  select: { id: true },
+                  take: 1,
                 },
-              },
-            })
-
-        let targetStoreId: string | null = null
-        if (reqStoreId && reqStoreId !== 'superadmin' && reqStoreId !== 'cs') {
-          const storeExists = await prisma.store.findUnique({
-            where: { id: reqStoreId },
-            select: { id: true },
-          })
-          if (storeExists) targetStoreId = storeExists.id
-        }
-        if (!targetStoreId && targetOrder?.storeId) {
-          targetStoreId = targetOrder.storeId
-        }
-
-        const afterSalesUser = targetOrder?.store?.group?.afterSalesUser
-        const storeAdmin = targetStoreId
-          ? await prisma.user.findFirst({
-              where: {
-                storeId: targetStoreId,
-                role: 'STORE_ADMIN',
-                isActive: true,
               },
             })
           : null
 
-        // Sebelum status menunjukkan selesai (COMPLETED / RETURNED), chat 100% MUTLAK dengan Admin Toko!
-        const isOrderFinished =
-          targetOrder?.status === 'COMPLETED' ||
-          targetOrder?.status === 'RETURNED'
-
-        let assignedAdmin: any = null
-        if (isOrderFinished && afterSalesUser) {
-          assignedAdmin = afterSalesUser
-        } else if (storeAdmin) {
-          assignedAdmin = storeAdmin
-        } else if (afterSalesUser) {
-          assignedAdmin = afterSalesUser
+        if (!targetStoreId && targetOrder?.storeId) {
+          targetStoreId = targetOrder.storeId
         }
 
-        if (!assignedAdmin) {
-          const superAdmin = await prisma.user.findFirst({
-            where: { role: 'SUPER_ADMIN', isActive: true },
-            select: { id: true },
-          })
-          if (superAdmin) assignedAdmin = superAdmin as any
-        }
+        const isAfterSalesExplicit = Boolean(
+          body.type === 'after_sales' ||
+          messageType === 'return_reference' ||
+          (targetOrder &&
+            (targetOrder.status === 'COMPLETED' ||
+              targetOrder.status === 'RETURNED' ||
+              (targetOrder.returnRequests &&
+                targetOrder.returnRequests.length > 0)))
+        )
 
-        try {
-          room = await prisma.adminChatRoom.create({
-            data: {
-              id: roomId,
+        // Jika chat langsung ke toko (bukan After Sales), cek dulu apakah room aktif toko sudah ada
+        if (targetStoreId && !isAfterSalesExplicit) {
+          room = await prisma.adminChatRoom.findFirst({
+            where: {
               customerId: session.user.id,
               storeId: targetStoreId,
-              orderId: targetOrder?.id || null,
-              claimedById: assignedAdmin?.id || null,
-              claimedAt: assignedAdmin ? new Date() : null,
-              lastMessageAt: new Date(),
+              NOT: {
+                claimedBy: { role: 'AFTER_SALES' },
+              },
+              OR: [
+                { orderId: null },
+                {
+                  order: {
+                    status: { notIn: ['COMPLETED', 'RETURNED'] },
+                    returnRequests: { none: {} },
+                    complaints: { none: {} },
+                  },
+                },
+              ],
             },
+            orderBy: { lastMessageAt: 'desc' },
           })
-        } catch (createErr) {
-          console.warn(
-            'Failed to auto-heal room with specific ID, creating with new ID:',
-            createErr
+        }
+
+        if (!room) {
+          const storeRecord = targetStoreId
+            ? await prisma.store.findUnique({
+                where: { id: targetStoreId },
+                select: {
+                  id: true,
+                  email: true,
+                  groupId: true,
+                  group: {
+                    select: {
+                      afterSalesUser: {
+                        select: { id: true, role: true },
+                      },
+                    },
+                  },
+                },
+              })
+            : null
+
+          const afterSalesUser =
+            targetOrder?.store?.group?.afterSalesUser ||
+            storeRecord?.group?.afterSalesUser ||
+            null
+          const hasExternalAfterSales = Boolean(
+            (targetOrder?.store?.groupId || storeRecord?.groupId) &&
+            afterSalesUser
           )
-          room = await prisma.adminChatRoom.create({
-            data: {
-              customerId: session.user.id,
-              storeId: targetStoreId,
-              orderId: targetOrder?.id || null,
-              claimedById: assignedAdmin?.id || null,
-              claimedAt: assignedAdmin ? new Date() : null,
-              lastMessageAt: new Date(),
-            },
-          })
+
+          const storeAdmin = targetStoreId
+            ? (await prisma.user.findFirst({
+                where: {
+                  OR: [
+                    { storeId: targetStoreId },
+                    ...(storeRecord?.email
+                      ? [{ email: storeRecord.email }]
+                      : []),
+                  ],
+                  role: 'STORE_ADMIN',
+                  isActive: true,
+                },
+                select: { id: true, role: true },
+              })) ||
+              (await prisma.user.findFirst({
+                where: {
+                  storeId: targetStoreId,
+                  role: 'STORE_SALES',
+                  isActive: true,
+                },
+                select: { id: true, role: true },
+              }))
+            : null
+
+          let assignedAdmin: { id: string } | null = null
+          if (isAfterSalesExplicit && hasExternalAfterSales && afterSalesUser) {
+            assignedAdmin = afterSalesUser
+          } else if (storeAdmin) {
+            assignedAdmin = storeAdmin
+          } else if (!targetStoreId) {
+            const superAdmin = await prisma.user.findFirst({
+              where: { role: 'SUPER_ADMIN', isActive: true },
+              select: { id: true },
+            })
+            if (superAdmin) assignedAdmin = superAdmin
+          }
+
+          try {
+            room = await prisma.adminChatRoom.create({
+              data: {
+                id: roomId,
+                customerId: session.user.id,
+                storeId: targetStoreId,
+                orderId: targetOrder?.id || null,
+                claimedById: assignedAdmin?.id || null,
+                claimedAt: assignedAdmin ? new Date() : null,
+                lastMessageAt: new Date(),
+              },
+            })
+          } catch (createErr) {
+            console.warn(
+              'Failed to auto-heal room with specific ID, creating with new ID:',
+              createErr
+            )
+            room = await prisma.adminChatRoom.create({
+              data: {
+                customerId: session.user.id,
+                storeId: targetStoreId,
+                orderId: targetOrder?.id || null,
+                claimedById: assignedAdmin?.id || null,
+                claimedAt: assignedAdmin ? new Date() : null,
+                lastMessageAt: new Date(),
+              },
+            })
+          }
         }
       }
     }
@@ -305,7 +364,7 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    return NextResponse.json({ message })
+    return NextResponse.json({ message, roomId: room.id })
   } catch (error) {
     console.error('Error sending customer message:', error)
     return NextResponse.json(

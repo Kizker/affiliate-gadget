@@ -56,10 +56,17 @@ export async function POST(req: NextRequest) {
               id: true,
               name: true,
               companyName: true,
+              email: true,
               phone: true,
               city: true,
               logo: true,
               isActive: true,
+              groupId: true,
+              group: {
+                select: {
+                  afterSalesUserId: true,
+                },
+              },
             },
           },
           items: {
@@ -229,10 +236,17 @@ export async function POST(req: NextRequest) {
           id: true,
           name: true,
           companyName: true,
+          email: true,
           phone: true,
           city: true,
           logo: true,
           isActive: true,
+          groupId: true,
+          group: {
+            select: {
+              afterSalesUserId: true,
+            },
+          },
           schedules: {
             select: {
               day: true,
@@ -374,20 +388,38 @@ export async function POST(req: NextRequest) {
       : null
 
     // Find active store admin for regular store chat
-    const storeAdmin = await prisma.user.findFirst({
-      where: {
-        OR: [{ storeId: store.id }, { email: store.email || undefined }],
-        role: 'STORE_ADMIN',
-        isActive: true,
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        image: true,
-        role: true,
-      },
-    })
+    const storeAdmin =
+      (await prisma.user.findFirst({
+        where: {
+          OR: [
+            { storeId: store.id },
+            ...(store.email ? [{ email: store.email }] : []),
+          ],
+          role: 'STORE_ADMIN',
+          isActive: true,
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          image: true,
+          role: true,
+        },
+      })) ||
+      (await prisma.user.findFirst({
+        where: {
+          storeId: store.id,
+          role: 'STORE_SALES',
+          isActive: true,
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          image: true,
+          role: true,
+        },
+      }))
 
     // Untuk percakapan retur / klaim garansi / pesanan selesai: Alihkan ke Admin After Sales jika ada group
     let assignedAdmin = storeAdmin
@@ -472,6 +504,9 @@ export async function POST(req: NextRequest) {
       }
     } else {
       // Jalur Admin Toko: Cari 1 room chat tunggal toko (bukan room after sales)
+      const hasExternalAfterSales = Boolean(
+        store.groupId && store.group?.afterSalesUserId
+      )
       room = await prisma.adminChatRoom.findFirst({
         where: {
           customerId: session.user.id,
@@ -479,6 +514,20 @@ export async function POST(req: NextRequest) {
           NOT: {
             claimedBy: { role: 'AFTER_SALES' },
           },
+          ...(hasExternalAfterSales
+            ? {
+                OR: [
+                  { orderId: null },
+                  {
+                    order: {
+                      status: { notIn: ['COMPLETED', 'RETURNED'] },
+                      returnRequests: { none: {} },
+                      complaints: { none: {} },
+                    },
+                  },
+                ],
+              }
+            : {}),
         },
         include: {
           claimedBy: {

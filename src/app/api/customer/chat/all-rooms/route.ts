@@ -1,20 +1,29 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
 
 // GET - Get all admin and store chat rooms for current customer
-export async function GET() {
+export async function GET(req?: NextRequest) {
   try {
     const session = await auth()
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Non-blocking cleanup of abandoned empty store/CS rooms (exclude Mitra consultation rooms)
+    let preserveRoomId: string | null = null
+    if (req?.url) {
+      try {
+        preserveRoomId = new URL(req.url).searchParams.get('preserveRoomId')
+      } catch {}
+    }
+
+    // Non-blocking cleanup of abandoned empty store/CS rooms for this customer (exclude Mitra & actively open empty room)
     await prisma.adminChatRoom
       .deleteMany({
         where: {
+          customerId: session.user.id,
           messages: { none: {} },
+          ...(preserveRoomId ? { id: { not: preserveRoomId } } : {}),
           OR: [
             { claimedById: null },
             { claimedBy: { role: { not: 'MITRA' } } },
