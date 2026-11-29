@@ -16,6 +16,7 @@ describe('Admin Chat Notification Badge Isolation & Accuracy', () => {
   const storeAdminId = 'admin-badge-test-001'
   const afterSalesId = 'as-badge-test-001'
   const superAdminId = 'superadmin-badge-test-001'
+  const mitraId = 'mitra-badge-test-001'
   const customerId = 'cust-badge-test-001'
   const groupId = 'group-badge-test-001'
   const completedOrderId = 'order-badge-completed-001'
@@ -76,6 +77,19 @@ describe('Admin Chat Notification Badge Isolation & Accuracy', () => {
       },
     })
 
+    await prisma.user.upsert({
+      where: { id: mitraId },
+      update: { role: 'MITRA', mitraStatus: 'APPROVED', isActive: true },
+      create: {
+        id: mitraId,
+        email: 'mitra.badge@test.local',
+        name: 'Mitra Badge',
+        role: 'MITRA',
+        mitraStatus: 'APPROVED',
+        isActive: true,
+      },
+    })
+
     await prisma.storeGroup.upsert({
       where: { id: groupId },
       update: { afterSalesUserId: afterSalesId },
@@ -110,18 +124,28 @@ describe('Admin Chat Notification Badge Isolation & Accuracy', () => {
     await prisma.adminChatMessage.deleteMany({
       where: {
         room: {
-          OR: [{ customerId }, { customerId: storeAdminId }, { storeId }],
+          OR: [
+            { customerId },
+            { customerId: storeAdminId },
+            { claimedById: mitraId },
+            { storeId },
+          ],
         },
       },
     })
     await prisma.adminChatRoom.deleteMany({
       where: {
-        OR: [{ customerId }, { customerId: storeAdminId }, { storeId }],
+        OR: [
+          { customerId },
+          { customerId: storeAdminId },
+          { claimedById: mitraId },
+          { storeId },
+        ],
       },
     })
   })
 
-  it('1. excludes After Sales unread messages and Bantuan Superadmin from Store Admin Pesan badge, and separates chat from Bell total', async () => {
+  it('1. excludes After Sales unread messages and separates Bantuan Superadmin from Store Admin Pesan badge, inside unified Bell total', async () => {
     await prisma.order.create({
       data: {
         id: completedOrderId,
@@ -212,13 +236,13 @@ describe('Admin Chat Notification Badge Isolation & Accuracy', () => {
     expect(unreadHelpRooms).toBe(1)
     // Nav badge Pesan MUST match 0 (must not count the 3 After Sales msgs or help room)
     expect(navJson.counts.chat).toBe(0)
-    // Bantuan Superadmin has its own separate badge
+    // Bantuan Superadmin has its own separate sidebar badge
     expect(navJson.counts.chatHelp).toBe(1)
-    // Operational Bell total MUST NOT include chat or chatHelp
-    expect(navJson.counts.total).toBe(0)
+    // Unified Bell total includes all notifications including chatHelp
+    expect(navJson.counts.total).toBe(1)
   })
 
-  it('2. matches Unread (N) room count for Store Admin and keeps Bell total purely operational', async () => {
+  it('2. matches Unread (N) room count for Store Admin, returns activeIds, and unifies Bell total', async () => {
     await prisma.order.create({
       data: {
         id: paidOrderId,
@@ -282,12 +306,98 @@ describe('Admin Chat Notification Badge Isolation & Accuracy', () => {
     // 1 unread room in /dashboard/admin/chat === 1 in Pesan badge!
     expect(roomsJson.stats.unreadRooms).toBe(1)
     expect(navJson.counts.chat).toBe(1)
-    // Bell total only counts the 1 PAID order, NOT mixed with chat!
     expect(navJson.counts.orders).toBe(1)
-    expect(navJson.counts.total).toBe(1)
+    expect(navJson.activeIds.orders).toContain(paidOrderId)
+    expect(navJson.activeIds.chat).toContain(storeRoom.id)
+    // Unified Bell total includes both 1 PAID order and 1 unread chat room
+    expect(navJson.counts.total).toBe(2)
   })
 
-  it('3. visually distinguishes Chat badges from operational notifications in Sidebar, Bell, and AdminLayoutClient', () => {
+  it('3. prevents phantom Pesan badges for SUPER_ADMIN from Mitra Servis chats or stale duplicate CS rooms', async () => {
+    vi.mocked(auth).mockResolvedValue({
+      user: {
+        id: superAdminId,
+        role: 'SUPER_ADMIN',
+        email: 'super.badge@test.local',
+      },
+    } as any)
+
+    const baselineRes = await getAdminNavNotifications()
+    const baselineJson = await baselineRes.json()
+    const baseChat = baselineJson.counts.chat
+
+    // Create unread Mitra Servis consultation room (storeId: null, claimedBy: MITRA)
+    const mitraRoom = await prisma.adminChatRoom.create({
+      data: {
+        customerId,
+        storeId: null,
+        claimedById: mitraId,
+        lastMessageAt: new Date(),
+      },
+    })
+    await prisma.adminChatMessage.create({
+      data: {
+        roomId: mitraRoom.id,
+        senderId: customerId,
+        content: 'Halo bengkel mitra',
+        isRead: false,
+      },
+    })
+
+    // Create duplicate CS rooms (storeId: null): newer room is READ, older room is UNREAD
+    const olderUnreadCs = await prisma.adminChatRoom.create({
+      data: {
+        customerId,
+        storeId: null,
+        claimedById: superAdminId,
+        lastMessageAt: new Date(Date.now() - 60_000),
+      },
+    })
+    await prisma.adminChatMessage.create({
+      data: {
+        roomId: olderUnreadCs.id,
+        senderId: customerId,
+        content: 'Pesan lama belum terbaca',
+        isRead: false,
+      },
+    })
+
+    const newerReadCs = await prisma.adminChatRoom.create({
+      data: {
+        customerId,
+        storeId: null,
+        claimedById: superAdminId,
+        lastMessageAt: new Date(),
+      },
+    })
+    await prisma.adminChatMessage.create({
+      data: {
+        roomId: newerReadCs.id,
+        senderId: customerId,
+        content: 'Pesan terbaru sudah dibaca',
+        isRead: true,
+      },
+    })
+
+    const [afterRes, afterRoomsRes] = await Promise.all([
+      getAdminNavNotifications(),
+      getAdminChatRooms(),
+    ])
+    const afterJson = await afterRes.json()
+    const afterRoomsJson = await afterRoomsRes.json()
+
+    const superAdminUnreadList = (afterRoomsJson.rooms || []).filter(
+      (r: any) =>
+        ((!r.storeId && r.claimedBy?.role !== 'MITRA') ||
+          r.claimedById === superAdminId) &&
+        (r._count?.messages || 0) > 0
+    )
+
+    expect(afterJson.counts.chat).toBe(baseChat)
+    expect(afterJson.counts.chat).toBe(superAdminUnreadList.length)
+  })
+
+  it('4. keeps unified Bell, consistent rose sidebar badges, and per-item order tracking', () => {
     const sidebarContent = fs.readFileSync(
       path.resolve('src/components/dashboard/sidebar.tsx'),
       'utf-8'
@@ -300,12 +410,20 @@ describe('Admin Chat Notification Badge Isolation & Accuracy', () => {
       path.resolve('src/components/dashboard/admin-layout-client.tsx'),
       'utf-8'
     )
+    const ordersPageContent = fs.readFileSync(
+      path.resolve('src/app/dashboard/admin/orders/page.tsx'),
+      'utf-8'
+    )
 
-    expect(sidebarContent).toContain('bg-blue-600 text-white')
-    expect(sidebarContent).toContain('bg-indigo-600 text-white')
+    expect(sidebarContent).toContain('bg-rose-500 text-white')
+    expect(sidebarContent).not.toContain('bg-blue-600 text-white')
+    expect(sidebarContent).not.toContain('bg-indigo-600 text-white')
     expect(sidebarContent).toContain('counts.chatHelp')
-    expect(bellContent).not.toContain("id: 'chat'")
-    expect(layoutContent).toContain('unreadChatCount')
-    expect(layoutContent).toContain('bg-blue-600')
+    expect(bellContent).toContain("id: 'chat'")
+    expect(bellContent).toContain("id: 'chatHelp'")
+    expect(layoutContent).not.toContain('unreadChatCount')
+    expect(ordersPageContent).toContain(
+      "markItemAsRead('orders', selectedOrder.id)"
+    )
   })
 })

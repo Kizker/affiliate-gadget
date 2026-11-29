@@ -49,6 +49,7 @@ import TaxInvoiceModal from '@/components/modals/tax-invoice-modal'
 import { CheckResiModal } from '@/components/shipping/check-resi-modal'
 import { AdminOrderPaymentCard } from '@/components/admin/orders/admin-order-payment-card'
 import { usePageGuard } from '@/hooks/use-page-guard'
+import { useAdminNotifications } from '@/context/admin-notifications-context'
 
 interface OrderItem {
   id: string
@@ -494,6 +495,14 @@ export default function AdminOrdersPage() {
   const [totalPages, setTotalPages] = useState(1)
   const [totalCount, setTotalCount] = useState(0)
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
+  const { markItemAsRead } = useAdminNotifications()
+
+  // Otomatis tandai notifikasi pesanan sudah dibuka saat admin membuka modal Rincian
+  useEffect(() => {
+    if (selectedOrder?.id) {
+      markItemAsRead('orders', selectedOrder.id)
+    }
+  }, [selectedOrder?.id, markItemAsRead])
   const [statusFilter, setStatusFilter] = useState(statusParam || 'ALL')
 
   useEffect(() => {
@@ -761,6 +770,7 @@ export default function AdminOrdersPage() {
           prev ? { ...prev, status: newStatus } : null
         )
       }
+      window.dispatchEvent(new Event('admin-notifications-refresh'))
     } catch (error: any) {
       console.error('Error updating order status:', error)
       toast.error(error.message || 'Gagal mengubah status pesanan')
@@ -806,6 +816,7 @@ export default function AdminOrdersPage() {
       setSelectedOrder(null)
       setShowLiveTracker(false)
       setActiveThermalLabel(data.data)
+      window.dispatchEvent(new Event('admin-notifications-refresh'))
     } catch (err: any) {
       console.error('Error requesting pickup:', err)
       toast.error(err.message || 'Gagal memproses request pickup')

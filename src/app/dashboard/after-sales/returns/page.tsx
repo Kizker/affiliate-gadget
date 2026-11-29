@@ -31,6 +31,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePageGuard } from '@/hooks/use-page-guard'
+import { useAdminNotifications } from '@/context/admin-notifications-context'
 import { CheckResiModal } from '@/components/shipping/check-resi-modal'
 import { ThermalShippingLabel } from '@/components/shipping/thermal-shipping-label'
 import { processMediaUploadFile } from '@/lib/media-upload-client'
@@ -196,9 +197,14 @@ export default function AfterSalesReturnsPage() {
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>(
     {}
   )
+  const { markItemAsRead } = useAdminNotifications()
 
   const toggleExpandItem = (id: string) => {
-    setExpandedItems((prev) => ({ ...prev, [id]: !prev[id] }))
+    const willOpen = !expandedItems[id]
+    setExpandedItems((prev) => ({ ...prev, [id]: willOpen }))
+    if (willOpen) {
+      markItemAsRead('returns', id)
+    }
   }
 
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -246,6 +252,7 @@ export default function AfterSalesReturnsPage() {
         setReceivingPackageTarget(null)
         setPackageReceivedNotes('')
         fetchReturns()
+        window.dispatchEvent(new Event('admin-notifications-refresh'))
       } else {
         toast.error(json.error || 'Gagal mengonfirmasi penerimaan paket')
       }
@@ -355,6 +362,7 @@ export default function AfterSalesReturnsPage() {
           'Pengajuan retur berhasil disetujui! Alamat toko cabang telah dikirim ke pembeli.'
         )
         fetchReturns()
+        window.dispatchEvent(new Event('admin-notifications-refresh'))
       } else {
         toast.error(json.error || 'Gagal menyetujui pengajuan')
       }
@@ -464,6 +472,7 @@ export default function AfterSalesReturnsPage() {
         setDecisionNotes('')
         setDecisionImages([])
         fetchReturns()
+        window.dispatchEvent(new Event('admin-notifications-refresh'))
       } else {
         toast.error(json.error || 'Gagal memproses keputusan')
       }

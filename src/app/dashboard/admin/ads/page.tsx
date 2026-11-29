@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react'
 import { Sparkles, Plus, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePageGuard } from '@/hooks/use-page-guard'
+import { useAdminNotifications } from '@/context/admin-notifications-context'
 import {
   AdTargetType,
   CurrentStoreInfo,
@@ -33,6 +34,7 @@ export default function AdsManagementPage() {
   )
   const router = useRouter()
   const { data: session, status: authStatus } = useSession()
+  const { markItemAsRead } = useAdminNotifications()
 
   const isSuperAdmin = session?.user?.role === 'SUPER_ADMIN'
   const isStoreAdmin = session?.user?.role === 'STORE_ADMIN'
@@ -415,6 +417,7 @@ export default function AdsManagementPage() {
 
   // Handle Approve Modal & Execution (Superadmin)
   const handleApprove = (ad: InternalAdItem) => {
+    markItemAsRead('ads', ad.id)
     setApproveModalAd(ad)
   }
 
@@ -431,6 +434,7 @@ export default function AdsManagementPage() {
         toast.success('Pengajuan iklan disetujui dan aktif!')
         setApproveModalAd(null)
         fetchAds()
+        window.dispatchEvent(new Event('admin-notifications-refresh'))
       } else {
         toast.error(data.message || 'Gagal menyetujui iklan')
       }
@@ -462,6 +466,7 @@ export default function AdsManagementPage() {
         setShowRejectModal(null)
         setRejectionReasonInput('')
         fetchAds()
+        window.dispatchEvent(new Event('admin-notifications-refresh'))
       } else {
         toast.error(data.message || 'Gagal menolak iklan')
       }
@@ -862,6 +867,7 @@ export default function AdsManagementPage() {
         onOpenChangeImage={handleOpenChangeImage}
         onApprove={handleApprove}
         onReject={(ad) => {
+          markItemAsRead('ads', ad.id)
           setShowRejectModal(ad)
           setRejectionReasonInput('')
         }}

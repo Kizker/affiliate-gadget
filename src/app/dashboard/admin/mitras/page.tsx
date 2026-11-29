@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { usePageGuard } from '@/hooks/use-page-guard'
+import { useAdminNotifications } from '@/context/admin-notifications-context'
 import {
   Mitra,
   Stats,
@@ -27,6 +28,7 @@ export default function MitrasPage() {
     '/dashboard/admin/mitras'
   )
   const router = useRouter()
+  const { markItemAsRead } = useAdminNotifications()
 
   // Primary Section Switcher: Toko Offline vs Mitra Servis
   const [mainTab, setMainTab] = useState<'STORES' | 'SERVICES'>('STORES')
@@ -413,6 +415,7 @@ export default function MitrasPage() {
 
   // Store: Open Approve Modal
   const handleOpenApproveModal = (mitra: Mitra) => {
+    markItemAsRead('mitras', mitra.user?.id || mitra.id)
     setApprovingMitra(mitra)
     setApproveModalOpen(true)
   }
@@ -443,6 +446,7 @@ export default function MitrasPage() {
       setApproveModalOpen(false)
       setApprovingMitra(null)
       fetchMitras()
+      window.dispatchEvent(new Event('admin-notifications-refresh'))
     } catch (err) {
       console.error('Error approving applicant:', err)
       toast.error(
@@ -455,6 +459,7 @@ export default function MitrasPage() {
 
   // Store: Open Reject Modal
   const handleOpenRejectModal = (mitra: Mitra) => {
+    markItemAsRead('mitras', mitra.user?.id || mitra.id)
     setRejectingMitra(mitra)
     setRejectReason('')
     setRejectModalOpen(true)

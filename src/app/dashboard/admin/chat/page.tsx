@@ -114,6 +114,7 @@ interface ChatRoom {
     id: string
     name: string | null
     image: string | null
+    role?: string | null
   } | null
   order: {
     id: string
@@ -637,11 +638,19 @@ function AdminChatContent() {
           })
           return hasDiff ? nextRooms : prev
         })
-        const unreadCount = mappedRooms.filter(
-          (r) =>
-            (r._count?.messages || 0) > 0 &&
-            (isSuperAdmin || paramCs || !r.isStoreHelpToSuperAdmin)
-        ).length
+        const unreadCount = mappedRooms.filter((r) => {
+          if ((r._count?.messages || 0) <= 0) return false
+          if (isSuperAdmin) {
+            // Superadmin: selaras dengan badge Pesan (CS Platform & Bantuan yang ditujukan ke Superadmin, bukan chat Mitra/Toko)
+            const isMitraRoom = !r.storeId && r.claimedBy?.role === 'MITRA'
+            return (
+              (!r.storeId && !isMitraRoom) || r.claimedById === currentUserId
+            )
+          }
+          return paramCs
+            ? Boolean(r.isStoreHelpToSuperAdmin)
+            : !r.isStoreHelpToSuperAdmin
+        }).length
         if (
           prevAdminUnreadRef.current !== null &&
           unreadCount > prevAdminUnreadRef.current
@@ -783,7 +792,7 @@ function AdminChatContent() {
         })
 
         // Sinkronkan badge Pesan sidebar & header segera setelah pesan ditandai terbaca
-        if (!isPolling && typeof window !== 'undefined') {
+        if (typeof window !== 'undefined') {
           window.dispatchEvent(new Event('admin-notifications-refresh'))
         }
       } catch (error: any) {
@@ -2205,10 +2214,17 @@ function AdminChatContent() {
           room.storeId === null &&
           room.claimedById !== currentUserId) ||
         Boolean(room.isStoreHelpToSuperAdmin)
+      const isMitraRoomForAdmin =
+        userRole !== 'MITRA' &&
+        userRole !== 'AFTER_SALES' &&
+        !room.storeId &&
+        room.claimedBy?.role === 'MITRA'
       const key =
         userRole === 'MITRA'
           ? `${room.customerId}_${isHelpRoom ? 'CS_HELP' : room.claimedById || 'MITRA'}`
-          : `${room.customerId}_${room.storeId || 'CS'}`
+          : isMitraRoomForAdmin
+            ? `${room.customerId}_MITRA_${room.claimedById || 'MITRA'}`
+            : `${room.customerId}_${room.storeId || 'CS'}`
       if (seen.has(key)) return false
       seen.add(key)
       return true

@@ -733,27 +733,10 @@ export function Sidebar({
                       const rawBadge = getItemBadgeCount(item.href)
                       const dynamicBadge = rawBadge
                       const hasDynamicBadge = dynamicBadge > 0
-                      const isCustomerChatItem =
-                        item.href === '/dashboard/admin/chat' ||
-                        item.href === '/dashboard/after-sales/chat'
-                      const isHelpChatItem =
-                        item.href === '/dashboard/admin/chat?cs=true' ||
-                        item.href === '/dashboard/after-sales/chat?cs=true'
-                      const badgeBgClass = isCustomerChatItem
-                        ? 'bg-blue-600 text-white dark:bg-blue-500 dark:text-white'
-                        : isHelpChatItem
-                          ? 'bg-indigo-600 text-white dark:bg-indigo-500 dark:text-white'
-                          : 'bg-rose-500 text-white dark:bg-rose-600 dark:text-white'
-                      const dotBgClass = isCustomerChatItem
-                        ? 'bg-blue-500'
-                        : isHelpChatItem
-                          ? 'bg-indigo-500'
-                          : 'bg-rose-500'
-                      const dotPingClass = isCustomerChatItem
-                        ? 'bg-blue-400'
-                        : isHelpChatItem
-                          ? 'bg-indigo-400'
-                          : 'bg-rose-400'
+                      const badgeBgClass =
+                        'bg-rose-500 text-white dark:bg-rose-600 dark:text-white'
+                      const dotBgClass = 'bg-rose-500'
+                      const dotPingClass = 'bg-rose-400'
                       const isLiveItem =
                         item.isLive ||
                         (item.href === '/dashboard/admin/live' &&

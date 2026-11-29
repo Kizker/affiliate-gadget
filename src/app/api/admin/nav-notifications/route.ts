@@ -5,6 +5,33 @@ import { UserRole } from '@prisma/client'
 import { isAdminStaffRole } from '@/lib/dashboard-utils'
 import { getStoreWithdrawals } from '@/lib/store-withdrawal-store'
 
+type RoomForDedupe = {
+  id: string
+  customerId: string
+  storeId: string | null
+  claimedById: string | null
+  claimedBy?: { role: UserRole | string } | null
+  messages: { id: string }[]
+}
+
+function getUnreadRoomIds(rooms: RoomForDedupe[]): string[] {
+  const seenKeys = new Set<string>()
+  const unreadIds: string[] = []
+  for (const room of rooms) {
+    const isMitraRoom = !room.storeId && room.claimedBy?.role === 'MITRA'
+    const key = isMitraRoom
+      ? `${room.customerId}_MITRA_${room.claimedById || 'MITRA'}`
+      : `${room.customerId}_${room.storeId || 'CS'}`
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key)
+      if (room.messages.length > 0) {
+        unreadIds.push(room.id)
+      }
+    }
+  }
+  return unreadIds
+}
+
 export async function GET() {
   try {
     const session = await auth()
@@ -30,6 +57,19 @@ export async function GET() {
       senderId: { not: user.id },
     }
 
+    const roomSelect = {
+      id: true,
+      customerId: true,
+      storeId: true,
+      claimedById: true,
+      claimedBy: { select: { role: true } },
+      messages: {
+        where: unreadFromOthers,
+        take: 1,
+        select: { id: true },
+      },
+    }
+
     // Role MITRA: Khusus memantau chat konsultasi pelanggan (terpisah dari Bantuan Superadmin)
     if (user.role === 'MITRA') {
       const myMitraProfile = await prisma.mitra
@@ -39,10 +79,9 @@ export async function GET() {
         })
         .catch(() => null)
 
-      const [unreadChat, unreadChatHelp] = await Promise.all([
-        prisma.adminChatRoom.count({
+      const [chatRooms, helpRooms] = await Promise.all([
+        prisma.adminChatRoom.findMany({
           where: {
-            messages: { some: unreadFromOthers },
             NOT: {
               customerId: user.id,
               storeId: null,
@@ -74,16 +113,26 @@ export async function GET() {
                 : []),
             ],
           },
+          orderBy: { lastMessageAt: 'desc' },
+          take: 200,
+          select: roomSelect,
         }),
-        prisma.adminChatRoom.count({
+        prisma.adminChatRoom.findMany({
           where: {
             customerId: user.id,
             storeId: null,
             OR: [{ claimedById: null }, { claimedById: { not: user.id } }],
-            messages: { some: unreadFromOthers },
           },
+          orderBy: { lastMessageAt: 'desc' },
+          take: 200,
+          select: roomSelect,
         }),
       ])
+
+      const unreadChatIds = getUnreadRoomIds(chatRooms)
+      const unreadChatHelpIds = getUnreadRoomIds(helpRooms)
+      const unreadChat = unreadChatIds.length
+      const unreadChatHelp = unreadChatHelpIds.length
 
       const counts = {
         orders: 0,
@@ -97,12 +146,23 @@ export async function GET() {
         ads: 0,
         live: 0,
         mitras: 0,
-        total: 0,
+        total: unreadChat + unreadChatHelp,
       }
 
       return NextResponse.json({
         success: true,
         counts,
+        activeIds: {
+          orders: [],
+          complaints: [],
+          returns: [],
+          ads: [],
+          live: [],
+          mitras: [],
+          finance: [],
+          chat: unreadChatIds,
+          chatHelp: unreadChatHelpIds,
+        },
       })
     }
 
@@ -114,13 +174,12 @@ export async function GET() {
       })
       const storeIds = group?.stores.map((s) => s.id) || []
 
-      const [unreadChat, unreadChatHelp, complaints, returns] =
+      const [chatRooms, helpRooms, complaintRecords, returnRecords] =
         await Promise.all([
           // 1. Unread chat rooms purna jual (selaras 1:1 dengan /dashboard/after-sales/chat)
           storeIds.length > 0
-            ? prisma.adminChatRoom.count({
+            ? prisma.adminChatRoom.findMany({
                 where: {
-                  messages: { some: unreadFromOthers },
                   NOT: { customerId: user.id, storeId: null },
                   AND: [
                     {
@@ -156,25 +215,31 @@ export async function GET() {
                     },
                   ],
                 },
+                orderBy: { lastMessageAt: 'desc' },
+                take: 200,
+                select: roomSelect,
               })
-            : Promise.resolve(0),
+            : Promise.resolve([]),
           // 2. Unread Bantuan Superadmin milik After Sales
-          prisma.adminChatRoom.count({
+          prisma.adminChatRoom.findMany({
             where: {
               customerId: user.id,
               storeId: null,
-              messages: { some: unreadFromOthers },
             },
+            orderBy: { lastMessageAt: 'desc' },
+            take: 200,
+            select: roomSelect,
           }),
           // 3. Klaim garansi / komplain aktif cabang binaan
-          prisma.complaint.count({
+          prisma.complaint.findMany({
             where: {
               status: { in: ['OPEN', 'IN_PROGRESS'] },
               order: { storeId: { in: storeIds } },
             },
+            select: { id: true },
           }),
           // 4. Permohonan retur / refund pending cabang binaan
-          prisma.returnRequest.count({
+          prisma.returnRequest.findMany({
             where: {
               status: { in: ['PENDING', 'IN_REVIEW'] },
               OR: [
@@ -182,8 +247,16 @@ export async function GET() {
                 { order: { storeId: { in: storeIds } } },
               ],
             },
+            select: { id: true },
           }),
         ])
+
+      const unreadChatIds = getUnreadRoomIds(chatRooms)
+      const unreadChatHelpIds = getUnreadRoomIds(helpRooms)
+      const unreadChat = unreadChatIds.length
+      const unreadChatHelp = unreadChatHelpIds.length
+      const complaints = complaintRecords.length
+      const returns = returnRecords.length
 
       const counts = {
         orders: 0,
@@ -197,13 +270,23 @@ export async function GET() {
         ads: 0,
         live: 0,
         mitras: 0,
-        // Total lonceng khusus notifikasi operasional (tidak dicampur dengan chat)
-        total: complaints + returns,
+        total: complaints + returns + unreadChat + unreadChatHelp,
       }
 
       return NextResponse.json({
         success: true,
         counts,
+        activeIds: {
+          orders: [],
+          complaints: complaintRecords.map((c) => c.id),
+          returns: returnRecords.map((r) => r.id),
+          ads: [],
+          live: [],
+          mitras: [],
+          finance: [],
+          chat: unreadChatIds,
+          chatHelp: unreadChatHelpIds,
+        },
       })
     }
 
@@ -239,20 +322,20 @@ export async function GET() {
       )
     }
 
-    // Run all count queries concurrently for maximum performance
+    // Run all queries concurrently for maximum performance
     const [
-      ordersNeedProcessing,
+      paidOrderRecords,
       ordersPendingPayment,
-      unreadChat,
-      unreadChatHelp,
-      complaints,
-      returns,
-      ads,
-      liveStreams,
-      pendingMitras,
+      chatRooms,
+      helpRooms,
+      complaintRecords,
+      returnRecords,
+      adRecords,
+      liveStreamRecords,
+      pendingMitraRecords,
     ] = await Promise.all([
       // 1. Orders needing processing (status: PAID)
-      prisma.order.count({
+      prisma.order.findMany({
         where: {
           ...(storeId
             ? {
@@ -264,6 +347,7 @@ export async function GET() {
             : {}),
           status: 'PAID',
         },
+        select: { id: true },
       }),
 
       // 2. Orders awaiting payment (status: PENDING_PAYMENT)
@@ -284,9 +368,8 @@ export async function GET() {
       // 3. Unread chat rooms (selaras 1:1 dengan tab Unread (N) di /dashboard/admin/chat)
       isStoreAdmin
         ? storeId
-          ? prisma.adminChatRoom.count({
+          ? prisma.adminChatRoom.findMany({
               where: {
-                messages: { some: unreadFromOthers },
                 OR: [
                   { storeId },
                   { order: { storeId } },
@@ -338,37 +421,58 @@ export async function GET() {
                     : []),
                 ],
               },
+              orderBy: { lastMessageAt: 'desc' },
+              take: 200,
+              select: roomSelect,
             })
-          : Promise.resolve(0)
-        : // Superadmin / Admin: hitung percakapan CS & Bantuan ke Superadmin yang belum dibaca
-          prisma.adminChatRoom.count({
+          : Promise.resolve([])
+        : // Superadmin / Admin: hanya hitung percakapan CS & Bantuan ke Superadmin (kecualikan chat Mitra Servis)
+          prisma.adminChatRoom.findMany({
             where: {
-              messages: { some: unreadFromOthers },
-              OR: [{ storeId: null }, { claimedById: user.id }],
+              OR: [
+                {
+                  AND: [
+                    { storeId: null },
+                    {
+                      OR: [
+                        { claimedById: null },
+                        { claimedBy: { role: { not: UserRole.MITRA } } },
+                      ],
+                    },
+                  ],
+                },
+                { claimedById: user.id },
+              ],
             },
+            orderBy: { lastMessageAt: 'desc' },
+            take: 200,
+            select: roomSelect,
           }),
 
       // 3b. Unread Bantuan Superadmin rooms untuk Admin Toko
       isStoreAdmin
-        ? prisma.adminChatRoom.count({
+        ? prisma.adminChatRoom.findMany({
             where: {
               customerId: user.id,
               storeId: null,
-              messages: { some: unreadFromOthers },
             },
+            orderBy: { lastMessageAt: 'desc' },
+            take: 200,
+            select: roomSelect,
           })
-        : Promise.resolve(0),
+        : Promise.resolve([]),
 
       // 4. Active warranty claims / complaints
-      prisma.complaint.count({
+      prisma.complaint.findMany({
         where: {
           status: { in: ['OPEN', 'IN_PROGRESS'] },
           ...(storeId ? { order: { storeId } } : {}),
         },
+        select: { id: true },
       }),
 
       // 5. Pending return / refund requests
-      prisma.returnRequest.count({
+      prisma.returnRequest.findMany({
         where: {
           status: { in: ['PENDING', 'IN_REVIEW'] },
           ...(storeId
@@ -377,37 +481,53 @@ export async function GET() {
               }
             : {}),
         },
+        select: { id: true },
       }),
 
       // 6. Pending internal ads
-      prisma.internalAd.count({
+      prisma.internalAd.findMany({
         where: {
           status: 'PENDING',
           ...(storeId ? { storeId } : {}),
         },
+        select: { id: true },
       }),
 
       // 7. Active live streams
-      prisma.liveStream.count({
+      prisma.liveStream.findMany({
         where: {
           status: 'LIVE',
           ...(storeId ? { storeId } : {}),
         },
+        select: { id: true },
       }),
 
       // 8. Pending partner/store registrations (Superadmin only)
       !isStoreAdmin
-        ? prisma.user.count({
+        ? prisma.user.findMany({
             where: { role: 'MITRA', mitraStatus: 'PENDING' },
+            select: { id: true },
           })
-        : Promise.resolve(0),
+        : Promise.resolve([]),
     ])
 
     // 9. Finance / Pending withdrawals from store-withdrawals store
     const allWithdrawals = await getStoreWithdrawals(storeId || undefined)
-    const pendingFinance = allWithdrawals.filter(
+    const pendingWithdrawalRecords = allWithdrawals.filter(
       (w) => w.status === 'PENDING'
-    ).length
+    )
+    const pendingFinance = pendingWithdrawalRecords.length
+
+    const ordersNeedProcessing = paidOrderRecords.length
+    const unreadChatIds = getUnreadRoomIds(chatRooms)
+    const unreadChatHelpIds = getUnreadRoomIds(helpRooms)
+    const unreadChat = unreadChatIds.length
+    const unreadChatHelp = unreadChatHelpIds.length
+    const complaints = complaintRecords.length
+    const returns = returnRecords.length
+    const ads = adRecords.length
+    const liveStreams = liveStreamRecords.length
+    const pendingMitras = pendingMitraRecords.length
 
     // Actionable orders count: murni hanya pesanan berstatus PAID (perlu diproses / packing / serah kurir)
     const totalOrdersActionable = ordersNeedProcessing
@@ -424,9 +544,11 @@ export async function GET() {
       ads,
       live: liveStreams,
       mitras: pendingMitras,
-      // Total lonceng khusus notifikasi operasional/sistem (tidak disamakan/dicampur dengan notifikasi pesan chat)
+      // Total lonceng terpadu mencakup seluruh notifikasi termasuk pesan chat & bantuan
       total:
         totalOrdersActionable +
+        unreadChat +
+        unreadChatHelp +
         pendingFinance +
         complaints +
         returns +
@@ -438,6 +560,17 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       counts,
+      activeIds: {
+        orders: paidOrderRecords.map((o) => o.id),
+        complaints: complaintRecords.map((c) => c.id),
+        returns: returnRecords.map((r) => r.id),
+        ads: adRecords.map((a) => a.id),
+        live: liveStreamRecords.map((l) => l.id),
+        mitras: pendingMitraRecords.map((m) => m.id),
+        finance: pendingWithdrawalRecords.map((w) => w.id),
+        chat: unreadChatIds,
+        chatHelp: unreadChatHelpIds,
+      },
     })
   } catch (error) {
     console.error('[Admin Nav Notifications API] Error fetching counts:', error)
@@ -458,6 +591,17 @@ export async function GET() {
           live: 0,
           mitras: 0,
           total: 0,
+        },
+        activeIds: {
+          orders: [],
+          complaints: [],
+          returns: [],
+          ads: [],
+          live: [],
+          mitras: [],
+          finance: [],
+          chat: [],
+          chatHelp: [],
         },
       },
       { status: 500 }

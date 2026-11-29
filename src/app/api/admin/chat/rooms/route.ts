@@ -368,6 +368,7 @@ export async function GET() {
             id: true,
             name: true,
             image: true,
+            role: true,
           },
         },
         messages: {
@@ -421,11 +422,18 @@ export async function GET() {
     for (const room of enrichedRooms) {
       const isAfterSalesRole = user.role === 'AFTER_SALES'
       const isMitraRole = user.role === 'MITRA'
+      const isMitraRoomForAdmin =
+        !isAfterSalesRole &&
+        !isMitraRole &&
+        !room.storeId &&
+        room.claimedBy?.role === 'MITRA'
       const key = isAfterSalesRole
         ? `${room.customerId}_aftersales_order_${room.orderId || room.id}`
         : isMitraRole
           ? `${room.customerId}_${room.isStoreHelpToSuperAdmin ? 'CS_HELP' : room.claimedById || 'MITRA'}`
-          : `${room.customerId}_${room.storeId || 'CS'}`
+          : isMitraRoomForAdmin
+            ? `${room.customerId}_MITRA_${room.claimedById || 'MITRA'}`
+            : `${room.customerId}_${room.storeId || 'CS'}`
 
       if (!seenRoomKeys.has(key)) {
         seenRoomKeys.add(key)

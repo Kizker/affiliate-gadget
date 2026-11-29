@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePageGuard } from '@/hooks/use-page-guard'
+import { useAdminNotifications } from '@/context/admin-notifications-context'
 import { CheckResiModal } from '@/components/shipping/check-resi-modal'
 import { ThermalShippingLabel } from '@/components/shipping/thermal-shipping-label'
 import AfterSalesReturnsPage from '@/app/dashboard/after-sales/returns/page'
@@ -161,9 +162,14 @@ export default function SuperAdminReturnsPage() {
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>(
     {}
   )
+  const { markItemAsRead } = useAdminNotifications()
 
   const toggleExpandItem = (id: string) => {
-    setExpandedItems((prev) => ({ ...prev, [id]: !prev[id] }))
+    const willOpen = !expandedItems[id]
+    setExpandedItems((prev) => ({ ...prev, [id]: willOpen }))
+    if (willOpen) {
+      markItemAsRead('returns', id)
+    }
   }
 
   const fetchReturns = useCallback(async () => {
@@ -214,6 +220,7 @@ export default function SuperAdminReturnsPage() {
               : 'ACC Final berhasil! Unit baru otomatis diproses kirim.'
         )
         fetchReturns()
+        window.dispatchEvent(new Event('admin-notifications-refresh'))
       } else {
         toast.error(json.error || 'Gagal memproses pengembalian')
       }
@@ -243,6 +250,7 @@ export default function SuperAdminReturnsPage() {
           'Pengajuan retur berhasil ditolak dan dikembalikan ke After Sales!'
         )
         fetchReturns()
+        window.dispatchEvent(new Event('admin-notifications-refresh'))
       } else {
         toast.error(json.error || 'Gagal menolak pengembalian')
       }

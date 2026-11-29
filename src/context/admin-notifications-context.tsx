@@ -43,12 +43,40 @@ const defaultCounts: AdminNavCounts = {
   total: 0,
 }
 
+export interface ActiveNavIds {
+  orders: string[]
+  complaints: string[]
+  returns: string[]
+  ads: string[]
+  live: string[]
+  mitras: string[]
+  finance: string[]
+  chat: string[]
+  chatHelp: string[]
+}
+
+const defaultActiveIds: ActiveNavIds = {
+  orders: [],
+  complaints: [],
+  returns: [],
+  ads: [],
+  live: [],
+  mitras: [],
+  finance: [],
+  chat: [],
+  chatHelp: [],
+}
+
+export type SeenNavCategory = keyof Omit<ActiveNavIds, 'chat' | 'chatHelp'>
+
 interface AdminNotificationsContextType {
   counts: AdminNavCounts
   rawCounts: AdminNavCounts
+  activeIds: ActiveNavIds
   loading: boolean
   refresh: () => Promise<void>
   markAsRead: (key: string, customCount?: number) => void
+  markItemAsRead: (key: SeenNavCategory, itemId: string) => void
   markAllAsRead: () => void
 }
 
@@ -109,7 +137,10 @@ export function AdminNotificationsProvider({
   const pathname = usePathname()
 
   const [rawCounts, setRawCounts] = useState<AdminNavCounts>(defaultCounts)
+  const [activeIds, setActiveIds] = useState<ActiveNavIds>(defaultActiveIds)
+  const [hasActiveIds, setHasActiveIds] = useState(false)
   const [readCounts, setReadCounts] = useState<Record<string, number>>({})
+  const [seenIds, setSeenIds] = useState<Record<string, string[]>>({})
   const [mounted, setMounted] = useState(false)
   const [loading, setLoading] = useState(false)
 
@@ -119,10 +150,16 @@ export function AdminNotificationsProvider({
       : 'affiliate_admin_read_notifications_global'
   }, [session?.user?.id])
 
+  const seenIdsStorageKey = useMemo(() => {
+    return session?.user?.id
+      ? `affiliate_admin_seen_ids_${session.user.id}`
+      : 'affiliate_admin_seen_ids_global'
+  }, [session?.user?.id])
+
   const prevChatCountRef = useRef<number | null>(null)
   const prevChatHelpCountRef = useRef<number | null>(null)
 
-  // Load persisted read counts on mount
+  // Load persisted read counts and seen item IDs on mount
   useEffect(() => {
     setMounted(true)
     if (typeof window !== 'undefined') {
@@ -131,11 +168,39 @@ export function AdminNotificationsProvider({
         if (stored) {
           setReadCounts(JSON.parse(stored))
         }
+        const storedSeen = localStorage.getItem(seenIdsStorageKey)
+        if (storedSeen) {
+          setSeenIds(JSON.parse(storedSeen))
+        }
       } catch {
         // Ignore
       }
     }
-  }, [storageKey])
+  }, [storageKey, seenIdsStorageKey])
+
+  // Mark individual item (order, return, complaint, ad, live, mitra, finance) as opened/seen
+  const markItemAsRead = useCallback(
+    (key: SeenNavCategory, itemId: string) => {
+      if (!itemId) return
+      setSeenIds((prev) => {
+        const existing = prev[key] || []
+        if (existing.includes(itemId)) return prev
+        const updated = {
+          ...prev,
+          [key]: [...existing, itemId],
+        }
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(seenIdsStorageKey, JSON.stringify(updated))
+          } catch {
+            // Ignore
+          }
+        }
+        return updated
+      })
+    },
+    [seenIdsStorageKey]
+  )
 
   // Mark a specific section as read
   const markAsRead = useCallback(
@@ -164,6 +229,25 @@ export function AdminNotificationsProvider({
 
   // Mark all active notification categories as read
   const markAllAsRead = useCallback(() => {
+    setSeenIds(() => {
+      const updated: Record<string, string[]> = {
+        orders: [...(activeIds.orders || [])],
+        complaints: [...(activeIds.complaints || [])],
+        returns: [...(activeIds.returns || [])],
+        ads: [...(activeIds.ads || [])],
+        live: [...(activeIds.live || [])],
+        mitras: [...(activeIds.mitras || [])],
+        finance: [...(activeIds.finance || [])],
+      }
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(seenIdsStorageKey, JSON.stringify(updated))
+        } catch {
+          // Ignore
+        }
+      }
+      return updated
+    })
     setReadCounts(() => {
       const updated = {
         orders: rawCounts.orders,
@@ -184,7 +268,7 @@ export function AdminNotificationsProvider({
       }
       return updated
     })
-  }, [rawCounts, storageKey])
+  }, [activeIds, rawCounts, seenIdsStorageKey, storageKey])
 
   const fetchCounts = useCallback(async () => {
     if (status !== 'authenticated' || !session?.user) return
@@ -216,6 +300,58 @@ export function AdminNotificationsProvider({
             ...data.counts,
             chatHelp: incomingChatHelp,
           })
+
+          if (data.activeIds) {
+            const nextActiveIds: ActiveNavIds = {
+              ...defaultActiveIds,
+              ...data.activeIds,
+            }
+            setActiveIds(nextActiveIds)
+            setHasActiveIds(true)
+
+            // Auto-prune resolved IDs so seenIds never grows unbounded
+            const categories: SeenNavCategory[] = [
+              'orders',
+              'complaints',
+              'returns',
+              'ads',
+              'live',
+              'mitras',
+              'finance',
+            ]
+            setSeenIds((prev) => {
+              let changed = false
+              const pruned: Record<string, string[]> = {}
+              for (const cat of categories) {
+                const activeSet = new Set(nextActiveIds[cat] || [])
+                const prevList = prev[cat] || []
+                const nextList = prevList.filter((id) => activeSet.has(id))
+                if (nextList.length !== prevList.length) {
+                  changed = true
+                }
+                if (nextList.length > 0) {
+                  pruned[cat] = nextList
+                }
+              }
+              if (
+                !changed &&
+                Object.keys(pruned).length === Object.keys(prev).length
+              ) {
+                return prev
+              }
+              if (typeof window !== 'undefined') {
+                try {
+                  localStorage.setItem(
+                    seenIdsStorageKey,
+                    JSON.stringify(pruned)
+                  )
+                } catch {
+                  // Ignore
+                }
+              }
+              return pruned
+            })
+          }
 
           // If user is currently on an active section, automatically sync and mark as read
           if (pathname) {
@@ -249,11 +385,11 @@ export function AdminNotificationsProvider({
     } finally {
       setLoading(false)
     }
-  }, [pathname, session, status, storageKey])
+  }, [pathname, seenIdsStorageKey, session, status, storageKey])
 
   // Dynamic notification active items (hilang otomatis ketika aksi selesai diproses)
   useEffect(() => {
-    // Tidak auto-dismiss saat navigasi halaman: badge tetap mencerminkan item yang belum diproses!
+    // Tidak auto-dismiss saat navigasi halaman: badge berkurang per item yang dibuka/diproses!
   }, [pathname])
 
   // Initial fetch and fast polling every 2.5 seconds (reduced from 15s to minimize chat delay)
@@ -291,36 +427,65 @@ export function AdminNotificationsProvider({
     }
   }, [fetchCounts, status])
 
-  // Real-time actionable notifications (badge tetap menyala selama item belum diproses)
+  // Real-time actionable notifications (berkurang otomatis sesuai item yang dibuka atau diproses)
   const counts: AdminNavCounts = useMemo(() => {
     if (!mounted) {
       return defaultCounts
     }
 
-    return {
-      orders: rawCounts.orders,
-      ordersNeedProcessing: rawCounts.ordersNeedProcessing,
-      ordersPendingPayment: rawCounts.ordersPendingPayment,
-      chat: rawCounts.chat,
-      chatHelp: rawCounts.chatHelp || 0,
-      finance: rawCounts.finance,
-      complaints: rawCounts.complaints,
-      returns: rawCounts.returns,
-      ads: rawCounts.ads,
-      live: rawCounts.live,
-      mitras: rawCounts.mitras,
-      total: rawCounts.total,
+    const countUnseen = (key: SeenNavCategory, fallback: number) => {
+      if (!hasActiveIds) return fallback
+      const seenSet = new Set(seenIds[key] || [])
+      return (activeIds[key] || []).filter((id) => !seenSet.has(id)).length
     }
-  }, [mounted, rawCounts])
+
+    const orders = countUnseen('orders', rawCounts.orders)
+    const chat = rawCounts.chat
+    const chatHelp = rawCounts.chatHelp || 0
+    const finance = countUnseen('finance', rawCounts.finance)
+    const complaints = countUnseen('complaints', rawCounts.complaints)
+    const returns = countUnseen('returns', rawCounts.returns)
+    const ads = countUnseen('ads', rawCounts.ads)
+    const live = countUnseen('live', rawCounts.live)
+    const mitras = countUnseen('mitras', rawCounts.mitras)
+    const total = hasActiveIds
+      ? orders +
+        chat +
+        chatHelp +
+        finance +
+        complaints +
+        returns +
+        ads +
+        live +
+        mitras
+      : rawCounts.total
+
+    return {
+      orders,
+      ordersNeedProcessing: orders,
+      ordersPendingPayment: rawCounts.ordersPendingPayment,
+      chat,
+      chatHelp,
+      finance,
+      complaints,
+      returns,
+      ads,
+      live,
+      mitras,
+      total,
+    }
+  }, [activeIds, hasActiveIds, mounted, rawCounts, seenIds])
 
   return (
     <AdminNotificationsContext.Provider
       value={{
         counts,
         rawCounts,
+        activeIds,
         loading,
         refresh: fetchCounts,
         markAsRead,
+        markItemAsRead,
         markAllAsRead,
       }}
     >
@@ -335,9 +500,11 @@ export function useAdminNotifications() {
     return {
       counts: defaultCounts,
       rawCounts: defaultCounts,
+      activeIds: defaultActiveIds,
       loading: false,
       refresh: async () => {},
       markAsRead: () => {},
+      markItemAsRead: () => {},
       markAllAsRead: () => {},
     }
   }
