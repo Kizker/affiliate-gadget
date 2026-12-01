@@ -315,22 +315,24 @@ export function OrderDesktopItemsCard({
                           </div>
                         )
                       })()}
-
-                    {/* Dropdown Pelacakan Kurir & Status Retur/Refund untuk Item yang Pernah/Sedang Diretur */}
-                    {displayItem.matchedReturn && (
-                      <OrderItemReturnTrackingDropdown
-                        matchedReturn={displayItem.matchedReturn}
-                        order={order}
-                        storeName={order.store?.name}
-                        onOpenResiModal={onOpenResiModal}
-                      />
-                    )}
                   </div>
                   <span className="shrink-0 whitespace-nowrap font-mono text-base font-black text-slate-950 dark:text-white sm:text-lg">
                     {formatPrice(displayItem.displaySubtotal)}
                   </span>
                 </div>
               </div>
+
+              {/* Dropdown Pelacakan Kurir & Status Retur/Refund untuk Item yang Pernah/Sedang Diretur */}
+              {displayItem.matchedReturn && (
+                <div className="mt-3 w-full">
+                  <OrderItemReturnTrackingDropdown
+                    matchedReturn={displayItem.matchedReturn}
+                    order={order}
+                    storeName={order.store?.name}
+                    onOpenResiModal={onOpenResiModal}
+                  />
+                </div>
+              )}
             </div>
           )
         })}

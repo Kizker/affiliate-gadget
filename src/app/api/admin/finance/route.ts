@@ -27,6 +27,15 @@ import {
   calculateActiveTaxesForOrder,
 } from '@/lib/tax/tax-config-store'
 
+function formatRupiah(amount: number): string {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount)
+}
+
 export async function GET(request: NextRequest) {
   try {
     const session = await auth()
@@ -176,7 +185,12 @@ export async function GET(request: NextRequest) {
         : {}
 
     // Ambil semua order terkait yang relevan secara paralel
-    const [orders, allStores, allTimeCompletedAgg] = await Promise.all([
+    const [
+      orders,
+      allStores,
+      allTimeCompletedAggResult,
+      allTimeCompletedRefundsAggResult,
+    ] = await Promise.all([
       prisma.order.findMany({
         where: {
           status: { in: [...ACTIVE_ORDER_STATUSES, 'RETURNED'] },
@@ -243,6 +257,7 @@ export async function GET(request: NextRequest) {
               bankName: true,
               bankAccountNumber: true,
               bankAccountName: true,
+              createdAt: true,
             },
           },
         },
@@ -280,7 +295,26 @@ export async function GET(request: NextRequest) {
           _all: true,
         },
       }),
+      // All-time completed refunds
+      prisma.returnRequest.aggregate({
+        where: {
+          status: 'COMPLETED',
+          type: 'REFUND',
+          order: {
+            ...storeWhereClause,
+          },
+        },
+        _sum: {
+          refundAmount: true,
+        },
+      }),
     ])
+
+    const allTimeCompletedAgg = allTimeCompletedAggResult as any
+    const allTimeCompletedRefundsAgg =
+      (allTimeCompletedRefundsAggResult as any) || {
+        _sum: { refundAmount: 0 },
+      }
 
     // Hitung Metrik Finansial
     let grossRevenue = 0
@@ -445,12 +479,64 @@ export async function GET(request: NextRequest) {
       const isCreatedInPeriod =
         !s || !e || (order.createdAt >= s && order.createdAt <= e)
 
-      const activeReturn = (order as any).returnRequests?.[0]
+      const allReturns = (order as any).returnRequests || []
+      const activeReturn =
+        allReturns.find((r: any) =>
+          ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(r.status)
+        ) || allReturns[0]
+
       const isUnderReturnDispute = Boolean(
         activeReturn &&
         ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(activeReturn.status) &&
         order.status !== 'RETURNED'
       )
+
+      // Identifikasi seluruh tiket refund yang telah disetujui / dicairkan (selesai)
+      const completedRefundRequests = allReturns.filter(
+        (r: any) => r.status === 'COMPLETED' && r.type === 'REFUND'
+      )
+      const totalRefundedAmount = completedRefundRequests.reduce(
+        (sum: number, r: any) => sum + (r.refundAmount || 0),
+        0
+      )
+
+      // Pancarkan mutasi pengembalian dana (Refund Payout) jika ada refund yang selesai
+      if (completedRefundRequests.length > 0 && isCreatedInPeriod) {
+        completedRefundRequests.forEach((refundReq: any) => {
+          const refundAmount = refundReq.refundAmount || orderTotal
+          if (refundAmount <= 0) return
+
+          const refundDate =
+            refundReq.createdAt || order.updatedAt || order.createdAt
+          const formattedRefundDate = new Intl.DateTimeFormat('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          }).format(new Date(refundDate))
+
+          mutations.push({
+            id: `refund-${refundReq.id || order.id}`,
+            refNumber: `REFUND-${order.orderNumber.replace(/^(ORD|SPR)-/, '')}`,
+            title: `Pengembalian Dana Refund (${firstProductName})`,
+            subtitle: `Dana escrow dikembalikan ke rekening ${refundReq.bankName || 'bank'} ${refundReq.bankAccountNumber ? `${refundReq.bankAccountNumber} ` : ''}a.n. ${refundReq.bankAccountName || customerName} (#${order.orderNumber})`,
+            type: 'PAYOUT',
+            category: 'ESCROW',
+            categoryLabel: 'Pencairan Refund',
+            amount: refundAmount,
+            date: formattedRefundDate,
+            rawDate: refundDate,
+            status: 'SUCCESS',
+            statusLabel: 'Dana Dikembalikan ke Pembeli',
+            orderStatus: order.status,
+            courierInfo: courierDesc,
+            trackingNumber: order.trackingNumber,
+            items: itemsDetail,
+            breakdown: financialBreakdown,
+          })
+        })
+      }
 
       // Pesanan yang benar-benar selesai (dananya cair ke Saldo Siap Cair):
       // Pesanan berstatus COMPLETED dan TIDAK sedang dalam sengketa retur aktif!
@@ -459,49 +545,57 @@ export async function GET(request: NextRequest) {
       )
 
       if (order.status === 'RETURNED') {
-        // Transaksi Retur Selesai (Refund Dana Berhasil Dikembalikan ke Customer via Escrow Midtrans)
+        // Transaksi Retur Selesai jika belum ada mutasi refund dari completedRefundRequests
         if (!isCreatedInPeriod) return
 
-        const effectiveDate = order.updatedAt || order.createdAt
-        const formattedDate = new Intl.DateTimeFormat('id-ID', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        }).format(new Date(effectiveDate))
+        if (completedRefundRequests.length === 0) {
+          const effectiveDate = order.updatedAt || order.createdAt
+          const formattedDate = new Intl.DateTimeFormat('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          }).format(new Date(effectiveDate))
 
-        const refundRequest = (order as any).returnRequests?.[0]
-        const refundAmount = refundRequest?.refundAmount || order.total || 0
+          const refundRequest = allReturns[0]
+          const refundAmount = refundRequest?.refundAmount || order.total || 0
 
-        mutations.push({
-          id: `refund-${order.id}`,
-          refNumber: `REFUND-${order.orderNumber.replace(/^(ORD|SPR)-/, '')}`,
-          title: `Pengembalian Dana Refund (${firstProductName})`,
-          subtitle: `Dana escrow dikembalikan ke rekening ${refundRequest?.bankName || 'bank'} ${refundRequest?.bankAccountNumber ? `${refundRequest.bankAccountNumber} ` : ''}a.n. ${refundRequest?.bankAccountName || customerName} (#${order.orderNumber})`,
-          type: 'PAYOUT',
-          category: 'ESCROW',
-          categoryLabel: 'Pencairan Refund',
-          amount: refundAmount,
-          date: formattedDate,
-          rawDate: effectiveDate,
-          status: 'SUCCESS',
-          statusLabel: 'Dana Dikembalikan ke Pembeli',
-          orderStatus: order.status,
-          courierInfo: courierDesc,
-          trackingNumber: order.trackingNumber,
-          items: itemsDetail,
-          breakdown: financialBreakdown,
-        })
+          mutations.push({
+            id: `refund-${order.id}`,
+            refNumber: `REFUND-${order.orderNumber.replace(/^(ORD|SPR)-/, '')}`,
+            title: `Pengembalian Dana Refund (${firstProductName})`,
+            subtitle: `Dana escrow dikembalikan ke rekening ${refundRequest?.bankName || 'bank'} ${refundRequest?.bankAccountNumber ? `${refundRequest.bankAccountNumber} ` : ''}a.n. ${refundRequest?.bankAccountName || customerName} (#${order.orderNumber})`,
+            type: 'PAYOUT',
+            category: 'ESCROW',
+            categoryLabel: 'Pencairan Refund',
+            amount: refundAmount,
+            date: formattedDate,
+            rawDate: effectiveDate,
+            status: 'SUCCESS',
+            statusLabel: 'Dana Dikembalikan ke Pembeli',
+            orderStatus: order.status,
+            courierInfo: courierDesc,
+            trackingNumber: order.trackingNumber,
+            items: itemsDetail,
+            breakdown: financialBreakdown,
+          })
+        }
       } else if (isOrderFullySettled) {
         if (!isCompletedInPeriod) return
 
-        grossRevenue += orderTotal
+        const settledNetRevenue = Math.max(
+          0,
+          netStoreAmount - totalRefundedAmount
+        )
+        const settledOrderTotal = Math.max(0, orderTotal - totalRefundedAmount)
+
+        grossRevenue += settledOrderTotal
         platformCommission += commission
         totalVatOutput += order.tax || 0
         totalVatOnCommission += Math.round(commission * 0.11)
         totalUnitsSold += unitsCount
-        completedNetRevenue += netStoreAmount
+        completedNetRevenue += settledNetRevenue
 
         const effectiveDate = orderCompletionDate || order.createdAt
         const formattedDate = new Intl.DateTimeFormat('id-ID', {
@@ -693,11 +787,15 @@ export async function GET(request: NextRequest) {
       ) {
         if (!isCreatedInPeriod) return
 
-        const escrowAmount = isPlatformCommissionOnly
+        const baseEscrowAmount = isPlatformCommissionOnly
           ? commission
           : netStoreAmount
+        const escrowAmount = Math.max(0, baseEscrowAmount - totalRefundedAmount)
+
         escrowBalance += escrowAmount
-        courierBreakdown.totalEscrowOrders += 1
+        if (escrowAmount > 0) {
+          courierBreakdown.totalEscrowOrders += 1
+        }
 
         let statusLabel = 'Dana Tertahan'
         let subtitleStatus = 'Menunggu Proses'
@@ -731,36 +829,43 @@ export async function GET(request: NextRequest) {
           minute: '2-digit',
         }).format(new Date(order.createdAt))
 
-        // Mutasi Escrow Tertahan
-        mutations.push({
-          id: `escrow-${order.id}`,
-          refNumber: isPlatformCommissionOnly
-            ? `FEE-${order.orderNumber.replace(/^(ORD|SPR)-/, '')}`
-            : order.orderNumber,
-          title: isPlatformCommissionOnly
-            ? `Bagi Hasil Platform (${order.commissionRate || 1.5}% Komisi Tertahan)`
-            : productTitle,
-          subtitle: isPlatformCommissionOnly
-            ? `Toko: ${order.store?.companyName || order.store?.name || 'Cabang'} · Customer: ${customerName} · ${subtitleStatus}`
-            : `Customer: ${customerName} · ${courierDesc} · ${subtitleStatus}`,
-          type: 'ESCROW',
-          category: isPlatformCommissionOnly ? 'COMMISSION' : 'ESCROW',
-          categoryLabel: isPlatformCommissionOnly
-            ? 'Komisi Tertahan (Escrow)'
-            : 'Dana Tertahan (Escrow)',
-          amount: escrowAmount,
-          date: formattedDate,
-          rawDate: order.createdAt,
-          status: 'PENDING',
-          statusLabel: isPlatformCommissionOnly
-            ? 'Menunggu Pesanan Selesai'
-            : statusLabel,
-          orderStatus: order.status,
-          courierInfo: courierDesc,
-          trackingNumber: order.trackingNumber,
-          items: itemsDetail,
-          breakdown: financialBreakdown,
-        })
+        // Mutasi Escrow Tertahan (hanya dipush jika masih ada sisa dana yang tertahan)
+        if (escrowAmount > 0) {
+          mutations.push({
+            id: `escrow-${order.id}`,
+            refNumber: isPlatformCommissionOnly
+              ? `FEE-${order.orderNumber.replace(/^(ORD|SPR)-/, '')}`
+              : order.orderNumber,
+            title: isPlatformCommissionOnly
+              ? `Bagi Hasil Platform (${order.commissionRate || 1.5}% Komisi Tertahan)`
+              : productTitle,
+            subtitle: isPlatformCommissionOnly
+              ? `Toko: ${order.store?.companyName || order.store?.name || 'Cabang'} · Customer: ${customerName} · ${subtitleStatus}`
+              : totalRefundedAmount > 0
+                ? `Customer: ${customerName} · Sisa Escrow setelah Refund: Rp ${formatRupiah(totalRefundedAmount)} (#${order.orderNumber})`
+                : `Customer: ${customerName} · ${courierDesc} · ${subtitleStatus}`,
+            type: 'ESCROW',
+            category: isPlatformCommissionOnly ? 'COMMISSION' : 'ESCROW',
+            categoryLabel: isPlatformCommissionOnly
+              ? 'Komisi Tertahan (Escrow)'
+              : 'Dana Tertahan (Escrow)',
+            amount: escrowAmount,
+            date: formattedDate,
+            rawDate: order.createdAt,
+            status: 'PENDING',
+            statusLabel: isPlatformCommissionOnly
+              ? 'Menunggu Pesanan Selesai'
+              : statusLabel,
+            orderStatus: order.status,
+            courierInfo: courierDesc,
+            trackingNumber: order.trackingNumber,
+            items: itemsDetail,
+            breakdown: {
+              ...financialBreakdown,
+              refundedAmount: totalRefundedAmount,
+            },
+          })
+        }
       }
     })
 
@@ -817,9 +922,14 @@ export async function GET(request: NextRequest) {
         activeTaxes: taxConfig.taxes,
       })
 
+      const allTimeRefundedAmount =
+        allTimeCompletedRefundsAgg._sum?.refundAmount || 0
       const allTimeNetRevenue = Math.max(
         0,
-        allTimeSubAfterDisc - allTimeComm - allTimeTaxCalc.totalTaxAmount
+        allTimeSubAfterDisc -
+          allTimeComm -
+          allTimeTaxCalc.totalTaxAmount -
+          allTimeRefundedAmount
       )
       const allTimeGatewayFees =
         allTimeCompletedOrdersCount * GATEWAY_FEE_PER_TRANSACTION

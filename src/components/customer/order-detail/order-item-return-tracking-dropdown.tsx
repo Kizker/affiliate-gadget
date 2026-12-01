@@ -175,7 +175,7 @@ export function OrderItemReturnTrackingDropdown({
   const effectiveStoreName = storeName || order.store?.name || 'Toko Cabang'
 
   return (
-    <div className="mt-2.5 w-full rounded-2xl border border-slate-200/90 bg-slate-50/70 p-2.5 transition-all dark:border-slate-800 dark:bg-slate-900/80">
+    <div className="mt-2.5 w-full max-w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-50/70 p-2.5 transition-all dark:border-slate-800 dark:bg-slate-900/80 sm:p-3">
       {/* Dropdown Header Trigger */}
       <button
         type="button"
@@ -184,7 +184,7 @@ export function OrderItemReturnTrackingDropdown({
       >
         <div className="flex min-w-0 items-center gap-2">
           <span
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${statusMeta.badgeClass}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold sm:px-2.5 sm:text-[10.5px] ${statusMeta.badgeClass}`}
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass} ${
@@ -201,8 +201,8 @@ export function OrderItemReturnTrackingDropdown({
           </span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-slate-600 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">
-          <span>{isOpen ? 'Sembunyikan' : 'Lacak Status & Kurir'}</span>
+        <div className="flex shrink-0 items-center gap-1 text-[10.5px] font-semibold text-slate-600 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white sm:text-[11px]">
+          <span>{isOpen ? 'Tutup' : 'Lacak Status & Kurir'}</span>
           <ChevronDown
             className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
               isOpen ? 'rotate-180' : ''
@@ -213,7 +213,7 @@ export function OrderItemReturnTrackingDropdown({
 
       {/* Dropdown Content */}
       {isOpen && (
-        <div className="mt-3 space-y-3.5 border-t border-slate-200/80 pt-3.5 text-xs dark:border-slate-800">
+        <div className="mt-3 w-full max-w-full space-y-3.5 overflow-hidden border-t border-slate-200/80 pt-3.5 text-xs dark:border-slate-800">
           {/* Header Ringkasan: Jenis Klaim & Tanggal Pengajuan */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 pb-2.5">
             <div className="flex items-center gap-2">
