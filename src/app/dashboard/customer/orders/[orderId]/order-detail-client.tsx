@@ -257,60 +257,9 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
     [order.items, order.returnRequests]
   )
 
-  const returnedDisplayItems = useMemo(
-    () => displayItems.filter((d) => d.isReturnedUnit),
-    [displayItems]
-  )
-  const unreturnedDisplayItems = useMemo(
-    () => displayItems.filter((d) => !d.isReturnedUnit),
-    [displayItems]
-  )
-  const isPartialReturnOrder =
-    returnedDisplayItems.length > 0 && unreturnedDisplayItems.length > 0
-
-  const viewParam = searchParams?.get('view')
-  const itemIdParam = searchParams?.get('itemId')
-
-  const initialUnitTab = useMemo<'all' | 'unreturned' | 'returned'>(() => {
-    if (!isPartialReturnOrder) return 'all'
-    if (viewParam === 'unreturned') return 'unreturned'
-    if (viewParam === 'returned') return 'returned'
-    if (itemIdParam) {
-      const matchUnreturned = unreturnedDisplayItems.some(
-        (it) => it.item.id === itemIdParam || it.id.includes(itemIdParam)
-      )
-      if (matchUnreturned) return 'unreturned'
-      const matchReturned = returnedDisplayItems.some(
-        (it) => it.item.id === itemIdParam || it.id.includes(itemIdParam)
-      )
-      if (matchReturned) return 'returned'
-    }
-    if (fromStatus === 'RETURNED') return 'returned'
-    if (fromStatus === 'COMPLETED') return 'unreturned'
-    return 'all'
-  }, [
-    isPartialReturnOrder,
-    viewParam,
-    itemIdParam,
-    unreturnedDisplayItems,
-    returnedDisplayItems,
-    fromStatus,
-  ])
-
-  const [selectedUnitTab, setSelectedUnitTab] = useState<
-    'all' | 'unreturned' | 'returned'
-  >(initialUnitTab)
-
-  useEffect(() => {
-    setSelectedUnitTab(initialUnitTab)
-  }, [initialUnitTab])
-
-  const isViewingUnreturned =
-    isPartialReturnOrder && selectedUnitTab === 'unreturned'
-
-  const effectiveLatestReturnRequest = isViewingUnreturned
-    ? null
-    : latestReturnRequest
+  // Seluruh tampilan unit disajikan dalam 1 daftar utuh ("Semua Unit") tanpa tab pemisah terpisah
+  const isViewingUnreturned = false
+  const effectiveLatestReturnRequest = latestReturnRequest
 
   const remainingDays = getWarrantyRemainingDays(order)
 
@@ -444,56 +393,9 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
     return getNormalStatus()
   }
 
-  const currentStatus = isViewingUnreturned
-    ? getNormalStatus()
-    : getDetailStatus()
+  const currentStatus = getDetailStatus()
 
-  const unreturnedSubtotal = useMemo(
-    () =>
-      unreturnedDisplayItems.reduce((acc, it) => acc + it.displaySubtotal, 0),
-    [unreturnedDisplayItems]
-  )
-  const returnedSubtotal = useMemo(
-    () => returnedDisplayItems.reduce((acc, it) => acc + it.displaySubtotal, 0),
-    [returnedDisplayItems]
-  )
-
-  const effectiveOrderForDisplay = useMemo(() => {
-    if (isViewingUnreturned) {
-      return {
-        ...order,
-        items: unreturnedDisplayItems.map((d) => ({
-          ...d.item,
-          quantity: d.displayQuantity,
-          subtotal: d.displaySubtotal,
-        })),
-        total: unreturnedSubtotal,
-        subtotal: unreturnedSubtotal,
-      }
-    }
-    if (isPartialReturnOrder && selectedUnitTab === 'returned') {
-      return {
-        ...order,
-        items: returnedDisplayItems.map((d) => ({
-          ...d.item,
-          quantity: d.displayQuantity,
-          subtotal: d.displaySubtotal,
-        })),
-        total: returnedSubtotal,
-        subtotal: returnedSubtotal,
-      }
-    }
-    return order
-  }, [
-    isViewingUnreturned,
-    isPartialReturnOrder,
-    selectedUnitTab,
-    order,
-    unreturnedDisplayItems,
-    returnedDisplayItems,
-    unreturnedSubtotal,
-    returnedSubtotal,
-  ])
+  const effectiveOrderForDisplay = order
 
   const canCancel =
     order.status === 'PENDING_PAYMENT' || order.status === 'PAID'
@@ -709,75 +611,6 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
             </div>
           </div>
 
-          {/* Unit Switcher Tabs jika pesanan memiliki Retur Parsial (ada unit retur dan unit normal) */}
-          {isPartialReturnOrder && (
-            <div className="shadow-2xs mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span className="px-2 text-xs font-bold text-slate-500 dark:text-slate-400">
-                  Lihat Unit:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedUnitTab('unreturned')}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all sm:px-3.5 ${
-                    selectedUnitTab === 'unreturned'
-                      ? 'shadow-xs bg-emerald-600 text-white'
-                      : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <Check className="h-3.5 w-3.5" />
-                  <span>
-                    Unit Tidak Diretur (
-                    {unreturnedDisplayItems.reduce(
-                      (a, b) => a + b.displayQuantity,
-                      0
-                    )}{' '}
-                    Unit)
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedUnitTab('returned')}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all sm:px-3.5 ${
-                    selectedUnitTab === 'returned'
-                      ? 'shadow-xs bg-purple-600 text-white'
-                      : 'text-purple-700 hover:bg-purple-50 dark:text-purple-300 dark:hover:bg-purple-950/40'
-                  }`}
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>
-                    Unit Diretur (
-                    {returnedDisplayItems.reduce(
-                      (a, b) => a + b.displayQuantity,
-                      0
-                    )}{' '}
-                    Unit)
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedUnitTab('all')}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all sm:px-3.5 ${
-                    selectedUnitTab === 'all'
-                      ? 'shadow-xs bg-slate-950 text-white dark:bg-white dark:text-slate-950'
-                      : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span>Semua Unit</span>
-                </button>
-              </div>
-
-              {selectedUnitTab === 'unreturned' && (
-                <span className="px-2 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                  Menampilkan rincian pembayaran pada unit ini saja karena tidak
-                  di-retur
-                </span>
-              )}
-            </div>
-          )}
-
           {/* Mobile Unified Layout: 1 Bagian Saja */}
           <OrderMobileView
             order={effectiveOrderForDisplay}
@@ -799,55 +632,15 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
             viewingLabel={viewingLabel}
             auditTimeline={auditTimeline}
             chatParams={chatParams}
-            canCancel={isViewingUnreturned ? false : canCancel}
+            canCancel={canCancel}
             canConfirmReceived={canConfirmReceived}
             canManuallyComplete={canManuallyComplete}
             isCompleted={isCompleted}
-            hasActiveClaim={
-              isViewingUnreturned ? false : Boolean(hasActiveClaim)
-            }
-            canRequestReturnOrComplaint={
-              isViewingUnreturned
-                ? isReceived &&
-                  !isCompleted &&
-                  !isWarrantyOver &&
-                  hasReturnableItems
-                : canRequestReturnOrComplaint
-            }
+            hasActiveClaim={Boolean(hasActiveClaim)}
+            canRequestReturnOrComplaint={canRequestReturnOrComplaint}
             isConfirming={isConfirming}
             currentReview={currentReview}
-            customTotal={
-              isViewingUnreturned
-                ? unreturnedSubtotal
-                : selectedUnitTab === 'returned'
-                  ? returnedSubtotal
-                  : undefined
-            }
-            customSubtotal={
-              isViewingUnreturned
-                ? unreturnedSubtotal
-                : selectedUnitTab === 'returned'
-                  ? returnedSubtotal
-                  : undefined
-            }
             customItems={effectiveOrderForDisplay.items}
-            customNote={
-              isViewingUnreturned
-                ? 'Rincian pembayaran khusus pada unit ini saja karena unit ini tidak di-retur.'
-                : selectedUnitTab === 'returned'
-                  ? 'Rincian pembayaran khusus pada unit yang diajukan retur / refund.'
-                  : undefined
-            }
-            hideShippingAndInsurance={
-              isViewingUnreturned || selectedUnitTab === 'returned'
-            }
-            paymentTitle={
-              isViewingUnreturned
-                ? 'Rincian Pembayaran Unit (Tidak Diretur)'
-                : selectedUnitTab === 'returned'
-                  ? 'Rincian Pembayaran Unit (Diretur)'
-                  : undefined
-            }
             onOpenMedia={handleOpenMedia}
             onPayNow={() => setPaymentModalOpen(true)}
             onConfirmReceived={handleConfirmReceived}
@@ -918,6 +711,7 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
                   onOpenRatingForItem={(item) => {
                     handleOpenRating(item)
                   }}
+                  onOpenResiModal={handleOpenResiModal}
                 />
                 <OrderDesktopShippingCard
                   order={order}
@@ -932,56 +726,16 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
                 <OrderDesktopPaymentCard
                   order={effectiveOrderForDisplay}
                   chatParams={chatParams}
-                  canCancel={isViewingUnreturned ? false : canCancel}
+                  canCancel={canCancel}
                   canConfirmReceived={canConfirmReceived}
                   canManuallyComplete={canManuallyComplete}
                   isCompleted={isCompleted}
-                  hasActiveClaim={
-                    isViewingUnreturned ? false : Boolean(hasActiveClaim)
-                  }
-                  canRequestReturnOrComplaint={
-                    isViewingUnreturned
-                      ? isReceived &&
-                        !isCompleted &&
-                        !isWarrantyOver &&
-                        hasReturnableItems
-                      : canRequestReturnOrComplaint
-                  }
+                  hasActiveClaim={Boolean(hasActiveClaim)}
+                  canRequestReturnOrComplaint={canRequestReturnOrComplaint}
                   isConfirming={isConfirming}
                   latestReturnRequest={effectiveLatestReturnRequest}
                   currentReview={currentReview}
-                  customTotal={
-                    isViewingUnreturned
-                      ? unreturnedSubtotal
-                      : selectedUnitTab === 'returned'
-                        ? returnedSubtotal
-                        : undefined
-                  }
-                  customSubtotal={
-                    isViewingUnreturned
-                      ? unreturnedSubtotal
-                      : selectedUnitTab === 'returned'
-                        ? returnedSubtotal
-                        : undefined
-                  }
                   customItems={effectiveOrderForDisplay.items}
-                  customNote={
-                    isViewingUnreturned
-                      ? 'Rincian pembayaran khusus pada unit ini saja karena unit ini tidak di-retur.'
-                      : selectedUnitTab === 'returned'
-                        ? 'Rincian pembayaran khusus pada unit yang diajukan retur / refund.'
-                        : undefined
-                  }
-                  hideShippingAndInsurance={
-                    isViewingUnreturned || selectedUnitTab === 'returned'
-                  }
-                  paymentTitle={
-                    isViewingUnreturned
-                      ? 'Rincian Pembayaran Unit (Tidak Diretur)'
-                      : selectedUnitTab === 'returned'
-                        ? 'Rincian Pembayaran Unit (Diretur)'
-                        : undefined
-                  }
                   onOpenMedia={handleOpenMedia}
                   onPayNow={() => setPaymentModalOpen(true)}
                   onConfirmReceived={handleConfirmReceived}

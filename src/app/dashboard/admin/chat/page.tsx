@@ -47,6 +47,7 @@ import { processMediaUploadFile } from '@/lib/media-upload-client'
 import { usePageGuard } from '@/hooks/use-page-guard'
 import { useKeyboardInset } from '@/hooks/use-keyboard-inset'
 import { playChatNotificationSound } from '@/lib/chat-notification-sound'
+import { findReturnForOrderItem } from '@/lib/order-return-utils'
 
 const renderAdminWhatsAppTick = (
   isRead?: boolean,
@@ -1147,16 +1148,33 @@ function AdminChatContent() {
           ) || selectedRoom.order.items?.[0]
 
         const targetProduct = (targetItem as any)?.product
+        const orderReturnRequests =
+          (selectedRoom.order as any)?.returnRequests || []
+        const itemReturn = targetItem
+          ? findReturnForOrderItem(
+              orderReturnRequests,
+              targetItem,
+              selectedRoom.order.items?.length || 1
+            )
+          : undefined
+
+        const matchedReturn = paramReturnId
+          ? orderReturnRequests.find((r: any) => r.id === paramReturnId) ||
+            itemReturn
+          : itemReturn
+
         const retReq =
-          (selectedRoom.order as any)?.returnRequests?.[0] ||
-          (paramReturnId
-            ? {
-                id: paramReturnId,
-                reason: paramReturnReason,
-                status: paramReturnStatus,
-                type: paramReturnType,
-              }
-            : null)
+          paramReturnReason || paramReturnId || itemReturn
+            ? matchedReturn ||
+              (paramReturnId
+                ? {
+                    id: paramReturnId,
+                    reason: paramReturnReason,
+                    status: paramReturnStatus,
+                    type: paramReturnType,
+                  }
+                : null)
+            : null
 
         const effectiveName =
           paramVariantName ||
@@ -1921,7 +1939,15 @@ function AdminChatContent() {
                     ? 'Disetujui'
                     : data.returnStatus === 'REJECTED'
                       ? 'Ditolak'
-                      : 'Menunggu Verifikasi Toko'
+                      : data.returnStatus === 'COMPLETED'
+                        ? data.returnType === 'REFUND' ||
+                          data.type === 'REFUND' ||
+                          String(data.returnReason || '')
+                            .toLowerCase()
+                            .includes('refund')
+                          ? 'Refund Selesai'
+                          : 'Tukar Unit Selesai'
+                        : 'Menunggu Verifikasi Toko'
                   : storeName}
               </span>
               {(data.orderId || orderNum) && (

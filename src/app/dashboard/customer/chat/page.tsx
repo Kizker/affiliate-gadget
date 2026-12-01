@@ -8,6 +8,7 @@ import { Navbar } from '@/components/layouts'
 import { ChevronLeft, Loader2, MessageSquare } from 'lucide-react'
 import { toast } from 'sonner'
 import { isStoreOperational } from '@/lib/chat-status'
+import { findReturnForOrderItem } from '@/lib/order-return-utils'
 import { processMediaUploadFile } from '@/lib/media-upload-client'
 import { useKeyboardInset } from '@/hooks/use-keyboard-inset'
 import { playChatNotificationSound } from '@/lib/chat-notification-sound'
@@ -976,20 +977,39 @@ function CustomerChatContent() {
                       it.product?.name === resolvedProductName))
               ) || data.order.items?.[0]
 
-            const prod = targetItem?.product
-            const ret = data.order.returnRequests?.[0]
+            // Cari tiket retur yang HANYA cocok dengan item ini atau returnId dari URL
+            const itemReturn = targetItem
+              ? findReturnForOrderItem(
+                  data.order.returnRequests,
+                  targetItem,
+                  data.order.items?.length || 1
+                )
+              : undefined
+
+            const matchedReturn = paramReturnId
+              ? data.order.returnRequests?.find(
+                  (r: any) => r.id === paramReturnId
+                ) || itemReturn
+              : itemReturn
+
+            // Jika URL tidak membawa paramReturnReason/paramReturnId dan itemReturn tidak cocok dengan targetItem, ret adalah null!
+            const ret =
+              paramReturnReason || paramReturnId || itemReturn
+                ? matchedReturn
+                : null
 
             // Prioritas mutlak nama varian sesuai arahan user ("agar konteks sesuai dengan variannya. Bukan produk atau etalasenya")
+            const targetProduct = targetItem?.product
             const effectiveName =
               resolvedVariantName ||
               targetItem?.variantName ||
               resolvedProductName ||
-              prod?.name ||
+              targetProduct?.name ||
               'Unit Gadget'
 
             const effectiveImage =
               resolvedProductImage ||
-              prod?.images?.[0] ||
+              targetProduct?.images?.[0] ||
               targetItem?.product?.images?.[0]
 
             const effectivePrice =

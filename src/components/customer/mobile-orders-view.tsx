@@ -657,11 +657,7 @@ export function MobileOrdersView({
                             chatParams.set('storeId', order.store.id)
                           if (order.orderNumber)
                             chatParams.set('orderNumber', order.orderNumber)
-                          if (
-                            latestReturn &&
-                            latestReturn.status !== 'COMPLETED' &&
-                            latestReturn.status !== 'REJECTED'
-                          ) {
+                          if (latestReturn) {
                             chatParams.set('returnId', latestReturn.id)
                             chatParams.set(
                               'returnReason',

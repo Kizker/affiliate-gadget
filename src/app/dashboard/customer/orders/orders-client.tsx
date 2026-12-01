@@ -717,10 +717,7 @@ export default function OrdersClient({
                             firstItem,
                             order.items.length
                           )
-                          const firstItemView = firstItemReturn
-                            ? 'returned'
-                            : 'unreturned'
-                          const firstItemHref = `/dashboard/customer/orders/${order.id}?fromStatus=${selectedStatus}&view=${firstItemView}&itemId=${firstItem?.id || ''}`
+                          const firstItemHref = `/dashboard/customer/orders/${order.id}?fromStatus=${selectedStatus}`
 
                           return (
                             <div className="py-4">
@@ -810,11 +807,7 @@ export default function OrdersClient({
                                       'variantId',
                                       firstItem.variantId
                                     )
-                                  if (
-                                    firstItemReturn &&
-                                    firstItemReturn.status !== 'COMPLETED' &&
-                                    firstItemReturn.status !== 'REJECTED'
-                                  ) {
+                                  if (firstItemReturn) {
                                     chatParams.set(
                                       'returnId',
                                       firstItemReturn.id
@@ -965,15 +958,7 @@ export default function OrdersClient({
                         {order.items.length > 1 && expandedOrders[order.id] && (
                           <>
                             {order.items.slice(1).map((extraItem, extraIdx) => {
-                              const extraItemReturn = findReturnForOrderItem(
-                                order.returnRequests,
-                                extraItem,
-                                order.items.length
-                              )
-                              const extraItemView = extraItemReturn
-                                ? 'returned'
-                                : 'unreturned'
-                              const extraItemDetailHref = `/dashboard/customer/orders/${order.id}?fromStatus=${selectedStatus}&view=${extraItemView}&itemId=${extraItem.id || ''}`
+                              const extraItemDetailHref = `/dashboard/customer/orders/${order.id}?fromStatus=${selectedStatus}`
 
                               const extraImg =
                                 extraItem.product?.images?.[0] ||
@@ -1362,12 +1347,7 @@ export default function OrdersClient({
                                       'orderNumber',
                                       order.orderNumber
                                     )
-                                  // Hanya sertakan data returnId jika retur berstatus aktif/berjalan (bukan selesai atau dibatalkan)
-                                  if (
-                                    latestReturn &&
-                                    latestReturn.status !== 'COMPLETED' &&
-                                    latestReturn.status !== 'REJECTED'
-                                  ) {
+                                  if (latestReturn) {
                                     chatParams.set('returnId', latestReturn.id)
                                     chatParams.set(
                                       'returnReason',

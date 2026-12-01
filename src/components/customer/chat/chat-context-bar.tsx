@@ -61,12 +61,41 @@ export function ChatOrderContextBar({
         )}
         {activeOrderContext.returnRequest ? (
           <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`rounded-md px-1.5 py-0.5 text-[9.5px] font-black uppercase tracking-wider ${
+                  activeOrderContext.returnRequest.status === 'COMPLETED'
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300'
+                }`}
+              >
+                {activeOrderContext.returnRequest.status === 'COMPLETED'
+                  ? activeOrderContext.returnRequest.type === 'REFUND' ||
+                    String(activeOrderContext.returnRequest.reason || '')
+                      .toLowerCase()
+                      .includes('refund')
+                    ? 'Refund Selesai'
+                    : 'Tukar Selesai'
+                  : 'Pengajuan Retur'}
+              </span>
+              {activeOrderContext.orderNumber && (
+                <span className="truncate font-mono text-[11px] font-bold text-slate-900 dark:text-white">
+                  #{activeOrderContext.orderNumber}
+                </span>
+              )}
+            </div>
             <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
               {activeOrderContext.variantName ||
                 activeOrderContext.productName ||
                 'Unit Gadget'}
             </p>
-            <p className="truncate text-[11px] font-medium text-purple-700 dark:text-purple-300">
+            <p
+              className={`truncate text-[11px] font-medium ${
+                activeOrderContext.returnRequest.status === 'COMPLETED'
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-purple-700 dark:text-purple-300'
+              }`}
+            >
               {(activeOrderContext.returnRequest.reason || 'Kendala Unit')
                 .replace(/^(kendala|kerusakan|alasan)\s*:\s*/i, '')
                 .trim()}
@@ -103,22 +132,39 @@ export function ChatOrderContextBar({
         <button
           type="button"
           onClick={() => {
-            const defaultMsg = activeOrderContext.returnRequest
-              ? `Tanya Status Retur #${activeOrderContext.orderNumber || ''}`
-              : `Tanya Pesanan #${activeOrderContext.orderNumber || ''}`
+            const isCompletedRefund =
+              activeOrderContext.returnRequest?.status === 'COMPLETED' &&
+              (activeOrderContext.returnRequest?.type === 'REFUND' ||
+                String(activeOrderContext.returnRequest?.reason || '')
+                  .toLowerCase()
+                  .includes('refund'))
+            const defaultMsg = isCompletedRefund
+              ? `Tanya Refund Selesai #${activeOrderContext.orderNumber || ''}`
+              : activeOrderContext.returnRequest
+                ? `Tanya Status Retur #${activeOrderContext.orderNumber || ''}`
+                : `Tanya Pesanan #${activeOrderContext.orderNumber || ''}`
             const msgToSend = messageInput.trim() || defaultMsg
             onSendMessage(msgToSend)
           }}
           className={`shadow-2xs cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[10.5px] font-bold transition sm:inline-flex ${
-            activeOrderContext.returnRequest
-              ? 'border-purple-300 bg-purple-600 text-white hover:bg-purple-700'
-              : 'border-blue-300 bg-blue-600 text-white hover:bg-blue-700'
+            activeOrderContext.returnRequest?.status === 'COMPLETED'
+              ? 'border-emerald-300 bg-emerald-600 text-white hover:bg-emerald-700'
+              : activeOrderContext.returnRequest
+                ? 'border-purple-300 bg-purple-600 text-white hover:bg-purple-700'
+                : 'border-blue-300 bg-blue-600 text-white hover:bg-blue-700'
           }`}
         >
           <span>
-            {activeOrderContext.returnRequest
-              ? 'Tanya Status Retur'
-              : 'Tanya Pesanan'}
+            {activeOrderContext.returnRequest?.status === 'COMPLETED'
+              ? activeOrderContext.returnRequest.type === 'REFUND' ||
+                String(activeOrderContext.returnRequest.reason || '')
+                  .toLowerCase()
+                  .includes('refund')
+                ? 'Tanya Refund Selesai'
+                : 'Tanya Unit Pengganti'
+              : activeOrderContext.returnRequest
+                ? 'Tanya Status Retur'
+                : 'Tanya Pesanan'}
           </span>
         </button>
         <button

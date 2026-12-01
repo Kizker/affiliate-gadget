@@ -35,6 +35,7 @@ import {
 import { AuditTimelineStep } from './order-desktop-audit-timeline-card'
 import { CustomerPaymentBreakdown } from './customer-payment-breakdown'
 import { splitOrderItemsForDisplay } from '@/lib/order-return-utils'
+import { OrderItemReturnTrackingDropdown } from './order-item-return-tracking-dropdown'
 
 interface OrderMobileViewProps {
   order: OrderData
@@ -362,7 +363,29 @@ export function OrderMobileView({
                           itemChatParams.set('productImage', mobileProdImg)
                         if (item.price)
                           itemChatParams.set('productPrice', String(item.price))
-                        if (isCompleted)
+                        if (itemSpecificReturn) {
+                          if (itemSpecificReturn.id)
+                            itemChatParams.set(
+                              'returnId',
+                              itemSpecificReturn.id
+                            )
+                          itemChatParams.set(
+                            'returnReason',
+                            itemSpecificReturn.reasonLabel ||
+                              itemSpecificReturn.reason ||
+                              ''
+                          )
+                          itemChatParams.set(
+                            'returnStatus',
+                            itemSpecificReturn.status
+                          )
+                          if (itemSpecificReturn.type)
+                            itemChatParams.set(
+                              'returnType',
+                              itemSpecificReturn.type
+                            )
+                        }
+                        if (isCompleted || itemSpecificReturn)
                           itemChatParams.set('type', 'after_sales')
 
                         return (
@@ -376,6 +399,15 @@ export function OrderMobileView({
                         )
                       })()}
                     </div>
+                  )}
+
+                  {/* Dropdown Pelacakan Kurir & Status Retur/Refund untuk Item ini */}
+                  {displayItem.matchedReturn && (
+                    <OrderItemReturnTrackingDropdown
+                      matchedReturn={displayItem.matchedReturn}
+                      storeName={order.store?.name}
+                      onOpenResiModal={onOpenResiModal}
+                    />
                   )}
                 </div>
               </div>

@@ -23,6 +23,7 @@ import {
   findReturnForOrderItem,
   splitOrderItemsForDisplay,
 } from '@/lib/order-return-utils'
+import { OrderItemReturnTrackingDropdown } from './order-item-return-tracking-dropdown'
 
 interface OrderDesktopItemsCardProps {
   order: OrderData
@@ -32,6 +33,7 @@ interface OrderDesktopItemsCardProps {
   latestReturnRequest?: OrderReturnRequest | null
   onOpenReturnForItem?: (item: OrderDetailItem) => void
   onOpenRatingForItem?: (item: OrderDetailItem) => void
+  onOpenResiModal?: (waybill: string, courier: string) => void
 }
 
 export function OrderDesktopItemsCard({
@@ -42,6 +44,7 @@ export function OrderDesktopItemsCard({
   latestReturnRequest,
   onOpenReturnForItem,
   onOpenRatingForItem,
+  onOpenResiModal,
 }: OrderDesktopItemsCardProps) {
   const displayItems = splitOrderItemsForDisplay(
     order.items,
@@ -270,7 +273,29 @@ export function OrderDesktopItemsCard({
                                   'productPrice',
                                   String(item.price)
                                 )
-                              if (isCompleted)
+                              if (itemSpecificReturn) {
+                                if (itemSpecificReturn.id)
+                                  itemChatParams.set(
+                                    'returnId',
+                                    itemSpecificReturn.id
+                                  )
+                                itemChatParams.set(
+                                  'returnReason',
+                                  itemSpecificReturn.reasonLabel ||
+                                    itemSpecificReturn.reason ||
+                                    ''
+                                )
+                                itemChatParams.set(
+                                  'returnStatus',
+                                  itemSpecificReturn.status
+                                )
+                                if (itemSpecificReturn.type)
+                                  itemChatParams.set(
+                                    'returnType',
+                                    itemSpecificReturn.type
+                                  )
+                              }
+                              if (isCompleted || itemSpecificReturn)
                                 itemChatParams.set('type', 'after_sales')
 
                               return (
@@ -290,6 +315,15 @@ export function OrderDesktopItemsCard({
                           </div>
                         )
                       })()}
+
+                    {/* Dropdown Pelacakan Kurir & Status Retur/Refund untuk Item yang Pernah/Sedang Diretur */}
+                    {displayItem.matchedReturn && (
+                      <OrderItemReturnTrackingDropdown
+                        matchedReturn={displayItem.matchedReturn}
+                        storeName={order.store?.name}
+                        onOpenResiModal={onOpenResiModal}
+                      />
+                    )}
                   </div>
                   <span className="shrink-0 whitespace-nowrap font-mono text-base font-black text-slate-950 dark:text-white sm:text-lg">
                     {formatPrice(displayItem.displaySubtotal)}

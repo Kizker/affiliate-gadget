@@ -222,7 +222,7 @@ export function doesReturnMatchOrderItem(
 
   // 3. Fallback if no unit prefix and order only has 1 item
   if (totalOrderItemsCount <= 1) return true
-  return true
+  return false
 }
 
 /**

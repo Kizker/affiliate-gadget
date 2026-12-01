@@ -411,7 +411,15 @@ export function ChatMessageBubble({
                         ? 'Disetujui'
                         : returnStatus === 'REJECTED'
                           ? 'Ditolak'
-                          : 'Menunggu Verifikasi Toko'
+                          : returnStatus === 'COMPLETED'
+                            ? p.returnType === 'REFUND' ||
+                              (p as any).type === 'REFUND' ||
+                              String(returnReason || '')
+                                .toLowerCase()
+                                .includes('refund')
+                              ? 'Refund Selesai'
+                              : 'Tukar Unit Selesai'
+                            : 'Menunggu Verifikasi Toko'
                       : isMe
                         ? 'Pertanyaan Anda'
                         : activeStoreTitle || 'Toko Resmi'}
