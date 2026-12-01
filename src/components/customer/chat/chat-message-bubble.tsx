@@ -9,6 +9,9 @@ import {
   ExternalLink,
   Wrench,
   MapPin,
+  CheckCircle2,
+  Check,
+  XCircle,
 } from 'lucide-react'
 import { ChatVideoPlayer } from '@/components/chat/chat-video-player'
 import {
@@ -281,6 +284,46 @@ export function ChatMessageBubble({
               activeOrderContext?.returnRequest?.status ||
               'PENDING'
 
+            const isRefund =
+              p.returnType === 'REFUND' ||
+              (p as any).type === 'REFUND' ||
+              String(returnReason || '')
+                .toLowerCase()
+                .includes('refund') ||
+              String(p.reason || '')
+                .toLowerCase()
+                .includes('refund')
+
+            let badgeText = isReturn ? 'Pengajuan Retur' : 'Rincian Pesanan'
+            let badgeClass = isReturn
+              ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400'
+              : 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400'
+            let BadgeIcon: any = isReturn ? RotateCcw : Package
+
+            if (isReturn) {
+              if (returnStatus === 'COMPLETED') {
+                badgeText = isRefund ? 'Refund Selesai' : 'Tukar Unit Selesai'
+                badgeClass =
+                  'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/60'
+                BadgeIcon = CheckCircle2
+              } else if (returnStatus === 'APPROVED') {
+                badgeText = isRefund ? 'Refund Disetujui' : 'Retur Disetujui'
+                badgeClass =
+                  'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
+                BadgeIcon = Check
+              } else if (returnStatus === 'REJECTED') {
+                badgeText = isRefund ? 'Refund Ditolak' : 'Retur Ditolak'
+                badgeClass =
+                  'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
+                BadgeIcon = XCircle
+              } else {
+                badgeText = isRefund ? 'Pengajuan Refund' : 'Pengajuan Retur'
+                badgeClass =
+                  'bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400'
+                BadgeIcon = RotateCcw
+              }
+            }
+
             return (
               <div className="shadow-xs max-w-[85%] space-y-2 rounded-2xl border border-slate-200/90 bg-white p-2.5 text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-white sm:max-w-[320px]">
                 {/* Top Header Info Pill */}
@@ -288,36 +331,18 @@ export function ChatMessageBubble({
                   {orderId || orderNumber ? (
                     <Link
                       href={`/dashboard/customer/orders/${orderId || orderNumber}`}
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold transition hover:opacity-80 active:scale-95 ${
-                        isReturn
-                          ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400'
-                          : 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400'
-                      }`}
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold transition hover:opacity-80 active:scale-95 ${badgeClass}`}
                     >
-                      {isReturn ? (
-                        <RotateCcw className="h-2.5 w-2.5" />
-                      ) : (
-                        <Package className="h-2.5 w-2.5" />
-                      )}
-                      <span>
-                        {isReturn ? 'Pengajuan Retur' : 'Rincian Pesanan'}
-                      </span>
+                      <BadgeIcon className="h-2.5 w-2.5" />
+                      <span>{badgeText}</span>
                       <ExternalLink className="ml-0.5 h-2 w-2" />
                     </Link>
                   ) : (
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold ${
-                        isReturn
-                          ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400'
-                          : 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400'
-                      }`}
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold ${badgeClass}`}
                     >
-                      {isReturn ? (
-                        <RotateCcw className="h-2.5 w-2.5" />
-                      ) : (
-                        <Package className="h-2.5 w-2.5" />
-                      )}
-                      {isReturn ? 'Pengajuan Retur' : 'Rincian Pesanan'}
+                      <BadgeIcon className="h-2.5 w-2.5" />
+                      {badgeText}
                     </span>
                   )}
                   <div className="flex items-center gap-1 text-[9px] text-slate-400">

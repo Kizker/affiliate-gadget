@@ -670,23 +670,6 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
               currentStatus={currentStatus}
             />
 
-            {/* Return & Refund Live Card */}
-            {effectiveLatestReturnRequest && (
-              <OrderDesktopReturnCard
-                order={order}
-                latestReturnRequest={effectiveLatestReturnRequest}
-                returnTrackingNumber={returnTrackingNumber}
-                setReturnTrackingNumber={setReturnTrackingNumber}
-                returnCourier={returnCourier}
-                setReturnCourier={setReturnCourier}
-                handleSaveReturnTracking={handleSaveReturnTracking}
-                isSavingReturnTracking={isSavingReturnTracking}
-                onOpenResiModal={handleOpenResiModal}
-                onViewThermalLabel={handleViewReturnThermalLabel}
-                viewingThermalLabel={viewingLabel}
-              />
-            )}
-
             {/* Warranty Claim Live Card */}
             {latestComplaint && (
               <OrderDesktopWarrantyCard latestComplaint={latestComplaint} />

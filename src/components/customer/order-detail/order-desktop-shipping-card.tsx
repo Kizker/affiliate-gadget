@@ -26,6 +26,17 @@ export function OrderDesktopShippingCard({
   handleViewThermalLabel,
   viewingLabel,
 }: OrderDesktopShippingCardProps) {
+  const isDeliveredOrFinished =
+    order.status === 'COMPLETED' ||
+    order.status === 'RETURNED' ||
+    Boolean(order.customerConfirmedAt) ||
+    Boolean(order.completedAt)
+
+  // Jika pesanan sudah diterima / selesai / retur, tidak perlu menampilkan pelacakan kurir live lagi
+  if (isDeliveredOrFinished) {
+    return null
+  }
+
   if (order.status === 'CANCELLED') {
     return (
       <div className="shadow-2xs rounded-3xl border border-rose-200 bg-rose-50/70 p-6 dark:border-rose-900/50 dark:bg-rose-950/30 sm:p-7">
