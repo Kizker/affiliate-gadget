@@ -501,7 +501,15 @@ export async function GET(request: NextRequest) {
       )
 
       // Pancarkan mutasi pengembalian dana (Refund Payout) jika ada refund yang selesai
-      if (completedRefundRequests.length > 0 && isCreatedInPeriod) {
+      // PENTING: Pengembalian dana refund barang diambil dari dana escrow toko,
+      // BUKAN dari kas pendapatan komisi platform!
+      // Oleh karena itu, mutasi refund payout barang toko HANYA muncul pada buku kas Toko Cabang atau Konsolidasi Toko,
+      // dan TIDAK PERNAH masuk ke buku kas Pendapatan Platform Saja (Kas Komisi).
+      if (
+        !isPlatformCommissionOnly &&
+        completedRefundRequests.length > 0 &&
+        isCreatedInPeriod
+      ) {
         completedRefundRequests.forEach((refundReq: any) => {
           const refundAmount = refundReq.refundAmount || orderTotal
           if (refundAmount <= 0) return
@@ -546,7 +554,8 @@ export async function GET(request: NextRequest) {
 
       if (order.status === 'RETURNED') {
         // Transaksi Retur Selesai jika belum ada mutasi refund dari completedRefundRequests
-        if (!isCreatedInPeriod) return
+        // PENTING: Mutasi refund payout barang toko tidak masuk ke buku kas Pendapatan Platform Saja
+        if (!isCreatedInPeriod || isPlatformCommissionOnly) return
 
         if (completedRefundRequests.length === 0) {
           const effectiveDate = order.updatedAt || order.createdAt
@@ -589,11 +598,18 @@ export async function GET(request: NextRequest) {
           netStoreAmount - totalRefundedAmount
         )
         const settledOrderTotal = Math.max(0, orderTotal - totalRefundedAmount)
+        const settledCommission = Math.max(
+          0,
+          commission -
+            Math.round(
+              (totalRefundedAmount * (order.commissionRate || 1.5)) / 100
+            )
+        )
 
         grossRevenue += settledOrderTotal
-        platformCommission += commission
+        platformCommission += settledCommission
         totalVatOutput += order.tax || 0
-        totalVatOnCommission += Math.round(commission * 0.11)
+        totalVatOnCommission += Math.round(settledCommission * 0.11)
         totalUnitsSold += unitsCount
         completedNetRevenue += settledNetRevenue
 
@@ -787,10 +803,16 @@ export async function GET(request: NextRequest) {
       ) {
         if (!isCreatedInPeriod) return
 
+        const refundedCommission = Math.round(
+          (totalRefundedAmount * (order.commissionRate || 1.5)) / 100
+        )
         const baseEscrowAmount = isPlatformCommissionOnly
           ? commission
           : netStoreAmount
-        const escrowAmount = Math.max(0, baseEscrowAmount - totalRefundedAmount)
+        const escrowDeduction = isPlatformCommissionOnly
+          ? refundedCommission
+          : totalRefundedAmount
+        const escrowAmount = Math.max(0, baseEscrowAmount - escrowDeduction)
 
         escrowBalance += escrowAmount
         if (escrowAmount > 0) {

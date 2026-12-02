@@ -67,6 +67,22 @@ Agent utama bertindak sebagai **Orchestrator** dan wajib memilih atau mendelegas
 ### 3. Server Status
 
 - **Status:** Active
+- **2026-12-02 (Eliminasi Mutasi Refund Barang Toko dari Buku Kas Pendapatan Platform Serta Proteksi Anti-Meluber Date Input iOS):**
+  - **1. Pemurnian Buku Kas Pendapatan Platform (`api/admin/finance/route.ts`):**
+    - Mengeliminasi pencairan refund barang toko (`REFUND-XXX`, `- Rp 19.999.999`) dari buku kas **"Pendapatan Platform Saja (Kas Komisi)"** (`isPlatformCommissionOnly`).
+    - Refund barang toko murni dipotong dari **Dana Escrow Toko Cabang** dan dikembalikan ke pembeli, sehingga hanya dicatat pada buku kas Toko Cabang bersangkutan atau Konsolidasi Toko, tanpa pernah memotong atau mengotori buku kas komisi platform.
+    - Pada kalkulasi escrow platform, potongan komisi atas barang yang diretur dihitung proporsional dari komisi (`refundedCommission = totalRefundedAmount * rate`), bukan memotong nominal harga HP toko sebesar puluhan juta secara mentah.
+  - **2. Proteksi Anti-Meluber Tanggal Input iOS WebKit (`globals.css`, `create-ad-modal.tsx`):**
+    - Menambahkan reset CSS `input[type="date"]` dengan `box-sizing: border-box !important`, `max-width: 100% !important`, dan reset pseudoelement `::-webkit-date-and-time-value`.
+    - Mengunci kontainer kartu dan input dengan `overflow-hidden w-full min-w-0 max-w-full box-border appearance-none` sehingga kotak input tanggal tidak akan pernah meluap keluar batas border kanan di browser iPhone/Safari.
+- **2026-12-02 (Penyederhanaan Strip Status Iklan 1 Baris & Penghapusan Tombol Perpanjang 7 Hari):**
+  - **1. Penyederhanaan Strip Status Iklan Menjadi 1 Baris (`ad-card.tsx`, `types.ts`):**
+    - Mengubah status strip atas menjadi ringkas dan padat:
+      - Saat aktif: **`Sedang Ditayangkan`** di kiri, dan **`Sisa 17 Jam`** (atau `Sisa X Hari` / `Sisa X Jam` via `compactRemainingText`) di kanan. Terkunci dalam satu baris tanpa tertekuk.
+      - Saat antrean: cukup **`Antrean ke-{queueIndex}`** (1 baris).
+      - Saat pending: cukup **`Menunggu Persetujuan`** (1 baris).
+  - **2. Penghapusan Tombol Perpanjang 7 Hari (`ad-card.tsx`):**
+    - Menghapus total tombol aksi `[ ⏱ Perpanjang (+7 Hari) ]` dari footer kartu iklan.
 - **2026-12-02 (Resolusi Tombol Batalkan Pesanan Admin Toko via Portal & Penguatan Otorisasi Scoping Toko):**
   - **1. Resolusi Modal Pembatalan Pesanan Tertutup Dialog Radix (`orders/page.tsx`):**
     - Memindahkan rendering modal konfirmasi pembatalan `cancelModalOrder` ke dalam `createPortal(..., document.body)` dengan layer `z-[99999]`.

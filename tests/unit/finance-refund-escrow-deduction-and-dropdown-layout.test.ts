@@ -25,7 +25,7 @@ describe('Finance Refund Escrow Deduction, Mutation Emission, & Return Dropdown 
   it('2. Finance API memotong dana escrow (escrowBalance & mutasi escrow) sebesar total nominal refund yang dicairkan', () => {
     const content = fs.readFileSync(financeApiPath, 'utf-8')
     expect(content).toContain(
-      'const escrowAmount = Math.max(0, baseEscrowAmount - totalRefundedAmount)'
+      'const escrowAmount = Math.max(0, baseEscrowAmount - escrowDeduction)'
     )
     expect(content).toContain('escrowBalance += escrowAmount')
     expect(content).toContain('allTimeRefundedAmount')

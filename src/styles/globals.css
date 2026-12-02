@@ -87,6 +87,20 @@
     }
   }
 
+  /* Prevent iOS WebKit Date Input Horizontal Overflow */
+  input[type='date'] {
+    box-sizing: border-box !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  input[type='date']::-webkit-date-and-time-value {
+    margin: 0 !important;
+    padding: 0 !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
   /* iOS Safari Fixed Bottom Nav Compositor Layer (Auto-Hide on Scroll Down & Show on Scroll Up) */
   .mobile-bottom-nav-fixed {
     position: fixed !important;

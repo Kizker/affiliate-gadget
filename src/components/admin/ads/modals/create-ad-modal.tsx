@@ -216,13 +216,13 @@ export function CreateAdModal({
           )}
 
           {/* JADWAL MASA TAYANG IKLAN: PILIH TANGGAL MULAI & TANGGAL BERAKHIR SAJA */}
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/40">
+          <div className="w-full max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-950/40 sm:p-4">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
               <Calendar className="h-4 w-4 text-orange-500" />
               <span>Jadwal Masa Tayang Iklan:</span>
             </div>
-            <div className="mt-3.5 flex flex-col gap-4 sm:grid sm:grid-cols-2 sm:gap-4">
-              <div className="flex flex-col gap-1.5">
+            <div className="mt-3.5 flex w-full min-w-0 max-w-full flex-col gap-4 sm:grid sm:grid-cols-2 sm:gap-4">
+              <div className="flex w-full min-w-0 max-w-full flex-col gap-1.5 overflow-hidden">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Tanggal Mulai Tayang: <span className="text-rose-500">*</span>
                 </label>
@@ -230,6 +230,7 @@ export function CreateAdModal({
                   type="date"
                   required
                   value={formData.startDate}
+                  style={{ maxWidth: '100%', boxSizing: 'border-box' }}
                   onChange={(e) => {
                     const newStart = e.target.value
                     const currentEnd = formData.endDate || newStart
@@ -247,10 +248,10 @@ export function CreateAdModal({
                       durationDays: diff,
                     }))
                   }}
-                  className="shadow-2xs block h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition focus:border-orange-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+                  className="shadow-2xs box-border block h-11 w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 transition focus:border-orange-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-white"
                 />
               </div>
-              <div className="flex flex-col gap-1.5">
+              <div className="flex w-full min-w-0 max-w-full flex-col gap-1.5 overflow-hidden">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Tanggal Berakhir Tayang:{' '}
                   <span className="text-rose-500">*</span>
@@ -260,6 +261,7 @@ export function CreateAdModal({
                   required
                   min={formData.startDate}
                   value={formData.endDate || ''}
+                  style={{ maxWidth: '100%', boxSizing: 'border-box' }}
                   onChange={(e) => {
                     const newEnd = e.target.value
                     const currentStart = formData.startDate
@@ -277,7 +279,7 @@ export function CreateAdModal({
                       durationDays: diff,
                     }))
                   }}
-                  className="shadow-2xs block h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition focus:border-orange-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+                  className="shadow-2xs box-border block h-11 w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 transition focus:border-orange-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-white"
                 />
               </div>
             </div>

@@ -150,6 +150,7 @@ export function getAdTimingInfo(ad: InternalAdItem) {
   let hours = 0
   let isUrgent = false // < 3 hari
   let remainingText = ''
+  let compactRemainingText = ''
 
   if (ad.endDate) {
     const end = new Date(ad.endDate).getTime()
@@ -157,6 +158,7 @@ export function getAdTimingInfo(ad: InternalAdItem) {
     if (remainingMs <= 0) {
       isExpired = true
       remainingText = 'Masa Tayang Habis'
+      compactRemainingText = 'Habis'
     } else {
       days = Math.floor(remainingMs / (1000 * 60 * 60 * 24))
       hours = Math.floor(
@@ -165,15 +167,19 @@ export function getAdTimingInfo(ad: InternalAdItem) {
       isUrgent = days < 3
       if (days > 0) {
         remainingText = `${days} hari ${hours} jam lagi`
+        compactRemainingText = `${days} Hari`
       } else if (hours > 0) {
         remainingText = `${hours} jam lagi`
+        compactRemainingText = `${hours} Jam`
       } else {
         const mins = Math.max(1, Math.floor(remainingMs / (1000 * 60)))
         remainingText = `${mins} menit lagi`
+        compactRemainingText = `${mins} Menit`
       }
     }
   } else {
     remainingText = 'Aktif Tanpa Batas Waktu'
+    compactRemainingText = 'Aktif'
   }
 
   const isCurrentlyActive = isApproved && ad.isActive && !isExpired
@@ -189,5 +195,6 @@ export function getAdTimingInfo(ad: InternalAdItem) {
     hours,
     isUrgent,
     remainingText,
+    compactRemainingText,
   }
 }

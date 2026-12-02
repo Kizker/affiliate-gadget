@@ -106,74 +106,63 @@ export function AdCard({
         {/* Antrean / Sisa Waktu Strip */}
         {levelFilter === 'LEVEL_1' ? (
           isStreamingNow ? (
-            <div className="mb-3 flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50/90 px-3 py-1.5 text-xs dark:border-blue-900/60 dark:bg-blue-950/40">
-              <div className="flex items-center gap-1.5">
-                <span className="flex h-2 w-2 animate-pulse rounded-full bg-blue-600" />
-                <span className="text-[11px] font-black text-blue-900 dark:text-blue-300">
-                  #1 SEDANG DITAYANGKAN DI PALING ATAS
+            <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/90 px-3 py-1.5 text-xs dark:border-blue-900/60 dark:bg-blue-950/40">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span className="flex h-2 w-2 shrink-0 animate-pulse rounded-full bg-blue-600" />
+                <span className="truncate whitespace-nowrap text-[11px] font-bold text-blue-900 dark:text-blue-300">
+                  Sedang Ditayangkan
                 </span>
               </div>
-              <span className="text-[11px] font-bold text-blue-700 dark:text-blue-400">
-                Sisa: {timing.remainingText}
+              <span className="shrink-0 whitespace-nowrap text-[11px] font-bold text-blue-700 dark:text-blue-400">
+                Sisa {timing.compactRemainingText}
               </span>
             </div>
           ) : queueIndex > 0 ? (
             <div className="mb-3 flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-1.5 text-xs dark:border-amber-900/60 dark:bg-amber-950/40">
               <Timer className="h-3.5 w-3.5 shrink-0 text-amber-600" />
               <span className="truncate whitespace-nowrap text-[11px] font-bold text-amber-900 dark:text-amber-300">
-                Antrean ke-{queueIndex}: Akan tayang berikutnya
+                Antrean ke-{queueIndex}
+              </span>
+            </div>
+          ) : isPending ? (
+            <div className="mb-3 flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs dark:border-amber-900/60 dark:bg-amber-950/40">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+              <span className="truncate whitespace-nowrap text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                Menunggu Persetujuan
               </span>
             </div>
           ) : (
             <div className="mb-3 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-800/40">
-              <span>
-                {isRejected
-                  ? 'Pengajuan Ditolak'
-                  : 'Masa Tayang Selesai / Non-Aktif'}
+              <span className="truncate whitespace-nowrap">
+                {isRejected ? 'Ditolak' : 'Masa Tayang Habis'}
               </span>
             </div>
           )
         ) : timing.isCurrentlyActive ? (
-          timing.isUrgent ? (
-            <div className="mb-3 flex items-center justify-between rounded-xl border border-rose-300 bg-rose-50/90 px-3 py-1.5 text-xs dark:border-rose-900/60 dark:bg-rose-950/40">
-              <div className="flex items-center gap-1.5">
-                <AlertTriangle className="h-3.5 w-3.5 animate-bounce text-rose-600" />
-                <span className="text-[11px] font-black text-rose-900 dark:text-rose-200">
-                  SEBENTAR LAGI HABIS: Sisa {timing.remainingText}
-                </span>
-              </div>
-              <span className="text-[10px] font-extrabold uppercase text-rose-700 dark:text-rose-400">
-                Prioritas Perpanjangan
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-1.5 text-xs dark:border-emerald-900/60 dark:bg-emerald-950/40">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <span className="truncate whitespace-nowrap text-[11px] font-bold text-emerald-900 dark:text-emerald-300">
+                Sedang Ditayangkan
               </span>
             </div>
-          ) : (
-            <div className="mb-3 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-1.5 text-xs dark:border-emerald-900/60 dark:bg-emerald-950/40">
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                <span className="text-[11px] font-bold text-emerald-900 dark:text-emerald-300">
-                  Aktif Tayang: Sisa {timing.remainingText}
-                </span>
-              </div>
-              <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-                {ad.endDate
-                  ? `Berakhir ${new Date(ad.endDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}`
-                  : ''}
+            {ad.endDate && (
+              <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                Sisa {timing.compactRemainingText}
               </span>
-            </div>
-          )
+            )}
+          </div>
         ) : isPending ? (
           <div className="mb-3 flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs dark:border-amber-900/60 dark:bg-amber-950/40">
-            <Clock className="h-3.5 w-3.5 text-amber-600" />
-            <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">
-              Menunggu Review Moderasi Superadmin
+            <Clock className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+            <span className="truncate whitespace-nowrap text-[11px] font-bold text-amber-800 dark:text-amber-300">
+              Menunggu Persetujuan
             </span>
           </div>
         ) : (
           <div className="mb-3 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-800/40">
-            <span>
-              {isRejected
-                ? 'Pengajuan Ditolak'
-                : 'Masa Tayang Habis / Non-Aktif'}
+            <span className="truncate whitespace-nowrap">
+              {isRejected ? 'Ditolak' : 'Masa Tayang Habis'}
             </span>
           </div>
         )}
@@ -207,13 +196,11 @@ export function AdCard({
             {timing.isExpired && isApproved
               ? 'Masa Tayang Habis'
               : isApproved && ad.isActive
-                ? ad.placement === 'HOMEPAGE_HERO'
-                  ? 'Disetujui & Aktif (Eksklusif)'
-                  : 'Disetujui & Aktif'
+                ? 'Disetujui & Aktif'
                 : isApproved && !ad.isActive
                   ? 'Non-Aktif'
                   : isPending
-                    ? 'Menunggu Review'
+                    ? 'Menunggu Persetujuan'
                     : 'Ditolak'}
           </span>
         </div>
@@ -400,20 +387,6 @@ export function AdCard({
             >
               <X className="h-3.5 w-3.5" />
               <span>Batalkan Pengajuan</span>
-            </button>
-          )}
-
-          {/* Extend / Perpanjang Masa Tayang action if expired or near expiration */}
-          {isApproved && (timing.isExpired || timing.isUrgent) && onExtend && (
-            <button
-              type="button"
-              onClick={() => onExtend(ad)}
-              disabled={actionLoading === ad.id}
-              className="shadow-xs inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-3 py-1 text-xs font-bold text-white transition hover:bg-orange-700 active:scale-95 disabled:opacity-50"
-              title="Perpanjang masa tayang iklan +7 hari"
-            >
-              <Timer className="h-3.5 w-3.5" />
-              <span>Perpanjang (+7 Hari)</span>
             </button>
           )}
 

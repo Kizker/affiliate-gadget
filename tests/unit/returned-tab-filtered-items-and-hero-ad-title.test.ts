@@ -153,10 +153,12 @@ describe('Returned Tab Filtered Items & Hero Ad Title Test Suite', () => {
     )
     const adCardContent = fs.readFileSync(adCardPath, 'utf-8')
 
-    // Antrean ke-X dibuat 1 baris bersih tanpa status Menunggu Review di kanannya
-    expect(adCardContent).toContain(
-      'Antrean ke-{queueIndex}: Akan tayang berikutnya'
-    )
+    // Antrean ke-X dibuat 1 baris bersih
+    expect(adCardContent).toContain('Antrean ke-{queueIndex}')
+    expect(adCardContent).toContain('Sedang Ditayangkan')
+    expect(adCardContent).toContain('Menunggu Persetujuan')
+    expect(adCardContent).toContain('Sisa {timing.compactRemainingText}')
+    expect(adCardContent).not.toContain('Perpanjang (+7 Hari)')
     expect(adCardContent).not.toContain(
       'ANTREAN KE-{queueIndex}: AKAN TAYANG BERIKUTNYA'
     )
@@ -185,8 +187,9 @@ describe('Returned Tab Filtered Items & Hero Ad Title Test Suite', () => {
     const modalContent = fs.readFileSync(modalPath, 'utf-8')
 
     // Layout tanggal anti-overlap
-    expect(modalContent).toContain('flex flex-col gap-4 sm:grid sm:grid-cols-2')
-    expect(modalContent).toContain('block h-11 w-full rounded-xl')
+    expect(modalContent).toContain('flex-col gap-4 sm:grid sm:grid-cols-2')
+    expect(modalContent).toContain('block h-11 w-full')
+    expect(modalContent).toContain('box-border appearance-none')
   })
 
   it('6. Verifikasi kartu bubble chat service_reference: Nama di baris 1, Lokasi di baris 2, tanpa "Booking & Estimasi Servis"', async () => {
