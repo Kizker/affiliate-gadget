@@ -89,4 +89,34 @@ describe('Admin Tax Management & Indonesian Tax Compliance Suite', () => {
     // Verifies removal of cumbersome manual NTPN submission button
     expect(content).not.toContain('Catat Bukti Setor NTPN')
   })
+
+  it('6. verifies removal of info box and all emojis from tax policy descriptions for professional appearance', () => {
+    const taxPagePath = path.join(
+      rootDir,
+      'src',
+      'app',
+      'dashboard',
+      'admin',
+      'tax',
+      'page.tsx'
+    )
+    const content = fs.readFileSync(taxPagePath, 'utf-8')
+
+    // Box info biru kepatuhan telah dihapus
+    expect(content).not.toContain(
+      'Informasi Kepatuhan Pajak Platform Affiliate Gadget'
+    )
+
+    // Seluruh emoji di label deskripsi telah dibersihkan
+    expect(content).not.toContain('⚖️')
+    expect(content).not.toContain('🎯')
+    expect(content).not.toContain('🔄')
+    expect(content).not.toContain('🏦')
+
+    // Label bersih tetap ada
+    expect(content).toContain('Dasar Hukum:')
+    expect(content).toContain('Tujuan &amp; Penjelasan:')
+    expect(content).toContain('Alur Dana:')
+    expect(content).toContain('Kode e-Billing DJP:')
+  })
 })

@@ -67,6 +67,14 @@ Agent utama bertindak sebagai **Orchestrator** dan wajib memilih atau mendelegas
 ### 3. Server Status
 
 - **Status:** Active
+- **2026-12-02 (Pembersihan Profesional Halaman Pajak: Eliminasi Box Informasi Kepatuhan & Seluruh Emoji Deskripsi):**
+  - **1. Halaman Manajemen Pajak Negara (`dashboard/admin/tax/page.tsx`):**
+    - Menghapus total kotak info biru _"Informasi Kepatuhan Pajak Platform Affiliate Gadget"_.
+    - Menghapus seluruh emoji dari label kartu kebijakan perpajakan (`⚖️`, `🎯`, `🔄`, `🏦`), digantikan dengan label teks murni yang profesional:
+      - `Dasar Hukum:`
+      - `Tujuan & Penjelasan:`
+      - `Alur Dana:`
+      - `Kode e-Billing DJP:`
 - **2026-12-02 (Tombol Dropdown Pelacakan Retur Cukup Icon Saja Tanpa Teks 1 Baris):**
   - **1. Eliminasi Teks "Lacak Status & Kurir" (`order-mobile-view.tsx`, `order-desktop-items-card.tsx`):**
     - Menghapus teks `"Lacak Status & Kurir"` / `"Tutup"`.

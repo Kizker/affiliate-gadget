@@ -17,7 +17,6 @@ import {
   ArrowDownToLine,
   X,
   CreditCard,
-  Info,
 } from 'lucide-react'
 import {
   IndonesianTaxConfig,
@@ -387,25 +386,6 @@ export default function AdminTaxManagementPage() {
       {/* TAB 1: KONFIGURASI & DASAR HUKUM UU */}
       {activeTab === 'CONFIG' && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 text-xs text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
-            <div className="flex items-start gap-2">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
-              <div>
-                <p className="font-bold">
-                  Informasi Kepatuhan Pajak Platform Affiliate Gadget
-                </p>
-                <p className="mt-1 text-[11px] leading-relaxed opacity-90">
-                  Seluruh pemotongan pajak dirancang transparan berdasarkan
-                  Undang-Undang Republik Indonesia. Dana potongan pajak tidak
-                  diakui sebagai laba marketplace, melainkan ditampung sementara
-                  di rekening khusus (Tax Escrow) sebelum disetorkan ke Kas
-                  Negara via sistem e-Billing Direktorat Jenderal Pajak (DJP)
-                  setiap masa pajak.
-                </p>
-              </div>
-            </div>
-          </div>
-
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {data?.taxes.map((tax) => {
               const isUpdating = updatingTaxId === tax.id
@@ -469,7 +449,7 @@ export default function AdminTaxManagementPage() {
                     <div className="mt-4 space-y-2.5 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
                       <div>
                         <span className="font-bold text-slate-700 dark:text-slate-300">
-                          ⚖️ Dasar Hukum:
+                          Dasar Hukum:
                         </span>
                         <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
                           {tax.legalBasis}
@@ -478,7 +458,7 @@ export default function AdminTaxManagementPage() {
 
                       <div>
                         <span className="font-bold text-slate-700 dark:text-slate-300">
-                          🎯 Tujuan &amp; Penjelasan:
+                          Tujuan &amp; Penjelasan:
                         </span>
                         <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
                           {tax.purposeExplanation}
@@ -487,7 +467,7 @@ export default function AdminTaxManagementPage() {
 
                       <div>
                         <span className="font-bold text-slate-700 dark:text-slate-300">
-                          🔄 Alur Uang:
+                          Alur Dana:
                         </span>
                         <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
                           {tax.moneyFlowExplanation}
@@ -496,7 +476,7 @@ export default function AdminTaxManagementPage() {
 
                       <div className="rounded-xl bg-slate-100/70 p-2.5 text-[11px] dark:bg-slate-800/50">
                         <span className="font-bold text-slate-700 dark:text-slate-300">
-                          🏦 Kode e-Billing DJP:
+                          Kode e-Billing DJP:
                         </span>
                         <p className="mt-0.5 font-mono font-bold text-slate-900 dark:text-white">
                           {tax.ebillingKapKjs}
