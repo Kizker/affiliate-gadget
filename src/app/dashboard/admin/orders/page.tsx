@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -641,11 +642,11 @@ export default function AdminOrdersPage() {
         )
         setCancelModalOrder(null)
         setCancelCustomNotes('')
+        setSelectedOrder(null) // Tutup dialog rincian pesanan agar kembali ke daftar pesanan terupdate
         fetchOrders()
-        if (selectedOrder && selectedOrder.id === cancelModalOrder.id) {
-          setSelectedOrder((prev) =>
-            prev ? { ...prev, status: 'CANCELLED' } : null
-          )
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('orders-updated'))
+          window.dispatchEvent(new CustomEvent('admin-notifications-refresh'))
         }
       } else {
         toast.error(json.error || 'Gagal membatalkan pesanan')
@@ -2213,112 +2214,115 @@ export default function AdminOrdersPage() {
         initialQuery={checkResiQuery}
       />
 
-      {/* Modal Konfirmasi Pembatalan Pesanan oleh Toko / Admin */}
-      {cancelModalOrder && (
-        <div className="backdrop-blur-xs fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-in fade-in">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
-                <XCircle className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Batalkan Pesanan
-                </h3>
-                <p className="font-mono text-xs text-slate-500">
-                  #{cancelModalOrder.orderNumber}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Pilih Alasan Pembatalan:
-                </label>
-                <div className="space-y-2">
-                  {[
-                    'Stok fisik rusak / tidak lolos QC sebelum kirim',
-                    'Pembeli meminta pembatalan pesanan',
-                    'Alamat pengiriman pembeli tidak dapat dijangkau kurir',
-                    'Kendala operasional toko cabang lainnya',
-                  ].map((preset) => (
-                    <label
-                      key={preset}
-                      className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 text-xs transition ${
-                        cancelReasonPreset === preset
-                          ? 'border-rose-500 bg-rose-50/60 font-semibold text-rose-900 dark:border-rose-600 dark:bg-rose-950/40 dark:text-rose-200'
-                          : 'border-slate-200 bg-slate-50/50 text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-300'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="cancelReason"
-                        checked={cancelReasonPreset === preset}
-                        onChange={() => setCancelReasonPreset(preset)}
-                        className="mt-0.5 text-rose-600 focus:ring-rose-500"
-                      />
-                      <span>{preset}</span>
-                    </label>
-                  ))}
+      {/* Modal Konfirmasi Pembatalan Pesanan oleh Toko / Admin (Rendered via Portal agar tampil di atas Dialog) */}
+      {cancelModalOrder &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="backdrop-blur-xs fixed inset-0 z-[99999] flex items-center justify-center bg-black/75 p-4 animate-in fade-in">
+            <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
+                  <XCircle className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Batalkan Pesanan
+                  </h3>
+                  <p className="font-mono text-xs text-slate-500">
+                    #{cancelModalOrder.orderNumber}
+                  </p>
                 </div>
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Catatan Tambahan (Opsional):
-                </label>
-                <textarea
-                  value={cancelCustomNotes}
-                  onChange={(e) => setCancelCustomNotes(e.target.value)}
-                  placeholder="Tuliskan catatan penjelasan pembatalan jika ada..."
-                  rows={2}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-900 outline-none transition focus:border-rose-500 focus:bg-white dark:border-slate-800 dark:bg-slate-800 dark:text-white"
-                />
+              <div className="mt-4 space-y-4">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Pilih Alasan Pembatalan:
+                  </label>
+                  <div className="space-y-2">
+                    {[
+                      'Stok fisik rusak / tidak lolos QC sebelum kirim',
+                      'Pembeli meminta pembatalan pesanan',
+                      'Alamat pengiriman pembeli tidak dapat dijangkau kurir',
+                      'Kendala operasional toko cabang lainnya',
+                    ].map((preset) => (
+                      <label
+                        key={preset}
+                        className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 text-xs transition ${
+                          cancelReasonPreset === preset
+                            ? 'border-rose-500 bg-rose-50/60 font-semibold text-rose-900 dark:border-rose-600 dark:bg-rose-950/40 dark:text-rose-200'
+                            : 'border-slate-200 bg-slate-50/50 text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-300'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="cancelReason"
+                          checked={cancelReasonPreset === preset}
+                          onChange={() => setCancelReasonPreset(preset)}
+                          className="mt-0.5 text-rose-600 focus:ring-rose-500"
+                        />
+                        <span>{preset}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Catatan Tambahan (Opsional):
+                  </label>
+                  <textarea
+                    value={cancelCustomNotes}
+                    onChange={(e) => setCancelCustomNotes(e.target.value)}
+                    placeholder="Tuliskan catatan penjelasan pembatalan jika ada..."
+                    rows={2}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-900 outline-none transition focus:border-rose-500 focus:bg-white dark:border-slate-800 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+
+                <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-3 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+                  <span className="font-bold">Perhatian:</span> Status pesanan
+                  akan berubah menjadi <strong>Dibatalkan</strong>, dan unit
+                  stok fisik produk serta varian akan otomatis dikembalikan ke
+                  katalog toko.
+                </div>
               </div>
 
-              <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-3 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-                <span className="font-bold">Perhatian:</span> Status pesanan
-                akan berubah menjadi <strong>Dibatalkan</strong>, dan unit stok
-                fisik produk serta varian akan otomatis dikembalikan ke katalog
-                toko.
+              <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCancelModalOrder(null)
+                    setCancelCustomNotes('')
+                  }}
+                  disabled={isCancellingOrder}
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                >
+                  Kembali
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCancelOrder}
+                  disabled={isCancellingOrder}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-700 active:scale-95 disabled:opacity-50"
+                >
+                  {isCancellingOrder ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Membatalkan...</span>
+                    </>
+                  ) : (
+                    <>
+                      <XCircle className="h-3.5 w-3.5" />
+                      <span>Ya, Batalkan Pesanan</span>
+                    </>
+                  )}
+                </button>
               </div>
             </div>
-
-            <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => {
-                  setCancelModalOrder(null)
-                  setCancelCustomNotes('')
-                }}
-                disabled={isCancellingOrder}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-              >
-                Kembali
-              </button>
-              <button
-                type="button"
-                onClick={handleCancelOrder}
-                disabled={isCancellingOrder}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-700 active:scale-95 disabled:opacity-50"
-              >
-                {isCancellingOrder ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>Membatalkan...</span>
-                  </>
-                ) : (
-                  <>
-                    <XCircle className="h-3.5 w-3.5" />
-                    <span>Ya, Batalkan Pesanan</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

@@ -37,7 +37,11 @@ export async function POST(
     const order = await prisma.order.findUnique({
       where: { id: orderId },
       include: {
-        items: true,
+        items: {
+          include: {
+            product: { select: { id: true, storeId: true } },
+          },
+        },
         payment: true,
         user: true,
         store: true,
@@ -58,7 +62,12 @@ export async function POST(
       )
     }
 
-    if (isStoreStaff && (!userStoreId || order.storeId !== userStoreId)) {
+    const isStoreOwned =
+      userStoreId &&
+      (order.storeId === userStoreId ||
+        order.items?.some((i: any) => i.product?.storeId === userStoreId))
+
+    if (isStoreStaff && !isStoreOwned) {
       return NextResponse.json(
         { error: 'Pesanan tidak ditemukan' },
         { status: 404 }

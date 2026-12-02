@@ -67,6 +67,14 @@ Agent utama bertindak sebagai **Orchestrator** dan wajib memilih atau mendelegas
 ### 3. Server Status
 
 - **Status:** Active
+- **2026-12-02 (Resolusi Tombol Batalkan Pesanan Admin Toko via Portal & Penguatan Otorisasi Scoping Toko):**
+  - **1. Resolusi Modal Pembatalan Pesanan Tertutup Dialog Radix (`orders/page.tsx`):**
+    - Memindahkan rendering modal konfirmasi pembatalan `cancelModalOrder` ke dalam `createPortal(..., document.body)` dengan layer `z-[99999]`.
+    - Mengeliminasi bug di mana klik tombol `[ ⓧ Batalkan ]` pada modal rincian pesanan sebelumnya tidak memunculkan dialog konfirmasi pembatalan karena tertutup di belakang backdrop Radix UI Dialog.
+    - Setelah pembatalan sukses dikonfirmasi, dialog rincian pesanan otomatis tertutup (`setSelectedOrder(null)`), daftar pesanan dimuat ulang, serta event `orders-updated` dan `admin-notifications-refresh` di-broadcast.
+  - **2. Penguatan Otorisasi Pembatalan Toko Cabang (`api/orders/[orderId]/cancel/route.ts`):**
+    - Memperluas pengecekan `isStoreOwned` agar mencakup relasi produk di `order.items.some(i => i.product?.storeId === userStoreId)` selain `order.storeId === userStoreId`.
+    - Memastikan pesanan yang dibatalkan otomatis berstatus `CANCELLED`, mengembalikan stok fisik produk dan varian, mengubah status pembayaran, serta langsung berpindah ke transaksi batal baik bagi Customer maupun Admin Toko.
 - **2026-12-02 (Sistem Single-Account Like & Toggle Unlike Ulasan Membantu):**
   - **1. Logika Toggle Like / Unlike per Akun (`review-likes-store.ts`, `api/reviews/[id]/helpful/route.ts`):**
     - Membatasi pemberian like ulasan ("Membantu") secara ketat hanya dapat dilakukan 1 kali per akun yang login (`session.user.id`).

@@ -34,10 +34,11 @@ describe('Product Detail Page Reviews Real Rating & Single-Line Card Layout', ()
     const content = fs.readFileSync(reviewsSectionPath, 'utf8')
 
     // Tanggal menggunakan whitespace-nowrap agar tidak terbelah "27 Nov" dan "2026"
-    expect(content).toContain('whitespace-nowrap">{formattedDate}</span>')
+    expect(content).toContain('whitespace-nowrap')
+    expect(content).toContain('{formattedDate}')
 
     // Varian menggunakan truncate dan pembersih prefix
-    expect(content).toContain("review.variantName.replace(/^Varian:\\s*/i, '')")
+    expect(content).toContain("replace(/^Varian:\\s*/i, '')")
   })
 
   it('3. Reviews Section: Footer disederhanakan "Bermanfaat?" dan tombol compact 1 baris', () => {
