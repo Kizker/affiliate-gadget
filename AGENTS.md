@@ -67,6 +67,12 @@ Agent utama bertindak sebagai **Orchestrator** dan wajib memilih atau mendelegas
 ### 3. Server Status
 
 - **Status:** Active
+- **2026-12-02 (Penguncian Mode Pantau Superadmin pada Chat Mitra Servis & Pelanggan):**
+  - **1. Penguncian Hak Balas Superadmin (`admin/chat/page.tsx`, `api/admin/chat/rooms/[roomId]/messages/route.ts`):**
+    - Memperbaiki deteksi `isSelectedMitraRoom` dan `isCsPlatformRoom`: chat antara Mitra Servis dan Pelanggan kini secara tegas diklasifikasikan sebagai chat pihak ketiga bagi Superadmin.
+    - Superadmin **100% TERKUNCI (Mode Pantau / Read-Only)** saat membuka percakapan antara Mitra Servis dan Pelanggan.
+    - Seluruh tombol pintasan (`Rekomendasikan Gadget`, `Bagikan Order`, `Template Chat`), tombol lampiran media, dan bar input teks disembunyikan total, digantikan oleh banner informatif: `🔒 Mode Pantau: Percakapan ini ditangani langsung oleh Mitra Servis / Admin Toko. Superadmin hanya memiliki akses pantau (read-only) dan terkunci.`
+    - Backend route `POST /api/admin/chat/rooms/[roomId]/messages` menolak setiap upaya pengiriman pesan oleh Superadmin ke room Mitra Servis dengan status `403 Forbidden`.
 - **2026-12-02 (Pembersihan Profesional Halaman Pajak: Eliminasi Box Informasi Kepatuhan & Seluruh Emoji Deskripsi):**
   - **1. Halaman Manajemen Pajak Negara (`dashboard/admin/tax/page.tsx`):**
     - Menghapus total kotak info biru _"Informasi Kepatuhan Pajak Platform Affiliate Gadget"_.

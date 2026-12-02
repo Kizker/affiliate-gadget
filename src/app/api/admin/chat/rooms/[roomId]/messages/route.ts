@@ -382,6 +382,11 @@ export async function POST(
             },
           },
         },
+        messages: {
+          select: { messageType: true, content: true },
+          take: 15,
+          orderBy: { createdAt: 'desc' },
+        },
       },
     })
 
@@ -389,18 +394,36 @@ export async function POST(
       return NextResponse.json({ error: 'Room not found' }, { status: 404 })
     }
 
-    // Hak Akses Superadmin: Superadmin hanya dapat membalas chat CS Platform atau Bantuan Toko ke Superadmin
+    // Hak Akses Superadmin: Superadmin hanya dapat membalas chat CS Platform resmi atau Bantuan Toko ke Superadmin.
+    // Percakapan antara Pelanggan dengan Mitra Servis, Toko Cabang, atau After Sales TERKUNCI (Mode Pantau) bagi Superadmin!
     if (user.role === 'SUPER_ADMIN') {
-      const isCsOrSuperAdminRoom =
-        room.storeId === null ||
-        Boolean((room as any).isStoreHelpToSuperAdmin) ||
-        room.claimedById === session.user.id
+      const isStoreHelp = Boolean((room as any).isStoreHelpToSuperAdmin)
+      const isMitraRoom =
+        room.claimedBy?.role === 'MITRA' ||
+        (room as any).type === 'mitra' ||
+        room.messages?.some(
+          (m: any) =>
+            m.messageType === 'service_reference' ||
+            m.messageType === 'service' ||
+            m.content?.includes('"service_reference"') ||
+            m.content?.includes('"mitraName"')
+        )
+      const isStoreRoom =
+        room.storeId !== null || room.claimedBy?.role === 'AFTER_SALES'
 
-      if (!isCsOrSuperAdminRoom) {
+      const isCsPlatformRoom =
+        !isMitraRoom &&
+        !isStoreRoom &&
+        room.storeId === null &&
+        (room.claimedById === null ||
+          room.claimedById === session.user.id ||
+          room.claimedBy?.role === 'SUPER_ADMIN')
+
+      if (!isStoreHelp && !isCsPlatformRoom) {
         return NextResponse.json(
           {
             error:
-              'Superadmin hanya memiliki hak pantau (read-only) pada percakapan toko atau after sales.',
+              'Superadmin hanya memiliki hak pantau (read-only) pada percakapan Mitra Servis, Toko Cabang, atau After Sales.',
           },
           { status: 403 }
         )

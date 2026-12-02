@@ -2301,16 +2301,61 @@ function AdminChatContent() {
       selectedRoom.claimedById !== currentUserId) ||
       !!selectedRoom.isStoreHelpToSuperAdmin)
 
-  // Hak membalas: Superadmin hanya boleh membalas chat CS Platform atau Bantuan Toko ke Superadmin
+  // Deteksi apakah room aktif adalah konsultasi Mitra Servis dengan Pelanggan
+  const isSelectedMitraRoom = useMemo(() => {
+    if (!selectedRoom) return false
+    if (selectedRoom.claimedBy?.role === 'MITRA') return true
+    if ((selectedRoom as any).type === 'mitra') return true
+    return messages.some(
+      (m) =>
+        m.messageType === 'service_reference' ||
+        m.messageType === 'service' ||
+        m.content?.includes('"service_reference"') ||
+        m.content?.includes('"mitraName"')
+    )
+  }, [selectedRoom, messages])
+
+  // Deteksi apakah room aktif adalah percakapan Toko Cabang atau After Sales
+  const isSelectedStoreOrAfterSalesRoom = useMemo(() => {
+    if (!selectedRoom) return false
+    if (selectedRoom.storeId !== null) return true
+    if (selectedRoom.claimedBy?.role === 'AFTER_SALES') return true
+    return false
+  }, [selectedRoom])
+
+  // Hak membalas: Superadmin hanya boleh membalas chat CS Platform resmi (CS Saya) atau Bantuan Toko ke Superadmin.
+  // Percakapan antara Pelanggan dengan Mitra Servis, Toko Cabang, atau After Sales TERKUNCI (Mode Pantau) bagi Superadmin!
   const canReply = useMemo(() => {
     if (!selectedRoom) return false
     if (!isSuperAdmin) return true
-    return (
-      selectedRoom.storeId === null ||
-      Boolean(selectedRoom.isStoreHelpToSuperAdmin) ||
-      selectedRoom.claimedById === currentUserId
-    )
-  }, [selectedRoom, isSuperAdmin, currentUserId])
+
+    // 1. Jika ini adalah permohonan bantuan dari Toko ke Superadmin -> Superadmin boleh membalas
+    if (selectedRoom.isStoreHelpToSuperAdmin) return true
+
+    // 2. Jika ini chat Mitra Servis dengan Pelanggan -> Superadmin TERKUNCI (hanya pantau)
+    if (isSelectedMitraRoom) return false
+
+    // 3. Jika ini chat Toko Cabang atau After Sales dengan Pelanggan -> Superadmin TERKUNCI (hanya pantau)
+    if (isSelectedStoreOrAfterSalesRoom) return false
+
+    // 4. Hanya boleh membalas jika ini adalah tiket CS Platform resmi (storeId === null, bukan mitra, bukan toko)
+    // dan diclaim oleh superadmin yang sedang aktif atau belum diclaim siapapun
+    const isCsPlatformRoom =
+      selectedRoom.storeId === null &&
+      !isSelectedMitraRoom &&
+      !isSelectedStoreOrAfterSalesRoom &&
+      (selectedRoom.claimedById === null ||
+        selectedRoom.claimedById === currentUserId ||
+        selectedRoom.claimedBy?.role === 'SUPER_ADMIN')
+
+    return isCsPlatformRoom
+  }, [
+    selectedRoom,
+    isSuperAdmin,
+    currentUserId,
+    isSelectedMitraRoom,
+    isSelectedStoreOrAfterSalesRoom,
+  ])
 
   return (
     <div className="flex h-full max-h-full min-h-0 w-full flex-1 flex-col overflow-hidden font-sans">
@@ -3171,9 +3216,9 @@ function AdminChatContent() {
                   <div className="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-600 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
                     <Lock className="h-4 w-4 shrink-0 text-slate-400" />
                     <span>
-                      Mode Pantau: Percakapan ini ditangani langsung oleh Admin
-                      Toko / After Sales. Superadmin hanya memiliki akses pantau
-                      (read-only) dan tidak dapat membalas.
+                      Mode Pantau: Percakapan ini ditangani langsung oleh Mitra
+                      Servis / Admin Toko. Superadmin hanya memiliki akses
+                      pantau (read-only) dan terkunci.
                     </span>
                   </div>
                 ) : selectedRoom?.isCompletedHandover && isStoreAdmin ? (
