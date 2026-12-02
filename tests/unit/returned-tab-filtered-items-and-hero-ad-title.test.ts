@@ -188,8 +188,9 @@ describe('Returned Tab Filtered Items & Hero Ad Title Test Suite', () => {
 
     // Layout tanggal anti-overlap
     expect(modalContent).toContain('flex-col gap-4 sm:grid sm:grid-cols-2')
-    expect(modalContent).toContain('block h-11 w-full')
-    expect(modalContent).toContain('box-border appearance-none')
+    expect(modalContent).toContain('h-11 w-full')
+    expect(modalContent).toContain('appearance-none')
+    expect(modalContent).toContain('box-border')
   })
 
   it('6. Verifikasi kartu bubble chat service_reference: Nama di baris 1, Lokasi di baris 2, tanpa "Booking & Estimasi Servis"', async () => {

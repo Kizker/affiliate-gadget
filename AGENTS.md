@@ -67,6 +67,11 @@ Agent utama bertindak sebagai **Orchestrator** dan wajib memilih atau mendelegas
 ### 3. Server Status
 
 - **Status:** Active
+- **2026-12-02 (Tombol Dropdown Pelacakan Retur Cukup Icon Saja Tanpa Teks 1 Baris):**
+  - **1. Eliminasi Teks "Lacak Status & Kurir" (`order-mobile-view.tsx`, `order-desktop-items-card.tsx`):**
+    - Menghapus teks `"Lacak Status & Kurir"` / `"Tutup"`.
+    - Tombol dropdown kini murni berupa **tombol icon ChevronDown ramping (`h-6.5 w-6.5` di mobile, `h-7 w-7` di desktop)**.
+    - Menjamin tombol icon ini **100% pas dalam satu baris berdampingan** dengan badge status retur `[ 🔄 Refund Selesai ]` dan tombol `[ 💬 Chat ]` tanpa pernah meluap atau terdorong ke baris baru di bawahnya pada layar smartphone sempit.
 - **2026-12-02 (Eliminasi Mutasi Refund Barang Toko dari Buku Kas Pendapatan Platform Serta Proteksi Anti-Meluber Date Input iOS):**
   - **1. Pemurnian Buku Kas Pendapatan Platform (`api/admin/finance/route.ts`):**
     - Mengeliminasi pencairan refund barang toko (`REFUND-XXX`, `- Rp 19.999.999`) dari buku kas **"Pendapatan Platform Saja (Kas Komisi)"** (`isPlatformCommissionOnly`).

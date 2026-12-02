@@ -308,7 +308,7 @@ export function OrderDesktopItemsCard({
                                       </span>
                                     </Link>
 
-                                    {/* Tombol Dropdown Lacak Status & Kurir: Satu Baris dengan Status dan Chat Toko */}
+                                    {/* Tombol Dropdown Icon Saja: Tampil 1 Baris dengan Status dan Chat Toko */}
                                     {displayItem.matchedReturn && (
                                       <button
                                         type="button"
@@ -319,18 +319,23 @@ export function OrderDesktopItemsCard({
                                               : displayItem.id
                                           )
                                         }
-                                        className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200"
+                                        aria-label={
+                                          openTrackingItemId === displayItem.id
+                                            ? 'Tutup pelacakan retur'
+                                            : 'Buka pelacakan retur'
+                                        }
+                                        title={
+                                          openTrackingItemId === displayItem.id
+                                            ? 'Tutup pelacakan retur'
+                                            : 'Buka pelacakan status & kurir retur'
+                                        }
+                                        className="shadow-2xs inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700"
                                       >
-                                        <span>
-                                          {openTrackingItemId === displayItem.id
-                                            ? 'Tutup'
-                                            : 'Lacak Status & Kurir'}
-                                        </span>
                                         <ChevronDown
-                                          className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${
+                                          className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${
                                             openTrackingItemId ===
                                             displayItem.id
-                                              ? 'rotate-180'
+                                              ? 'rotate-180 text-slate-900 dark:text-white'
                                               : ''
                                           }`}
                                         />

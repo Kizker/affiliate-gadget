@@ -67,18 +67,18 @@ describe('Order Detail Desktop Layout & Return Card Simplification', () => {
     )
   })
 
-  it('4. Tombol dropdown "Lacak Status & Kurir" menyatu satu baris dengan Status Retur dan Chat Toko tanpa box deskripsi berlebih', () => {
+  it('4. Tombol dropdown cukup icon ChevronDown satu baris dengan Status Retur dan Chat Toko tanpa teks panjang', () => {
     const desktopContent = fs.readFileSync(desktopItemsCardPath, 'utf8')
     const mobileContent = fs.readFileSync(mobileViewPath, 'utf8')
 
-    // Desktop: Tombol dropdown berada di flex row yang sama dengan chat toko dan status retur
-    expect(desktopContent).toContain('Lacak Status & Kurir')
+    // Desktop: Tombol dropdown cukup icon chevron dan satu baris dengan chat toko dan status
     expect(desktopContent).toContain('openTrackingItemId === displayItem.id')
     expect(desktopContent).toContain('hideTrigger')
+    expect(desktopContent).toContain('rotate-180 text-slate-900')
 
-    // Mobile: Tombol dropdown berada di flex row yang sama dengan chat dan status
-    expect(mobileContent).toContain('Lacak Status & Kurir')
+    // Mobile: Tombol dropdown cukup icon chevron dan satu baris dengan chat dan status
     expect(mobileContent).toContain('openTrackingItemId === displayItem.id')
     expect(mobileContent).toContain('hideTrigger')
+    expect(mobileContent).toContain('rotate-180 text-slate-900')
   })
 })

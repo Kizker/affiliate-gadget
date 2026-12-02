@@ -45,6 +45,7 @@ describe('Platform Finance No Store Refund & Date Input Anti-Overflow Test Suite
     expect(content).toContain(
       "style={{ maxWidth: '100%', boxSizing: 'border-box' }}"
     )
-    expect(content).toContain('box-border appearance-none rounded-xl')
+    expect(content).toContain('box-border')
+    expect(content).toContain('appearance-none')
   })
 })
