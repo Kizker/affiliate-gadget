@@ -312,6 +312,73 @@ export default function GadgetDetailClient({
     return list
   }, [product, activeUnit])
 
+  // Bangun metadata produk dan varian dinamis untuk setiap gambar di gallery lightbox
+  const allImagesMeta = useMemo(() => {
+    if (!allImages || allImages.length === 0) return []
+
+    return allImages.map((imgUrl) => {
+      const baseImg = imgUrl.split('?')[0]
+
+      if (Array.isArray(activeUnit?.variants)) {
+        const matchingVar = activeUnit.variants.find(
+          (v: any) =>
+            v.image && (v.image === imgUrl || v.image.split('?')[0] === baseImg)
+        )
+        if (matchingVar) {
+          return {
+            url: imgUrl,
+            productName: activeUnit?.name || product?.name,
+            variantName: matchingVar.name,
+          }
+        }
+      }
+
+      if (
+        Array.isArray(product?.etalaseItems) &&
+        product.etalaseItems.length > 0
+      ) {
+        for (const item of product.etalaseItems) {
+          const p = item.product
+          if (!p) continue
+
+          if (Array.isArray(p.variants)) {
+            const vMatch = p.variants.find(
+              (v: any) =>
+                v.image &&
+                (v.image === imgUrl || v.image.split('?')[0] === baseImg)
+            )
+            if (vMatch) {
+              return {
+                url: imgUrl,
+                productName: p.name,
+                variantName: vMatch.name,
+              }
+            }
+          }
+
+          if (
+            Array.isArray(p.images) &&
+            p.images.some(
+              (u: string) => u === imgUrl || u.split('?')[0] === baseImg
+            )
+          ) {
+            return {
+              url: imgUrl,
+              productName: p.name,
+              variantName: p.variants?.[0]?.name || undefined,
+            }
+          }
+        }
+      }
+
+      return {
+        url: imgUrl,
+        productName: activeUnit?.name || product?.name,
+        variantName: selectedVariant?.name,
+      }
+    })
+  }, [allImages, product, activeUnit, selectedVariant])
+
   useEffect(() => {
     if (id && (!initialProduct || initialProduct.id !== id)) {
       fetchProductDetail()
@@ -1863,8 +1930,26 @@ export default function GadgetDetailClient({
             images={
               allImages && allImages.length > 0 ? allImages : [selectedImage]
             }
+            imagesMeta={allImagesMeta}
             initialIndex={Math.max(0, allImages.indexOf(selectedImage))}
-            productName={product.name}
+            productName={activeUnit?.name || product?.name}
+            variantName={selectedVariant?.name}
+            onIndexChange={(nextIdx) => {
+              if (!allImages || nextIdx < 0 || nextIdx >= allImages.length)
+                return
+              const nextImg = allImages[nextIdx]
+              setSelectedImage(nextImg)
+
+              const baseImg = nextImg.split('?')[0]
+              const matchingVar = activeUnit?.variants?.find(
+                (v: any) =>
+                  v.image &&
+                  (v.image === nextImg || v.image.split('?')[0] === baseImg)
+              )
+              if (matchingVar && matchingVar.id !== selectedVariant?.id) {
+                setSelectedVariant(matchingVar)
+              }
+            }}
           />
         </div>
       )}

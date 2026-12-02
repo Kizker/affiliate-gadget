@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
@@ -290,6 +290,10 @@ export function ShopeeMobileProductDetail({
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false)
   const [isShareModalOpen, setIsShareModalOpen] = useState(false)
   const [isLightboxOpen, setIsLightboxOpen] = useState(false)
+  const [liveReviewStats, setLiveReviewStats] = useState<{
+    averageRating: number
+    totalReviews: number
+  } | null>(null)
 
   // Scroll listener for sticky header styling and back-to-top button
   useEffect(() => {
@@ -335,6 +339,73 @@ export function ShopeeMobileProductDetail({
       ) || null
     )
   }
+
+  // Bangun metadata produk dan varian dinamis untuk setiap gambar di gallery lightbox
+  const allImagesMeta = useMemo(() => {
+    if (!allImages || allImages.length === 0) return []
+
+    return allImages.map((imgUrl) => {
+      const baseImg = imgUrl.split('?')[0]
+
+      // 1. Cek apakah gambar cocok dengan varian produk aktif saat ini
+      if (Array.isArray(product?.variants)) {
+        const matchingVar = product.variants.find(
+          (v: any) =>
+            v.image && (v.image === imgUrl || v.image.split('?')[0] === baseImg)
+        )
+        if (matchingVar) {
+          return {
+            url: imgUrl,
+            productName: product?.name,
+            variantName: matchingVar.name,
+          }
+        }
+      }
+
+      // 2. Cek apakah gambar milik salah satu item di dalam etalase (beserta variannya)
+      if (Array.isArray(etalaseItems) && etalaseItems.length > 0) {
+        for (const item of etalaseItems) {
+          const p = item.product
+          if (!p) continue
+
+          if (Array.isArray(p.variants)) {
+            const vMatch = p.variants.find(
+              (v: any) =>
+                v.image &&
+                (v.image === imgUrl || v.image.split('?')[0] === baseImg)
+            )
+            if (vMatch) {
+              return {
+                url: imgUrl,
+                productName: p.name,
+                variantName: vMatch.name,
+              }
+            }
+          }
+
+          if (
+            Array.isArray(p.images) &&
+            p.images.some(
+              (u: string) => u === imgUrl || u.split('?')[0] === baseImg
+            )
+          ) {
+            return {
+              url: imgUrl,
+              productName: p.name,
+              variantName: p.variants?.[0]?.name || undefined,
+            }
+          }
+        }
+      }
+
+      // 3. Fallback: gunakan nama produk dan varian terpilih
+      return {
+        url: imgUrl,
+        productName: product?.name,
+        variantName: selectedVariant?.name,
+      }
+    })
+  }, [allImages, product, etalaseItems, selectedVariant])
 
   // Sync gallery scroll position whenever selectedImage changes (e.g. from variant button)
   useEffect(() => {
@@ -1119,61 +1190,91 @@ export function ShopeeMobileProductDetail({
       </div>
 
       {/* 10. ULASAN & KEPUASAN PEMBELI matching Screenshot 3 */}
-      <div className="border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-        <div className="shadow-xs space-y-3 rounded-2xl border border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-1.5">
-            <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-              ULASAN & KEPUASAN PEMBELI
-            </h3>
-          </div>
+      {(() => {
+        const hasLiveStats = liveReviewStats !== null
+        const currentTotalReviews = hasLiveStats
+          ? liveReviewStats.totalReviews
+          : Number(product.totalReview) || 0
 
-          <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
-            <div className="space-y-1">
-              <div className="flex items-baseline gap-1">
-                <span className="text-2xl font-black text-slate-950 dark:text-white">
-                  {(product.rating || 5.0).toFixed(1)}
-                </span>
-                <span className="text-xs font-medium text-slate-400">/5.0</span>
+        const currentAverageRating =
+          hasLiveStats && liveReviewStats.totalReviews > 0
+            ? liveReviewStats.averageRating
+            : currentTotalReviews > 0 && product.rating
+              ? Number(product.rating)
+              : Number(product.rating || 5.0)
+
+        const formattedDisplayRating =
+          currentTotalReviews > 0
+            ? currentAverageRating.toFixed(1)
+            : Number(product.rating || 5.0).toFixed(1)
+
+        const reviewSummaryText =
+          currentTotalReviews > 0
+            ? `Dari ${currentTotalReviews} Ulasan`
+            : 'Belum ada ulasan'
+
+        return (
+          <div className="border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="shadow-xs space-y-3 rounded-2xl border border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center gap-1.5">
+                <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                  ULASAN & KEPUASAN PEMBELI
+                </h3>
               </div>
-              <div className="flex items-center gap-0.5">
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <Star
-                    key={s}
-                    className="h-3.5 w-3.5 fill-amber-400 text-amber-400"
-                  />
-                ))}
+
+              <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
+                <div className="space-y-1">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-2xl font-black text-slate-950 dark:text-white">
+                      {formattedDisplayRating}
+                    </span>
+                    <span className="text-xs font-medium text-slate-400">
+                      /5.0
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-0.5">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Star
+                        key={s}
+                        className={`h-3.5 w-3.5 ${
+                          s <= Math.round(currentAverageRating)
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'text-slate-200 dark:text-slate-700'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="text-right">
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    Rating Toko
+                  </p>
+                  <p className="text-[10px] text-slate-400">
+                    {reviewSummaryText}
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-1">
+                <ProductReviewsSection
+                  productId={product.id}
+                  productName={product.name}
+                  storeName={product.store?.name}
+                  storeId={storeId || product.store?.id}
+                  etalaseId={etalaseId}
+                  etalaseName={etalaseTitle || product.name}
+                  onReviewModalChange={setIsReviewModalOpen}
+                  onStatisticsLoaded={setLiveReviewStats}
+                  className="mt-0 border-t-0 pt-0"
+                  compact
+                />
               </div>
             </div>
-
-            <div className="text-right">
-              <p className="text-xs font-bold text-slate-900 dark:text-white">
-                Rating Toko
-              </p>
-              <p className="text-[10px] text-slate-400">
-                Dari{' '}
-                {product.totalReview
-                  ? `${product.totalReview} Ulasan`
-                  : '1.2k+ Transaksi'}
-              </p>
-            </div>
           </div>
-
-          <div className="pt-1">
-            <ProductReviewsSection
-              productId={product.id}
-              productName={product.name}
-              storeName={product.store?.name}
-              storeId={storeId || product.store?.id}
-              etalaseId={etalaseId}
-              etalaseName={etalaseTitle || product.name}
-              onReviewModalChange={setIsReviewModalOpen}
-              className="mt-0 border-t-0 pt-0"
-              compact
-            />
-          </div>
-        </div>
-      </div>
+        )
+      })()}
 
       {/* 11. REKOMENDASI GADGET LAINNYA matching Screenshot 3 & 4 */}
       {relatedProducts.length > 0 && (
@@ -1277,8 +1378,58 @@ export function ShopeeMobileProductDetail({
         isOpen={isLightboxOpen}
         onClose={() => setIsLightboxOpen(false)}
         images={allImages && allImages.length > 0 ? allImages : [selectedImage]}
+        imagesMeta={allImagesMeta}
         initialIndex={Math.max(0, currentImageIdx)}
-        productName={product.name}
+        productName={product?.name}
+        variantName={selectedVariant?.name}
+        onIndexChange={(nextIdx) => {
+          if (!allImages || nextIdx < 0 || nextIdx >= allImages.length) return
+          const nextImg = allImages[nextIdx]
+          onSelectImage(nextImg)
+
+          const matchingVar = findVariantForImage(nextImg)
+          if (matchingVar && matchingVar.id !== selectedVariant?.id) {
+            onSelectVariant(matchingVar)
+          }
+
+          if (
+            Array.isArray(etalaseItems) &&
+            etalaseItems.length > 0 &&
+            onSelectEtalaseItem
+          ) {
+            const baseImg = nextImg.split('?')[0]
+            const matchingItem = etalaseItems.find((item: any) => {
+              const p = item.product
+              if (!p) return false
+              if (
+                Array.isArray(p.images) &&
+                p.images.some(
+                  (u: string) => u === nextImg || u.split('?')[0] === baseImg
+                )
+              ) {
+                return true
+              }
+              if (
+                Array.isArray(p.variants) &&
+                p.variants.some(
+                  (v: any) =>
+                    v.image &&
+                    (v.image === nextImg || v.image.split('?')[0] === baseImg)
+                )
+              ) {
+                return true
+              }
+              return false
+            })
+            if (
+              matchingItem &&
+              matchingItem.productId !== selectedEtalaseItem?.productId &&
+              matchingItem.id !== selectedEtalaseItem?.id
+            ) {
+              onSelectEtalaseItem(matchingItem)
+            }
+          }
+        }}
       />
     </div>
   )

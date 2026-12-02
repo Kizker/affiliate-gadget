@@ -76,81 +76,81 @@ export function OrderDesktopItemsCard({
           return (
             <div
               key={displayItem.id}
-              className="flex items-start gap-4 py-4 first:pt-0 last:pb-0 sm:py-5"
+              className="py-4 first:pt-0 last:pb-0 sm:py-5"
             >
-              <div className="sm:h-22 sm:w-22 relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-800/60">
-                <img
-                  src={itemImage}
-                  alt={item.product?.name || 'Gadget'}
-                  className="h-full w-full object-cover"
-                  onError={(e) => {
-                    e.currentTarget.src = DEFAULT_GADGET_IMAGE
-                  }}
-                />
-              </div>
+              <div className="flex items-start gap-4">
+                <div className="sm:h-22 sm:w-22 relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-800/60">
+                  <img
+                    src={itemImage}
+                    alt={item.product?.name || 'Gadget'}
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.src = DEFAULT_GADGET_IMAGE
+                    }}
+                  />
+                </div>
 
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-start sm:gap-4">
-                  <div className="min-w-0">
-                    {item.product?.brand && (
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        {item.product.brand}
-                      </span>
-                    )}
-                    <Link
-                      href={itemLink}
-                      className="line-clamp-1 block text-sm font-bold text-slate-900 transition hover:text-slate-600 dark:text-white dark:hover:text-slate-300 sm:text-base"
-                    >
-                      {item.product?.name ||
-                        item.service?.name ||
-                        item.notes ||
-                        'Unit Gadget Original'}
-                    </Link>
-                    {item.variantName && (
-                      <span className="mt-0.5 inline-block rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                        Varian: {item.variantName}
-                      </span>
-                    )}
-                    {item.notes && !item.variantName && (
-                      <p className="mt-0.5 text-xs italic text-slate-500">
-                        Catatan: {item.notes}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-start sm:gap-4">
+                    <div className="min-w-0">
+                      {item.product?.brand && (
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          {item.product.brand}
+                        </span>
+                      )}
+                      <Link
+                        href={itemLink}
+                        className="line-clamp-1 block text-sm font-bold text-slate-900 transition hover:text-slate-600 dark:text-white dark:hover:text-slate-300 sm:text-base"
+                      >
+                        {item.product?.name ||
+                          item.service?.name ||
+                          item.notes ||
+                          'Unit Gadget Original'}
+                      </Link>
+                      {item.variantName && (
+                        <span className="mt-0.5 inline-block rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                          Varian: {item.variantName}
+                        </span>
+                      )}
+                      {item.notes && !item.variantName && (
+                        <p className="mt-0.5 text-xs italic text-slate-500">
+                          Catatan: {item.notes}
+                        </p>
+                      )}
+                      <p className="mt-1 text-xs text-slate-500">
+                        {displayItem.displayQuantity} unit ×{' '}
+                        {formatPrice(item.price)}
                       </p>
-                    )}
-                    <p className="mt-1 text-xs text-slate-500">
-                      {displayItem.displayQuantity} unit ×{' '}
-                      {formatPrice(item.price)}
-                    </p>
-                    {/* Aksi Khusus per Produk untuk Pembelian Keranjang / Multi-Item */}
-                    {isMultiItem &&
-                      (() => {
-                        const itemSpecificReturn = displayItem.matchedReturn
-                        const isItemClaimActive = Boolean(
-                          itemSpecificReturn &&
-                          ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(
-                            itemSpecificReturn.status
+                      {/* Aksi Khusus per Produk untuk Pembelian Keranjang / Multi-Item */}
+                      {isMultiItem &&
+                        (() => {
+                          const itemSpecificReturn = displayItem.matchedReturn
+                          const isItemClaimActive = Boolean(
+                            itemSpecificReturn &&
+                            ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(
+                              itemSpecificReturn.status
+                            )
                           )
-                        )
-                        const isItemRejected = Boolean(
-                          itemSpecificReturn &&
-                          itemSpecificReturn.status === 'REJECTED'
-                        )
-                        const isItemRefunded = Boolean(
-                          itemSpecificReturn &&
-                          itemSpecificReturn.status === 'COMPLETED' &&
-                          itemSpecificReturn.type === 'REFUND'
-                        )
-                        // Unit yang sudah diretur (isReturnedUnit === true) dan ditolak/refund tidak boleh memiliki tombol retur lagi
-                        const canReturnThisCard =
-                          canRequestReturnOrComplaint &&
-                          !displayItem.isReturnedUnit &&
-                          !isItemClaimActive &&
-                          !isItemRejected &&
-                          !isItemRefunded
+                          const isItemRejected = Boolean(
+                            itemSpecificReturn &&
+                            itemSpecificReturn.status === 'REJECTED'
+                          )
+                          const isItemRefunded = Boolean(
+                            itemSpecificReturn &&
+                            itemSpecificReturn.status === 'COMPLETED' &&
+                            itemSpecificReturn.type === 'REFUND'
+                          )
+                          // Unit yang sudah diretur (isReturnedUnit === true) dan ditolak/refund tidak boleh memiliki tombol retur lagi
+                          const canReturnThisCard =
+                            canRequestReturnOrComplaint &&
+                            !displayItem.isReturnedUnit &&
+                            !isItemClaimActive &&
+                            !isItemRejected &&
+                            !isItemRefunded
 
-                        return (
-                          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100/80 pt-2.5 dark:border-slate-800/80">
-                            {itemSpecificReturn && (
-                              <div className="flex flex-wrap items-center gap-1.5">
+                          return (
+                            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100/80 pt-2.5 dark:border-slate-800/80">
+                              {itemSpecificReturn && (
                                 <span className="inline-flex items-center gap-1 rounded-xl border border-purple-200 bg-purple-50 px-3 py-1.5 text-[11px] font-bold text-purple-700 dark:border-purple-800/60 dark:bg-purple-950/40 dark:text-purple-300">
                                   <RotateCcw className="h-3.5 w-3.5 text-purple-600" />
                                   <span>
@@ -190,135 +190,128 @@ export function OrderDesktopItemsCard({
                                     })()}
                                   </span>
                                 </span>
-                                {(itemSpecificReturn.reasonLabel ||
-                                  itemSpecificReturn.reason) && (
-                                  <span className="text-[11px] font-medium text-purple-600 dark:text-purple-400">
-                                    (
-                                    {itemSpecificReturn.type === 'REPLACEMENT'
-                                      ? 'Tukar Unit: '
-                                      : 'Refund: '}
-                                    {itemSpecificReturn.reasonLabel ||
-                                      itemSpecificReturn.reason}
-                                    )
-                                  </span>
-                                )}
-                              </div>
-                            )}
+                              )}
 
-                            {/* 1. Ajukan Komplain / Retur per Item */}
-                            {canReturnThisCard && (
-                              <button
-                                type="button"
-                                onClick={() => onOpenReturnForItem?.(item)}
-                                className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-orange-200/90 bg-orange-50/70 px-3 py-1.5 text-[11px] font-bold text-orange-600 transition-all hover:border-orange-300 hover:bg-orange-100 active:scale-95 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-300"
-                              >
-                                <RotateCcw className="h-3.5 w-3.5 text-orange-600" />
-                                <span>Ajukan Retur Unit Ini</span>
-                              </button>
-                            )}
-
-                            {/* 2. Beri Ulasan per Item (Hanya muncul setelah pesanan diselesaikan) */}
-                            {isCompleted &&
-                              !isItemClaimActive &&
-                              !isItemRejected && (
+                              {/* 1. Ajukan Komplain / Retur per Item */}
+                              {canReturnThisCard && (
                                 <button
                                   type="button"
-                                  onClick={() => onOpenRatingForItem?.(item)}
-                                  className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                                  onClick={() => onOpenReturnForItem?.(item)}
+                                  className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-orange-200/90 bg-orange-50/70 px-3 py-1.5 text-[11px] font-bold text-orange-600 transition-all hover:border-orange-300 hover:bg-orange-100 active:scale-95 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-300"
                                 >
-                                  <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-                                  <span>Beri Ulasan</span>
+                                  <RotateCcw className="h-3.5 w-3.5 text-orange-600" />
+                                  <span>Ajukan Retur Unit Ini</span>
                                 </button>
                               )}
 
-                            {/* 3. Chat Toko / After Sales per Item */}
-                            {(() => {
-                              const prod =
-                                item.product || item.rentalItem || item.service
-                              const itemChatParams = new URLSearchParams()
-                              itemChatParams.set('orderId', order.id)
-                              if (order.store?.id)
-                                itemChatParams.set('storeId', order.store.id)
-                              if (order.orderNumber)
-                                itemChatParams.set(
-                                  'orderNumber',
-                                  order.orderNumber
-                                )
-                              if (item.id)
-                                itemChatParams.set('orderItemId', item.id)
-                              if (item.variantId)
-                                itemChatParams.set('variantId', item.variantId)
+                              {/* 2. Beri Ulasan per Item (Hanya muncul setelah pesanan diselesaikan) */}
+                              {isCompleted &&
+                                !isItemClaimActive &&
+                                !isItemRejected && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenRatingForItem?.(item)}
+                                    className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                                  >
+                                    <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                                    <span>Beri Ulasan</span>
+                                  </button>
+                                )}
 
-                              const effectiveContextName =
-                                item.variantName ||
-                                prod?.name ||
-                                'Unit Smartphone Original'
-                              itemChatParams.set(
-                                'productName',
-                                effectiveContextName
-                              )
-                              if (item.variantName)
-                                itemChatParams.set(
-                                  'variantName',
-                                  item.variantName
-                                )
-
-                              const prodImg =
-                                (item as any)?.image ||
-                                (prod as any)?.images?.[0]
-                              if (prodImg)
-                                itemChatParams.set('productImage', prodImg)
-                              if (item.price)
-                                itemChatParams.set(
-                                  'productPrice',
-                                  String(item.price)
-                                )
-                              if (itemSpecificReturn) {
-                                if (itemSpecificReturn.id)
+                              {/* 3. Chat Toko / After Sales per Item */}
+                              {(() => {
+                                const prod =
+                                  item.product ||
+                                  item.rentalItem ||
+                                  item.service
+                                const itemChatParams = new URLSearchParams()
+                                itemChatParams.set('orderId', order.id)
+                                if (order.store?.id)
+                                  itemChatParams.set('storeId', order.store.id)
+                                if (order.orderNumber)
                                   itemChatParams.set(
-                                    'returnId',
-                                    itemSpecificReturn.id
+                                    'orderNumber',
+                                    order.orderNumber
                                   )
-                                itemChatParams.set(
-                                  'returnReason',
-                                  itemSpecificReturn.reasonLabel ||
-                                    itemSpecificReturn.reason ||
-                                    ''
-                                )
-                                itemChatParams.set(
-                                  'returnStatus',
-                                  itemSpecificReturn.status
-                                )
-                                if (itemSpecificReturn.type)
+                                if (item.id)
+                                  itemChatParams.set('orderItemId', item.id)
+                                if (item.variantId)
                                   itemChatParams.set(
-                                    'returnType',
-                                    itemSpecificReturn.type
+                                    'variantId',
+                                    item.variantId
                                   )
-                              }
-                              if (isCompleted || itemSpecificReturn)
-                                itemChatParams.set('type', 'after_sales')
 
-                              return (
-                                <Link
-                                  href={`/dashboard/customer/chat?${itemChatParams.toString()}`}
-                                  className="shadow-2xs inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200"
-                                >
-                                  <MessageCircle className="h-3.5 w-3.5 text-slate-500" />
-                                  <span>
-                                    {isCompleted
-                                      ? 'Chat After Sales'
-                                      : 'Chat Toko'}
-                                  </span>
-                                </Link>
-                              )
-                            })()}
-                          </div>
-                        )
-                      })()}
+                                const effectiveContextName =
+                                  item.variantName ||
+                                  prod?.name ||
+                                  'Unit Smartphone Original'
+                                itemChatParams.set(
+                                  'productName',
+                                  effectiveContextName
+                                )
+                                if (item.variantName)
+                                  itemChatParams.set(
+                                    'variantName',
+                                    item.variantName
+                                  )
+
+                                const prodImg =
+                                  (item as any)?.image ||
+                                  (prod as any)?.images?.[0]
+                                if (prodImg)
+                                  itemChatParams.set('productImage', prodImg)
+                                if (item.price)
+                                  itemChatParams.set(
+                                    'productPrice',
+                                    String(item.price)
+                                  )
+                                if (itemSpecificReturn) {
+                                  if (itemSpecificReturn.id)
+                                    itemChatParams.set(
+                                      'returnId',
+                                      itemSpecificReturn.id
+                                    )
+                                  itemChatParams.set(
+                                    'returnReason',
+                                    itemSpecificReturn.reasonLabel ||
+                                      itemSpecificReturn.reason ||
+                                      ''
+                                  )
+                                  itemChatParams.set(
+                                    'returnStatus',
+                                    itemSpecificReturn.status
+                                  )
+                                  if (itemSpecificReturn.type)
+                                    itemChatParams.set(
+                                      'returnType',
+                                      itemSpecificReturn.type
+                                    )
+                                }
+                                if (isCompleted || itemSpecificReturn)
+                                  itemChatParams.set('type', 'after_sales')
+
+                                return (
+                                  <Link
+                                    href={`/dashboard/customer/chat?${itemChatParams.toString()}`}
+                                    className="shadow-2xs inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200"
+                                  >
+                                    <MessageCircle className="h-3.5 w-3.5 text-slate-500" />
+                                    <span>
+                                      {isCompleted
+                                        ? 'Chat After Sales'
+                                        : 'Chat Toko'}
+                                    </span>
+                                  </Link>
+                                )
+                              })()}
+                            </div>
+                          )
+                        })()}
+                    </div>
+                    <span className="shrink-0 whitespace-nowrap font-mono text-base font-black text-slate-950 dark:text-white sm:text-lg">
+                      {formatPrice(displayItem.displaySubtotal)}
+                    </span>
                   </div>
-                  <span className="shrink-0 whitespace-nowrap font-mono text-base font-black text-slate-950 dark:text-white sm:text-lg">
-                    {formatPrice(displayItem.displaySubtotal)}
-                  </span>
                 </div>
               </div>
 

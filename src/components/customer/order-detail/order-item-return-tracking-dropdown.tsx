@@ -249,27 +249,6 @@ export function OrderItemReturnTrackingDropdown({
                 )}
               </div>
             </div>
-
-            <span
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${statusMeta.badgeClass}`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`}
-              />
-              <span>
-                {matchedReturn.status === 'APPROVED'
-                  ? 'Pengajuan Disetujui'
-                  : matchedReturn.status === 'COMPLETED'
-                    ? isRefund
-                      ? 'Refund Berhasil'
-                      : 'Unit Baru Dikirim'
-                    : matchedReturn.status === 'REJECTED'
-                      ? 'Pengajuan Ditolak'
-                      : matchedReturn.status === 'IN_REVIEW'
-                        ? 'Sedang Ditinjau'
-                        : 'Menunggu Verifikasi Toko'}
-              </span>
-            </span>
           </div>
 
           {/* 3-Step Stepper */}
@@ -357,8 +336,8 @@ export function OrderItemReturnTrackingDropdown({
 
           {/* Rincian Status & Rekening / Refund */}
           <div className="space-y-2 rounded-xl border border-slate-200/60 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-            {/* Kendala & Deskripsi Pembeli */}
-            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2 dark:border-slate-800">
+            {/* Kendala */}
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 dark:border-slate-800">
               <span className="shrink-0 text-slate-400">Kendala:</span>
               <div className="text-right">
                 <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
@@ -366,11 +345,6 @@ export function OrderItemReturnTrackingDropdown({
                     matchedReturn.reason ||
                     'Kendala fungsional unit'}
                 </span>
-                {matchedReturn.description && (
-                  <p className="ml-auto mt-1 max-w-sm text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                    &ldquo;{matchedReturn.description}&rdquo;
-                  </p>
-                )}
               </div>
             </div>
 
@@ -705,16 +679,6 @@ export function OrderItemReturnTrackingDropdown({
                     : 'rekening terdaftar'}
                   ).
                 </p>
-                {matchedReturn.storeResponse && (
-                  <p className="text-[10.5px] italic text-emerald-700/80 dark:text-emerald-400/80">
-                    &ldquo;
-                    {matchedReturn.storeResponse
-                      .replace(/\[REFUND_DANA\]\s*/g, '')
-                      .replace(/dana escrow/gi, 'dana')
-                      .replace(/escrow/gi, '')}
-                    &rdquo;
-                  </p>
-                )}
               </div>
             ) : (
               <div className="space-y-2 rounded-xl border border-blue-200/80 bg-blue-50/70 p-3 text-xs text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200">

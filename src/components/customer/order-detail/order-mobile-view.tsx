@@ -258,56 +258,36 @@ export function OrderMobileView({
                       </span>
                     </div>
                     {isMultiDisplay && (
-                      <div className="mt-2.5 flex flex-wrap items-center justify-end gap-1.5 border-t border-slate-100/80 pt-2 dark:border-slate-800/80">
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-slate-100/80 pt-2 dark:border-slate-800/80">
                         {itemSpecificReturn && (
-                          <div className="mr-auto flex flex-wrap items-center gap-1">
-                            <span className="inline-flex items-center gap-1 rounded-lg border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-bold text-purple-700 dark:border-purple-800/60 dark:bg-purple-950/40 dark:text-purple-300">
-                              <RotateCcw className="h-3 w-3 text-purple-600" />
-                              <span>
-                                {(() => {
-                                  const isRefund =
-                                    itemSpecificReturn.type === 'REFUND'
-                                  const actionText = isRefund
-                                    ? 'Refund'
-                                    : itemSpecificReturn.type === 'REPLACEMENT'
-                                      ? 'Tukar Unit'
-                                      : 'Retur'
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-bold text-purple-700 dark:border-purple-800/60 dark:bg-purple-950/40 dark:text-purple-300">
+                            <RotateCcw className="h-3 w-3 text-purple-600" />
+                            <span>
+                              {(() => {
+                                const isRefund =
+                                  itemSpecificReturn.type === 'REFUND'
+                                const actionText = isRefund
+                                  ? 'Refund'
+                                  : itemSpecificReturn.type === 'REPLACEMENT'
+                                    ? 'Tukar Unit'
+                                    : 'Retur'
 
-                                  if (itemSpecificReturn.status === 'PENDING') {
-                                    return `Menunggu Verifikasi ${actionText}`
-                                  }
-                                  if (
-                                    itemSpecificReturn.status === 'IN_REVIEW'
-                                  ) {
-                                    return `${actionText} Sedang Ditinjau`
-                                  }
-                                  if (
-                                    itemSpecificReturn.status === 'COMPLETED'
-                                  ) {
-                                    return `${actionText} Selesai`
-                                  }
-                                  if (
-                                    itemSpecificReturn.status === 'REJECTED'
-                                  ) {
-                                    return `${actionText} Ditolak`
-                                  }
-                                  return `${actionText} Disetujui`
-                                })()}
-                              </span>
+                                if (itemSpecificReturn.status === 'PENDING') {
+                                  return `Menunggu Verifikasi ${actionText}`
+                                }
+                                if (itemSpecificReturn.status === 'IN_REVIEW') {
+                                  return `${actionText} Sedang Ditinjau`
+                                }
+                                if (itemSpecificReturn.status === 'COMPLETED') {
+                                  return `${actionText} Selesai`
+                                }
+                                if (itemSpecificReturn.status === 'REJECTED') {
+                                  return `${actionText} Ditolak`
+                                }
+                                return `${actionText} Disetujui`
+                              })()}
                             </span>
-                            {(itemSpecificReturn.reasonLabel ||
-                              itemSpecificReturn.reason) && (
-                              <span className="text-[10px] font-medium text-purple-600 dark:text-purple-400">
-                                (
-                                {itemSpecificReturn.type === 'REPLACEMENT'
-                                  ? 'Tukar: '
-                                  : 'Refund: '}
-                                {itemSpecificReturn.reasonLabel ||
-                                  itemSpecificReturn.reason}
-                                )
-                              </span>
-                            )}
-                          </div>
+                          </span>
                         )}
 
                         {canReturnThisCard && (

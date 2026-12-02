@@ -1,0 +1,84 @@
+import { describe, it, expect } from 'vitest'
+import fs from 'fs'
+import path from 'path'
+
+describe('Product Detail Page Reviews Real Rating & Single-Line Card Layout', () => {
+  const pdpMobilePath = path.resolve(
+    __dirname,
+    '../../src/components/gadget/shopee-mobile-product-detail.tsx'
+  )
+  const reviewsSectionPath = path.resolve(
+    __dirname,
+    '../../src/components/gadget/product-reviews-section.tsx'
+  )
+  const etalaseUtilsPath = path.resolve(
+    __dirname,
+    '../../src/lib/etalase-utils.ts'
+  )
+
+  it('1. Shopee Mobile PDP: Eliminasi total dummy "1.2k+ Transaksi" dan sinkronisasi rating & bintang dinamis', () => {
+    const content = fs.readFileSync(pdpMobilePath, 'utf8')
+
+    // Dummy "1.2k+ Transaksi" tidak boleh ada di PDP
+    expect(content).not.toContain('1.2k+ Transaksi')
+
+    // Menggunakan live review stats atau review count riil
+    expect(content).toContain('liveReviewStats')
+    expect(content).toContain('onStatisticsLoaded={setLiveReviewStats}')
+
+    // Bintang dinamis sesuai rating aktual, bukan kuning 5 bintang statis
+    expect(content).toContain('s <= Math.round(currentAverageRating)')
+  })
+
+  it('2. Reviews Section: Tanggal & Varian terkunci dalam satu baris tanpa word-wrap ganjil', () => {
+    const content = fs.readFileSync(reviewsSectionPath, 'utf8')
+
+    // Tanggal menggunakan whitespace-nowrap agar tidak terbelah "27 Nov" dan "2026"
+    expect(content).toContain('whitespace-nowrap">{formattedDate}</span>')
+
+    // Varian menggunakan truncate dan pembersih prefix
+    expect(content).toContain("review.variantName.replace(/^Varian:\\s*/i, '')")
+  })
+
+  it('3. Reviews Section: Footer disederhanakan "Bermanfaat?" dan tombol compact 1 baris', () => {
+    const content = fs.readFileSync(reviewsSectionPath, 'utf8')
+
+    // Kalimat panjang "Apakah ulasan ini bermanfaat?" diganti ringkas
+    expect(content).not.toContain('Apakah ulasan ini bermanfaat?')
+    expect(content).toContain('Bermanfaat?')
+  })
+
+  it('4. Etalase Utils: Rata-rata rating etalase dihitung dari produk yang benar-benar memiliki ulasan', () => {
+    const content = fs.readFileSync(etalaseUtilsPath, 'utf8')
+
+    // Menghitung reviewedItems untuk mencegah produk tanpa review mendistorsi rata-rata rating
+    expect(content).toContain('reviewedItems = etalaseItems.filter')
+  })
+
+  it('5. Product Gallery Lightbox: Judul di atas dan varian menyesuaikan dinamis per gambar (atas produk, bawah varian)', () => {
+    const lightboxPath = path.resolve(
+      __dirname,
+      '../../src/components/gadget/product-gallery-lightbox.tsx'
+    )
+    const content = fs.readFileSync(lightboxPath, 'utf8')
+
+    // Menerima metadata dinamis per gambar
+    expect(content).toContain('imagesMeta?: GalleryImageMeta[]')
+    expect(content).toContain('currentProductName = currentMeta?.productName')
+    expect(content).toContain('currentVariantName = currentMeta?.variantName')
+
+    // Desain kapsul: atas produk, bawah varian
+    expect(content).toContain('{currentProductName}')
+    expect(content).toContain('{currentVariantName}')
+    expect(content).toContain('{currentIndex + 1} / {images.length}')
+  })
+
+  it('6. Product Reviews Section: Tombol "Berikan Ulasan" di etalase telah dihapus total (ulasan hanya via pesanan selesai)', () => {
+    const content = fs.readFileSync(reviewsSectionPath, 'utf8')
+
+    // Tombol "Berikan Ulasan" di etalase tidak boleh ada
+    expect(content).not.toContain('Berikan Ulasan')
+    expect(content).not.toContain('Ubah Ulasan Saya')
+    expect(content).not.toContain('Ubah Ulasan Anda')
+  })
+})

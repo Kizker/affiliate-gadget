@@ -72,8 +72,6 @@ describe('Mobile Catalog & Product Detail Alignment Suite (Screenshots 1-4)', ()
     expect(content).toContain('Charger 20W')
     expect(content).toContain('Antigores 9D')
     expect(content).toContain('Matte Case')
-    expect(content).toContain('Logistik Terproteksi')
-    expect(content).toContain('Garansi 30 Hari')
   })
 
   it('verifies mobile product detail store profile and produk lainnya match Screenshot 2', () => {

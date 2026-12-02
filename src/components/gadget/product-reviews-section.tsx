@@ -35,6 +35,10 @@ interface ProductReviewsSectionProps {
   etalaseId?: string
   etalaseName?: string
   onReviewModalChange?: (isOpen: boolean) => void
+  onStatisticsLoaded?: (stats: {
+    averageRating: number
+    totalReviews: number
+  }) => void
   className?: string
   compact?: boolean
 }
@@ -89,6 +93,7 @@ export function ProductReviewsSection({
   etalaseId,
   etalaseName,
   onReviewModalChange,
+  onStatisticsLoaded,
   className,
   compact = false,
 }: ProductReviewsSectionProps) {
@@ -224,17 +229,20 @@ export function ProductReviewsSection({
       const data = await res.json()
 
       if (data.success && data.data) {
+        const stats = data.data.statistics || {
+          averageRating: 5.0,
+          totalReviews: 0,
+          satisfactionRate: 100,
+          starCounts: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+          mediaCount: 0,
+          mediaGallery: [],
+        }
         setReviews(data.data.reviews || [])
-        setStatistics(
-          data.data.statistics || {
-            averageRating: 5.0,
-            totalReviews: 0,
-            satisfactionRate: 100,
-            starCounts: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
-            mediaCount: 0,
-            mediaGallery: [],
-          }
-        )
+        setStatistics(stats)
+        onStatisticsLoaded?.({
+          averageRating: stats.averageRating,
+          totalReviews: stats.totalReviews,
+        })
         setUserEligibility(
           data.data.userEligibility || {
             isLoggedIn: false,
@@ -344,21 +352,6 @@ export function ProductReviewsSection({
                   <span>Khusus Pembeli Terverifikasi</span>
                 </span>
               </div>
-
-              {userEligibility.canReview && (
-                <button
-                  type="button"
-                  onClick={handleOpenReviewModal}
-                  className="shadow-xs inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-orange-500 px-4 py-2 text-xs font-bold text-white transition hover:bg-orange-600 active:scale-95"
-                >
-                  <PenSquare className="h-3.5 w-3.5" />
-                  <span>
-                    {userEligibility.existingReview
-                      ? 'Ubah Ulasan Saya'
-                      : 'Berikan Ulasan'}
-                  </span>
-                </button>
-              )}
             </div>
 
             {/* Rating Stats & Breakdown (Unified 2-Column Responsive Layout) */}
@@ -702,28 +695,6 @@ export function ProductReviewsSection({
                   ? 'Belum Ada Ulasan untuk Filter Ini'
                   : 'Belum Ada Ulasan'}
               </h3>
-              {userEligibility.canReview && (
-                <>
-                  <p className="mx-auto max-w-sm text-xs text-slate-500">
-                    Pesanan Anda telah selesai checkout! Bagikan pengalaman dan
-                    ulasan mengenai gadget ini.
-                  </p>
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={handleOpenReviewModal}
-                      className="shadow-xs inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-5 py-2 text-xs font-bold text-white transition hover:bg-orange-600 active:scale-95"
-                    >
-                      <PenSquare className="h-3.5 w-3.5" />
-                      <span>
-                        {userEligibility.existingReview
-                          ? 'Ubah Ulasan Anda'
-                          : 'Berikan Ulasan'}
-                      </span>
-                    </button>
-                  </div>
-                </>
-              )}
             </div>
           )
         ) : (
@@ -791,7 +762,7 @@ export function ProductReviewsSection({
                         </div>
                       )}
 
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <h3 className="text-xs font-bold text-slate-900 dark:text-white">
                             {maskName(review.user?.name)}
@@ -802,13 +773,17 @@ export function ProductReviewsSection({
                           </span>
                         </div>
 
-                        <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
-                          <span>{formattedDate}</span>
+                        <div className="mt-0.5 flex items-center gap-1.5 overflow-hidden text-[10.5px] text-slate-500">
+                          <span className="shrink-0 whitespace-nowrap">
+                            {formattedDate}
+                          </span>
                           {review.variantName && (
                             <>
-                              <span>•</span>
-                              <span className="font-medium text-slate-600 dark:text-slate-300">
-                                Varian: {review.variantName}
+                              <span className="shrink-0 text-slate-300 dark:text-slate-700">
+                                •
+                              </span>
+                              <span className="truncate whitespace-nowrap text-slate-600 dark:text-slate-400">
+                                {review.variantName.replace(/^Varian:\s*/i, '')}
                               </span>
                             </>
                           )}
@@ -908,15 +883,15 @@ export function ProductReviewsSection({
                   )}
 
                   {/* 5. Review Footer: Helpful Vote Action */}
-                  <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-xs dark:border-slate-800/60">
-                    <span className="text-[11px] text-slate-400">
-                      Apakah ulasan ini bermanfaat?
+                  <div className="flex items-center justify-between border-t border-slate-100/80 pt-2 text-[10.5px] dark:border-slate-800/60">
+                    <span className="text-[10px] text-slate-400">
+                      Bermanfaat?
                     </span>
 
                     <button
                       type="button"
                       onClick={() => handleHelpfulVote(review.id)}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
                         votedReviews[review.id]
                           ? 'border-orange-200 bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-300'
                           : 'border-slate-200/70 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300'

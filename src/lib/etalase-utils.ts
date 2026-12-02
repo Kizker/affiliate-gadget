@@ -294,17 +294,29 @@ export function evaluateEtalase(
     (sum, i) => sum + (Number(i.product?.totalReview) || 0),
     0
   )
+  const reviewedItems = etalaseItems.filter(
+    (i) => (Number(i.product?.totalReview) || 0) > 0
+  )
   const avgRating =
-    etalaseItems.length > 0
+    reviewedItems.length > 0
       ? Number(
           (
-            etalaseItems.reduce(
+            reviewedItems.reduce(
               (sum, i) => sum + (Number(i.product?.rating) || 5.0),
               0
-            ) / etalaseItems.length
+            ) / reviewedItems.length
           ).toFixed(1)
         )
-      : 5.0
+      : etalaseItems.length > 0
+        ? Number(
+            (
+              etalaseItems.reduce(
+                (sum, i) => sum + (Number(i.product?.rating) || 5.0),
+                0
+              ) / etalaseItems.length
+            ).toFixed(1)
+          )
+        : 5.0
 
   const resolvedTitle =
     rawEtalase.customTitle?.trim() ||

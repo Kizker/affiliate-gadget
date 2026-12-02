@@ -538,6 +538,29 @@ export async function POST(
       },
     })
 
+    // Recalculate store rating & totalReview if storeId exists
+    const targetStoreId =
+      checkedOutOrder?.storeId || product.storeId || review.storeId
+    if (targetStoreId) {
+      const allStoreReviews = await prisma.review.findMany({
+        where: { storeId: targetStoreId, type: 'PRODUCT' },
+        select: { rating: true },
+      })
+      const storeTotalReview = allStoreReviews.length
+      const storeAverageRating =
+        storeTotalReview > 0
+          ? allStoreReviews.reduce((sum, r) => sum + r.rating, 0) /
+            storeTotalReview
+          : 5.0
+      await prisma.store.update({
+        where: { id: targetStoreId },
+        data: {
+          rating: Number(storeAverageRating.toFixed(1)),
+          totalReview: storeTotalReview,
+        },
+      })
+    }
+
     return NextResponse.json({
       success: true,
       message: existingReview

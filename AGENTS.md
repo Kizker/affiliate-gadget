@@ -67,6 +67,51 @@ Agent utama bertindak sebagai **Orchestrator** dan wajib memilih atau mendelegas
 ### 3. Server Status
 
 - **Status:** Active
+- **2026-12-02 (Penghapusan Total Tombol Berikan Ulasan di Etalase Produk):**
+  - **1. Eliminasi Tombol Berikan Ulasan di Halaman Produk/Etalase (`product-reviews-section.tsx`):**
+    - Menghapus tombol `"Berikan Ulasan"` dan `"Ubah Ulasan Saya"` pada header section ulasan etalase.
+    - Menghapus tombol ulasan pada empty state ulasan etalase.
+    - Section ulasan di halaman produk/etalase kini murni hanya untuk membaca ulasan terverifikasi, sementara pemberian ulasan tetap terkunci secara eksklusif hanya dapat dilakukan dari menu rincian pesanan yang telah diselesaikan (`COMPLETED`).
+- **2026-12-02 (Penyelarasan Dinamis Judul & Varian Lightbox Galeri Produk Serta Sinkronisasi Navigasi Gambar):**
+  - **1. Penyesuaian Dinamis Judul & Nama Varian pada Kapsul Header Lightbox (`product-gallery-lightbox.tsx`):**
+    - Kapsul header atas kini menampilkan informasi terstruktur: **Nama Produk di atas** dan **Nama Varian di bawahnya** dengan font berbobot proporsional (`leading-tight`) berdampingan dengan nomor urut gambar (`{currentIndex + 1} / {images.length}`).
+    - Judul dan varian otomatis menyesuaikan secara dinamis setiap kali gambar yang dipilih berganti (misal saat berganti dari produk/varian Samsung ke produk/varian iPhone di dalam etalase yang sama).
+  - **2. Pemetaan Metadata Gambar Lengkap & Sinkronisasi Navigasi (`shopee-mobile-product-detail.tsx`, `gadget-detail-client.tsx`):**
+    - Membangun `allImagesMeta` yang memetakan setiap URL gambar ke entitas nama produk dan nama varian asalnya (baik dari varian aktif, produk etalase cover, maupun produk lain di dalam etalase).
+    - Menghubungkan callback `onIndexChange` sehingga saat pengguna menggeser atau memilih thumbnail di lightbox, state gambar, varian, dan item produk terpilih di latar belakang ikut tersinkronisasi.
+- **2026-12-02 (Sinkronisasi Rating Toko Riil, Eliminasi Total Dummy 1.2k+ Transaksi & Tata Letak Single-Line Ulasan):**
+  - **1. Sinkronisasi Rating & Bintang Riil serta Eliminasi Dummy 1.2k+ (`shopee-mobile-product-detail.tsx`, `product-reviews-section.tsx`, `etalase-utils.ts`, `api/gadgets/[id]/reviews/route.ts`):**
+    - Menghapus total teks fallback fiktif `'1.2k+ Transaksi'` yang membuat jumlah transaksi terkesan banyak secara tidak wajar.
+    - Menghubungkan callback `onStatisticsLoaded` dari `ProductReviewsSection` ke header ringkasan mobile PDP sehingga angka rating toko (misal `4.0 /5.0`) dan jumlah ulasan (`Dari 1 Ulasan` atau `Belum ada ulasan`) mencerminkan data ulasan riil.
+    - Memperbaiki bintang emas di bawah rating agar dinamis mengevaluasi `s <= Math.round(currentAverageRating)` (sehingga jika rating 4/5, bintang ke-5 abu-abu, tidak lagi 5 bintang emas statis).
+    - Memperbarui perhitungan rata-rata rating etalase dan toko agar mengagregasi ulasan riil produk tanpa mendistorsi produk yang belum diulas.
+  - **2. Tata Letak Single-Line Ramping pada Kartu Ulasan (`product-reviews-section.tsx`):**
+    - Mengunci tanggal ulasan dengan `shrink-0 whitespace-nowrap` dan varian dengan `truncate whitespace-nowrap` serta menyederhanakan teks varian, sehingga tanggal (`27 Nov 2026`) dan varian (`256GB - White Titanium`) tampil rapi dalam SATU BARIS tanpa terpotong atau terlipat menjadi 2 baris vertikal.
+    - Menyederhanakan footer ulasan: mengganti kalimat panjang `"Apakah ulasan ini bermanfaat?"` menjadi ringkas `"Bermanfaat?"` dan menata tombol `[ 👍 Membantu (0) ]` dalam satu baris ramping yang kompak, memendekkan tinggi kartu ulasan secara signifikan.
+- **2026-12-02 (Perapian Tampilan Detail Order Desktop & Simplifikasi Kartu Refund/Retur):**
+  - **1. Perapian Tata Letak Mode Desktop (`order-desktop-items-card.tsx`):**
+    - Memisahkan elemen dropdown pelacakan retur/refund (`OrderItemReturnTrackingDropdown`) dari flex-row langsung item produk.
+    - Setiap item kini dibungkus kontainer vertikal mandiri dengan baris produk di atas (thumbnail di kiri, info produk & tombol aksi di tengah, harga subtotal di kanan atas) dan dropdown pelacakan retur/refund mandiri selebar 100% kartu di bawahnya, menghilangkan himpitan kolom sempit dan layout tumpang tindih.
+  - **2. Eliminasi Keterangan `(Refund: ...)` & Penataan Tombol Chat (`order-desktop-items-card.tsx`, `order-mobile-view.tsx`):**
+    - Menghapus teks keterangan redundan `(Refund: Mati Total (DOA))` / `(Tukar: ...)` di samping badge status retur.
+    - Menata status pengembalian (`[ 🔄 Refund Selesai ]`) di sebelah kiri dan tombol `[ 💬 Chat ]` / `[ 💬 Chat Toko ]` berdampingan langsung di samping kanannya.
+  - **3. Eliminasi Deskripsi Berlebih pada Kartu Dropdown Refund (`order-item-return-tracking-dropdown.tsx`, `order-desktop-return-card.tsx`):**
+    - Menghapus badge status ganda `● Refund Berhasil` di dalam header card dropdown.
+    - Menghapus paragraf deskripsi kendala internal teknis (`matchedReturn.description`) di bawah field Kendala.
+    - Menghapus kutipan teks redundan `storeResponse` di dalam box hijau Pengembalian Dana Selesai.
+- **2026-12-01 (Deploy VPS Hostinger: Pengurangan Dana Escrow & Mutasi Refund di Buku Kas Serta Pelebaran Dropdown Status Retur Mobile):**
+  - **1. Pengurangan Dinamis Dana Escrow Sesuai Nilai Refund Selesai (`api/admin/finance/route.ts`):**
+    - Mendeteksi seluruh tiket retur pengembalian dana yang telah selesai (`status === 'COMPLETED'` dan `type === 'REFUND'`) pada pesanan apapun.
+    - Mengurangi nilai dana tertahan (`escrowAmount`) dan kartu KPI **`DANA ESCROW (TERTAHAN)`** sebesar total nominal refund yang dicairkan (`Math.max(0, baseEscrowAmount - totalRefundedAmount)`).
+    - Memancarkan baris mutasi keluar **`PAYOUT`** berlabel **`Pencairan Refund`** (`- Rp [nominal refund]`) pada tab "Semua Arus" Buku Kas dengan rincian rekening tujuan bank pembeli.
+    - Sisa mutasi escrow pada pesanan yang mengalami refund parsial disesuaikan menjadi sisa bersih (`Sisa Escrow setelah Refund: Rp ...`), dan jika seluruh pesanan di-refund penuh, baris escrow otomatis ditiadakan (0).
+    - Mengintegrasikan pemotongan refund pada pendapatan pesanan selesai (`completedNetRevenue`, `grossRevenue`, dan `allTimeNetRevenue`).
+  - **2. Layout Dropdown Pelacakan Retur/Refund Mepet Kartu Belakang (`order-mobile-view.tsx`, `order-desktop-items-card.tsx`, `order-item-return-tracking-dropdown.tsx`):**
+    - Memindahkan `OrderItemReturnTrackingDropdown` keluar dari kolom flex samping thumbnail produk menjadi baris mandiri selebar `100%` (`w-full`) di bawah baris produk.
+    - Dropdown tidak lagi terhimpit di ruang sempit samping thumbnail (64px) sehingga di mode mobile melebar proporsional mepet kartu pembungkus tanpa overlap atau terpotong keluar layar.
+    - Dilengkapi `max-w-full overflow-hidden break-words` pada seluruh container dan elemen internal.
+  - **3. Health Verification & Live Deployment:**
+    - TypeScript 0 error (`pnpm tsc --noEmit` pass), unit test suite `tests/unit/finance-refund-escrow-deduction-and-dropdown-layout.test.ts` dan seluruh test suites terkait lulus 100%, commit & push ke GitHub `origin/main` (commit `e442e86`), container `affiliate-gadget-app`, `affiliate-gadget-ws`, dan `affiliate-gadget-nginx` di Hostinger VPS berhasil dibangun ulang dan aktif melayani (HTTP 200 OK di `https://affiliategadget.id`).
 - **2026-11-28 (Deploy VPS Hostinger: Integrasi Chat Mitra Servis, Kartu Konteks Konsultasi Servis, Isolasi Pendaftaran Mitra, Anti-Overflow Komen Live, & Penguncian Grid Studio Desktop):**
   - **1. Integrasi Lengkap Chat Mitra Servis (`api/customer/chat/mitra-room`, `sidebar.tsx`, `mitra/page.tsx`, `chat-header.tsx`):**
     - Membangun endpoint `POST /api/customer/chat/mitra-room` untuk menangani pembuatan room chat langsung antara customer dengan Mitra Servis (`claimedById: partnerUserId`, `storeId: null`).

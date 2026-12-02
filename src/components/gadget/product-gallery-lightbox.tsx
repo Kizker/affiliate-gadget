@@ -5,20 +5,32 @@ import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, ChevronLeft, ChevronRight } from 'lucide-react'
 
-interface ProductGalleryLightboxProps {
+export interface GalleryImageMeta {
+  url: string
+  productName?: string
+  variantName?: string
+}
+
+export interface ProductGalleryLightboxProps {
   isOpen: boolean
   onClose: () => void
   images: string[]
+  imagesMeta?: GalleryImageMeta[]
   initialIndex?: number
   productName?: string
+  variantName?: string
+  onIndexChange?: (newIndex: number) => void
 }
 
 export function ProductGalleryLightbox({
   isOpen,
   onClose,
   images,
+  imagesMeta,
   initialIndex = 0,
   productName,
+  variantName,
+  onIndexChange,
 }: ProductGalleryLightboxProps) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
   const [mounted, setMounted] = useState(false)
@@ -41,28 +53,48 @@ export function ProductGalleryLightbox({
       if (e.key === 'Escape') {
         onClose()
       } else if (e.key === 'ArrowLeft') {
-        setCurrentIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1))
+        setCurrentIndex((prev) => {
+          const nextIdx = prev > 0 ? prev - 1 : images.length - 1
+          onIndexChange?.(nextIdx)
+          return nextIdx
+        })
       } else if (e.key === 'ArrowRight') {
-        setCurrentIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0))
+        setCurrentIndex((prev) => {
+          const nextIdx = prev < images.length - 1 ? prev + 1 : 0
+          onIndexChange?.(nextIdx)
+          return nextIdx
+        })
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, images.length, onClose])
+  }, [isOpen, images.length, onClose, onIndexChange])
 
   if (!mounted || !isOpen || images.length === 0) return null
 
   const currentImg = images[currentIndex] || images[0]
+  const currentMeta = imagesMeta?.[currentIndex]
+  const currentProductName = currentMeta?.productName || productName
+  const currentVariantName = currentMeta?.variantName || variantName
 
   const handlePrev = (e: React.MouseEvent) => {
     e.stopPropagation()
-    setCurrentIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1))
+    const nextIdx = currentIndex > 0 ? currentIndex - 1 : images.length - 1
+    setCurrentIndex(nextIdx)
+    onIndexChange?.(nextIdx)
   }
 
   const handleNext = (e: React.MouseEvent) => {
     e.stopPropagation()
-    setCurrentIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0))
+    const nextIdx = currentIndex < images.length - 1 ? currentIndex + 1 : 0
+    setCurrentIndex(nextIdx)
+    onIndexChange?.(nextIdx)
+  }
+
+  const handleSelectThumbnail = (i: number) => {
+    setCurrentIndex(i)
+    onIndexChange?.(i)
   }
 
   return createPortal(
@@ -94,14 +126,21 @@ export function ProductGalleryLightbox({
           className="relative z-20 flex w-full max-w-4xl cursor-default items-center justify-between"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Centered Image Counter & Name Pill */}
-          <div className="flex items-center gap-2.5 rounded-full border border-white/20 bg-white/70 px-4 py-1.5 text-xs text-slate-800 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/70 dark:text-white">
-            {productName && (
-              <span className="max-w-[200px] truncate font-bold text-slate-950 dark:text-white sm:max-w-xs">
-                {productName}
-              </span>
-            )}
-            <span className="font-mono font-semibold text-orange-600 dark:text-orange-400">
+          {/* Centered Image Counter, Product Name & Variant Name Pill */}
+          <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/75 px-3.5 py-1.5 text-xs text-slate-800 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/75 dark:text-white">
+            <div className="flex min-w-0 flex-col">
+              {currentProductName && (
+                <span className="max-w-[190px] truncate text-[11.5px] font-bold leading-tight text-slate-950 dark:text-white sm:max-w-xs sm:text-xs">
+                  {currentProductName}
+                </span>
+              )}
+              {currentVariantName ? (
+                <span className="mt-0.5 max-w-[190px] truncate text-[10px] font-medium leading-tight text-slate-600 dark:text-slate-300 sm:max-w-xs sm:text-[10.5px]">
+                  {currentVariantName}
+                </span>
+              ) : null}
+            </div>
+            <span className="shrink-0 font-mono text-xs font-semibold text-orange-600 dark:text-orange-400">
               {currentIndex + 1} / {images.length}
             </span>
           </div>
@@ -173,7 +212,7 @@ export function ProductGalleryLightbox({
               <button
                 key={i}
                 type="button"
-                onClick={() => setCurrentIndex(i)}
+                onClick={() => handleSelectThumbnail(i)}
                 className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border-2 transition-all sm:h-14 sm:w-14 ${
                   i === currentIndex
                     ? 'scale-105 border-orange-500 shadow-md ring-2 ring-orange-400/50'
