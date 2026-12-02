@@ -243,23 +243,18 @@ export function InFeedStoreAdCard({
         </video>
       )}
 
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/35" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30" />
 
-      {/* Top-Left: Advertisement Label (Tulisannya saja, tanpa efek background, agak ke kanan) */}
-      <div className="pointer-events-none absolute left-3.5 top-3 z-20 sm:left-6 sm:top-4">
-        <span className="text-[10px] font-medium tracking-wider text-white/80 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] sm:text-xs">
-          Advertisement
-        </span>
-      </div>
-
-      {/* Bottom-Left: Store Name (Tulisannya saja, tanpa efek background, agak ke kanan) */}
-      <div className="pointer-events-none absolute bottom-3.5 left-3.5 z-20 sm:bottom-4 sm:left-6">
-        <span className="text-xs font-semibold tracking-wide text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] sm:text-sm md:text-base">
-          {ad.store?.name ||
-            ad.store?.companyName ||
-            storeName ||
-            'Affiliate Gadget'}
-        </span>
+      {/* Bottom-Left: Judul Promo & Deskripsi Promo */}
+      <div className="pointer-events-none absolute bottom-3.5 left-3.5 z-20 max-w-[85%] sm:bottom-4 sm:left-6">
+        <h3 className="line-clamp-1 text-xs font-bold tracking-wide text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] sm:text-sm md:text-base">
+          {ad.title || storeCleanName || 'Promo Spesial Gadget'}
+        </h3>
+        {ad.subtitle && (
+          <p className="mt-0.5 line-clamp-1 text-[10px] font-medium text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] sm:text-xs">
+            {ad.subtitle}
+          </p>
+        )}
       </div>
     </div>
   )

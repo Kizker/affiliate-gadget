@@ -101,7 +101,7 @@ export function calculateDurationText(
   level?: 'LEVEL_1' | 'LEVEL_2'
 ): string {
   if (!endDateStr) {
-    return level === 'LEVEL_1' ? 'Durasi: 7 Hari' : 'Target Kemunculan Grid'
+    return '1 Hari'
   }
   const start = new Date(startDateStr)
   const end = new Date(endDateStr)
@@ -109,10 +109,7 @@ export function calculateDurationText(
     1,
     Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
   )
-  if (level === 'LEVEL_1') {
-    return `Berdasarkan Hari: ${diffDays} Hari`
-  }
-  return `Target Grid • ${diffDays} Hari`
+  return `${diffDays} Hari`
 }
 
 export function computeTargetUrl(

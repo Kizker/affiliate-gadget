@@ -19,6 +19,7 @@ import {
   isReturnOrder,
   getOrderStatusMeta,
   isReturnEligible,
+  splitOrderItemsForDisplay,
 } from '@/lib/order-return-utils'
 import {
   getOrderPaymentRemainingSeconds,
@@ -443,13 +444,31 @@ export function MobileOrdersView({
         ) : (
           paginatedOrders.map((order) => {
             const currentStatus = getOrderStatusMeta(order)
-            const firstItem = order.items[0]
+            const isReturnedTab = activeTab === 'RETURNED'
+
+            // Pada tab RETURNED, hanya tampilkan varian yang dikembalikan saja (meskipun 1 keranjang)
+            const splitted = splitOrderItemsForDisplay(
+              order.items,
+              order.returnRequests
+            )
+            const returnedSplitted = splitted.filter((d) => d.isReturnedUnit)
+            const displayItems =
+              isReturnedTab && returnedSplitted.length > 0
+                ? returnedSplitted.map((d) => ({
+                    ...d.item,
+                    quantity: d.displayQuantity,
+                    price: d.item.price,
+                    subtotal: d.displaySubtotal,
+                  }))
+                : order.items
+
+            const firstItem = displayItems[0] || order.items[0]
             const itemImage =
               firstItem?.product?.images?.[0] ||
               firstItem?.rentalItem?.images?.[0] ||
               DEFAULT_IMAGE
 
-            const totalItemCount = order.items.reduce(
+            const totalItemCount = displayItems.reduce(
               (sum, it) => sum + (it.quantity || 1),
               0
             )
@@ -528,10 +547,10 @@ export function MobileOrdersView({
                   </div>
                 </Link>
 
-                {/* Daftar Produk Tambahan Ketika Diperluas (Gambar 2 Referensi) */}
-                {order.items.length > 1 && expandedOrders[order.id] && (
+                {/* Daftar Produk Tambahan Ketika Diperluas */}
+                {displayItems.length > 1 && expandedOrders[order.id] && (
                   <div className="divide-y divide-slate-100/80 border-t border-slate-100 dark:divide-slate-800/60 dark:border-slate-800">
-                    {order.items.slice(1).map((extraItem, extraIdx) => {
+                    {displayItems.slice(1).map((extraItem, extraIdx) => {
                       const extraImg =
                         extraItem.product?.images?.[0] ||
                         extraItem.rentalItem?.images?.[0] ||
@@ -591,8 +610,8 @@ export function MobileOrdersView({
                   </div>
                 )}
 
-                {/* Tombol Tengah "Lihat Semua v" / "Sembunyikan ^" (Sesuai Referensi Gambar 1 & 2) */}
-                {order.items.length > 1 && (
+                {/* Tombol Tengah "Lihat Semua v" / "Sembunyikan ^" */}
+                {displayItems.length > 1 && (
                   <div className="border-t border-slate-100/80 py-1 dark:border-slate-800/80">
                     <button
                       type="button"
@@ -640,12 +659,20 @@ export function MobileOrdersView({
                           : 'text-orange-600 dark:text-orange-400'
                       }`}
                     >
-                      {formatPrice(order.total)}
+                      {formatPrice(
+                        isReturnedTab
+                          ? displayItems.reduce(
+                              (sum, it) =>
+                                sum + (it.price || 0) * (it.quantity || 1),
+                              0
+                            ) || order.total
+                          : order.total
+                      )}
                     </div>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
-                    {order.items.length <= 1 && (
+                    {(displayItems.length <= 1 || isReturnedTab) && (
                       <>
                         {(() => {
                           const latestReturn = order.returnRequests?.[0]

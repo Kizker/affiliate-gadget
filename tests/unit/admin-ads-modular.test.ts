@@ -21,34 +21,34 @@ describe('Admin Ads Modular Decomposition', () => {
   describe('calculateDurationText', () => {
     it('handles null or empty endDateStr for LEVEL_1 and LEVEL_2', () => {
       expect(calculateDurationText('2026-10-01', null, 'LEVEL_1')).toBe(
-        'Durasi: 7 Hari'
+        '1 Hari'
       )
       expect(calculateDurationText('2026-10-01', undefined, 'LEVEL_1')).toBe(
-        'Durasi: 7 Hari'
+        '1 Hari'
       )
       expect(calculateDurationText('2026-10-01', null, 'LEVEL_2')).toBe(
-        'Target Kemunculan Grid'
+        '1 Hari'
       )
       expect(calculateDurationText('2026-10-01', undefined, 'LEVEL_2')).toBe(
-        'Target Kemunculan Grid'
+        '1 Hari'
       )
     })
 
     it('calculates duration correctly with endDateStr', () => {
       expect(calculateDurationText('2026-10-01', '2026-10-08', 'LEVEL_1')).toBe(
-        'Berdasarkan Hari: 7 Hari'
+        '7 Hari'
       )
       expect(calculateDurationText('2026-10-01', '2026-10-15', 'LEVEL_1')).toBe(
-        'Berdasarkan Hari: 14 Hari'
+        '14 Hari'
       )
       expect(calculateDurationText('2026-10-01', '2026-10-31', 'LEVEL_2')).toBe(
-        'Target Grid • 30 Hari'
+        '30 Hari'
       )
     })
 
     it('guarantees at least 1 day when start and end dates are identical', () => {
       expect(calculateDurationText('2026-10-01', '2026-10-01', 'LEVEL_1')).toBe(
-        'Berdasarkan Hari: 1 Hari'
+        '1 Hari'
       )
     })
   })

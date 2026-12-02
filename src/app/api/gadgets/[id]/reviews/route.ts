@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import { getUserLikedReviewsMap } from '@/lib/review-likes-store'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -155,6 +156,13 @@ export async function GET(
               id: true,
               name: true,
               companyName: true,
+            },
+          },
+          product: {
+            select: {
+              id: true,
+              name: true,
+              brand: true,
             },
           },
         },
@@ -315,10 +323,22 @@ export async function GET(
       }
     }
 
+    const userLikesMap = session?.user?.id
+      ? getUserLikedReviewsMap(
+          session.user.id,
+          reviews.map((r) => r.id)
+        )
+      : {}
+
+    const reviewsWithLike = reviews.map((r) => ({
+      ...r,
+      isLiked: Boolean(userLikesMap[r.id]),
+    }))
+
     return NextResponse.json({
       success: true,
       data: {
-        reviews,
+        reviews: reviewsWithLike,
         pagination: {
           page,
           limit,

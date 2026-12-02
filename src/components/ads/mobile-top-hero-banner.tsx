@@ -273,20 +273,18 @@ export function MobileTopHeroBanner({
             )}
 
             {/* Vignette gradients for editorial readability */}
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/30" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25" />
 
-            {/* Top-Left: Advertisement Label (Tulisannya saja, tanpa efek background, agak ke kanan) */}
-            <div className="pointer-events-none absolute left-5 top-3.5 z-20 sm:left-7 sm:top-5 md:left-8 md:top-6">
-              <span className="text-[11px] font-medium tracking-wider text-white/80 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] sm:text-xs">
-                Advertisement
-              </span>
-            </div>
-
-            {/* Bottom-Left: Store Name (Tulisannya saja, tanpa efek background, agak ke kanan) */}
-            <div className="pointer-events-none absolute bottom-3.5 left-5 z-20 sm:bottom-5 sm:left-7 md:bottom-6 md:left-8">
-              <span className="text-xs font-semibold tracking-wide text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] sm:text-sm md:text-base">
-                {slide.storeName || 'Affiliate Gadget'}
-              </span>
+            {/* Bottom-Left: Judul Promo & Deskripsi Promo (Menggantikan Nama Toko & Tanpa Label Advertisement) */}
+            <div className="pointer-events-none absolute bottom-3.5 left-5 z-20 max-w-[85%] sm:bottom-5 sm:left-7 md:bottom-6 md:left-8">
+              <h3 className="line-clamp-1 text-xs font-bold tracking-wide text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] sm:text-sm md:text-base">
+                {slide.title || 'Promo Gadget Pilihan'}
+              </h3>
+              {slide.subtitle && (
+                <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] sm:text-xs">
+                  {slide.subtitle}
+                </p>
+              )}
             </div>
           </div>
         ))

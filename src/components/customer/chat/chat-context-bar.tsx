@@ -221,17 +221,12 @@ export function ChatServiceContextBar({
               {activeServiceContext.mitraName}
             </span>
           </div>
-          <div className="flex items-center gap-2 text-[11px]">
-            {activeServiceContext.mitraCity && (
-              <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
-                <MapPin className="h-3 w-3 text-slate-400" />
-                {activeServiceContext.mitraCity}
-              </span>
-            )}
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-              • Booking & Estimasi Servis
-            </span>
-          </div>
+          {activeServiceContext.mitraCity && (
+            <p className="mt-0.5 flex items-center gap-1 truncate whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
+              <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+              <span className="truncate">{activeServiceContext.mitraCity}</span>
+            </p>
+          )}
         </div>
       </div>
 

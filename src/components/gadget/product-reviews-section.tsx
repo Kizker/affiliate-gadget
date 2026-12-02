@@ -52,8 +52,14 @@ interface ReviewItem {
   rating: number
   comment: string | null
   variantName?: string | null
+  product?: {
+    id: string
+    name: string
+    brand?: string | null
+  } | null
   images: string[]
   videos: string[]
+  isLiked?: boolean
   sellerReply?: string | null
   sellerReplyAt?: string | null
   helpfulCount: number
@@ -102,9 +108,9 @@ export function ProductReviewsSection({
   const [selectedRating, setSelectedRating] = useState<number | null>(null)
   const [hasMediaOnly, setHasMediaOnly] = useState(false)
   const [sortBy, setSortBy] = useState('newest')
-  const [reviewScope, setReviewScope] = useState<
-    'ETALASE' | 'PRODUCT' | 'STORE'
-  >(etalaseId ? 'ETALASE' : 'PRODUCT')
+  const [reviewScope, setReviewScope] = useState<'ETALASE' | 'STORE'>(
+    etalaseId ? 'ETALASE' : 'STORE'
+  )
   const [page, setPage] = useState(1)
   const [isExpanded, setIsExpanded] = useState(false)
 
@@ -163,7 +169,7 @@ export function ProductReviewsSection({
       selectedRating !== null ||
       hasMediaOnly ||
       sortBy !== 'newest' ||
-      reviewScope !== (etalaseId ? 'ETALASE' : 'PRODUCT') ||
+      reviewScope !== (etalaseId ? 'ETALASE' : 'STORE') ||
       page > 1
     ) {
       setShouldFetchReviews(true)
@@ -237,7 +243,21 @@ export function ProductReviewsSection({
           mediaCount: 0,
           mediaGallery: [],
         }
-        setReviews(data.data.reviews || [])
+        const fetchedReviews = data.data.reviews || []
+        setReviews(fetchedReviews)
+
+        // Inisialisasi status liked dan helpfulCount per review untuk akun yang login
+        const initialLikes: Record<string, boolean> = {}
+        const initialCounts: Record<string, number> = {}
+        for (const rev of fetchedReviews) {
+          if (rev.isLiked !== undefined) {
+            initialLikes[rev.id] = rev.isLiked
+          }
+          initialCounts[rev.id] = rev.helpfulCount
+        }
+        setVotedReviews((prev) => ({ ...initialLikes, ...prev }))
+        setHelpfulVotes((prev) => ({ ...initialCounts, ...prev }))
+
         setStatistics(stats)
         onStatisticsLoaded?.({
           averageRating: stats.averageRating,
@@ -270,8 +290,9 @@ export function ProductReviewsSection({
   }
 
   const handleHelpfulVote = async (reviewId: string) => {
-    if (votedReviews[reviewId]) {
-      toast.info('Anda sudah menandai ulasan ini bermanfaat')
+    if (!userEligibility.isLoggedIn) {
+      toast.info('Silakan masuk terlebih dahulu untuk menyukai ulasan')
+      window.location.href = `/login?callbackUrl=/gadget/${productId}`
       return
     }
 
@@ -282,11 +303,18 @@ export function ProductReviewsSection({
       const data = await res.json()
       if (res.ok && data.success) {
         setHelpfulVotes((prev) => ({ ...prev, [reviewId]: data.helpfulCount }))
-        setVotedReviews((prev) => ({ ...prev, [reviewId]: true }))
-        toast.success('Terima kasih atas tanggapan Anda!')
+        setVotedReviews((prev) => ({ ...prev, [reviewId]: data.isLiked }))
+        if (data.isLiked) {
+          toast.success('Ulasan ditandai bermanfaat')
+        } else {
+          toast.info('Tanda bermanfaat dibatalkan')
+        }
+      } else if (data.error) {
+        toast.error(data.error)
       }
     } catch (e) {
       console.error(e)
+      toast.error('Gagal memperbarui tanggapan ulasan')
     }
   }
 
@@ -520,7 +548,7 @@ export function ProductReviewsSection({
           <div className="mt-8 flex flex-col justify-between gap-4 md:flex-row md:items-center">
             {/* Filter Pills: Scope & Media */}
             <div className="flex flex-wrap items-center gap-2">
-              {/* Scope Switcher: Etalase vs Produk vs Toko */}
+              {/* Scope Switcher: Etalase vs Toko */}
               <div className="flex rounded-full border border-slate-200 bg-slate-100/90 p-0.5 dark:border-slate-800 dark:bg-slate-800/80">
                 {etalaseId && (
                   <button
@@ -542,21 +570,6 @@ export function ProductReviewsSection({
                 <button
                   type="button"
                   onClick={() => {
-                    setReviewScope('PRODUCT')
-                    setSelectedRating(null)
-                  }}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
-                    reviewScope === 'PRODUCT'
-                      ? 'shadow-xs bg-white text-orange-600 dark:bg-slate-900 dark:text-orange-400'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                  }`}
-                >
-                  Ulasan Produk
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
                     setReviewScope('STORE')
                     setSelectedRating(null)
                   }}
@@ -569,22 +582,6 @@ export function ProductReviewsSection({
                   Ulasan Toko
                 </button>
               </div>
-
-              {/* Semua */}
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedRating(null)
-                  setHasMediaOnly(false)
-                }}
-                className={`cursor-pointer rounded-full px-4 py-2 text-xs font-bold transition-all duration-200 ${
-                  selectedRating === null && !hasMediaOnly
-                    ? 'shadow-xs border border-orange-500 bg-orange-50/80 font-bold text-orange-600 dark:border-orange-500 dark:bg-orange-950/30 dark:text-orange-400'
-                    : 'border border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                }`}
-              >
-                Semua ({statistics.totalReviews})
-              </button>
 
               {/* Dengan Foto & Video */}
               {statistics.mediaCount > 0 && (
@@ -777,16 +774,48 @@ export function ProductReviewsSection({
                           <span className="shrink-0 whitespace-nowrap">
                             {formattedDate}
                           </span>
-                          {review.variantName && (
-                            <>
-                              <span className="shrink-0 text-slate-300 dark:text-slate-700">
-                                •
-                              </span>
-                              <span className="truncate whitespace-nowrap text-slate-600 dark:text-slate-400">
-                                {review.variantName.replace(/^Varian:\s*/i, '')}
-                              </span>
-                            </>
-                          )}
+                          {(() => {
+                            const rawVariant = review.variantName
+                              ? review.variantName
+                                  .replace(/^Varian:\s*/i, '')
+                                  .trim()
+                              : ''
+                            const prodName =
+                              review.product?.name ||
+                              (reviewScope === 'ETALASE' ? '' : productName) ||
+                              ''
+
+                            let fullProductInfo = ''
+                            if (prodName && rawVariant) {
+                              if (
+                                rawVariant
+                                  .toLowerCase()
+                                  .includes(prodName.toLowerCase())
+                              ) {
+                                fullProductInfo = rawVariant
+                              } else {
+                                fullProductInfo = `${prodName} (${rawVariant})`
+                              }
+                            } else {
+                              fullProductInfo = prodName || rawVariant
+                            }
+
+                            if (!fullProductInfo) return null
+
+                            return (
+                              <>
+                                <span className="shrink-0 text-slate-300 dark:text-slate-700">
+                                  •
+                                </span>
+                                <span
+                                  className="truncate whitespace-nowrap font-medium text-slate-600 dark:text-slate-400"
+                                  title={fullProductInfo}
+                                >
+                                  {fullProductInfo}
+                                </span>
+                              </>
+                            )
+                          })()}
                         </div>
                       </div>
                     </div>
@@ -893,11 +922,17 @@ export function ProductReviewsSection({
                       onClick={() => handleHelpfulVote(review.id)}
                       className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
                         votedReviews[review.id]
-                          ? 'border-orange-200 bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-300'
+                          ? 'shadow-2xs border-orange-500 bg-orange-50 font-bold text-orange-600 dark:border-orange-500/60 dark:bg-orange-950/40 dark:text-orange-300'
                           : 'border-slate-200/70 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300'
                       }`}
                     >
-                      <ThumbsUp className="h-3 w-3" />
+                      <ThumbsUp
+                        className={`h-3 w-3 ${
+                          votedReviews[review.id]
+                            ? 'fill-orange-600 text-orange-600 dark:fill-orange-400 dark:text-orange-400'
+                            : 'text-slate-400'
+                        }`}
+                      />
                       <span>Membantu ({currentHelpful})</span>
                     </button>
                   </div>

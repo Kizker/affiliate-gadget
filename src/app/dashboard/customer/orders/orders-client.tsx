@@ -38,6 +38,7 @@ import {
   isOrderItemReturnEligible,
   getWarrantyRemainingBadgeText,
   getWarrantyRemainingDays,
+  splitOrderItemsForDisplay,
 } from '@/lib/order-return-utils'
 import { toast } from 'sonner'
 import {
@@ -638,7 +639,27 @@ export default function OrdersClient({
                 {paginatedOrders.map((order) => {
                   const currentStatus = getStatusMeta(order)
                   const StatusIcon = currentStatus.icon
-                  const firstItem = order.items[0]
+                  const isReturnedTab = selectedStatus === 'RETURNED'
+
+                  // Pada tab RETURNED, hanya tampilkan varian yang dikembalikan saja (meskipun 1 keranjang)
+                  const splitted = splitOrderItemsForDisplay(
+                    order.items,
+                    order.returnRequests
+                  )
+                  const returnedSplitted = splitted.filter(
+                    (d) => d.isReturnedUnit
+                  )
+                  const displayItems =
+                    isReturnedTab && returnedSplitted.length > 0
+                      ? returnedSplitted.map((d) => ({
+                          ...d.item,
+                          quantity: d.displayQuantity,
+                          price: d.item.price,
+                          subtotal: d.displaySubtotal,
+                        }))
+                      : order.items
+
+                  const firstItem = displayItems[0] || order.items[0]
                   const itemImage =
                     firstItem?.product?.images?.[0] ||
                     firstItem?.rentalItem?.images?.[0] ||
@@ -783,9 +804,10 @@ export default function OrdersClient({
                                 ) : null}
                               </Link>
 
-                              {/* Action Buttons for firstItem when order has multiple items and is expanded */}
-                              {order.items.length > 1 &&
-                                expandedOrders[order.id] &&
+                              {/* Action Buttons for firstItem: Jika tab RETURNED atau jika order memiliki multi-item dan sedang expanded */}
+                              {(isReturnedTab ||
+                                (displayItems.length > 1 &&
+                                  expandedOrders[order.id])) &&
                                 (() => {
                                   const prod =
                                     firstItem?.product ||
@@ -955,271 +977,282 @@ export default function OrdersClient({
                         })()}
 
                         {/* Additional Items when Expanded */}
-                        {order.items.length > 1 && expandedOrders[order.id] && (
-                          <>
-                            {order.items.slice(1).map((extraItem, extraIdx) => {
-                              const extraItemDetailHref = `/dashboard/customer/orders/${order.id}?fromStatus=${selectedStatus}`
+                        {displayItems.length > 1 &&
+                          expandedOrders[order.id] && (
+                            <>
+                              {displayItems
+                                .slice(1)
+                                .map((extraItem, extraIdx) => {
+                                  const extraItemDetailHref = `/dashboard/customer/orders/${order.id}?fromStatus=${selectedStatus}`
 
-                              const extraImg =
-                                extraItem.product?.images?.[0] ||
-                                extraItem.rentalItem?.images?.[0] ||
-                                DEFAULT_GADGET_IMAGE
-                              return (
-                                <div
-                                  key={extraItem.id || extraIdx}
-                                  className="py-4"
-                                >
-                                  <Link
-                                    href={extraItemDetailHref}
-                                    className="group flex items-start justify-between gap-4 transition-opacity active:opacity-75"
-                                  >
-                                    <div className="flex min-w-0 flex-1 items-start gap-4">
-                                      <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-100 bg-white transition group-hover:border-slate-200 dark:border-slate-800 dark:bg-slate-800 sm:h-24 sm:w-24">
-                                        <img
-                                          src={extraImg}
-                                          alt={
-                                            extraItem.product?.name || 'Gadget'
-                                          }
-                                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                                          onError={(e) => {
-                                            e.currentTarget.src =
-                                              DEFAULT_GADGET_IMAGE
-                                          }}
-                                        />
-                                      </div>
+                                  const extraImg =
+                                    extraItem.product?.images?.[0] ||
+                                    extraItem.rentalItem?.images?.[0] ||
+                                    DEFAULT_GADGET_IMAGE
+                                  return (
+                                    <div
+                                      key={extraItem.id || extraIdx}
+                                      className="py-4"
+                                    >
+                                      <Link
+                                        href={extraItemDetailHref}
+                                        className="group flex items-start justify-between gap-4 transition-opacity active:opacity-75"
+                                      >
+                                        <div className="flex min-w-0 flex-1 items-start gap-4">
+                                          <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-100 bg-white transition group-hover:border-slate-200 dark:border-slate-800 dark:bg-slate-800 sm:h-24 sm:w-24">
+                                            <img
+                                              src={extraImg}
+                                              alt={
+                                                extraItem.product?.name ||
+                                                'Gadget'
+                                              }
+                                              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                                              onError={(e) => {
+                                                e.currentTarget.src =
+                                                  DEFAULT_GADGET_IMAGE
+                                              }}
+                                            />
+                                          </div>
 
-                                      <div className="min-w-0 flex-1">
-                                        {extraItem.product?.brand && (
-                                          <span className="text-[10px] font-black uppercase tracking-wider text-orange-600 dark:text-orange-400">
-                                            {extraItem.product.brand}
-                                          </span>
-                                        )}
-                                        <h3 className="line-clamp-1 text-base font-bold leading-snug text-slate-900 transition group-hover:text-orange-600 dark:text-white dark:group-hover:text-orange-400 sm:text-lg">
-                                          {extraItem.product?.name ||
-                                            extraItem.service?.name ||
-                                            extraItem.notes ||
-                                            'Item Gadget'}
-                                        </h3>
+                                          <div className="min-w-0 flex-1">
+                                            {extraItem.product?.brand && (
+                                              <span className="text-[10px] font-black uppercase tracking-wider text-orange-600 dark:text-orange-400">
+                                                {extraItem.product.brand}
+                                              </span>
+                                            )}
+                                            <h3 className="line-clamp-1 text-base font-bold leading-snug text-slate-900 transition group-hover:text-orange-600 dark:text-white dark:group-hover:text-orange-400 sm:text-lg">
+                                              {extraItem.product?.name ||
+                                                extraItem.service?.name ||
+                                                extraItem.notes ||
+                                                'Item Gadget'}
+                                            </h3>
 
-                                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                                          {extraItem.variantName && (
-                                            <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                              Varian: {extraItem.variantName}
-                                            </span>
-                                          )}
-                                          <span className="font-medium text-slate-700 dark:text-slate-300">
-                                            {extraItem.quantity || 1} Unit
-                                          </span>
-                                          <span className="text-slate-300 dark:text-slate-700">
-                                            •
-                                          </span>
-                                          <span className="flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
-                                            <Sparkles className="h-3 w-3" />{' '}
-                                            Paket Bonus 3-in-1
-                                          </span>
+                                            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                                              {extraItem.variantName && (
+                                                <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                                  Varian:{' '}
+                                                  {extraItem.variantName}
+                                                </span>
+                                              )}
+                                              <span className="font-medium text-slate-700 dark:text-slate-300">
+                                                {extraItem.quantity || 1} Unit
+                                              </span>
+                                              <span className="text-slate-300 dark:text-slate-700">
+                                                •
+                                              </span>
+                                              <span className="flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                                                <Sparkles className="h-3 w-3" />{' '}
+                                                Paket Bonus 3-in-1
+                                              </span>
+                                            </div>
+                                          </div>
                                         </div>
-                                      </div>
-                                    </div>
 
-                                    {extraItem.price ? (
-                                      <div className="shrink-0 text-right">
-                                        <span className="font-mono text-sm font-bold text-slate-900 dark:text-white sm:text-base">
-                                          {formatPrice(
-                                            extraItem.price *
-                                              (extraItem.quantity || 1)
-                                          )}
-                                        </span>
-                                      </div>
-                                    ) : null}
-                                  </Link>
-
-                                  {/* Action Buttons for extraItem when order has multiple items and is expanded */}
-                                  {(() => {
-                                    const extraItemReturn =
-                                      findReturnForOrderItem(
-                                        order.returnRequests,
-                                        extraItem,
-                                        order.items.length
-                                      )
-                                    const prod =
-                                      extraItem.product ||
-                                      extraItem.rentalItem ||
-                                      extraItem.service
-                                    const chatParams = new URLSearchParams()
-                                    chatParams.set('orderId', order.id)
-                                    if (order.store?.id)
-                                      chatParams.set('storeId', order.store.id)
-                                    if (order.orderNumber)
-                                      chatParams.set(
-                                        'orderNumber',
-                                        order.orderNumber
-                                      )
-                                    if (extraItem.id)
-                                      chatParams.set(
-                                        'orderItemId',
-                                        extraItem.id
-                                      )
-                                    if (extraItem.variantId)
-                                      chatParams.set(
-                                        'variantId',
-                                        extraItem.variantId
-                                      )
-                                    if (extraItemReturn) {
-                                      chatParams.set(
-                                        'returnId',
-                                        extraItemReturn.id
-                                      )
-                                      chatParams.set(
-                                        'returnReason',
-                                        extraItemReturn.reasonLabel ||
-                                          extraItemReturn.reason ||
-                                          ''
-                                      )
-                                      chatParams.set(
-                                        'returnStatus',
-                                        extraItemReturn.status
-                                      )
-                                      if (extraItemReturn.type)
-                                        chatParams.set(
-                                          'returnType',
-                                          extraItemReturn.type
-                                        )
-                                    }
-
-                                    // Prioritas nama varian spesifik agar konteks sesuai unit barang yang diklik
-                                    const effectiveContextName =
-                                      extraItem.variantName ||
-                                      prod?.name ||
-                                      'Unit Smartphone Original'
-                                    chatParams.set(
-                                      'productName',
-                                      effectiveContextName
-                                    )
-                                    if (extraItem.variantName)
-                                      chatParams.set(
-                                        'variantName',
-                                        extraItem.variantName
-                                      )
-
-                                    const extraProdImg =
-                                      (extraItem as any)?.image ||
-                                      (prod as any)?.images?.[0]
-                                    if (extraProdImg)
-                                      chatParams.set(
-                                        'productImage',
-                                        extraProdImg
-                                      )
-                                    if (extraItem.price)
-                                      chatParams.set(
-                                        'productPrice',
-                                        String(extraItem.price)
-                                      )
-
-                                    const isAfterSales =
-                                      Boolean(extraItemReturn) ||
-                                      order.status === 'COMPLETED' ||
-                                      order.status === 'RETURNED'
-                                    if (isAfterSales) {
-                                      chatParams.set('type', 'after_sales')
-                                    }
-
-                                    return (
-                                      <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100/70 pt-2 dark:border-slate-800/70">
-                                        {extraItemReturn && (
-                                          <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-3 py-1.5 text-[10.5px] font-bold text-purple-700 dark:border-purple-800/60 dark:bg-purple-950/40 dark:text-purple-300">
-                                            <RotateCcw className="h-3 w-3 text-purple-600" />
-                                            <span>
-                                              {(() => {
-                                                const isRefund =
-                                                  extraItemReturn.type ===
-                                                  'REFUND'
-                                                const actionText = isRefund
-                                                  ? 'Refund'
-                                                  : extraItemReturn.type ===
-                                                      'REPLACEMENT'
-                                                    ? 'Tukar Unit'
-                                                    : 'Retur'
-
-                                                if (
-                                                  extraItemReturn.status ===
-                                                  'PENDING'
-                                                ) {
-                                                  return `Menunggu Verifikasi ${actionText}`
-                                                }
-                                                if (
-                                                  extraItemReturn.status ===
-                                                  'IN_REVIEW'
-                                                ) {
-                                                  return `${actionText} Sedang Ditinjau`
-                                                }
-                                                if (
-                                                  extraItemReturn.status ===
-                                                  'COMPLETED'
-                                                ) {
-                                                  return `${actionText} Selesai`
-                                                }
-                                                if (
-                                                  extraItemReturn.status ===
-                                                  'REJECTED'
-                                                ) {
-                                                  return `${actionText} Ditolak`
-                                                }
-                                                return `${actionText} Disetujui`
-                                              })()}
+                                        {extraItem.price ? (
+                                          <div className="shrink-0 text-right">
+                                            <span className="font-mono text-sm font-bold text-slate-900 dark:text-white sm:text-base">
+                                              {formatPrice(
+                                                extraItem.price *
+                                                  (extraItem.quantity || 1)
+                                              )}
                                             </span>
-                                          </span>
-                                        )}
+                                          </div>
+                                        ) : null}
+                                      </Link>
 
-                                        {/* Chat Action */}
-                                        <Link
-                                          href={`/dashboard/customer/chat?${chatParams.toString()}`}
-                                          onClick={(e) => e.stopPropagation()}
-                                          className="shadow-2xs inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                                        >
-                                          <MessageSquare className="h-3 w-3 text-blue-600 dark:text-blue-400" />
-                                          <span>Chat Toko</span>
-                                        </Link>
+                                      {/* Action Buttons for extraItem when order has multiple items and is expanded */}
+                                      {(() => {
+                                        const extraItemReturn =
+                                          findReturnForOrderItem(
+                                            order.returnRequests,
+                                            extraItem,
+                                            order.items.length
+                                          )
+                                        const prod =
+                                          extraItem.product ||
+                                          extraItem.rentalItem ||
+                                          extraItem.service
+                                        const chatParams = new URLSearchParams()
+                                        chatParams.set('orderId', order.id)
+                                        if (order.store?.id)
+                                          chatParams.set(
+                                            'storeId',
+                                            order.store.id
+                                          )
+                                        if (order.orderNumber)
+                                          chatParams.set(
+                                            'orderNumber',
+                                            order.orderNumber
+                                          )
+                                        if (extraItem.id)
+                                          chatParams.set(
+                                            'orderItemId',
+                                            extraItem.id
+                                          )
+                                        if (extraItem.variantId)
+                                          chatParams.set(
+                                            'variantId',
+                                            extraItem.variantId
+                                          )
+                                        if (extraItemReturn) {
+                                          chatParams.set(
+                                            'returnId',
+                                            extraItemReturn.id
+                                          )
+                                          chatParams.set(
+                                            'returnReason',
+                                            extraItemReturn.reasonLabel ||
+                                              extraItemReturn.reason ||
+                                              ''
+                                          )
+                                          chatParams.set(
+                                            'returnStatus',
+                                            extraItemReturn.status
+                                          )
+                                          if (extraItemReturn.type)
+                                            chatParams.set(
+                                              'returnType',
+                                              extraItemReturn.type
+                                            )
+                                        }
 
-                                        {isOrderItemReturnEligible(
-                                          order,
-                                          extraItem,
-                                          order.items.length
-                                        ) && (
-                                          <button
-                                            type="button"
-                                            onClick={(e) => {
-                                              e.preventDefault()
-                                              e.stopPropagation()
-                                              setReturnModal({
-                                                isOpen: true,
-                                                orderId: order.id,
-                                                orderNumber: order.orderNumber,
-                                                totalAmount:
-                                                  (extraItem.price || 0) *
-                                                  (extraItem.quantity || 1),
-                                                items: order.items as any,
-                                                initialSelectedItemId:
-                                                  extraItem.id,
-                                              })
-                                            }}
-                                            className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200/90 bg-orange-50/70 px-3 py-1.5 text-[11px] font-bold text-orange-700 transition hover:bg-orange-100 active:scale-95 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300"
-                                          >
-                                            <RotateCcw className="h-3 w-3 text-orange-600" />
-                                            <span>Ajukan Pengembalian</span>
-                                          </button>
-                                        )}
-                                      </div>
-                                    )
-                                  })()}
-                                </div>
-                              )
-                            })}
-                          </>
-                        )}
+                                        // Prioritas nama varian spesifik agar konteks sesuai unit barang yang diklik
+                                        const effectiveContextName =
+                                          extraItem.variantName ||
+                                          prod?.name ||
+                                          'Unit Smartphone Original'
+                                        chatParams.set(
+                                          'productName',
+                                          effectiveContextName
+                                        )
+                                        if (extraItem.variantName)
+                                          chatParams.set(
+                                            'variantName',
+                                            extraItem.variantName
+                                          )
+
+                                        const extraProdImg =
+                                          (extraItem as any)?.image ||
+                                          (prod as any)?.images?.[0]
+                                        if (extraProdImg)
+                                          chatParams.set(
+                                            'productImage',
+                                            extraProdImg
+                                          )
+                                        if (extraItem.price)
+                                          chatParams.set(
+                                            'productPrice',
+                                            String(extraItem.price)
+                                          )
+
+                                        const isAfterSales =
+                                          Boolean(extraItemReturn) ||
+                                          order.status === 'COMPLETED' ||
+                                          order.status === 'RETURNED'
+                                        if (isAfterSales) {
+                                          chatParams.set('type', 'after_sales')
+                                        }
+
+                                        return (
+                                          <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100/70 pt-2 dark:border-slate-800/70">
+                                            {extraItemReturn && (
+                                              <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-3 py-1.5 text-[10.5px] font-bold text-purple-700 dark:border-purple-800/60 dark:bg-purple-950/40 dark:text-purple-300">
+                                                <RotateCcw className="h-3 w-3 text-purple-600" />
+                                                <span>
+                                                  {(() => {
+                                                    const isRefund =
+                                                      extraItemReturn.type ===
+                                                      'REFUND'
+                                                    const actionText = isRefund
+                                                      ? 'Refund'
+                                                      : extraItemReturn.type ===
+                                                          'REPLACEMENT'
+                                                        ? 'Tukar Unit'
+                                                        : 'Retur'
+
+                                                    if (
+                                                      extraItemReturn.status ===
+                                                      'PENDING'
+                                                    ) {
+                                                      return `Menunggu Verifikasi ${actionText}`
+                                                    }
+                                                    if (
+                                                      extraItemReturn.status ===
+                                                      'IN_REVIEW'
+                                                    ) {
+                                                      return `${actionText} Sedang Ditinjau`
+                                                    }
+                                                    if (
+                                                      extraItemReturn.status ===
+                                                      'COMPLETED'
+                                                    ) {
+                                                      return `${actionText} Selesai`
+                                                    }
+                                                    if (
+                                                      extraItemReturn.status ===
+                                                      'REJECTED'
+                                                    ) {
+                                                      return `${actionText} Ditolak`
+                                                    }
+                                                    return `${actionText} Disetujui`
+                                                  })()}
+                                                </span>
+                                              </span>
+                                            )}
+
+                                            {/* Chat Action */}
+                                            <Link
+                                              href={`/dashboard/customer/chat?${chatParams.toString()}`}
+                                              onClick={(e) =>
+                                                e.stopPropagation()
+                                              }
+                                              className="shadow-2xs inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                            >
+                                              <MessageSquare className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                                              <span>Chat Toko</span>
+                                            </Link>
+
+                                            {isOrderItemReturnEligible(
+                                              order,
+                                              extraItem,
+                                              order.items.length
+                                            ) && (
+                                              <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.preventDefault()
+                                                  e.stopPropagation()
+                                                  setReturnModal({
+                                                    isOpen: true,
+                                                    orderId: order.id,
+                                                    orderNumber:
+                                                      order.orderNumber,
+                                                    totalAmount:
+                                                      (extraItem.price || 0) *
+                                                      (extraItem.quantity || 1),
+                                                    items: order.items as any,
+                                                    initialSelectedItemId:
+                                                      extraItem.id,
+                                                  })
+                                                }}
+                                                className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200/90 bg-orange-50/70 px-3 py-1.5 text-[11px] font-bold text-orange-700 transition hover:bg-orange-100 active:scale-95 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300"
+                                              >
+                                                <RotateCcw className="h-3 w-3 text-orange-600" />
+                                                <span>Ajukan Pengembalian</span>
+                                              </button>
+                                            )}
+                                          </div>
+                                        )
+                                      })()}
+                                    </div>
+                                  )
+                                })}
+                            </>
+                          )}
                       </div>
 
                       {/* 3. Centered Multi-Item Toggle Button */}
-                      {order.items.length > 1 && (
+                      {displayItems.length > 1 && (
                         <div className="border-t border-slate-100 py-2 dark:border-slate-800">
                           <button
                             type="button"
@@ -1323,16 +1356,27 @@ export default function OrdersClient({
                         <div className="flex flex-wrap items-center gap-4 sm:gap-6">
                           <div className="flex items-baseline gap-2">
                             <span className="text-xs font-medium text-slate-400">
-                              Total Pembayaran:
+                              {isReturnedTab
+                                ? 'Total Pengembalian:'
+                                : 'Total Pembayaran:'}
                             </span>
                             <span className="font-mono text-xl font-black text-slate-950 dark:text-white sm:text-2xl">
-                              {formatPrice(order.total)}
+                              {formatPrice(
+                                isReturnedTab
+                                  ? displayItems.reduce(
+                                      (sum, it) =>
+                                        sum +
+                                        (it.price || 0) * (it.quantity || 1),
+                                      0
+                                    ) || order.total
+                                  : order.total
+                              )}
                             </span>
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2">
-                            {/* Jika pembelian satu per satu produk (items <= 1), kedua tombol tetap di luar seperti semula. Jika keranjang (items > 1), kedua tombol dipindahkan ke masing-masing produk saat di-dropdown */}
-                            {order.items.length <= 1 && (
+                            {/* Jika pembelian satu per satu produk (items <= 1) dan bukan tab RETURNED, tombol aksi ada di footer. Pada tab RETURNED tombol aksi sudah terintegrasi di baris item */}
+                            {!isReturnedTab && order.items.length <= 1 && (
                               <>
                                 {(() => {
                                   const latestReturn = order.returnRequests?.[0]

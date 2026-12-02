@@ -24,10 +24,10 @@ describe('Order Detail Desktop Layout & Return Card Simplification', () => {
     )
     // Di dalamnya ada flex items-start untuk thumbnail dan info produk
     expect(content).toContain('className="flex items-start gap-4"')
-    // Dropdown berada di bawah baris flex
-    expect(content).toContain(
-      '{displayItem.matchedReturn && (\n                <div className="mt-3 w-full">\n                  <OrderItemReturnTrackingDropdown'
-    )
+    // Dropdown berada di bawah baris flex (full-width)
+    expect(content).toContain('displayItem.matchedReturn')
+    expect(content).toContain('<OrderItemReturnTrackingDropdown')
+    expect(content).toContain('openTrackingItemId === displayItem.id')
   })
 
   it('2. Desktop & Mobile: Keterangan (Refund: ...) di samping badge status dihapus, status di kiri dan di samping kanannya chat', () => {
@@ -65,5 +65,20 @@ describe('Order Detail Desktop Layout & Return Card Simplification', () => {
     expect(dropdownContent).not.toContain(
       '{matchedReturn.storeResponse.replace(/\\['
     )
+  })
+
+  it('4. Tombol dropdown "Lacak Status & Kurir" menyatu satu baris dengan Status Retur dan Chat Toko tanpa box deskripsi berlebih', () => {
+    const desktopContent = fs.readFileSync(desktopItemsCardPath, 'utf8')
+    const mobileContent = fs.readFileSync(mobileViewPath, 'utf8')
+
+    // Desktop: Tombol dropdown berada di flex row yang sama dengan chat toko dan status retur
+    expect(desktopContent).toContain('Lacak Status & Kurir')
+    expect(desktopContent).toContain('openTrackingItemId === displayItem.id')
+    expect(desktopContent).toContain('hideTrigger')
+
+    // Mobile: Tombol dropdown berada di flex row yang sama dengan chat dan status
+    expect(mobileContent).toContain('Lacak Status & Kurir')
+    expect(mobileContent).toContain('openTrackingItemId === displayItem.id')
+    expect(mobileContent).toContain('hideTrigger')
   })
 })

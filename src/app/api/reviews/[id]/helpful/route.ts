@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import prisma from '@/lib/db'
+import { auth } from '@/auth'
+import { toggleReviewLike } from '@/lib/review-likes-store'
 
 export async function POST(
   req: NextRequest,
@@ -7,33 +8,34 @@ export async function POST(
 ) {
   try {
     const { id: reviewId } = await params
+    const session = await auth()
 
-    const review = await prisma.review.findUnique({
-      where: { id: reviewId },
-      select: { id: true, helpfulCount: true },
-    })
-
-    if (!review) {
-      return NextResponse.json({ success: false, error: 'Ulasan tidak ditemukan' }, { status: 404 })
+    if (!session?.user?.id) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Silakan masuk terlebih dahulu untuk menyukai ulasan',
+        },
+        { status: 401 }
+      )
     }
 
-    const updated = await prisma.review.update({
-      where: { id: reviewId },
-      data: {
-        helpfulCount: { increment: 1 },
-      },
-      select: { id: true, helpfulCount: true },
-    })
+    const result = await toggleReviewLike(reviewId, session.user.id)
 
     return NextResponse.json({
       success: true,
-      helpfulCount: updated.helpfulCount,
+      isLiked: result.isLiked,
+      helpfulCount: result.newCount,
     })
-  } catch (error) {
-    console.error('Error incrementing helpful count:', error)
+  } catch (error: any) {
+    console.error('Error toggling helpful vote:', error)
+    const status = error.message === 'Ulasan tidak ditemukan' ? 404 : 500
     return NextResponse.json(
-      { success: false, error: 'Gagal memperbarui jumlah bermanfaat' },
-      { status: 500 }
+      {
+        success: false,
+        error: error.message || 'Gagal memperbarui jumlah bermanfaat',
+      },
+      { status }
     )
   }
 }

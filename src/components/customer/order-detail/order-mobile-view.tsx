@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import {
@@ -20,6 +20,7 @@ import {
   MessageSquare,
   Copy,
   Printer,
+  ChevronDown,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -131,6 +132,9 @@ export function OrderMobileView({
   onOpenRatingForItem,
   onOpenCancel,
 }: OrderMobileViewProps) {
+  const [openTrackingItemId, setOpenTrackingItemId] = useState<string | null>(
+    null
+  )
   const totalItemCount = order.items.reduce(
     (acc, it) => acc + (it.quantity || 1),
     0
@@ -380,13 +384,43 @@ export function OrderMobileView({
                             itemChatParams.set('type', 'after_sales')
 
                           return (
-                            <Link
-                              href={`/dashboard/customer/chat?${itemChatParams.toString()}`}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200"
-                            >
-                              <MessageCircle className="h-3 w-3 text-slate-500" />
-                              <span>Chat</span>
-                            </Link>
+                            <>
+                              <Link
+                                href={`/dashboard/customer/chat?${itemChatParams.toString()}`}
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200"
+                              >
+                                <MessageCircle className="h-3 w-3 text-slate-500" />
+                                <span>Chat</span>
+                              </Link>
+
+                              {/* Tombol Dropdown Lacak Status & Kurir: Satu Baris dengan Status dan Chat */}
+                              {displayItem.matchedReturn && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setOpenTrackingItemId((prev) =>
+                                      prev === displayItem.id
+                                        ? null
+                                        : displayItem.id
+                                    )
+                                  }
+                                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200"
+                                >
+                                  <span>
+                                    {openTrackingItemId === displayItem.id
+                                      ? 'Tutup'
+                                      : 'Lacak Status & Kurir'}
+                                  </span>
+                                  <ChevronDown
+                                    className={`h-3 w-3 text-slate-400 transition-transform duration-200 ${
+                                      openTrackingItemId === displayItem.id
+                                        ? 'rotate-180'
+                                        : ''
+                                    }`}
+                                  />
+                                </button>
+                              )}
+                            </>
                           )
                         })()}
                       </div>
@@ -394,17 +428,20 @@ export function OrderMobileView({
                   </div>
                 </div>
 
-                {/* Dropdown Pelacakan Kurir & Status Retur/Refund untuk Item ini: Full Width & Mepet Card Belakang */}
-                {displayItem.matchedReturn && (
-                  <div className="mt-3 w-full">
-                    <OrderItemReturnTrackingDropdown
-                      matchedReturn={displayItem.matchedReturn}
-                      order={order}
-                      storeName={order.store?.name}
-                      onOpenResiModal={onOpenResiModal}
-                    />
-                  </div>
-                )}
+                {/* Dropdown Pelacakan Kurir & Status Retur/Refund (Hanya jika tombol dropdown dibuka) */}
+                {displayItem.matchedReturn &&
+                  openTrackingItemId === displayItem.id && (
+                    <div className="mt-3 w-full">
+                      <OrderItemReturnTrackingDropdown
+                        matchedReturn={displayItem.matchedReturn}
+                        order={order}
+                        storeName={order.store?.name}
+                        onOpenResiModal={onOpenResiModal}
+                        hideTrigger
+                        isOpen={true}
+                      />
+                    </div>
+                  )}
               </div>
             )
           })}

@@ -67,6 +67,50 @@ Agent utama bertindak sebagai **Orchestrator** dan wajib memilih atau mendelegas
 ### 3. Server Status
 
 - **Status:** Active
+- **2026-12-02 (Sistem Single-Account Like & Toggle Unlike Ulasan Membantu):**
+  - **1. Logika Toggle Like / Unlike per Akun (`review-likes-store.ts`, `api/reviews/[id]/helpful/route.ts`):**
+    - Membatasi pemberian like ulasan ("Membantu") secara ketat hanya dapat dilakukan 1 kali per akun yang login (`session.user.id`).
+    - Jika tombol ditekan kembali oleh akun yang sama, sistem secara otomatis mengeksekusi aksi **Unlike** (mengurangi counter `helpfulCount - 1` dan membatalkan status like akun).
+    - Menolak percobaan like dari pengguna yang belum login (`401 Unauthorized`) dengan notifikasi yang jelas.
+  - **2. Sinkronisasi Status Liked & Active State Tombol (`product-reviews-section.tsx`, `api/gadgets/[id]/reviews/route.ts`):**
+    - Endpoint reviews memetakan status `isLiked: boolean` per ulasan untuk akun yang sedang login.
+    - Tombol `[ 👍 Membantu (X) ]` kini memiliki active state interaktif (ikon `ThumbsUp` terisi warna oranye solid `fill-orange-600` dan teks oranye tebal saat berstatus liked).
+    - Feedback notifikasi yang jelas: `toast.success('Ulasan ditandai bermanfaat')` saat like, dan `toast.info('Tanda bermanfaat dibatalkan')` saat unlike.
+- **2026-12-02 (Penyertaan Nama Produk pada Kartu Ulasan Serta Eliminasi Tombol 'Ulasan Produk' & 'Semua'):**
+  - **1. Penyertaan Nama Produk Pembelian pada Ulasan (`product-reviews-section.tsx`, `api/gadgets/[id]/reviews/route.ts`):**
+    - Meng-include relasi `product: { select: { id: true, name: true, brand: true } }` pada endpoint ulasan etalase/toko.
+    - Menampilkan nama produk lengkap berdampingan dengan variannya di kartu ulasan (misal: `27 Nov 2026 • iPhone 15 Pro | IBOX | Second Like New (256GB - White Titanium)`), tidak lagi hanya varian yang membingungkan pembeli.
+  - **2. Eliminasi Tombol 'Ulasan Produk' & 'Semua' pada Filter Ulasan (`product-reviews-section.tsx`):**
+    - Menghapus tombol `"Ulasan Produk"` dari scope switcher; kini hanya ada 2 scope jelas: **`Ulasan Etalase`** (barang apa saja yang pernah dibeli di etalase ini) dan **`Ulasan Toko`** (barang yang dibeli di toko ini secara global).
+    - Menghapus tombol `"Semua (X)"` karena ulasan etalase dan toko secara default sudah menampilkan semua ulasan secara alami.
+    - Tombol filter foto/video `[ 📷 Dengan Foto & Video (X) ]` langsung berdiri berdampingan secara ramping dengan scope switcher.
+- **2026-12-02 (Eliminasi Kotak Trigger Deskripsi Dropdown Retur & Penyatuan Tombol Dropdown 1 Baris dengan Chat & Status):**
+  - **1. Penyatuan Tombol Dropdown Lacak Status & Kurir (`order-desktop-items-card.tsx`, `order-mobile-view.tsx`, `order-item-return-tracking-dropdown.tsx`):**
+    - Menghapus total kotak baris terpisah di bawah item produk yang memuat badge duplikat `● Refund Selesai` dan teks deskripsi `Dana telah berhasil dikembalikan ke rekening`.
+    - Tombol dropdown `[ Lacak Status & Kurir ▾ ]` dipindahkan langsung ke dalam satu baris flex berdampingan di sebelah kanan tombol `[ 💬 Chat Toko ]` dan badge status retur `[ 🔄 Refund Selesai ]`.
+    - Panel rincian pelacakan kurir, bukti, dan rekening retur hanya terbuka secara dinamis di bawah baris produk saat tombol dropdown tersebut diklik (`openTrackingItemId === displayItem.id`), dan saat ditutup area bawah produk kembali bersih tanpa ada kotak trigger duplikat.
+- **2026-12-02 (Anti-Overlap Form Tanggal Iklan, Refinement Kartu Iklan Antrean/Level 1/Hapus/Durasi/Ganti Foto, & Minimalis Bubble Chat Servis):**
+  - **1. Anti-Overlap Form Tanggal Modal Iklan (`create-ad-modal.tsx`):**
+    - Mengganti layout sempit menjadi `flex flex-col gap-4 sm:grid sm:grid-cols-2 sm:gap-4` dengan setiap field dibungkus `flex flex-col gap-1.5` dan input tinggi `h-11` (44px mobile touch target). Mencegah tabrakan/tumpang tindih vertikal antara label Tanggal Berakhir dan input tanggal di atasnya pada mobile.
+  - **2. Refinement Kartu Iklan Admin (`ad-card.tsx`, `types.ts`):**
+    - **Antrean 1 Baris Bersih:** Menghapus status "Menunggu Review" di sebelah kanan strip antrean; deskripsi kini tampil ramping dalam satu baris: `⏱ Antrean ke-X: Akan tayang berikutnya`.
+    - **Badge Level 1 & Status 1 Baris:** Menyederhanakan teks placement menjadi ringkas `"Level 1"` (atau `"Level 2"`) dan mengunci status `"Menunggu Review"` di samping kanannya dengan `shrink-0 whitespace-nowrap` sehingga keduanya selalu dalam 1 baris simetris tanpa tertekuk.
+    - **Eliminasi Tombol Hapus saat Pengajuan:** Menyembunyikan tombol "Hapus" jika iklan dalam status `isPending` pada Store Admin karena sudah tersedia tombol "Batalkan Pengajuan".
+    - **Penyederhanaan Label Durasi:** Mengubah label dari `"Berdasarkan Hari: 1 Hari"` menjadi ringkas `"1 Hari"` (`calculateDurationText`).
+    - **Eliminasi Tombol Ganti Foto / Video:** Menghapus tombol teks dari footer; pengguna cukup mengklik pratinjau gambar/video untuk membuka modal edit media.
+  - **3. Minimalisasi Konteks Bubble Chat Konsultasi Servis (`chat-message-bubble.tsx`, `admin/chat/page.tsx`, `chat-context-bar.tsx`):**
+    - Menghapus total teks keterangan `"Booking & Estimasi Servis"`.
+    - Menyajikan informasi secara terstruktur dan bersih: **Baris 1 Nama Bengkel (`mitraName`)** dan **Baris 2 Lokasi Bengkel (`mitraCity` dengan ikon `MapPin`)**, keduanya terkunci dalam 1 baris (`truncate whitespace-nowrap`) tanpa tertekuk.
+- **2026-12-02 (Isolasi Varian Retur pada Tab Dikembalikan Serta Penyajian Judul & Deskripsi pada Hero Banner Iklan):**
+  - **1. Isolasi Varian Retur pada Tab Dikembalikan (`orders-client.tsx`, `mobile-orders-view.tsx`):**
+    - Saat berada di tab `Dikembalikan (Retur)` (`status === 'RETURNED'`), pesanan multi-produk (1 keranjang) kini **HANYA menampilkan varian yang memiliki tiket retur/refund**.
+    - Varian/produk lain dalam pesanan yang sama yang tidak diretur otomatis disembunyikan dari tab Dikembalikan, dan tetap dibiarkan berada di tab "Semua Pesanan".
+    - Menghilangkan tombol toggle "Lihat Semua / Sembunyikan" jika hanya 1 varian yang dikembalikan, serta menampilkan status retur (`[ 🔄 Refund Selesai ]`) dan tombol `[ 💬 Chat Toko ]` langsung di baris item varian tersebut.
+    - Menyesuaikan total di footer pada tab Dikembalikan menjadi `Total Pengembalian: Rp [nominal varian yang dikembalikan]`.
+  - **2. Penyelarasan Hero Banner Iklan Toko (`mobile-top-hero-banner.tsx`, `in-feed-store-ad-card.tsx`):**
+    - Menghapus label status `"Advertisement"` di pojok kiri atas.
+    - Menghapus nama toko yang sebelumnya ditampilkan di kiri bawah.
+    - Menggantinya dengan **Judul Promo (`slide.title`)** dan **Deskripsi Promo (`slide.subtitle`)** di posisi kiri bawah dengan tipografi rapi, proporsional, dan kontras tinggi.
 - **2026-12-02 (Penghapusan Total Tombol Berikan Ulasan di Etalase Produk):**
   - **1. Eliminasi Tombol Berikan Ulasan di Halaman Produk/Etalase (`product-reviews-section.tsx`):**
     - Menghapus tombol `"Berikan Ulasan"` dan `"Ubah Ulasan Saya"` pada header section ulasan etalase.

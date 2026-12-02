@@ -118,17 +118,10 @@ export function AdCard({
               </span>
             </div>
           ) : queueIndex > 0 ? (
-            <div className="mb-3 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-1.5 text-xs dark:border-amber-900/60 dark:bg-amber-950/40">
-              <div className="flex items-center gap-1.5">
-                <Timer className="h-3.5 w-3.5 text-amber-600" />
-                <span className="text-[11px] font-bold text-amber-900 dark:text-amber-300">
-                  ANTREAN KE-{queueIndex}: AKAN TAYANG BERIKUTNYA
-                </span>
-              </div>
-              <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400">
-                {isPending
-                  ? 'Menunggu Review'
-                  : 'Siap Tayang Setelah Slot Expired'}
+            <div className="mb-3 flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-1.5 text-xs dark:border-amber-900/60 dark:bg-amber-950/40">
+              <Timer className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+              <span className="truncate whitespace-nowrap text-[11px] font-bold text-amber-900 dark:text-amber-300">
+                Antrean ke-{queueIndex}: Akan tayang berikutnya
               </span>
             </div>
           ) : (
@@ -186,22 +179,20 @@ export function AdCard({
         )}
 
         {/* Top Placement & Status Badge */}
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex items-center justify-between gap-2">
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
               ad.placement === 'HOMEPAGE_HERO'
                 ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400'
                 : 'bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-400'
             }`}
           >
             <Sparkles className="h-2.5 w-2.5" />
-            {ad.placement === 'HOMEPAGE_HERO'
-              ? 'Level 1: Hero Carousel Mobile & Desktop'
-              : 'Level 2: In-Feed Grid Produk'}
+            {ad.placement === 'HOMEPAGE_HERO' ? 'Level 1' : 'Level 2'}
           </span>
 
           <span
-            className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
               timing.isExpired && isApproved
                 ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400'
                 : isApproved && ad.isActive
@@ -222,11 +213,7 @@ export function AdCard({
                 : isApproved && !ad.isActive
                   ? 'Non-Aktif'
                   : isPending
-                    ? ad.placement === 'HOMEPAGE_HERO' &&
-                      level1Slot.isOccupied &&
-                      level1Slot.activeAd?.id !== ad.id
-                      ? 'Antrean Slot (Menunggu Expired)'
-                      : 'Menunggu Review'
+                    ? 'Menunggu Review'
                     : 'Ditolak'}
           </span>
         </div>
@@ -365,36 +352,16 @@ export function AdCard({
             <span className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200/80 bg-blue-50/80 px-2.5 py-1 text-[11px] font-bold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
               <Calendar className="h-3 w-3" />
               <span>
-                {ad.subtitle?.includes('Durasi')
-                  ? ad.subtitle
-                  : calculateDurationText(ad.startDate, ad.endDate, 'LEVEL_1')}
+                {calculateDurationText(ad.startDate, ad.endDate, 'LEVEL_1')}
               </span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200/80 bg-orange-50/80 px-2.5 py-1 text-[11px] font-bold text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300">
               <Target className="h-3 w-3" />
               <span>
-                {ad.subtitle?.includes('Target')
-                  ? ad.subtitle
-                  : calculateDurationText(ad.startDate, ad.endDate, 'LEVEL_2')}
+                {calculateDurationText(ad.startDate, ad.endDate, 'LEVEL_2')}
               </span>
             </span>
-          )}
-
-          {canEditMedia && (
-            <button
-              type="button"
-              onClick={() => onOpenChangeImage(ad)}
-              className="shadow-2xs inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-orange-300 hover:bg-orange-50/60 hover:text-orange-600 active:scale-95 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-orange-400"
-              title={
-                isSuperAdmin
-                  ? 'Ganti foto atau video banner iklan ini'
-                  : 'Ganti media iklan (wajib persetujuan ulang Superadmin)'
-              }
-            >
-              <ImageIcon className="h-3.5 w-3.5 text-orange-500" />
-              <span>Ganti Foto / Video</span>
-            </button>
           )}
         </div>
 
@@ -466,8 +433,8 @@ export function AdCard({
             </button>
           )}
 
-          {/* Delete action (Super Admin can delete any ad, Store Admin can delete their store's ad) */}
-          {canDeleteAd && (
+          {/* Delete action (Tidak tampil jika isPending pada Store Admin karena sudah ada tombol Batalkan Pengajuan) */}
+          {canDeleteAd && !(isPending && !isSuperAdmin) && (
             <button
               type="button"
               onClick={() => onDelete(ad)}

@@ -631,21 +631,15 @@ export function ChatMessageBubble({
                   )}
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                    <p className="truncate whitespace-nowrap text-xs font-bold text-slate-900 dark:text-white">
                       {mitraName}
                     </p>
-                    <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                      {mitraCity && (
-                        <span className="inline-flex items-center gap-0.5">
-                          <MapPin className="h-2.5 w-2.5 text-slate-400" />
-                          <span>{mitraCity}</span>
-                        </span>
-                      )}
-                      <span>•</span>
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                        Booking &amp; Estimasi Servis
-                      </span>
-                    </div>
+                    {mitraCity && (
+                      <p className="mt-0.5 flex items-center gap-1 truncate whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
+                        <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+                        <span className="truncate">{mitraCity}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
 

@@ -35,17 +35,15 @@ describe('Finance Refund Escrow Deduction, Mutation Emission, & Return Dropdown 
     const content = fs.readFileSync(orderMobileViewPath, 'utf-8')
     // Dropdown berada di luar flex container gambar dan di dalam div w-full
     expect(content).toContain('<div className="mt-3 w-full">')
-    expect(content).toContain(
-      '<OrderItemReturnTrackingDropdown\n                      matchedReturn={displayItem.matchedReturn}'
-    )
+    expect(content).toContain('<OrderItemReturnTrackingDropdown')
+    expect(content).toContain('matchedReturn={displayItem.matchedReturn}')
   })
 
   it('4. Desktop Items Card juga memisahkan OrderItemReturnTrackingDropdown ke baris tersendiri (full-width)', () => {
     const content = fs.readFileSync(orderDesktopItemsCardPath, 'utf-8')
     expect(content).toContain('<div className="mt-3 w-full">')
-    expect(content).toContain(
-      '<OrderItemReturnTrackingDropdown\n                    matchedReturn={displayItem.matchedReturn}'
-    )
+    expect(content).toContain('<OrderItemReturnTrackingDropdown')
+    expect(content).toContain('matchedReturn={displayItem.matchedReturn}')
   })
 
   it('5. Dropdown component memiliki max-w-full dan overflow-hidden untuk mencegah overlap di mobile', () => {

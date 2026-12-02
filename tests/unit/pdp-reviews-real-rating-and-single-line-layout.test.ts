@@ -81,4 +81,35 @@ describe('Product Detail Page Reviews Real Rating & Single-Line Card Layout', ()
     expect(content).not.toContain('Ubah Ulasan Saya')
     expect(content).not.toContain('Ubah Ulasan Anda')
   })
+
+  it('7. Product Reviews Section: Scope hanya ada Ulasan Etalase dan Ulasan Toko, tombol Ulasan Produk dan Semua telah dihapus', () => {
+    const content = fs.readFileSync(reviewsSectionPath, 'utf8')
+
+    // Ulasan Produk dan tombol Semua dihapus
+    expect(content).not.toContain('Ulasan Produk')
+    expect(content).not.toContain('Semua ({statistics.totalReviews})')
+
+    // Hanya ada Ulasan Etalase dan Ulasan Toko
+    expect(content).toContain('Ulasan Etalase')
+    expect(content).toContain('Ulasan Toko')
+  })
+
+  it('8. Product Reviews Section & API: Ulasan menyertakan nama produk bersama varian yang dibeli', () => {
+    const content = fs.readFileSync(reviewsSectionPath, 'utf8')
+    const apiPath = path.resolve(
+      __dirname,
+      '../../src/app/api/gadgets/[id]/reviews/route.ts'
+    )
+    const apiContent = fs.readFileSync(apiPath, 'utf8')
+
+    // API meng-include product { id, name, brand }
+    expect(apiContent).toContain('product: {')
+    expect(apiContent).toContain('select: {')
+    expect(apiContent).toContain('name: true,')
+
+    // UI merender fullProductInfo menggabungkan prodName dan rawVariant
+    expect(content).toContain('prodName =')
+    expect(content).toContain('review.product?.name')
+    expect(content).toContain('fullProductInfo')
+  })
 })
