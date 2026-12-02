@@ -27,7 +27,8 @@ describe('Superadmin Locked Monitoring on Mitra & Store Chats Test Suite', () =>
     expect(content).toContain('Mode Pantau:')
     expect(content).toContain('Mitra')
     expect(content).toContain('Servis / Admin Toko')
-    expect(content).toContain('Superadmin hanya memiliki akses pantau')
+    expect(content).toContain('Superadmin hanya memiliki akses')
+    expect(content).toContain('pantau (read-only) dan terkunci')
   })
 
   it('2. Messages API Backend: Superadmin diblokir (403 Forbidden) saat mencoba mengirim pesan ke room Mitra Servis', () => {
