@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
@@ -40,6 +41,8 @@ import {
   LayoutTemplate,
   Package,
   ShoppingBag,
+  X,
+  Check,
 } from 'lucide-react'
 
 export default function AdminSettingsPage() {
@@ -102,6 +105,37 @@ export default function AdminSettingsPage() {
   const [resetCountdown, setResetCountdown] = useState(300)
   const [resetOtpPreview, setResetOtpPreview] = useState<string | null>(null)
   const [resetError, setResetError] = useState<string | null>(null)
+
+  // Snapshot profil awal untuk mendeteksi perubahan email atau nomor telepon
+  const [initialProfile, setInitialProfile] = useState({
+    email: '',
+    phone: '',
+  })
+
+  // State Verifikasi OTP Nomor Telepon untuk Perubahan Email atau Nomor Telepon
+  const [isProfileOtpModalOpen, setIsProfileOtpModalOpen] = useState(false)
+  const [profileOtpCode, setProfileOtpCode] = useState('')
+  const [profileOtpPurpose, setProfileOtpPurpose] = useState<
+    'CHANGE_EMAIL' | 'CHANGE_PHONE'
+  >('CHANGE_PHONE')
+  const [profileOtpTargetPhone, setProfileOtpTargetPhone] = useState('')
+  const [profileOtpMaskedPhone, setProfileOtpMaskedPhone] = useState('')
+  const [profileOtpExpiresIn, setProfileOtpExpiresIn] = useState(300)
+  const [profileOtpPreview, setProfileOtpPreview] = useState<string | null>(
+    null
+  )
+  const [profileOtpError, setProfileOtpError] = useState<string | null>(null)
+  const [isVerifyingProfileOtp, setIsVerifyingProfileOtp] = useState(false)
+  const [isRequestingProfileOtp, setIsRequestingProfileOtp] = useState(false)
+
+  // Countdown timer untuk OTP Verifikasi Profil ke Nomor Telepon
+  useEffect(() => {
+    if (!isProfileOtpModalOpen || profileOtpExpiresIn <= 0) return
+    const timer = setInterval(() => {
+      setProfileOtpExpiresIn((prev) => (prev > 0 ? prev - 1 : 0))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [isProfileOtpModalOpen, profileOtpExpiresIn])
 
   // Cooldown timer ticker
   useEffect(() => {
@@ -197,14 +231,22 @@ export default function AdminSettingsPage() {
           setActiveTab('ADMIN')
         }
 
+        const fetchedEmail = (user.email || '').trim().toLowerCase()
+        const fetchedPhone = normalizeToLocalPhone(user.phone || '')
+
         setUserForm({
           name: user.name || '',
-          phone: normalizeToLocalPhone(user.phone || ''),
+          phone: fetchedPhone,
           image: user.image || '',
           email: user.email || '',
           currentPassword: '',
           newPassword: '',
           confirmPassword: '',
+        })
+
+        setInitialProfile({
+          email: fetchedEmail,
+          phone: fetchedPhone,
         })
 
         if (store) {
@@ -274,7 +316,80 @@ export default function AdminSettingsPage() {
     }
   }
 
-  const handleSave = async (e?: React.FormEvent) => {
+  const handleRequestProfileOtp = async (
+    purpose: 'CHANGE_EMAIL' | 'CHANGE_PHONE'
+  ) => {
+    setIsRequestingProfileOtp(true)
+    setProfileOtpError(null)
+    try {
+      const payload: Record<string, unknown> = {
+        action: 'request-otp',
+        name: userForm.name,
+        phone: userForm.phone,
+        email: userForm.email,
+        image: userForm.image,
+      }
+      if (isStoreAdmin) {
+        payload.storeData = storeForm
+      }
+
+      const res = await fetch('/api/admin/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+
+      const data = await res.json()
+      if (!res.ok) {
+        const errMsg = data.error || 'Gagal mengirim kode verifikasi OTP'
+        setProfileOtpError(errMsg)
+        toast.error(errMsg)
+        return
+      }
+
+      if (data.requiresOtp) {
+        setProfileOtpPurpose(data.otpPurpose || purpose)
+        setProfileOtpTargetPhone(data.phone || userForm.phone)
+        setProfileOtpMaskedPhone(data.maskedPhone || userForm.phone)
+        setProfileOtpExpiresIn(data.expiresInSeconds || 300)
+        setProfileOtpPreview(data.otpPreview || null)
+        setProfileOtpCode('')
+        setProfileOtpError(null)
+        setIsProfileOtpModalOpen(true)
+        toast.success(
+          `Kode OTP verifikasi berhasil dikirim ke nomor WhatsApp ${data.maskedPhone || userForm.phone}`
+        )
+      }
+    } catch (err) {
+      console.error('Error requesting profile OTP:', err)
+      const connErr =
+        'Terjadi kendala koneksi saat mengirim kode verifikasi OTP'
+      setProfileOtpError(connErr)
+      toast.error(connErr)
+    } finally {
+      setIsRequestingProfileOtp(false)
+    }
+  }
+
+  const handleVerifyAndSubmitProfileOtp = async () => {
+    const code = profileOtpCode.trim()
+    if (code.length !== 6) {
+      setProfileOtpError('Kode OTP harus terdiri dari 6 digit angka')
+      return
+    }
+
+    setIsVerifyingProfileOtp(true)
+    setProfileOtpError(null)
+    try {
+      await handleSave(undefined, code)
+    } catch {
+      setProfileOtpError('Gagal memverifikasi kode OTP')
+    } finally {
+      setIsVerifyingProfileOtp(false)
+    }
+  }
+
+  const handleSave = async (e?: React.FormEvent, verifiedOtp?: string) => {
     if (e) e.preventDefault()
 
     // Validate password fields if filled
@@ -293,6 +408,25 @@ export default function AdminSettingsPage() {
       }
     }
 
+    // Deteksi apakah ada perubahan email atau nomor telepon akun
+    const cleanEmail = userForm.email.trim().toLowerCase()
+    const cleanPhone = normalizeToLocalPhone(userForm.phone)
+    const initialEmail = initialProfile.email.trim().toLowerCase()
+    const initialPhone = normalizeToLocalPhone(initialProfile.phone)
+
+    const isEmailChanged = Boolean(
+      cleanEmail && initialEmail && cleanEmail !== initialEmail
+    )
+    const isPhoneChanged = Boolean(cleanPhone !== initialPhone)
+
+    // Jika email atau nomor telepon berubah dan belum ada kode OTP yang diverifikasi, minta verifikasi ke nomor telepon!
+    if ((isEmailChanged || isPhoneChanged) && !verifiedOtp) {
+      await handleRequestProfileOtp(
+        isPhoneChanged ? 'CHANGE_PHONE' : 'CHANGE_EMAIL'
+      )
+      return
+    }
+
     setSaving(true)
     try {
       const payload: Record<string, unknown> = {
@@ -302,6 +436,7 @@ export default function AdminSettingsPage() {
         email: userForm.email,
         currentPassword: userForm.currentPassword || undefined,
         newPassword: userForm.newPassword || undefined,
+        otp: verifiedOtp || undefined,
       }
 
       // Hanya sertakan data toko jika role STORE_ADMIN
@@ -317,6 +452,14 @@ export default function AdminSettingsPage() {
 
       const data = await res.json()
       if (res.ok && data.success) {
+        setIsProfileOtpModalOpen(false)
+        setProfileOtpCode('')
+        setProfileOtpError(null)
+        setInitialProfile({
+          email: cleanEmail,
+          phone: cleanPhone,
+        })
+
         toast.success(
           isStoreAdmin
             ? 'Pengaturan profil & toko berhasil disimpan!'
@@ -355,6 +498,9 @@ export default function AdminSettingsPage() {
 
         fetchProfile()
       } else {
+        if (isProfileOtpModalOpen) {
+          setProfileOtpError(data.error || 'Kode OTP verifikasi tidak valid')
+        }
         toast.error(data.error || 'Gagal menyimpan perubahan')
       }
     } catch (error) {
@@ -3068,6 +3214,135 @@ export default function AdminSettingsPage() {
           </div>
         )}
       </form>
+
+      {/* Modal Verifikasi OTP Nomor Telepon untuk Perubahan Email / Nomor Telepon */}
+      {isProfileOtpModalOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="backdrop-blur-xs fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/70 p-4 duration-200 animate-in fade-in">
+            <div className="relative w-full max-w-sm rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl duration-200 animate-in zoom-in-95 dark:border-slate-800 dark:bg-slate-900">
+              {/* Close Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsProfileOtpModalOpen(false)
+                  setProfileOtpError(null)
+                  setProfileOtpCode('')
+                }}
+                className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+
+              {/* Header */}
+              <div className="flex flex-col items-center text-center">
+                <div className="shadow-xs mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-orange-100 bg-orange-50 text-orange-600 dark:border-orange-900/40 dark:bg-orange-950/40 dark:text-orange-400">
+                  <ShieldCheck className="h-6 w-6" />
+                </div>
+                <h3 className="text-base font-bold text-slate-950 dark:text-white">
+                  {profileOtpPurpose === 'CHANGE_EMAIL'
+                    ? 'Verifikasi Ubah Email Akun'
+                    : 'Verifikasi Ganti Nomor Telepon'}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  Demi keamanan akun pengelola, masukkan 6 digit kode OTP yang
+                  dikirimkan ke nomor WhatsApp / telepon:{' '}
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    {profileOtpMaskedPhone || profileOtpTargetPhone}
+                  </span>
+                </p>
+              </div>
+
+              {/* Dev Preview if available */}
+              {profileOtpPreview && (
+                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs font-semibold text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-300">
+                  🔑 Kode OTP (Dev):{' '}
+                  <strong className="font-mono text-sm tracking-widest text-orange-600">
+                    {profileOtpPreview}
+                  </strong>
+                </div>
+              )}
+
+              {/* Error Message */}
+              {profileOtpError && (
+                <div className="mt-3 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-300">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+                  <span className="flex-1 leading-relaxed">
+                    {profileOtpError}
+                  </span>
+                </div>
+              )}
+
+              {/* OTP Input */}
+              <div className="mt-5 space-y-2">
+                <label className="block text-center text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                  KODE VERIFIKASI 6 DIGIT
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  value={profileOtpCode}
+                  onChange={(e) => {
+                    setProfileOtpError(null)
+                    setProfileOtpCode(e.target.value.replace(/\D/g, ''))
+                  }}
+                  placeholder="123456"
+                  autoFocus
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 text-center font-mono text-2xl font-black tracking-[0.35em] text-slate-950 outline-none transition focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+              </div>
+
+              {/* Expiry & Resend */}
+              <div className="mt-4 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                <span>
+                  Berlaku:{' '}
+                  <strong className="font-mono text-slate-800 dark:text-slate-200">
+                    {formatTimer(profileOtpExpiresIn)}
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleRequestProfileOtp(profileOtpPurpose)}
+                  disabled={isRequestingProfileOtp || profileOtpExpiresIn > 240}
+                  className="font-bold text-orange-600 hover:underline disabled:opacity-40 disabled:hover:no-underline dark:text-orange-400"
+                >
+                  {isRequestingProfileOtp ? 'Mengirim...' : 'Kirim Ulang'}
+                </button>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="mt-6 flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsProfileOtpModalOpen(false)
+                    setProfileOtpError(null)
+                    setProfileOtpCode('')
+                  }}
+                  className="w-1/2 rounded-full border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleVerifyAndSubmitProfileOtp}
+                  disabled={isVerifyingProfileOtp || profileOtpCode.length < 6}
+                  className="shadow-xs flex w-1/2 items-center justify-center gap-1.5 rounded-full bg-orange-500 py-2.5 text-xs font-bold text-white transition hover:bg-orange-600 active:scale-95 disabled:opacity-50"
+                >
+                  {isVerifyingProfileOtp ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Check className="h-3.5 w-3.5" />
+                  )}
+                  <span>Verifikasi & Simpan</span>
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

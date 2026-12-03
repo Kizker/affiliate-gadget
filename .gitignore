@@ -74,3 +74,9 @@ graphify-out/
 # Temporary planning files
 livestream.md
 
+
+# Database backups & dumps
+prisma/seeds/backup-data.json
+*.sql
+*.dump
+

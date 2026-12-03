@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { ArrowRight, Store, Star } from 'lucide-react'
+import { ArrowRight, Star } from 'lucide-react'
 import { ImageWithFallback } from '@/components/ui/image-with-fallback'
 
 export interface ShowcaseItem {
@@ -256,15 +256,6 @@ export function SectionHeroClean() {
               >
                 <span>Jelajahi Gadget Second</span>
                 <ArrowRight className="h-4 w-4" />
-              </Link>
-
-              <Link
-                href="/toko"
-                prefetch={false}
-                className="shadow-2xs active:scale-98 inline-flex items-center justify-center gap-2 rounded-full border border-slate-200/90 bg-white px-5 py-3 text-xs font-semibold text-slate-800 transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 sm:text-sm"
-              >
-                <Store className="h-4 w-4 text-slate-500" />
-                <span>Lokasi Toko Fisik</span>
               </Link>
             </div>
           </div>

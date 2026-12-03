@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
 import { AdPlacement, AdStatus } from '@/types/ads'
 import {
   getActiveLevel1Ad,
@@ -160,6 +161,22 @@ export async function POST(req: NextRequest) {
     const { role } = session.user
     if (!['SUPER_ADMIN', 'ADMIN', 'STORE_ADMIN'].includes(role)) {
       return NextResponse.json({ error: 'Akses ditolak' }, { status: 403 })
+    }
+
+    const stepUp = await checkSuperadminStepUp(
+      req,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
+      )
     }
 
     const body = await req.json()

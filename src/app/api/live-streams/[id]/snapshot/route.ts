@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
+import { requireStreamHost } from '@/lib/live-stream-guard'
 import { writeFile, mkdir } from 'fs/promises'
 import { existsSync } from 'fs'
 import path from 'path'
@@ -15,6 +16,14 @@ export async function POST(
 ) {
   const { id } = await params
   try {
+    const hostCheck = await requireStreamHost(id)
+    if (!hostCheck.ok) {
+      return NextResponse.json(
+        { success: false, error: hostCheck.error },
+        { status: hostCheck.status }
+      )
+    }
+
     const stream = await prisma.liveStream.findUnique({
       where: { id },
       select: { id: true, status: true },
@@ -39,7 +48,30 @@ export async function POST(
 
     // Strip data URL prefix if present
     const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, '')
+    if (base64Data.length > 3_000_000) {
+      return NextResponse.json(
+        { success: false, error: 'Ukuran snapshot terlalu besar' },
+        { status: 413 }
+      )
+    }
     const buffer = Buffer.from(base64Data, 'base64')
+    const isJpeg =
+      buffer.length > 3 &&
+      buffer[0] === 0xff &&
+      buffer[1] === 0xd8 &&
+      buffer[2] === 0xff
+    const isPng =
+      buffer.length > 4 &&
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47
+    if (!isJpeg && !isPng) {
+      return NextResponse.json(
+        { success: false, error: 'Format snapshot harus JPEG atau PNG' },
+        { status: 400 }
+      )
+    }
 
     // Prepare uploads directory
     const uploadsDir = path.join(

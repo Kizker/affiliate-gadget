@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
 import {
   getEtalases,
   createEtalaseRecord,
@@ -77,7 +78,7 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
     const session = await auth()
     if (!session?.user) {
@@ -87,6 +88,22 @@ export async function POST(request: Request) {
     const role = session.user.role
     if (!['SUPER_ADMIN', 'ADMIN', 'STORE_ADMIN'].includes(role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const stepUp = await checkSuperadminStepUp(
+      request,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
+      )
     }
 
     const body = await request.json()
@@ -112,8 +129,19 @@ export async function POST(request: Request) {
 
     if (!targetStoreId || targetStoreId === 'ALL') {
       return NextResponse.json(
-        { error: 'Silakan pilih cabang toko pemilik etalase terlebih dahulu' },
+        { error: 'Silakan pilih toko pemilik etalase terlebih dahulu' },
         { status: 400 }
+      )
+    }
+
+    const targetStore = await prisma.store.findUnique({
+      where: { id: targetStoreId },
+      select: { id: true },
+    })
+    if (!targetStore) {
+      return NextResponse.json(
+        { error: 'Toko tujuan tidak ditemukan' },
+        { status: 404 }
       )
     }
 

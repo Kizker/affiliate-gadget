@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
 import { auth } from '@/auth'
+import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
 
 export async function GET(request: NextRequest) {
   try {
@@ -236,6 +237,22 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const stepUp = await checkSuperadminStepUp(
+      request,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
+      )
+    }
+
     const body = await request.json()
     const {
       name,
@@ -366,9 +383,24 @@ export async function POST(request: NextRequest) {
       }
       finalStoreId = storeAdminStoreId
     } else {
-      if (!finalStoreId) {
-        const firstStore = await prisma.store.findFirst()
-        finalStoreId = firstStore?.id
+      if (!finalStoreId || finalStoreId === 'ALL') {
+        return NextResponse.json(
+          {
+            error:
+              'Pilih toko tujuan terlebih dahulu. Superadmin/Admin tidak dapat menambah produk tanpa toko.',
+          },
+          { status: 400 }
+        )
+      }
+      const targetStore = await prisma.store.findUnique({
+        where: { id: finalStoreId },
+        select: { id: true },
+      })
+      if (!targetStore) {
+        return NextResponse.json(
+          { error: 'Toko tujuan tidak ditemukan' },
+          { status: 404 }
+        )
       }
     }
 

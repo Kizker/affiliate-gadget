@@ -67,6 +67,20 @@ Agent utama bertindak sebagai **Orchestrator** dan wajib memilih atau mendelegas
 ### 3. Server Status
 
 - **Status:** Active
+- **2026-12-03 (Wajib Verifikasi OTP ke Nomor Telepon Saja Saat Perubahan Email atau Nomor Telepon):**
+  - **1. Enforce OTP ke Nomor Telepon pada Admin Profile (`api/admin/profile/route.ts`):**
+    - Mendeteksi perubahan alamat email (`isChangingEmail`) atau nomor telepon (`isChangingPhone`).
+    - Jika terjadi perubahan salah satu atau keduanya, server secara ketat mewajibkan verifikasi OTP (`requiresOtp: true`).
+    - OTP di-dispatch murni **ke nomor telepon saja via WhatsApp/SMS** (ke nomor baru jika ganti telepon, atau ke nomor telepon terdaftar jika ganti email). Tidak ada pengiriman ke email.
+    - Menolak perubahan jika OTP tidak disertakan atau salah (`400 Bad Request`).
+  - **2. Pemurnian Verifikasi Nomor Telepon Saja pada Customer Profile (`api/user/profile/route.ts`):**
+    - Mengeliminasi pengiriman salinan cadangan kode OTP ke email pengguna saat ganti email atau ganti/tambah nomor telepon. Verifikasi kini 100% eksklusif hanya dikirimkan ke nomor telepon/WhatsApp.
+  - **3. Modal Verifikasi OTP Interaktif pada Dashboard Admin Settings (`dashboard/admin/settings/page.tsx`):**
+    - Menyimpan snapshot awal profil (`initialProfile`) untuk mendeteksi perubahan input email dan nomor telepon.
+    - Saat tombol "Simpan Perubahan" diklik dan ada perubahan email atau nomor telepon, sistem memunculkan modal dialog OTP nomor telepon via `createPortal`.
+    - Dilengkapi timer countdown 5 menit, tombol kirim ulang OTP, validasi input 6 digit numerik, dan integrasi simpan otomatis setelah kode diverifikasi.
+  - **4. Unit Testing Suite:**
+    - Membuat suite `tests/unit/email-or-phone-verification-phone-only.test.ts` (6/6 tests pass) yang memverifikasi isolasi verifikasi murni ke nomor telepon saja.
 - **2026-12-02 (Penguncian Mode Pantau Superadmin pada Chat Mitra Servis & Pelanggan):**
   - **1. Penguncian Hak Balas Superadmin (`admin/chat/page.tsx`, `api/admin/chat/rooms/[roomId]/messages/route.ts`):**
     - Memperbaiki deteksi `isSelectedMitraRoom` dan `isCsPlatformRoom`: chat antara Mitra Servis dan Pelanggan kini secara tegas diklasifikasikan sebagai chat pihak ketiga bagi Superadmin.

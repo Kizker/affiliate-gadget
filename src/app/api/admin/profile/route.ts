@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs'
 
 import { isAdminStaffRole } from '@/lib/dashboard-utils'
 import { normalizeToLocalPhone } from '@/lib/utils'
+import { createWhatsAppOtp, verifyWhatsAppOtp } from '@/lib/two-factor-store'
 
 // GET - Fetch admin & store profile
 export async function GET() {
@@ -210,47 +211,135 @@ export async function PATCH(request: NextRequest) {
       currentPassword,
       newPassword,
       storeData,
+      action,
+      otp,
     } = body
 
-    // Sanitasi nomor telepon agar tidak melanggar unique constraint
-    let sanitizedPhone: string | null | undefined = undefined
-    if (phone !== undefined) {
-      const trimmed =
-        typeof phone === 'string' ? normalizeToLocalPhone(phone) : null
-      sanitizedPhone = trimmed && trimmed.length > 0 ? trimmed : null
-    }
+    // Sanitasi dan deteksi perubahan email
+    const cleanEmail =
+      typeof email === 'string' && email.trim().length > 0
+        ? email.trim().toLowerCase()
+        : undefined
+    const isChangingEmail = Boolean(
+      cleanEmail && cleanEmail !== user.email?.toLowerCase()
+    )
 
-    if (sanitizedPhone === user.phone) {
-      sanitizedPhone = undefined
-    } else if (sanitizedPhone) {
-      const existingPhoneUser = await prisma.user.findFirst({
-        where: {
-          phone: sanitizedPhone,
-          id: { not: session.user.id },
-        },
-        select: { id: true },
-      })
-      if (existingPhoneUser) {
-        // Nomor telepon sudah digunakan akun lain, abaikan agar update foto profil & toko tetap berjalan sukses
-        sanitizedPhone = undefined
+    // Sanitasi dan deteksi perubahan nomor telepon
+    const rawPhone =
+      typeof phone === 'string' && phone.trim().length > 0 ? phone.trim() : null
+    const cleanPhone = rawPhone
+      ? normalizeToLocalPhone(rawPhone) || rawPhone
+      : null
+    const existingNormalizedPhone = user.phone
+      ? normalizeToLocalPhone(user.phone) || user.phone.trim()
+      : null
+    const isChangingPhone = Boolean(
+      phone !== undefined && cleanPhone !== existingNormalizedPhone
+    )
+
+    // Jika mengubah email atau nomor telepon, wajibkan verifikasi OTP ke nomor telepon saja!
+    if (isChangingEmail || isChangingPhone) {
+      if (isChangingEmail && cleanEmail) {
+        const existingEmailUser = await prisma.user.findFirst({
+          where: {
+            email: cleanEmail,
+            id: { not: session.user.id },
+          },
+          select: { id: true },
+        })
+        if (existingEmailUser) {
+          return NextResponse.json(
+            { error: 'Alamat email sudah digunakan oleh akun lain' },
+            { status: 400 }
+          )
+        }
       }
-    }
 
-    // If changing email, check if it's already taken
-    if (email && email !== user.email) {
-      const existingUser = await prisma.user.findFirst({
-        where: {
-          email,
-          id: { not: session.user.id },
-        },
-      })
+      if (isChangingPhone && cleanPhone) {
+        const existingPhoneUser = await prisma.user.findFirst({
+          where: {
+            phone: cleanPhone,
+            id: { not: session.user.id },
+          },
+          select: { id: true },
+        })
+        if (existingPhoneUser) {
+          return NextResponse.json(
+            { error: 'Nomor telepon sudah digunakan oleh akun lain' },
+            { status: 400 }
+          )
+        }
+      }
 
-      if (existingUser) {
+      // Tentukan target nomor telepon untuk verifikasi OTP (murni ke nomor telepon saja)
+      // Jika ganti nomor telepon, kirim OTP ke nomor baru untuk memverifikasi nomor baru tersebut
+      // Jika hanya ganti email, kirim OTP ke nomor telepon pengelola saat ini
+      const targetPhone =
+        isChangingPhone && cleanPhone
+          ? cleanPhone
+          : existingNormalizedPhone || cleanPhone
+
+      if (!targetPhone) {
         return NextResponse.json(
-          { error: 'Email sudah digunakan' },
+          {
+            error:
+              'Nomor WhatsApp / telepon pengelola diperlukan untuk menerima kode verifikasi OTP',
+          },
           { status: 400 }
         )
       }
+
+      const otpPurpose = isChangingPhone ? 'CHANGE_PHONE' : 'CHANGE_EMAIL'
+
+      // Jika belum menyertakan kode OTP atau request OTP baru
+      if (action === 'request-otp' || !otp || String(otp).trim() === '') {
+        const otpData = createWhatsAppOtp(
+          session.user.id,
+          targetPhone,
+          otpPurpose
+        )
+        const maskedPhone = targetPhone.replace(/(\d{4})\d+(\d{3})/, '$1****$2')
+
+        return NextResponse.json({
+          requiresOtp: true,
+          otpPurpose,
+          phone: targetPhone,
+          maskedPhone,
+          whatsappUrl: otpData.whatsappUrl,
+          otpPreview:
+            process.env.NODE_ENV !== 'production' ? otpData.code : undefined,
+          expiresInSeconds: otpData.expiresInSeconds,
+          message:
+            isChangingEmail && isChangingPhone
+              ? 'Verifikasi OTP nomor telepon diperlukan untuk mengubah email dan nomor telepon akun'
+              : isChangingEmail
+                ? 'Verifikasi OTP nomor telepon diperlukan untuk mengubah alamat email akun'
+                : 'Verifikasi OTP nomor telepon diperlukan untuk mengubah nomor telepon akun',
+        })
+      }
+
+      // Verifikasi kode OTP WhatsApp
+      const verifyRes = verifyWhatsAppOtp(
+        session.user.id,
+        String(otp).trim(),
+        otpPurpose
+      )
+      if (!verifyRes.success) {
+        return NextResponse.json(
+          {
+            error:
+              verifyRes.error ||
+              'Kode OTP verifikasi nomor telepon tidak cocok atau telah kedaluwarsa',
+          },
+          { status: 400 }
+        )
+      }
+    }
+
+    // Sanitasi nomor telepon agar tidak melanggar unique constraint
+    let sanitizedPhone: string | null | undefined = undefined
+    if (isChangingPhone) {
+      sanitizedPhone = cleanPhone
     }
 
     // If changing password, verify current password

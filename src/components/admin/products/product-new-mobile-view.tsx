@@ -47,6 +47,8 @@ export function ProductNewMobileView({
   form,
   setForm,
   variants,
+  stores,
+  isStoreAdmin,
   selectedStore,
   BRAND_OPTIONS,
   CONDITION_OPTIONS,
@@ -154,12 +156,28 @@ export function ProductNewMobileView({
             <label className="font-semibold text-slate-600 dark:text-slate-400">
               Toko Pemilik <span className="text-rose-500">*</span>
             </label>
-            <input
-              type="text"
-              disabled
-              value={`${selectedStore?.name || 'Affiliate Gadget - Roxy Mas Jakarta'} (Otomatis)`}
-              className="w-full rounded-2xl border border-slate-200/90 bg-slate-50 px-3.5 py-2.5 font-medium text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300"
-            />
+            {isStoreAdmin ? (
+              <input
+                type="text"
+                disabled
+                value={`${selectedStore?.name || 'Toko Anda'} (Otomatis)`}
+                className="w-full rounded-2xl border border-slate-200/90 bg-slate-50 px-3.5 py-2.5 font-medium text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300"
+              />
+            ) : (
+              <select
+                required
+                value={form.storeId}
+                onChange={(e) => setForm({ ...form, storeId: e.target.value })}
+                className="w-full rounded-2xl border border-slate-200/90 bg-white px-3.5 py-2.5 font-medium text-slate-700 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                <option value="">Pilih toko tujuan...</option>
+                {stores.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} {s.city ? `(${s.city})` : ''}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           {/* Checkbox PPN */}

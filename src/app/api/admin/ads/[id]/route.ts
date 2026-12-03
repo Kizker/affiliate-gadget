@@ -3,6 +3,7 @@ import { auth } from '@/auth'
 import prisma from '@/lib/db'
 import { AdPlacement, AdStatus } from '@/types/ads'
 import { validateLevel1Exclusivity } from '@/lib/ads-exclusivity'
+import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
 
 export async function GET(
   req: NextRequest,
@@ -92,6 +93,22 @@ export async function PATCH(
     const { role } = session.user
     if (!['SUPER_ADMIN', 'ADMIN', 'STORE_ADMIN'].includes(role)) {
       return NextResponse.json({ error: 'Akses ditolak' }, { status: 403 })
+    }
+
+    const stepUp = await checkSuperadminStepUp(
+      req,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
+      )
     }
 
     const { id } = await params
@@ -336,6 +353,22 @@ export async function DELETE(
     const { role } = session.user
     if (!['SUPER_ADMIN', 'ADMIN', 'STORE_ADMIN'].includes(role)) {
       return NextResponse.json({ error: 'Akses ditolak' }, { status: 403 })
+    }
+
+    const stepUp = await checkSuperadminStepUp(
+      req,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
+      )
     }
 
     const { id } = await params

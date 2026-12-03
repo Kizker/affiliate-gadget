@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
 
 export async function POST(req: NextRequest) {
   try {
@@ -13,6 +14,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: 'Akses ditolak. Hanya Superadmin/Admin yang berwenang.' },
         { status: 403 }
+      )
+    }
+
+    const stepUp = await checkSuperadminStepUp(
+      req,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
       )
     }
 

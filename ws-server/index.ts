@@ -15,8 +15,17 @@ const ALLOWED_ORIGIN =
 
 // 1. Create HTTP server for health check and WebSocket upgrade
 const server = http.createServer((req, res) => {
-  // Simple CORS headers for health check
-  res.setHeader('Access-Control-Allow-Origin', '*')
+  const reqOrigin = req.headers.origin
+  const isAllowedOrigin =
+    !reqOrigin ||
+    reqOrigin.includes('affiliategadget.id') ||
+    reqOrigin.includes('affiliategadget.tech') ||
+    reqOrigin.includes('localhost') ||
+    reqOrigin.includes('127.0.0.1')
+
+  if (isAllowedOrigin && reqOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', reqOrigin)
+  }
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS')
 
   if (req.method === 'OPTIONS') {

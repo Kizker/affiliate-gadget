@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
 import {
   getEtalaseByIdOrProductId,
   updateEtalaseRecord,
@@ -61,7 +62,7 @@ export async function GET(
 }
 
 export async function PATCH(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -73,6 +74,22 @@ export async function PATCH(
     const role = session.user.role
     if (!['SUPER_ADMIN', 'ADMIN', 'STORE_ADMIN'].includes(role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const stepUp = await checkSuperadminStepUp(
+      request,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
+      )
     }
 
     const { id } = await params
@@ -135,7 +152,7 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -147,6 +164,22 @@ export async function DELETE(
     const role = session.user.role
     if (!['SUPER_ADMIN', 'ADMIN', 'STORE_ADMIN'].includes(role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const stepUp = await checkSuperadminStepUp(
+      request,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
+      )
     }
 
     const { id } = await params

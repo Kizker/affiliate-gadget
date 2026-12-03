@@ -195,7 +195,13 @@ export async function POST(request: Request) {
         }
         storeScope = storeIdParam
       } else {
-        storeScope = 'ALL'
+        return NextResponse.json(
+          {
+            error:
+              'Pilih toko target terlebih dahulu. Superadmin tidak dapat mengimpor produk tanpa toko.',
+          },
+          { status: 400 }
+        )
       }
     }
 

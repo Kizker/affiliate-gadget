@@ -36,7 +36,7 @@ describe('Homepage Desktop Visual Refinements (Screenshots 1 - 4)', () => {
     expect(content).toContain('Beli Gadget Second')
     expect(content).toContain('Lebih Tenang &amp; Terjamin.')
     expect(content).toContain('Jelajahi Gadget Second')
-    expect(content).toContain('Lokasi Toko Fisik')
+    expect(content).not.toContain('Lokasi Toko Fisik')
   })
 
   it('2. Screenshot 2: should remove red-boxed descriptions and shorten cards in Trust Pillars', () => {

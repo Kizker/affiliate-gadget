@@ -142,11 +142,16 @@ export default function NewGadgetProductPage() {
         setStores(storeList)
         if (isStoreAdmin && userStoreId) {
           setForm((prev) => ({ ...prev, storeId: userStoreId }))
-        } else if (storeList.length > 0) {
-          setForm((prev) => ({
-            ...prev,
-            storeId: prev.storeId || storeList[0].id,
-          }))
+        } else if (typeof window !== 'undefined') {
+          const preselected = new URLSearchParams(window.location.search).get(
+            'storeId'
+          )
+          if (
+            preselected &&
+            storeList.some((s: StoreApplicant) => s.id === preselected)
+          ) {
+            setForm((prev) => ({ ...prev, storeId: preselected }))
+          }
         }
       }
     } catch (e) {
@@ -365,7 +370,9 @@ export default function NewGadgetProductPage() {
     }
 
     if (!finalStoreId) {
-      toast.error('Toko pemilik wajib dipilih')
+      toast.error(
+        'Pilih toko tujuan terlebih dahulu. Superadmin tidak dapat menambah produk tanpa toko.'
+      )
       return
     }
 
@@ -466,10 +473,9 @@ export default function NewGadgetProductPage() {
     }
   }
 
-  const selectedStore =
-    stores.find(
-      (s) => s.id === (isStoreAdmin && userStoreId ? userStoreId : form.storeId)
-    ) || stores[0]
+  const selectedStore = stores.find(
+    (s) => s.id === (isStoreAdmin && userStoreId ? userStoreId : form.storeId)
+  )
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-2 sm:px-6 sm:py-4">
@@ -573,15 +579,32 @@ export default function NewGadgetProductPage() {
                     <label className="font-bold text-slate-700 dark:text-slate-300">
                       Toko Pemilik <span className="text-rose-500">*</span>
                     </label>
-                    <div className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-slate-50 px-4 py-2.5 dark:border-slate-700 dark:bg-slate-800/60">
-                      <span className="truncate font-medium text-slate-700 dark:text-slate-300">
-                        {selectedStore?.name ||
-                          'Affiliate Gadget - Roxy Mas Jakarta'}
-                      </span>
-                      <span className="shrink-0 rounded-md bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-600 dark:bg-orange-950/40 dark:text-orange-400">
-                        Otomatis
-                      </span>
-                    </div>
+                    {isStoreAdmin ? (
+                      <div className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-slate-50 px-4 py-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                        <span className="truncate font-medium text-slate-700 dark:text-slate-300">
+                          {selectedStore?.name || 'Toko Anda'}
+                        </span>
+                        <span className="shrink-0 rounded-md bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-600 dark:bg-orange-950/40 dark:text-orange-400">
+                          Otomatis
+                        </span>
+                      </div>
+                    ) : (
+                      <select
+                        required
+                        value={form.storeId}
+                        onChange={(e) =>
+                          setForm({ ...form, storeId: e.target.value })
+                        }
+                        className="w-full rounded-2xl border border-slate-200/90 bg-white px-4 py-2.5 font-medium outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                      >
+                        <option value="">Pilih toko tujuan...</option>
+                        {stores.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name} {s.city ? `(${s.city})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
                 </div>
 

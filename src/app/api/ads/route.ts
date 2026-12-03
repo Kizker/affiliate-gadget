@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 const adsCache = new Map<string, { data: any; timestamp: number }>()
 const ADS_CACHE_TTL = 30 * 1000 // 30s
@@ -208,10 +209,14 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req.headers)
+    const limit = await checkRateLimit(`ads-track:${ip}`, 60, 60)
+    if (!limit.success) {
+      return NextResponse.json({ success: false }, { status: 429 })
+    }
     const body = await req.json()
     const { adId, action } = body
-
-    if (!adId) {
+    if (!adId || typeof adId !== 'string' || adId.length > 64) {
       return NextResponse.json(
         { success: false, message: 'adId diperlukan' },
         { status: 400 }

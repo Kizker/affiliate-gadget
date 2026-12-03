@@ -294,7 +294,8 @@ export async function POST(req: NextRequest) {
         message: 'Kode OTP WhatsApp berhasil dikirim',
         phone: user.phone,
         maskedPhone: user.phone.replace(/(\d{4})\d+(\d{3})/, '$1****$2'),
-        otpPreview: generatedOtp,
+        otpPreview:
+          process.env.NODE_ENV !== 'production' ? generatedOtp : undefined,
         whatsappUrl,
         expiresInSeconds: 300,
       })

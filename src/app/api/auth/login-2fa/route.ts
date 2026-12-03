@@ -1,17 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import bcrypt from 'bcryptjs'
 import { maskEmail } from '@/lib/utils'
 import { createLoginOtp, verifyLoginOtp } from '@/lib/two-factor-store'
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req.headers)
+    const ipLimit = await checkRateLimit(`login2fa:ip:${ip}`, 20, 900)
+    if (!ipLimit.success) {
+      return NextResponse.json(
+        { error: 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.' },
+        { status: 429 }
+      )
+    }
     const body = await req.json()
     const { action, email, password, otp, identifierUsed } = body
-
     const cleanEmail = String(email || '')
       .trim()
       .toLowerCase()
+    const emailLimit = await checkRateLimit(
+      `login2fa:email:${cleanEmail}`,
+      10,
+      900
+    )
+    if (!emailLimit.success) {
+      return NextResponse.json(
+        {
+          error:
+            'Terlalu banyak percobaan untuk akun ini. Coba lagi beberapa menit lagi.',
+        },
+        { status: 429 }
+      )
+    }
 
     if (!cleanEmail) {
       return NextResponse.json({ error: 'Email wajib diisi' }, { status: 400 })
@@ -133,7 +155,8 @@ export async function POST(req: NextRequest) {
         maskedEmail: maskedEmail,
         hasPhone: !!user.phone,
         role: user.role,
-        otpPreview: otpData.code,
+        otpPreview:
+          process.env.NODE_ENV !== 'production' ? otpData.code : undefined,
         expiresInSeconds: otpData.expiresInSeconds || 300,
       })
     }
@@ -165,8 +188,10 @@ export async function POST(req: NextRequest) {
       if (validation.valid && validation.otpToken) {
         await consumeOtpRecord(validation.otpToken.id)
         try {
-          const { clearOtp } = await import('@/lib/two-factor-store')
+          const { clearOtp, record2FaLoginClearance } =
+            await import('@/lib/two-factor-store')
           clearOtp(cleanEmail, 'LOGIN')
+          record2FaLoginClearance(cleanEmail)
         } catch {}
 
         return NextResponse.json({
@@ -185,6 +210,11 @@ export async function POST(req: NextRequest) {
       // 2. Fallback to legacy two-factor-store for backwards compatibility
       const legacyResult = verifyLoginOtp(cleanEmail, otp)
       if (legacyResult.success) {
+        try {
+          const { record2FaLoginClearance } =
+            await import('@/lib/two-factor-store')
+          record2FaLoginClearance(cleanEmail)
+        } catch {}
         return NextResponse.json({
           success: true,
           message: 'Verifikasi OTP berhasil',
@@ -275,7 +305,8 @@ export async function POST(req: NextRequest) {
           maskedPhone: masked,
           phone: user.phone,
           whatsappUrl: otpData.whatsappUrl,
-          otpPreview: otpData.code,
+          otpPreview:
+            process.env.NODE_ENV !== 'production' ? otpData.code : undefined,
           expiresInSeconds: 300,
         })
       }

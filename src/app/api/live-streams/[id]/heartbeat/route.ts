@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
+import { requireStreamHost } from '@/lib/live-stream-guard'
 import {
   recordStreamHeartbeat,
   checkAndAutoEndSingleStream,
@@ -17,6 +18,13 @@ export async function POST(
 ) {
   try {
     const { id } = await params
+    const hostCheck = await requireStreamHost(id)
+    if (!hostCheck.ok) {
+      return NextResponse.json(
+        { success: false, error: hostCheck.error },
+        { status: hostCheck.status }
+      )
+    }
     const stream = await prisma.liveStream.findUnique({
       where: { id },
       select: {

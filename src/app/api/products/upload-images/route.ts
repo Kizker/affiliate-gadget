@@ -3,6 +3,7 @@ import { auth } from '@/auth'
 import { writeFile, mkdir } from 'fs/promises'
 import path from 'path'
 import { existsSync } from 'fs'
+import crypto from 'crypto'
 import sharp from 'sharp'
 
 /**
@@ -110,6 +111,28 @@ export async function POST(request: NextRequest) {
       const bytes = await file.arrayBuffer()
       let buffer = Buffer.from(bytes)
 
+      // Validasi Magic Bytes gambar asli
+      const isJpegMagic =
+        buffer.length > 3 &&
+        buffer[0] === 0xff &&
+        buffer[1] === 0xd8 &&
+        buffer[2] === 0xff
+      const isPngMagic =
+        buffer.length > 4 &&
+        buffer[0] === 0x89 &&
+        buffer[1] === 0x50 &&
+        buffer[2] === 0x4e &&
+        buffer[3] === 0x47
+
+      if (!isJpegMagic && !isPngMagic) {
+        return NextResponse.json(
+          {
+            error: `File "${file.name}" bukan format gambar JPEG atau PNG yang valid.`,
+          },
+          { status: 400 }
+        )
+      }
+
       if (file.size > IMAGE_MAX_SIZE) {
         try {
           const comp1 = await sharp(buffer)
@@ -158,7 +181,7 @@ export async function POST(request: NextRequest) {
       }
 
       const timestamp = Date.now()
-      const random = Math.random().toString(36).substring(2, 8)
+      const random = crypto.randomBytes(6).toString('hex')
       const filename = `product-${timestamp}-${random}.jpg`
       processedFiles.push({ buffer, filename })
     } else {
@@ -187,8 +210,19 @@ export async function POST(request: NextRequest) {
 
       const bytes = await file.arrayBuffer()
       const buffer = Buffer.from(bytes)
+
+      // Validasi Magic Bytes MP4: bytes 4..7 adalah 'ftyp'
+      const isMp4Magic =
+        buffer.length > 8 && buffer.toString('ascii', 4, 8) === 'ftyp'
+      if (!isMp4Magic) {
+        return NextResponse.json(
+          { error: `File "${file.name}" bukan format video MP4 yang valid` },
+          { status: 400 }
+        )
+      }
+
       const timestamp = Date.now()
-      const random = Math.random().toString(36).substring(2, 8)
+      const random = crypto.randomBytes(6).toString('hex')
       const filename = `product-${timestamp}-${random}.mp4`
       processedFiles.push({ buffer, filename })
     }

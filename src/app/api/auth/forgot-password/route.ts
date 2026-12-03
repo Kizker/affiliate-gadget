@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import bcrypt from 'bcryptjs'
 import { dispatchOtp } from '@/lib/notifications'
 import {
@@ -14,6 +15,14 @@ import {
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = getClientIp(request.headers)
+    const ipLimit = await checkRateLimit(`forgot:ip:${ip}`, 10, 3600)
+    if (!ipLimit.success) {
+      return NextResponse.json(
+        { error: 'Terlalu banyak permintaan. Coba lagi nanti.' },
+        { status: 429 }
+      )
+    }
     const body = await request.json()
     const { action } = body
 
@@ -40,10 +49,15 @@ export async function POST(request: NextRequest) {
       })
 
       if (!user) {
-        return NextResponse.json(
-          { error: 'Alamat email tidak terdaftar di sistem kami' },
-          { status: 404 }
-        )
+        // Anti-Enumeration: Jangan bocorkan keberadaan email ke publik
+        return NextResponse.json({
+          success: true,
+          message:
+            'Jika alamat email terdaftar, kode OTP verifikasi telah dikirimkan ke email Anda.',
+          maskedEmail: email,
+          expiresInSeconds: 300,
+          cooldownSeconds: 60,
+        })
       }
 
       if (!user.isActive) {
@@ -90,7 +104,10 @@ export async function POST(request: NextRequest) {
         maskedEmail,
         expiresInSeconds: 300,
         cooldownSeconds: 60,
-        otpPreview: dispatchResult.code,
+        otpPreview:
+          process.env.NODE_ENV !== 'production'
+            ? dispatchResult.code
+            : undefined,
       })
     }
 

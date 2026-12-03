@@ -60,6 +60,8 @@ function getPurposeLabel(purpose: OtpPurpose | string): string {
       return 'Konfirmasi Transaksi'
     case 'WITHDRAWAL':
       return 'Penarikan Saldo Toko'
+    case 'ADMIN_ACTION':
+      return 'Otorisasi Perubahan Data Admin'
     default:
       return 'Keamanan Akun'
   }

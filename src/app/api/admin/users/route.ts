@@ -4,6 +4,8 @@ import prisma from '@/lib/db'
 import bcrypt from 'bcryptjs'
 import { UserRole, Prisma } from '@prisma/client'
 import { normalizeToLocalPhone } from '@/lib/utils'
+import { canAssignRole } from '@/lib/role-guard'
+import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
 
 export async function GET(request: NextRequest) {
   try {
@@ -127,6 +129,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    const stepUp = await checkSuperadminStepUp(
+      request,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
+      )
+    }
+
     const body = await request.json()
     const { name, email, password, phone: rawPhone, role } = body
     const phone = rawPhone ? normalizeToLocalPhone(rawPhone) || null : null
@@ -135,6 +153,16 @@ export async function POST(request: NextRequest) {
     if (!name || !email || !password || !role) {
       return NextResponse.json(
         { error: 'Missing required fields' },
+        { status: 400 }
+      )
+    }
+    const roleCheck = canAssignRole(session.user.role, role)
+    if (!roleCheck.ok) {
+      return NextResponse.json({ error: roleCheck.error }, { status: 403 })
+    }
+    if (typeof password !== 'string' || password.length < 8) {
+      return NextResponse.json(
+        { error: 'Password minimal 8 karakter' },
         { status: 400 }
       )
     }

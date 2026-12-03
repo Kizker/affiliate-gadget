@@ -124,6 +124,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           throw new Error(LOGIN_ERROR_CODES.INVALID_CREDENTIALS)
         }
 
+        // 8b. Server-Side 2FA Enforcement: If 2FA is active, verify clearance ticket
+        if (user.twoFactorEnabled) {
+          const { consume2FaLoginClearance } =
+            await import('@/lib/two-factor-store')
+          const isCleared = consume2FaLoginClearance(email)
+          if (!isCleared) {
+            throw new Error(LOGIN_ERROR_CODES.TWO_FACTOR_REQUIRED)
+          }
+        }
+
         // 9. Login Successful: Reset fail counter
         await resetLoginFailCounter(email)
 

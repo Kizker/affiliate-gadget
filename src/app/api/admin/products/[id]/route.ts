@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
-
+import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
 import { isAdminStaffRole } from '@/lib/dashboard-utils'
 
 export async function GET(
@@ -86,6 +86,22 @@ export async function PATCH(
     // Only staff and admin roles can update products
     if (!session?.user || !isAdminStaffRole(session.user.role)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const stepUp = await checkSuperadminStepUp(
+      request,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
+      )
     }
 
     const { id } = await context.params
@@ -230,6 +246,22 @@ export async function DELETE(
       session.user.role !== 'STORE_ADMIN'
     ) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const stepUp = await checkSuperadminStepUp(
+      request,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
+      )
     }
 
     const { id } = await context.params

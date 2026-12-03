@@ -83,6 +83,7 @@ describe('After Sales Settings & Profile Management', () => {
       id: 'as-user-001',
       role: 'AFTER_SALES',
       email: 'aftersales@affiliategadget.com',
+      phone: '081234567890',
       storeId: null,
     } as any)
 

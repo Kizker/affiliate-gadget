@@ -3,10 +3,10 @@ const { Client } = require('ssh2')
 const conn = new Client()
 
 const config = {
-  host: '187.77.112.3',
+  host: process.env.VPS_HOST,
   port: 22,
   username: 'root',
-  password: '@Dea20031802',
+  password: process.env.VPS_PASSWORD,
   keepaliveInterval: 10000,
   keepaliveCountMax: 30,
   readyTimeout: 300000,

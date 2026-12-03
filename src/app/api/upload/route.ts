@@ -3,6 +3,7 @@ import { auth } from '@/auth'
 import { writeFile, mkdir } from 'fs/promises'
 import path from 'path'
 import { existsSync } from 'fs'
+import crypto from 'crypto'
 import sharp from 'sharp'
 
 // Batas ukuran dan spesifikasi media
@@ -76,6 +77,26 @@ export async function POST(req: NextRequest) {
 
       const bytes = await file.arrayBuffer()
       buffer = Buffer.from(bytes)
+
+      // Validasi Magic Bytes gambar asli
+      const isJpegMagic =
+        buffer.length > 3 &&
+        buffer[0] === 0xff &&
+        buffer[1] === 0xd8 &&
+        buffer[2] === 0xff
+      const isPngMagic =
+        buffer.length > 4 &&
+        buffer[0] === 0x89 &&
+        buffer[1] === 0x50 &&
+        buffer[2] === 0x4e &&
+        buffer[3] === 0x47
+
+      if (!isJpegMagic && !isPngMagic) {
+        return NextResponse.json(
+          { error: 'File bukan format gambar JPEG atau PNG yang valid' },
+          { status: 400 }
+        )
+      }
 
       // 3. Otomatis kompres jika ukuran file > 2 MB
       if (file.size > IMAGE_MAX_SIZE) {
@@ -153,6 +174,16 @@ export async function POST(req: NextRequest) {
 
       const bytes = await file.arrayBuffer()
       buffer = Buffer.from(bytes)
+
+      // Validasi Magic Bytes MP4: bytes 4..7 adalah 'ftyp'
+      const isMp4Magic =
+        buffer.length > 8 && buffer.toString('ascii', 4, 8) === 'ftyp'
+      if (!isMp4Magic) {
+        return NextResponse.json(
+          { error: 'File bukan format video MP4 yang valid' },
+          { status: 400 }
+        )
+      }
       finalExtension = 'mp4'
     }
 
@@ -171,10 +202,10 @@ export async function POST(req: NextRequest) {
       await mkdir(uploadsDir, { recursive: true })
     }
 
-    // Generate unique filename
+    // Generate unique cryptographically secure filename
     const timestamp = Date.now()
-    const randomString = Math.random().toString(36).substring(2, 8)
-    const filename = `${timestamp}-${randomString}.${finalExtension}`
+    const randomHex = crypto.randomBytes(6).toString('hex')
+    const filename = `${timestamp}-${randomHex}.${finalExtension}`
     const filepath = path.join(uploadsDir, filename)
 
     // Write file

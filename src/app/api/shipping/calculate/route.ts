@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import {
   calculateShippingOptions,
   ShippingLocation,
@@ -8,6 +9,18 @@ import {
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req.headers)
+    const limit = await checkRateLimit(`ship-calc:${ip}`, 60, 60)
+    if (!limit.success) {
+      return NextResponse.json(
+        {
+          error:
+            'Terlalu banyak permintaan kalkulasi ongkir. Coba lagi sebentar.',
+        },
+        { status: 429 }
+      )
+    }
+
     const body = await req.json().catch(() => ({}))
     const {
       storeId,

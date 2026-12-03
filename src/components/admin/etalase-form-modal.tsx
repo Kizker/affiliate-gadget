@@ -52,7 +52,7 @@ export function EtalaseFormModal({
   isSuperAdmin = false,
 }: EtalaseFormModalProps) {
   const [targetStoreId, setTargetStoreId] = useState<string>(
-    storeId !== 'ALL' ? storeId : stores[0]?.id || ''
+    storeId !== 'ALL' ? storeId : ''
   )
   const [customTitle, setCustomTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -108,8 +108,7 @@ export function EtalaseFormModal({
         setSelectedItems([])
       }
     } else {
-      const defaultStore =
-        storeId && storeId !== 'ALL' ? storeId : stores[0]?.id || ''
+      const defaultStore = storeId && storeId !== 'ALL' ? storeId : ''
       setTargetStoreId(defaultStore)
       setCustomTitle('')
       setDescription('')
@@ -278,6 +277,10 @@ export function EtalaseFormModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!targetStoreId || targetStoreId === 'ALL') {
+      toast.error('Pilih toko tujuan terlebih dahulu untuk membuat etalase')
+      return
+    }
     if (selectedItems.length === 0) {
       toast.error('Pilih minimal 1 produk untuk dimasukkan ke dalam Etalase')
       return
@@ -386,6 +389,7 @@ export function EtalaseFormModal({
                     }}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                   >
+                    <option value="">Pilih toko tujuan...</option>
                     {stores.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name} {s.city ? `(${s.city})` : ''}

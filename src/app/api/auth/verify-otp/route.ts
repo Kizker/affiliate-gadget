@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import {
   validateOtpRecord,
   consumeOtpRecord,
@@ -9,6 +10,17 @@ import { OtpPurpose } from '@prisma/client'
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req.headers)
+    const ipLimit = await checkRateLimit(`verify-otp:ip:${ip}`, 30, 900)
+    if (!ipLimit.success) {
+      return NextResponse.json(
+        {
+          error:
+            'Terlalu banyak percobaan verifikasi. Coba lagi beberapa menit lagi.',
+        },
+        { status: 429 }
+      )
+    }
     const body = await req.json()
     const { identifier, code, purpose = 'LOGIN' } = body
 

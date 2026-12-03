@@ -1,13 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 // POST - Track view or inquiry
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req.headers)
+    const limit = await checkRateLimit(`mitra-track:${ip}`, 60, 60)
+    if (!limit.success) {
+      return NextResponse.json(
+        { error: 'Terlalu banyak permintaan' },
+        { status: 429 }
+      )
+    }
     const body = await req.json()
     const { mitraId, type } = body
-
-    if (!mitraId || !type) {
+    if (
+      !mitraId ||
+      !type ||
+      typeof mitraId !== 'string' ||
+      mitraId.length > 64
+    ) {
       return NextResponse.json(
         { error: 'Mitra ID and type are required' },
         { status: 400 }

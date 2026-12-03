@@ -144,7 +144,10 @@ export function verifyMidtransSignature(params: {
   if (!keyToUse) return false
   const payload = `${params.orderId}${params.statusCode}${params.grossAmount}${keyToUse}`
   const hash = crypto.createHash('sha512').update(payload).digest('hex')
-  return hash === params.signatureKey
+  const a = Buffer.from(hash, 'utf-8')
+  const b = Buffer.from(params.signatureKey || '', 'utf-8')
+  if (a.length !== b.length) return false
+  return crypto.timingSafeEqual(a, b)
 }
 
 export type CustomPaymentMethod =

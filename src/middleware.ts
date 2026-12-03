@@ -348,7 +348,7 @@ export default auth((req) => {
   )
   response.headers.set(
     'Permissions-Policy',
-    'camera=(self), microphone=(self), display-capture=(self), geolocation=*, browsing-topics=()'
+    'camera=(self), microphone=(self), display-capture=(self), geolocation=(self), browsing-topics=()'
   )
 
   return response

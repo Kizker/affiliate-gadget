@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { INDONESIA_PROVINCES } from '@/data/indonesia-regions'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
@@ -141,6 +142,18 @@ async function reverseGeocodeCoords(lat: number, lng: number) {
 
 export async function GET(request: NextRequest) {
   try {
+    const ip = getClientIp(request.headers)
+    const limit = await checkRateLimit(`geo-search:${ip}`, 30, 60)
+    if (!limit.success) {
+      return NextResponse.json(
+        {
+          error:
+            'Terlalu banyak permintaan pencarian lokasi. Coba lagi sebentar.',
+        },
+        { status: 429 }
+      )
+    }
+
     const { searchParams } = new URL(request.url)
     const q = searchParams.get('q')?.trim() || ''
 

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
+import { auth } from '@/auth'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 // GET /api/live-streams/[id]/chat — Fetch recent chat history (initial 50 comments)
 export async function GET(
@@ -46,9 +48,33 @@ export async function POST(
 ) {
   const { id: streamId } = await params
   try {
+    const ip = getClientIp(req.headers)
+    const limit = await checkRateLimit(`livechat:${ip}`, 20, 60)
+    if (!limit.success) {
+      return NextResponse.json(
+        { success: false, error: 'Terlalu banyak pesan. Coba lagi sebentar.' },
+        { status: 429 }
+      )
+    }
+    const session = await auth()
+    const stream = await prisma.liveStream.findUnique({
+      where: { id: streamId },
+      select: { id: true, status: true },
+    })
+    if (!stream || stream.status === 'ENDED') {
+      return NextResponse.json(
+        { success: false, error: 'Sesi live tidak aktif' },
+        { status: 404 }
+      )
+    }
     const body = await req.json()
-    const { userName, userAvatar, message, isPinned, type, metadata, userId } =
-      body
+    const { userName, userAvatar, message } = body
+    // Field sensitif tidak dipercaya dari klien: identitas dari sesi,
+    // tipe selalu CHAT, tanpa pin dan metadata.
+    const userId = session?.user?.id || null
+    const isPinned = false
+    const type = 'CHAT'
+    const metadata = undefined
 
     if (!message?.trim() || !userName?.trim()) {
       return NextResponse.json(
@@ -72,7 +98,7 @@ export async function POST(
         message: cleanMessage,
         isPinned: isPinned || false,
         type: type || 'CHAT',
-        metadata: metadata || null,
+        metadata,
       },
     })
 

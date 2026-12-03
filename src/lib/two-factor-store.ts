@@ -364,3 +364,18 @@ export function verifyLoginOtp(
 ): { success: boolean; error?: string } {
   return verifyWhatsAppOtp(email, inputOtp, 'LOGIN')
 }
+
+// In-memory 2FA clearance tickets (120s TTL) for server-side NextAuth authorization enforcement
+const login2FaClearance = new Map<string, number>()
+
+export function record2FaLoginClearance(email: string): void {
+  login2FaClearance.set(email.toLowerCase().trim(), Date.now() + 120 * 1000)
+}
+
+export function consume2FaLoginClearance(email: string): boolean {
+  const key = email.toLowerCase().trim()
+  const exp = login2FaClearance.get(key)
+  if (!exp) return false
+  login2FaClearance.delete(key)
+  return Date.now() <= exp
+}

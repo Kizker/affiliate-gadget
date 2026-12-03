@@ -1,18 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server'
+import crypto from 'crypto'
 import prisma from '@/lib/db'
 import { updateShippingStatus } from '@/lib/shipping/biteship-client'
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
+    // 1. Signature / Token verification
+    const webhookToken = request.headers.get('x-webhook-token') || ''
+    const expectedToken = process.env.BITESHIP_WEBHOOK_TOKEN || ''
 
-    // Simple signature verification via header (Biteship sends X-Webhook-Token)
-    const webhookToken = request.headers.get('x-webhook-token')
-    const expectedToken = process.env.BITESHIP_WEBHOOK_TOKEN
-    if (expectedToken && webhookToken !== expectedToken) {
-      console.warn('Webhook: invalid signature token')
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (process.env.NODE_ENV === 'production' && !expectedToken) {
+      console.error(
+        '[Biteship Webhook] BITESHIP_WEBHOOK_TOKEN belum dikonfigurasi di production.'
+      )
+      return NextResponse.json(
+        { error: 'Webhook token not configured' },
+        { status: 500 }
+      )
     }
+
+    if (expectedToken) {
+      const a = Buffer.from(webhookToken, 'utf-8')
+      const b = Buffer.from(expectedToken, 'utf-8')
+      const isMatch = a.length === b.length && crypto.timingSafeEqual(a, b)
+      if (!isMatch) {
+        console.warn('[Biteship Webhook] Invalid signature token received')
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      }
+    }
+
+    const body = await request.json()
 
     const { event, order_id, courier, status } = body
 

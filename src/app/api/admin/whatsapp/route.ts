@@ -2,11 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 
 const OPENWA_URL = process.env.OPENWA_URL || 'http://openwa:2785'
-const OPENWA_API_KEY =
-  process.env.OPENWA_API_KEY ||
-  'owa_k1_3f49466bccc0dc23cb7d1851bbb9fce5137ecf31e8a716281ab4170c8814f6ab'
-const OPENWA_SESSION_ID =
-  process.env.OPENWA_SESSION_ID || '3c68a0be-cc2c-4ff0-86c3-ee1e17141693'
+const OPENWA_API_KEY = process.env.OPENWA_API_KEY || ''
+const OPENWA_SESSION_ID = process.env.OPENWA_SESSION_ID || ''
 
 export async function GET() {
   try {

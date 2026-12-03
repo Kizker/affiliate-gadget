@@ -10,6 +10,26 @@ export function otpMessage(
   const isWithdrawal =
     purposeText.toLowerCase().includes('penarikan') ||
     purposeText.toLowerCase().includes('withdraw')
+  const isAdminAction =
+    purposeText.toLowerCase().includes('admin') ||
+    purposeText.toLowerCase().includes('perubahan data')
+
+  if (isAdminAction) {
+    return `*AFFILIATE GADGET*
+_Otorisasi Perubahan Data Superadmin_
+━━━━━━━━━━━━━━━━━━━━
+
+Halo Superadmin,
+Sistem mendeteksi permintaan perubahan data di platform.
+Gunakan kode OTP berikut untuk menyetujui aksi ini:
+
+🔐 *Kode OTP:* *${code}*
+
+⏱️ Berlaku selama *${expireMinutes} menit*.
+
+⚠️ *Peringatan Keamanan:*
+Aksi perubahan data hanya dapat diselesaikan dengan kode ini. Jika Anda tidak merasa melakukan aksi ini, segera amankan akun Anda.`
+  }
 
   if (isWithdrawal) {
     return `*AFFILIATE GADGET*

@@ -7,6 +7,7 @@ import { Sidebar } from '@/components/dashboard/sidebar'
 import { AdminNotificationBell } from '@/components/dashboard/admin-notification-bell'
 import { ExternalLink, Store } from 'lucide-react'
 import { AdminFooter } from '@/components/dashboard/admin-footer'
+import { SuperadminStepupDialog } from '@/components/admin/superadmin-stepup-dialog'
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -57,6 +58,37 @@ function AdminLayoutInner({
         .catch(() => {})
     }
   }, [storeSlug, isStoreAdmin, activeSlug, hasStore])
+
+  // Global interceptor untuk mendeteksi respons 403 STEP_UP_REQUIRED khusus Superadmin
+  useEffect(() => {
+    if (userRole !== 'SUPER_ADMIN' || typeof window === 'undefined') return
+
+    const originalFetch = window.fetch
+    window.fetch = async (...args) => {
+      const response = await originalFetch(...args)
+      if (response.status === 403) {
+        try {
+          const clone = response.clone()
+          const data = await clone.json().catch(() => null)
+          if (data?.code === 'STEP_UP_REQUIRED') {
+            window.dispatchEvent(
+              new CustomEvent('superadmin-stepup-required', {
+                detail: {
+                  message: data.error,
+                  maskedPhone: data.maskedPhone,
+                },
+              })
+            )
+          }
+        } catch {}
+      }
+      return response
+    }
+
+    return () => {
+      window.fetch = originalFetch
+    }
+  }, [userRole])
 
   // Superadmin -> Beranda website ('/?preview=1'), Admin Toko -> Halaman Toko Cabang ('/toko/[slug]')
   const publicHref = isStoreAdmin
@@ -164,6 +196,7 @@ function AdminLayoutInner({
 
         {!isChatPage && <AdminFooter isChatPage={isChatPage} />}
       </div>
+      <SuperadminStepupDialog userRole={userRole} />
     </div>
   )
 }

@@ -61,7 +61,8 @@ export async function POST(request: NextRequest) {
         phone: targetPhone,
         maskedPhone: masked,
         whatsappUrl: otpData.whatsappUrl,
-        otpPreview: otpData.code,
+        otpPreview:
+          process.env.NODE_ENV !== 'production' ? otpData.code : undefined,
         expiresInSeconds: otpData.expiresInSeconds,
       })
     }
@@ -116,7 +117,8 @@ export async function POST(request: NextRequest) {
         phone: targetPhone,
         maskedPhone: masked,
         whatsappUrl: otpData.whatsappUrl,
-        otpPreview: otpData.code,
+        otpPreview:
+          process.env.NODE_ENV !== 'production' ? otpData.code : undefined,
         expiresInSeconds: otpData.expiresInSeconds,
       })
     }

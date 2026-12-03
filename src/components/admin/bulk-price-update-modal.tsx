@@ -245,6 +245,10 @@ export function BulkPriceUpdateModal({
 
       if (effectiveStoreId && effectiveStoreId !== 'ALL') {
         formData.append('storeId', effectiveStoreId)
+      } else {
+        toast.error('Pilih cabang toko target terlebih dahulu.')
+        setLoading(false)
+        return
       }
 
       const res = await fetch('/api/admin/products/import-excel', {

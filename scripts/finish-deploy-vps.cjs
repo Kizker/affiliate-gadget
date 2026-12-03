@@ -1,0 +1,80 @@
+const { Client } = require('ssh2')
+
+const conn = new Client()
+
+const config = {
+  host: process.env.VPS_HOST,
+  port: 22,
+  username: 'root',
+  password: process.env.VPS_PASSWORD,
+  keepaliveInterval: 10000,
+  keepaliveCountMax: 30,
+  readyTimeout: 300000,
+}
+
+function runRemoteCommand(command) {
+  return new Promise((resolve, reject) => {
+    console.log(`\n>>> Executing on VPS: ${command}\n`)
+    conn.exec(command, (err, stream) => {
+      if (err) return reject(err)
+      let output = ''
+      stream
+        .on('close', (code, signal) => {
+          if (code !== 0) {
+            console.error(`Command failed with code ${code}`)
+            return reject(new Error(`Exit code ${code}`))
+          }
+          resolve(output)
+        })
+        .on('data', (data) => {
+          process.stdout.write(data)
+          output += data.toString()
+        })
+        .stderr.on('data', (data) => {
+          process.stderr.write(data)
+        })
+    })
+  })
+}
+
+async function main() {
+  conn.on('ready', async () => {
+    console.log('Connected to Hostinger VPS successfully.')
+    try {
+      // 0. Pull latest commit from GitHub
+      await runRemoteCommand('cd /opt/affiliate-gadget && git fetch origin main && git reset --hard origin/main')
+
+      // 1. Build app container and ws-server (layers already cached, will be instant)
+      await runRemoteCommand('cd /opt/affiliate-gadget && docker compose build app ws-server')
+
+      // 2. Up containers
+      await runRemoteCommand('cd /opt/affiliate-gadget && docker compose up -d --force-recreate app ws-server')
+
+      // 3. Restart nginx to refresh upstream IPs
+      await runRemoteCommand('cd /opt/affiliate-gadget && docker compose restart nginx')
+
+      // 4. Inspect container status
+      await runRemoteCommand('cd /opt/affiliate-gadget && docker compose ps')
+
+      // 5. Test HTTP response
+      const httpCode = await runRemoteCommand('curl -s -o /dev/null -w "%{http_code}" http://localhost:3000')
+      console.log(`\nLocal HTTP Response Code: ${httpCode.trim()}`)
+
+      console.log('\nDeployment completed successfully!')
+      conn.end()
+    } catch (err) {
+      console.error('Deployment error:', err)
+      conn.end()
+      process.exit(1)
+    }
+  })
+
+  conn.on('error', (err) => {
+    console.error('SSH Connection Error:', err)
+    process.exit(1)
+  })
+
+  conn.connect(config)
+}
+
+main()

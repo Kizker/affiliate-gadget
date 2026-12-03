@@ -86,3 +86,18 @@ export async function checkRateLimit(
     resetInSeconds: remainingSeconds,
   }
 }
+
+/**
+ * Ambil IP klien dari header proxy. Nginx menimpa X-Real-IP dengan $remote_addr,
+ * jadi header ini lebih tepercaya daripada X-Forwarded-For yang bisa dipalsukan klien.
+ */
+export function getClientIp(headers: Headers): string {
+  const realIp = headers.get('x-real-ip')?.trim()
+  if (realIp) return realIp
+  const forwarded = headers.get('x-forwarded-for')
+  if (forwarded) {
+    const parts = forwarded.split(',').map((p) => p.trim())
+    return parts[parts.length - 1] || '127.0.0.1'
+  }
+  return '127.0.0.1'
+}

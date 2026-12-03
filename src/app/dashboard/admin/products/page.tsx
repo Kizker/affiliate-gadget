@@ -157,6 +157,9 @@ export default function ProductsPage() {
   const isStoreAdmin = session?.user?.role === 'STORE_ADMIN'
   const isSuperAdmin = session?.user?.role === 'SUPER_ADMIN'
   const userStoreId = session?.user?.storeId
+  const [addTargetStoreId, setAddTargetStoreId] = useState<string>('')
+  const effectiveAddStoreId =
+    addTargetStoreId || (selectedStoreId !== 'ALL' ? selectedStoreId : '')
 
   useEffect(() => {
     setMounted(true)
@@ -807,6 +810,23 @@ export default function ProductsPage() {
 
         {/* Action Buttons: Update Massal & Tambah Gadget */}
         <div className="flex flex-wrap items-center gap-2">
+          {isSuperAdmin && (
+            <div className="w-56">
+              <CustomSelect
+                value={
+                  addTargetStoreId ||
+                  (selectedStoreId !== 'ALL' ? selectedStoreId : '')
+                }
+                onChange={(val) => setAddTargetStoreId(val)}
+                placeholder="Pilih toko tujuan..."
+                options={stores.map((s) => ({
+                  value: s.id,
+                  label: `${s.name} ${s.city ? `(${s.city})` : ''}`,
+                }))}
+                size="sm"
+              />
+            </div>
+          )}
           <button
             type="button"
             onClick={() => setIsBulkUpdateOpen(true)}
@@ -816,13 +836,32 @@ export default function ProductsPage() {
             <span>Update massal</span>
           </button>
 
-          <Link
-            href="/dashboard/admin/products/new"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/20 transition hover:bg-orange-600 active:scale-95"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Tambah gadget</span>
-          </Link>
+          {isSuperAdmin && !effectiveAddStoreId ? (
+            <button
+              type="button"
+              onClick={() =>
+                toast.error(
+                  'Pilih toko tujuan terlebih dahulu untuk menambah produk'
+                )
+              }
+              className="inline-flex min-h-[44px] cursor-not-allowed items-center gap-2 rounded-xl bg-slate-300 px-4 py-2 text-xs font-bold text-white dark:bg-slate-700"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Tambah gadget</span>
+            </button>
+          ) : (
+            <Link
+              href={
+                isSuperAdmin
+                  ? `/dashboard/admin/products/new?storeId=${effectiveAddStoreId}`
+                  : '/dashboard/admin/products/new'
+              }
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/20 transition hover:bg-orange-600 active:scale-95"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Tambah gadget</span>
+            </Link>
+          )}
         </div>
       </div>
 

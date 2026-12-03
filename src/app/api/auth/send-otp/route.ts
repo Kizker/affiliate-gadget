@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import {
   dispatchOtp,
   normalizePhone,
@@ -7,10 +8,32 @@ import {
 } from '@/lib/notifications'
 import { OtpPurpose, OtpChannel } from '@prisma/client'
 
+const PUBLIC_OTP_PURPOSES = ['REGISTER']
+
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req.headers)
+    const ipLimit = await checkRateLimit(`send-otp:ip:${ip}`, 10, 3600)
+    if (!ipLimit.success) {
+      return NextResponse.json(
+        {
+          error:
+            'Terlalu banyak permintaan OTP dari perangkat ini. Coba lagi nanti.',
+        },
+        { status: 429 }
+      )
+    }
     const body = await req.json()
-    const { identifier, purpose = 'LOGIN', channel, userId } = body
+    const { identifier, purpose = 'REGISTER', channel } = body
+    // Purpose sensitif (LOGIN, CHANGE_*, WITHDRAWAL, dll) hanya lewat endpoint
+    // terautentikasi masing-masing. Endpoint publik ini hanya untuk REGISTER.
+    if (!PUBLIC_OTP_PURPOSES.includes(String(purpose))) {
+      return NextResponse.json(
+        { error: 'Tujuan OTP tidak diizinkan' },
+        { status: 403 }
+      )
+    }
+    const userId: string | undefined = undefined
 
     if (!identifier) {
       return NextResponse.json(

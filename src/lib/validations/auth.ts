@@ -21,6 +21,8 @@ export const LOGIN_ERROR_CODES = {
   EMAIL_NOT_VERIFIED: 'EMAIL_NOT_VERIFIED',
   /** Account has been disabled by an administrator */
   ACCOUNT_DISABLED: 'ACCOUNT_DISABLED',
+  /** Account has 2FA enabled but OTP clearance ticket is missing or expired */
+  TWO_FACTOR_REQUIRED: '2FA_REQUIRED',
 } as const
 
 export type LoginErrorCode =

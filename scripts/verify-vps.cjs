@@ -20,4 +20,4 @@ conn.on('ready', () => {
         .stderr.on('data', (d) => process.stderr.write(d))
     }
   )
-}).connect({ host: '187.77.112.3', port: 22, username: 'root', password: '@Dea20031802' })
+}).connect({ host: process.env.VPS_HOST, port: 22, username: 'root', password: process.env.VPS_PASSWORD })

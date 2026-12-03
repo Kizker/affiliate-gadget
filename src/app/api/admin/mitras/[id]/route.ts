@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import { db } from '@/lib/db'
+import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
 
 // GET /api/admin/mitras/[id] - Get store / mitra detail
 export async function GET(
@@ -356,6 +357,22 @@ export async function PUT(
       (session.user.role !== 'ADMIN' && session.user.role !== 'SUPER_ADMIN')
     ) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const stepUp = await checkSuperadminStepUp(
+      req,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
+      )
     }
 
     const body = await req.json()
@@ -774,6 +791,22 @@ export async function DELETE(
       (session.user.role !== 'ADMIN' && session.user.role !== 'SUPER_ADMIN')
     ) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const stepUp = await checkSuperadminStepUp(
+      req,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
+      )
     }
 
     // 0a. Check if it is a StoreAdmin user record without store

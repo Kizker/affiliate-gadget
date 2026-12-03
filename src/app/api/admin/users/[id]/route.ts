@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import { canAssignRole } from '@/lib/role-guard'
+import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
 
 export async function PATCH(
   request: NextRequest,
@@ -17,10 +19,32 @@ export async function PATCH(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    const stepUp = await checkSuperadminStepUp(
+      request,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
+      )
+    }
+
     const { id } = await params
     const body = await request.json()
     const { role, isActive, mitraStatus } = body
 
+    if (role !== undefined) {
+      const roleCheck = canAssignRole(session.user.role, role)
+      if (!roleCheck.ok) {
+        return NextResponse.json({ error: roleCheck.error }, { status: 403 })
+      }
+    }
     // Get user to check if it's SUPER_ADMIN
     const user = await prisma.user.findUnique({
       where: { id },
@@ -247,6 +271,22 @@ export async function DELETE(
       (session.user.role !== 'ADMIN' && session.user.role !== 'SUPER_ADMIN')
     ) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const stepUp = await checkSuperadminStepUp(
+      request,
+      session.user.role,
+      session.user.id
+    )
+    if (!stepUp.allowed) {
+      return NextResponse.json(
+        {
+          error: stepUp.message,
+          code: stepUp.code,
+          maskedPhone: stepUp.maskedPhone,
+        },
+        { status: stepUp.status }
+      )
     }
 
     const { id } = await params
