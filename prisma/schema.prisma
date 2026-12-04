@@ -570,7 +570,8 @@ model Order {
   technicianPaymentRequestedAt   DateTime?
   status                         OrderStatus     @default(PENDING_PAYMENT)
   subtotal                       Float
-  tax                            Float           @default(0) // Nilai PPN (vatAmount)
+  tax                            Float           @default(0) // Nilai PPN (vatAmount) atau total pajak
+  taxDetails                     Json?           // Snapshot rincian pajak saat transaksi dibuat (immutable)
   dppAmount                      Float           @default(0) // Dasar Pengenaan Pajak
   vatRate                        Float           @default(0) // Snapshot tarif PPN saat transaksi (%)
   taxTypeApplied                 String          @default("INCLUSIVE") // Snapshot skema PPN ("INCLUSIVE")

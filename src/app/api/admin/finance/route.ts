@@ -25,6 +25,7 @@ import { resolveOrderItemCostPrice } from '@/lib/order-return-utils'
 import {
   getTaxConfigData,
   calculateActiveTaxesForOrder,
+  OrderTaxLineItem,
 } from '@/lib/tax/tax-config-store'
 
 function formatRupiah(amount: number): string {
@@ -375,25 +376,26 @@ export async function GET(request: NextRequest) {
       const discount = order.discountAmount || 0
       const subtotalAfterDiscount = Math.max(0, orderSubtotal - discount)
 
-      const activeTaxCalc = calculateActiveTaxesForOrder({
-        subtotalAfterDiscount,
-        platformCommissionAmount: commission,
-        activeTaxes: taxConfig.taxes,
-      })
+      // Ambil snapshot rincian pajak saat transaksi dibuat (immutable: tidak berubah retroaktif jika status pajak diubah)
+      const orderTaxItems = (
+        Array.isArray((order as any).taxDetails)
+          ? (order as any).taxDetails
+          : []
+      ) as OrderTaxLineItem[]
+      const orderTaxAmount = orderTaxItems.reduce(
+        (acc, t) => acc + (t.amount || 0),
+        0
+      )
 
       const gatewayFee =
         (order.payment?.method as any) === 'QRIS'
           ? Math.round((order.total || orderSubtotal) * 0.007)
           : GATEWAY_FEE_PER_TRANSACTION
 
-      // Hak bersih toko = subtotal - diskon voucher - komisi platform - biaya gateway - pajak aktif
+      // Hak bersih toko = subtotal - diskon voucher - komisi platform - biaya gateway - pajak riil transaksi
       const netStoreAmount = Math.max(
         0,
-        orderSubtotal -
-          discount -
-          commission -
-          gatewayFee -
-          activeTaxCalc.totalTaxAmount
+        orderSubtotal - discount - commission - gatewayFee - orderTaxAmount
       )
 
       // Total unit
@@ -445,8 +447,8 @@ export async function GET(request: NextRequest) {
         commissionAmount: commission,
         commissionRate: order.commissionRate || 1.5,
         gatewayFee,
-        taxAmount: activeTaxCalc.totalTaxAmount,
-        taxItems: activeTaxCalc.items,
+        taxAmount: orderTaxAmount,
+        taxItems: orderTaxItems,
         shippingCost: order.shippingCost || 0,
         insuranceFee: order.insuranceFee || 0,
         totalCustomerPaid: orderTotal,
@@ -778,8 +780,8 @@ export async function GET(request: NextRequest) {
             breakdown: financialBreakdown,
           })
 
-          // 4. Potongan Pajak Aktif (misal PPh Pasal 22 E-Commerce 0.5% -> Masuk ke Kas Penampungan Pajak Platform)
-          activeTaxCalc.items.forEach((taxItem) => {
+          // 4. Potongan Pajak Riil Pesanan (hanya jika saat transaksi dibuat ada pajak aktif yang dikenakan)
+          orderTaxItems.forEach((taxItem) => {
             mutations.push({
               id: `tax-${taxItem.id}-${order.id}`,
               refNumber: `TAX-${order.orderNumber.replace(/^(ORD|SPR)-/, '')}`,
@@ -943,11 +945,34 @@ export async function GET(request: NextRequest) {
           (allTimeCompletedAgg._sum.discountAmount || 0)
       )
       const allTimeComm = allTimeCompletedAgg._sum.commissionAmount || 0
-      const allTimeTaxCalc = calculateActiveTaxesForOrder({
-        subtotalAfterDiscount: allTimeSubAfterDisc,
-        platformCommissionAmount: allTimeComm,
-        activeTaxes: taxConfig.taxes,
+
+      // Hitung pajak riil pesanan selesai yang benar-benar dikenakan saat transaksi dibuat
+      const allTimeCompletedOrdersForTax = await prisma.order.findMany({
+        where: {
+          status: 'COMPLETED',
+          returnRequests: {
+            none: {
+              status: { in: ['PENDING', 'IN_REVIEW', 'APPROVED'] },
+            },
+          },
+          ...storeWhereClause,
+        },
+        select: {
+          taxDetails: true,
+        },
       })
+
+      const allTimeActualTaxDeducted = allTimeCompletedOrdersForTax.reduce(
+        (sum, ord) => {
+          const items = (
+            Array.isArray((ord as any).taxDetails)
+              ? (ord as any).taxDetails
+              : []
+          ) as OrderTaxLineItem[]
+          return sum + items.reduce((acc, t) => acc + (t.amount || 0), 0)
+        },
+        0
+      )
 
       const allTimeRefundedAmount =
         allTimeCompletedRefundsAgg._sum?.refundAmount || 0
@@ -955,7 +980,7 @@ export async function GET(request: NextRequest) {
         0,
         allTimeSubAfterDisc -
           allTimeComm -
-          allTimeTaxCalc.totalTaxAmount -
+          allTimeActualTaxDeducted -
           allTimeRefundedAmount
       )
       const allTimeGatewayFees =

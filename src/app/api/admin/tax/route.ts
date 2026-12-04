@@ -8,6 +8,7 @@ import {
   saveTaxConfigData,
   calculateActiveTaxesForOrder,
   TaxTypeId,
+  OrderTaxLineItem,
 } from '@/lib/tax/tax-config-store'
 
 export const dynamic = 'force-dynamic'
@@ -114,24 +115,27 @@ export async function GET(req: NextRequest) {
         0,
         (order.subtotal || 0) - (order.discountAmount || 0)
       )
-      const commission =
-        order.commissionAmount || Math.round(subtotalAfterDiscount * 0.02)
 
-      const calc = calculateActiveTaxesForOrder({
-        subtotalAfterDiscount,
-        platformCommissionAmount: commission,
-        activeTaxes: configData.taxes,
-      })
+      // Ambil snapshot rincian pajak saat transaksi dibuat (immutable: tidak berubah retroaktif jika status pajak diubah)
+      const orderTaxItems = (
+        Array.isArray((order as any).taxDetails)
+          ? (order as any).taxDetails
+          : []
+      ) as OrderTaxLineItem[]
+      const totalTaxDeducted = orderTaxItems.reduce(
+        (acc, t) => acc + (t.amount || 0),
+        0
+      )
 
-      if (calc.totalTaxAmount > 0) {
+      if (totalTaxDeducted > 0) {
         const isSettled = order.status === 'COMPLETED'
         if (isSettled) {
-          totalCollectedSettled += calc.totalTaxAmount
+          totalCollectedSettled += totalTaxDeducted
         } else {
-          totalInEscrowTax += calc.totalTaxAmount
+          totalInEscrowTax += totalTaxDeducted
         }
 
-        calc.items.forEach((item) => {
+        orderTaxItems.forEach((item) => {
           if (!breakdownByTaxId[item.id]) {
             breakdownByTaxId[item.id] = {
               settledAmount: 0,
@@ -157,8 +161,8 @@ export async function GET(req: NextRequest) {
           customerName: order.user?.name || 'Pembeli',
           orderStatus: order.status,
           subtotalAfterDiscount,
-          totalTaxDeducted: calc.totalTaxAmount,
-          taxItems: calc.items.map((i) => ({
+          totalTaxDeducted,
+          taxItems: orderTaxItems.map((i) => ({
             id: i.id,
             shortName: i.shortName,
             amount: i.amount,

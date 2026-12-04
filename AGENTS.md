@@ -83,6 +83,16 @@ Agent utama bertindak sebagai **Orchestrator** dan wajib memilih atau mendelegas
   - **2. Tata Letak Anti-Tabrakan Header Katalog (`dashboard/admin/products/page.tsx`):**
     - Mengunci kontainer dropdown kiri (`w-52 sm:w-60`) dan menambahkan `shrink-0 whitespace-nowrap` pada teks counter _"X Produk ditampilkan"_.
     - Mengunci kontainer dropdown kanan tujuan tambah produk (`w-52 sm:w-56`) serta mengunci tombol _"Update massal"_ dan _"Tambah gadget"_ dengan `shrink-0 whitespace-nowrap`, mengeliminasi bug teks tertimpa atau terhimpit.
+- **2026-12-04 (Snapshot Pajak Transaksi Permanen & Eliminasi Total Pemotongan Pajak Retroaktif):**
+  - **1. Snapshot Pajak Transaksi Mandiri & Immutability (`prisma/schema.prisma` & `/api/checkout`):**
+    - Menambahkan kolom `taxDetails Json?` pada model `Order` untuk mengunci snapshot rincian pemotongan pajak secara permanen saat pesanan dibuat di checkout.
+    - Jika saat transaksi dibuat kebijakan pajak sedang nonaktif, pesanan menyimpan snapshot `taxDetails: []` (pajak Rp 0).
+    - Jika saat transaksi dibuat ada kebijakan pajak yang aktif (misal PPh 22 0.5%), pesanan mengunci snapshot rincian pajak tersebut.
+  - **2. Eliminasi Pemotongan Pajak Retroaktif (`api/admin/finance/route.ts`, `withdraw`, & `api/admin/tax/route.ts`):**
+    - Mengeliminasi kalkulasi ulang pajak menggunakan status pajak hari ini. Sistem kini murni membaca snapshot pajak riil `order.taxDetails` dari masing-masing pesanan.
+    - Saat Superadmin mengaktifkan saklar pajak di kemudian hari, saldo pesanan masa lalu **100% TERLINDUNGI DAN TIDAK TERTARIK/TERPOTONG SAMA SEKALI** (tetap utuh tanpa pajak).
+    - Hanya pesanan yang dibuat setelah pajak diaktifkan yang dikenakan potongan pajak sesuai kebijakan pajak yang berlaku saat pesanan tersebut dibuat.
+    - Kas penampungan pajak negara hanya menghimpun dana dari transaksi yang sah dikenakan pajak saat checkout, bukan menarik dana dari transaksi lama.
 - **2026-12-04 (Handover Chat After Sales & Identitas Purna Jual Transparan pada Sisi Customer):**
   - **1. Handover Otomatis Chat Purna Jual ke After Sales (`api/admin/chat/rooms/[roomId]/messages` & `claim`):**
     - Mengeliminasi error 403 _"This chat is already claimed by another admin"_ (toast _"Gagal mengirim pesan"_) saat staf After Sales membalas percakapan toko binaannya yang sebelumnya sempat di-claim secara mandiri oleh Admin Toko.

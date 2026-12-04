@@ -124,8 +124,8 @@ async function copyDatabase() {
     for (const order of orders) {
       await prismaNeon.order.upsert({
         where: { id: order.id },
-        update: order,
-        create: order,
+        update: order as any,
+        create: order as any,
       })
     }
     console.log(`✅ Copied ${orders.length} orders`)

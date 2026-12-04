@@ -19,6 +19,7 @@ import { OtpPurpose, OtpChannel } from '@prisma/client'
 import {
   getTaxConfigData,
   calculateActiveTaxesForOrder,
+  OrderTaxLineItem,
 } from '@/lib/tax/tax-config-store'
 
 export async function POST(request: NextRequest) {
@@ -148,24 +149,26 @@ export async function POST(request: NextRequest) {
         subtotal: true,
         discountAmount: true,
         commissionAmount: true,
+        taxDetails: true,
       },
     })
 
-    const taxConfig = getTaxConfigData()
     const completedNetRevenue = completedOrders.reduce((sum, ord) => {
       const subtotalAfterDiscount = Math.max(
         0,
         (ord.subtotal || 0) - (ord.discountAmount || 0)
       )
       const commission = ord.commissionAmount || 0
-      const activeTaxCalc = calculateActiveTaxesForOrder({
-        subtotalAfterDiscount,
-        platformCommissionAmount: commission,
-        activeTaxes: taxConfig.taxes,
-      })
+      const orderTaxItems = (
+        Array.isArray((ord as any).taxDetails) ? (ord as any).taxDetails : []
+      ) as OrderTaxLineItem[]
+      const orderTaxAmount = orderTaxItems.reduce(
+        (acc, t) => acc + (t.amount || 0),
+        0
+      )
       const net = Math.max(
         0,
-        subtotalAfterDiscount - commission - activeTaxCalc.totalTaxAmount
+        subtotalAfterDiscount - commission - orderTaxAmount
       )
       return sum + net
     }, 0)

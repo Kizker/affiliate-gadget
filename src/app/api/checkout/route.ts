@@ -25,6 +25,10 @@ import { verifyServerShippingCost } from '@/lib/shipping/shipping-engine'
 import { calculateVoucherDiscountAmount } from '@/lib/constants/voucher'
 import { calculateOrderVat } from '@/lib/tax/tax-engine'
 import {
+  getTaxConfigData,
+  calculateActiveTaxesForOrder,
+} from '@/lib/tax/tax-config-store'
+import {
   verifyDealToken,
   consumeDealToken,
   hasUserUsedStreamDeal,
@@ -881,6 +885,14 @@ export async function POST(request: NextRequest) {
                 vatRate,
               })
 
+              // Snapshot pajak negara aktif saat transaksi dibuat (immutable: tidak berubah retroaktif)
+              const taxConfig = getTaxConfigData()
+              const activeTaxCalc = calculateActiveTaxesForOrder({
+                subtotalAfterDiscount,
+                platformCommissionAmount: commissionAmount,
+                activeTaxes: taxConfig.taxes,
+              })
+
               // Dynamic 3-in-1 bonus based on product schema flags (BONUS-01)
               const bonusChargerIncluded =
                 orderType === 'PRODUCT'
@@ -918,7 +930,11 @@ export async function POST(request: NextRequest) {
                       : null,
                   status: 'PENDING_PAYMENT',
                   subtotal,
-                  tax: vatResult.vatAmount,
+                  tax:
+                    activeTaxCalc.totalTaxAmount > 0
+                      ? activeTaxCalc.totalTaxAmount
+                      : vatResult.vatAmount,
+                  taxDetails: (activeTaxCalc.items || []) as any,
                   dppAmount: vatResult.dppAmount,
                   vatRate: vatResult.vatRate,
                   taxTypeApplied: 'INCLUSIVE',
