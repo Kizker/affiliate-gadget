@@ -221,25 +221,9 @@ export async function PATCH(req: NextRequest) {
       )
     }
 
-    const stepUp = await checkSuperadminStepUp(
-      req,
-      session.user.role,
-      session.user.id
-    )
-    if (!stepUp.allowed) {
-      return NextResponse.json(
-        {
-          error: stepUp.message,
-          code: stepUp.code,
-          maskedPhone: stepUp.maskedPhone,
-        },
-        { status: stepUp.status }
-      )
-    }
-
     const body = await req.json()
 
-    // 1. Toggle atau update tarif pajak
+    // 1. Toggle atau update tarif pajak (Aksi operasional kebijakan - TIDAK memerlukan OTP WhatsApp)
     if (Array.isArray(body.taxes)) {
       const updated = saveTaxConfigData({
         taxes: body.taxes.map((t: any) => ({
@@ -255,8 +239,24 @@ export async function PATCH(req: NextRequest) {
       })
     }
 
-    // 2. Aksi Penarikan Dana Pajak (Withdrawal Eksklusif Pajak)
+    // 2. Aksi Penarikan Dana Pajak (Withdrawal Kas Nyata Pajak - Krusial: Wajib Otorisasi Step-Up)
     if (body.action === 'WITHDRAW_TAX') {
+      const stepUp = await checkSuperadminStepUp(
+        req,
+        session.user.role,
+        session.user.id
+      )
+      if (!stepUp.allowed) {
+        return NextResponse.json(
+          {
+            error: stepUp.message,
+            code: stepUp.code,
+            maskedPhone: stepUp.maskedPhone,
+          },
+          { status: stepUp.status }
+        )
+      }
+
       const { amount, bankName, accountNumber, accountName, notes } = body
       const numAmount = Math.round(Number(amount))
 

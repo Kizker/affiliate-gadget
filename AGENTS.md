@@ -67,6 +67,10 @@ Agent utama bertindak sebagai **Orchestrator** dan wajib memilih atau mendelegas
 ### 3. Server Status
 
 - **Status:** Active
+- **2026-12-04 (Eliminasi Total OTP WhatsApp pada Toggle Kebijakan Pajak Negara):**
+  - **1. Pemisahan Otorisasi Step-Up di Route Pajak (`/api/admin/tax`):**
+    - Mengeliminasi pencegatan `checkSuperadminStepUp` dari seluruh operasi toggle hidupkan/matikan jenis pajak (`Array.isArray(body.taxes)`). Superadmin dapat langsung menghidupkan atau mematikan tarif pajak (PPh 22, PPN PMSE, dll) secara instan tanpa dicegat OTP WhatsApp.
+    - Otorisasi Step-Up OTP WhatsApp murni dikunci secara eksklusif hanya untuk aksi krusial finansial pencairan kas pajak (`body.action === 'WITHDRAW_TAX'`).
 - **2026-12-04 (Notifikasi Permintaan Akun Toko Baru Superadmin [Sidebar & Lonceng] Serta Eliminasi OTP Aktivasi Akun):**
   - **1. Notifikasi Akun Pendaftar Toko/Mitra Baru (`/api/admin/nav-notifications`):**
     - Memperbaiki query pending users di `nav-notifications` agar memantau pendaftar `role: 'STORE_ADMIN'` dan `role: 'MITRA'` yang berstatus `mitraStatus: 'PENDING'` atau `isActive: false` (bukan hanya role MITRA).

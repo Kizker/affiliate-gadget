@@ -339,22 +339,6 @@ export async function DELETE(
       return NextResponse.json({ error: 'Akses ditolak' }, { status: 403 })
     }
 
-    const stepUp = await checkSuperadminStepUp(
-      req,
-      session.user.role,
-      session.user.id
-    )
-    if (!stepUp.allowed) {
-      return NextResponse.json(
-        {
-          error: stepUp.message,
-          code: stepUp.code,
-          maskedPhone: stepUp.maskedPhone,
-        },
-        { status: stepUp.status }
-      )
-    }
-
     const { id } = await params
     const existing = await prisma.internalAd.findUnique({
       where: { id },
