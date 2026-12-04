@@ -3,7 +3,7 @@ import { auth } from '@/auth'
 import prisma from '@/lib/db'
 
 // GET - Get all admin and store chat rooms for current customer
-export async function GET(req?: NextRequest) {
+export async function GET(req: NextRequest) {
   try {
     const session = await auth()
     if (!session?.user?.id) {

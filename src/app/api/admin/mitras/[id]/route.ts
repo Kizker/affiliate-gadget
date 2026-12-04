@@ -359,22 +359,6 @@ export async function PUT(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const stepUp = await checkSuperadminStepUp(
-      req,
-      session.user.role,
-      session.user.id
-    )
-    if (!stepUp.allowed) {
-      return NextResponse.json(
-        {
-          error: stepUp.message,
-          code: stepUp.code,
-          maskedPhone: stepUp.maskedPhone,
-        },
-        { status: stepUp.status }
-      )
-    }
-
     const body = await req.json()
     const {
       businessName,

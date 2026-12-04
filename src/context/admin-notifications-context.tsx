@@ -25,6 +25,7 @@ export interface AdminNavCounts {
   ads: number
   live: number
   mitras: number
+  users: number
   total: number
 }
 
@@ -40,6 +41,7 @@ const defaultCounts: AdminNavCounts = {
   ads: 0,
   live: 0,
   mitras: 0,
+  users: 0,
   total: 0,
 }
 
@@ -50,6 +52,7 @@ export interface ActiveNavIds {
   ads: string[]
   live: string[]
   mitras: string[]
+  users: string[]
   finance: string[]
   chat: string[]
   chatHelp: string[]
@@ -62,6 +65,7 @@ const defaultActiveIds: ActiveNavIds = {
   ads: [],
   live: [],
   mitras: [],
+  users: [],
   finance: [],
   chat: [],
   chatHelp: [],
@@ -125,6 +129,11 @@ export const getSectionKeyFromPath = (path: string): string | null => {
     path.startsWith('/dashboard/admin/mitras/')
   )
     return 'mitras'
+  if (
+    path === '/dashboard/admin/users' ||
+    path.startsWith('/dashboard/admin/users/')
+  )
+    return 'users'
   return null
 }
 
@@ -237,6 +246,7 @@ export function AdminNotificationsProvider({
         ads: [...(activeIds.ads || [])],
         live: [...(activeIds.live || [])],
         mitras: [...(activeIds.mitras || [])],
+        users: [...(activeIds.users || [])],
         finance: [...(activeIds.finance || [])],
       }
       if (typeof window !== 'undefined') {
@@ -258,6 +268,7 @@ export function AdminNotificationsProvider({
         ads: rawCounts.ads,
         live: rawCounts.live,
         mitras: rawCounts.mitras,
+        users: rawCounts.users,
       }
       if (typeof window !== 'undefined') {
         try {
@@ -317,6 +328,7 @@ export function AdminNotificationsProvider({
               'ads',
               'live',
               'mitras',
+              'users',
               'finance',
             ]
             setSeenIds((prev) => {
@@ -448,6 +460,7 @@ export function AdminNotificationsProvider({
     const ads = countUnseen('ads', rawCounts.ads)
     const live = countUnseen('live', rawCounts.live)
     const mitras = countUnseen('mitras', rawCounts.mitras)
+    const users = countUnseen('users', rawCounts.users)
     const total = hasActiveIds
       ? orders +
         chat +
@@ -457,7 +470,8 @@ export function AdminNotificationsProvider({
         returns +
         ads +
         live +
-        mitras
+        mitras +
+        users
       : rawCounts.total
 
     return {
@@ -472,6 +486,7 @@ export function AdminNotificationsProvider({
       ads,
       live,
       mitras,
+      users,
       total,
     }
   }, [activeIds, hasActiveIds, mounted, rawCounts, seenIds])

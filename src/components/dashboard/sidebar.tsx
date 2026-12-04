@@ -564,6 +564,7 @@ export function Sidebar({
     if (href === '/dashboard/admin/ads') return counts.ads
     if (href === '/dashboard/admin/live') return counts.live
     if (href === '/dashboard/admin/mitras') return counts.mitras
+    if (href === '/dashboard/admin/users') return counts.users
     return 0
   }
 
@@ -585,6 +586,7 @@ export function Sidebar({
     if (href === '/dashboard/admin/ads') return 'ads'
     if (href === '/dashboard/admin/live') return 'live'
     if (href === '/dashboard/admin/mitras') return 'mitras'
+    if (href === '/dashboard/admin/users') return 'users'
     return null
   }
 

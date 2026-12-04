@@ -149,6 +149,9 @@ export default function UsersPage() {
           `Akun "${deleteConfirmUser.name || deleteConfirmUser.email}" berhasil dihapus`
       )
       setDeleteConfirmUser(null)
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('admin-notifications-refresh'))
+      }
       fetchUsers()
     } catch (error) {
       console.error('Error deleting user:', error)
@@ -207,6 +210,9 @@ export default function UsersPage() {
       toast.success(
         `Akun ${user.name || user.email} berhasil ${newStatus ? 'diaktifkan' : 'dinonaktifkan'}`
       )
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('admin-notifications-refresh'))
+      }
       fetchUsers()
     } catch (error) {
       console.error('Error toggling status:', error)

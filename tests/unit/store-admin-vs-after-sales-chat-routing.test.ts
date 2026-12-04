@@ -238,7 +238,9 @@ describe('Pemisahan Jalur Chat: Admin Toko (1 Room Tunggal) vs After Sales (1 Ro
     const emptyRoomId = jsonOpen.roomId
 
     // Saat fetch all-rooms, room kosong tanpa pesan tidak boleh muncul
-    const resAllRooms = await getAllCustomerRooms()
+    const resAllRooms = await getAllCustomerRooms(
+      new NextRequest('http://localhost:3000/api/customer/chat/all-rooms')
+    )
     const jsonAllRooms = await resAllRooms.json()
     const foundRoom = jsonAllRooms.rooms.find((r: any) => r.id === emptyRoomId)
     expect(foundRoom).toBeUndefined()
@@ -322,7 +324,9 @@ describe('Pemisahan Jalur Chat: Admin Toko (1 Room Tunggal) vs After Sales (1 Ro
     })
 
     // Verifikasi dari sisi Customer: Ada 1 room toko + 2 room after sales = total 3 room!
-    const resCustRooms = await getAllCustomerRooms()
+    const resCustRooms = await getAllCustomerRooms(
+      new NextRequest('http://localhost:3000/api/customer/chat/all-rooms')
+    )
     const jsonCustRooms = await resCustRooms.json()
     expect(jsonCustRooms.rooms.length).toBe(3)
 

@@ -15,6 +15,7 @@ import {
   Store,
   RefreshCw,
   CheckCircle2,
+  Users,
 } from 'lucide-react'
 import { useSession } from 'next-auth/react'
 import { useAdminNotifications } from '@/context/admin-notifications-context'
@@ -193,6 +194,20 @@ export function AdminNotificationBell() {
         color:
           'bg-teal-50 text-teal-600 dark:bg-teal-950/50 dark:text-teal-400',
       },
+      ...(counts.users > 0
+        ? [
+            {
+              id: 'users',
+              title: 'Persetujuan Akun / Pengguna Baru',
+              count: counts.users,
+              description: `${counts.users} akun baru menunggu aktivasi`,
+              href: '/dashboard/admin/users',
+              icon: Users,
+              color:
+                'bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400',
+            },
+          ]
+        : []),
     ].filter((item) => item.count > 0)
   }, [counts, isAfterSales])
 

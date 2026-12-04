@@ -237,22 +237,6 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const stepUp = await checkSuperadminStepUp(
-      request,
-      session.user.role,
-      session.user.id
-    )
-    if (!stepUp.allowed) {
-      return NextResponse.json(
-        {
-          error: stepUp.message,
-          code: stepUp.code,
-          maskedPhone: stepUp.maskedPhone,
-        },
-        { status: stepUp.status }
-      )
-    }
-
     const body = await request.json()
     const {
       name,

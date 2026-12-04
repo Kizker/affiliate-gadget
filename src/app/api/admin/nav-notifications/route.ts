@@ -146,6 +146,7 @@ export async function GET() {
         ads: 0,
         live: 0,
         mitras: 0,
+        users: 0,
         total: unreadChat + unreadChatHelp,
       }
 
@@ -159,6 +160,7 @@ export async function GET() {
           ads: [],
           live: [],
           mitras: [],
+          users: [],
           finance: [],
           chat: unreadChatIds,
           chatHelp: unreadChatHelpIds,
@@ -270,6 +272,7 @@ export async function GET() {
         ads: 0,
         live: 0,
         mitras: 0,
+        users: 0,
         total: complaints + returns + unreadChat + unreadChatHelp,
       }
 
@@ -283,6 +286,7 @@ export async function GET() {
           ads: [],
           live: [],
           mitras: [],
+          users: [],
           finance: [],
           chat: unreadChatIds,
           chatHelp: unreadChatHelpIds,
@@ -333,6 +337,7 @@ export async function GET() {
       adRecords,
       liveStreamRecords,
       pendingMitraRecords,
+      pendingUserRecords,
     ] = await Promise.all([
       // 1. Orders needing processing (status: PAID)
       prisma.order.findMany({
@@ -505,7 +510,33 @@ export async function GET() {
       // 8. Pending partner/store registrations (Superadmin only)
       !isStoreAdmin
         ? prisma.user.findMany({
-            where: { role: 'MITRA', mitraStatus: 'PENDING' },
+            where: {
+              OR: [
+                {
+                  role: 'STORE_ADMIN',
+                  OR: [
+                    { mitraStatus: 'PENDING' },
+                    { isActive: false },
+                    { storeId: null },
+                  ],
+                },
+                {
+                  role: 'MITRA',
+                  OR: [{ mitraStatus: 'PENDING' }, { isActive: false }],
+                },
+              ],
+            },
+            select: { id: true },
+          })
+        : Promise.resolve([]),
+
+      // 8b. Pending user accounts awaiting approval/activation (Superadmin only: STORE_ADMIN & MITRA nonaktif / pending)
+      !isStoreAdmin
+        ? prisma.user.findMany({
+            where: {
+              role: { in: ['STORE_ADMIN', 'MITRA'] },
+              OR: [{ mitraStatus: 'PENDING' }, { isActive: false }],
+            },
             select: { id: true },
           })
         : Promise.resolve([]),
@@ -528,6 +559,7 @@ export async function GET() {
     const ads = adRecords.length
     const liveStreams = liveStreamRecords.length
     const pendingMitras = pendingMitraRecords.length
+    const pendingUsers = pendingUserRecords.length
 
     // Actionable orders count: murni hanya pesanan berstatus PAID (perlu diproses / packing / serah kurir)
     const totalOrdersActionable = ordersNeedProcessing
@@ -544,7 +576,8 @@ export async function GET() {
       ads,
       live: liveStreams,
       mitras: pendingMitras,
-      // Total lonceng terpadu mencakup seluruh notifikasi termasuk pesan chat & bantuan
+      users: pendingUsers,
+      // Total lonceng terpadu mencakup seluruh notifikasi termasuk akun baru yang menunggu ACC
       total:
         totalOrdersActionable +
         unreadChat +
@@ -554,7 +587,8 @@ export async function GET() {
         returns +
         ads +
         liveStreams +
-        pendingMitras,
+        pendingMitras +
+        pendingUsers,
     }
 
     return NextResponse.json({
@@ -567,6 +601,7 @@ export async function GET() {
         ads: adRecords.map((a) => a.id),
         live: liveStreamRecords.map((l) => l.id),
         mitras: pendingMitraRecords.map((m) => m.id),
+        users: pendingUserRecords.map((u) => u.id),
         finance: pendingWithdrawalRecords.map((w) => w.id),
         chat: unreadChatIds,
         chatHelp: unreadChatHelpIds,
@@ -590,6 +625,7 @@ export async function GET() {
           ads: 0,
           live: 0,
           mitras: 0,
+          users: 0,
           total: 0,
         },
         activeIds: {
@@ -599,6 +635,7 @@ export async function GET() {
           ads: [],
           live: [],
           mitras: [],
+          users: [],
           finance: [],
           chat: [],
           chatHelp: [],

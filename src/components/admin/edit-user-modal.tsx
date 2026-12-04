@@ -73,8 +73,16 @@ export default function EditUserModal({
         isActive: formData.isActive,
       }
 
-      if (formData.role === 'MITRA' && formData.mitraStatus) {
+      if (
+        (formData.role === 'MITRA' || formData.role === 'STORE_ADMIN') &&
+        formData.mitraStatus
+      ) {
         updateData.mitraStatus = formData.mitraStatus
+      } else if (
+        (formData.role === 'MITRA' || formData.role === 'STORE_ADMIN') &&
+        formData.isActive
+      ) {
+        updateData.mitraStatus = 'APPROVED'
       }
 
       const res = await fetch(`/api/admin/users/${user.id}`, {
@@ -89,6 +97,9 @@ export default function EditUserModal({
       }
 
       toast.success('Akun pengguna berhasil diperbarui!')
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('admin-notifications-refresh'))
+      }
       onSuccess()
       onClose()
     } catch (error) {
@@ -240,11 +251,12 @@ export default function EditUserModal({
                 </p>
               </div>
 
-              {/* Status Verification for Store */}
-              {formData.role === 'MITRA' && (
+              {/* Status Verification for Store / Mitra */}
+              {(formData.role === 'MITRA' ||
+                formData.role === 'STORE_ADMIN') && (
                 <div>
                   <label className="mb-1.5 block font-semibold text-slate-700 dark:text-slate-300">
-                    Status Verifikasi Toko
+                    Status Verifikasi Toko / Mitra
                   </label>
                   <CustomSelect
                     value={formData.mitraStatus || ''}
