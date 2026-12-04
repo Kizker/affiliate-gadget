@@ -334,7 +334,7 @@ export async function GET(req: NextRequest) {
       })
 
       const averageRating =
-        totalReviews > 0 ? Number((sumRating / totalReviews).toFixed(1)) : 5.0
+        totalReviews > 0 ? Number((sumRating / totalReviews).toFixed(1)) : 0
 
       return NextResponse.json({
         success: true,

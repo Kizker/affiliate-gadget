@@ -193,7 +193,8 @@ export function createWhatsAppOtp(
   identifier: string,
   phone: string,
   purpose: OtpPurpose = 'LOGIN',
-  customCode?: string
+  customCode?: string,
+  skipAutoDispatch = false
 ): {
   code: string
   whatsappUrl: string
@@ -228,8 +229,8 @@ export function createWhatsAppOtp(
   const message = getOtpMessage(code, purpose)
   const whatsappUrl = `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`
 
-  // Dispatch automated WhatsApp message via Zenziva provider
-  if (phone) {
+  // Dispatch automated WhatsApp message via Zenziva/OpenWA provider (if not handled by awaited caller)
+  if (phone && !skipAutoDispatch) {
     import('@/lib/notifications/whatsapp-provider')
       .then(({ sendWhatsApp }) => {
         sendWhatsApp(normalizedPhone, message).catch((err) =>
@@ -244,6 +245,71 @@ export function createWhatsAppOtp(
     whatsappUrl,
     expiresInSeconds: 300,
     message,
+  }
+}
+
+/**
+ * Generates a 6-digit OTP and awaits actual WhatsApp gateway delivery.
+ * Returns `sent: false` with `errorMessage` if WhatsApp dispatch fails so callers
+ * never falsely claim the OTP was delivered.
+ */
+export async function createAndSendWhatsAppOtp(
+  identifier: string,
+  phone: string,
+  purpose: OtpPurpose = 'LOGIN',
+  customCode?: string
+): Promise<{
+  code: string
+  whatsappUrl: string
+  expiresInSeconds: number
+  message: string
+  sent: boolean
+  provider?: string
+  errorMessage?: string
+}> {
+  const otpData = createWhatsAppOtp(
+    identifier,
+    phone,
+    purpose,
+    customCode,
+    true
+  )
+  const normalizedPhone = normalizePhoneForWhatsApp(phone)
+
+  try {
+    const { sendWhatsApp } =
+      await import('@/lib/notifications/whatsapp-provider')
+    const waResult = await sendWhatsApp(normalizedPhone, otpData.message)
+
+    if (!waResult.success) {
+      // Hapus OTP yang gagal dikirim agar tidak menyisakan token usang
+      const data = loadData()
+      if (data.otps) {
+        delete data.otps[`${identifier.toLowerCase()}:${purpose}`]
+        saveData(data)
+      }
+      return {
+        ...otpData,
+        sent: false,
+        provider: waResult.provider,
+        errorMessage:
+          waResult.errorMessage || 'Layanan WhatsApp gagal mengirim kode OTP',
+      }
+    }
+
+    return {
+      ...otpData,
+      sent: true,
+      provider: waResult.provider,
+    }
+  } catch (err: any) {
+    console.error('[CREATE_AND_SEND_WHATSAPP_OTP ERROR]:', err)
+    return {
+      ...otpData,
+      sent: false,
+      errorMessage:
+        err?.message || 'Terjadi kendala saat menghubungi WhatsApp gateway',
+    }
   }
 }
 

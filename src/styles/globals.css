@@ -217,9 +217,22 @@
     }
   }
 
-  /* Custom smooth scrolling - slower duration */
-  html {
-    scroll-behavior: smooth;
+  /* Custom smooth scrolling - desktop only; mobile uses instant scroll to prevent iOS pull-to-refresh bounce & header offset bug */
+  @media screen and (min-width: 769px) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* iOS dynamic viewport fix: prevents 100vh overshoot (>100dvh) that hides sticky top headers after pull-to-refresh */
+  @media screen and (max-width: 768px) {
+    html {
+      scroll-behavior: auto !important;
+    }
+    .min-h-screen {
+      min-height: -webkit-fill-available;
+      min-height: 100dvh;
+    }
   }
 
   /* Slow scroll container for landing page */

@@ -33,6 +33,10 @@ import {
   getRemainingReturnableQuantityForItem,
 } from '@/lib/order-return-utils'
 import {
+  parseCancelRequest,
+  calculateCancelRefundBreakdown,
+} from '@/lib/order-cancel-request'
+import {
   OrderDetailProps,
   OrderDetailItem,
   statusConfig,
@@ -230,7 +234,14 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
       const result = await res.json()
 
       if (res.ok && result.success) {
-        toast.success('Pesanan berhasil dibatalkan.')
+        if (result.pendingApproval) {
+          toast.success(
+            result.message ||
+              'Pengajuan pembatalan dikirim. Menunggu persetujuan Admin Toko.'
+          )
+        } else {
+          toast.success(result.message || 'Pesanan berhasil dibatalkan.')
+        }
         setCancelModalOpen(false)
         router.refresh()
       } else {
@@ -397,8 +408,22 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
 
   const effectiveOrderForDisplay = order
 
+  const cancelRequest = useMemo(
+    () => parseCancelRequest(order.notes),
+    [order.notes]
+  )
+  const cancelRefundPreview = useMemo(
+    () => calculateCancelRefundBreakdown(order.total),
+    [order.total]
+  )
+  const isPaidOrderForCancel = order.status !== 'PENDING_PAYMENT'
+
   const canCancel =
-    order.status === 'PENDING_PAYMENT' || order.status === 'PAID'
+    (order.status === 'PENDING_PAYMENT' ||
+      order.status === 'PAID' ||
+      order.status === 'IN_PROGRESS') &&
+    cancelRequest?.status !== 'PENDING' &&
+    cancelRequest?.status !== 'REJECTED'
   const canConfirmReceived =
     (order.status === 'IN_PROGRESS' || order.status === 'SHIPPED') &&
     !order.customerConfirmedAt
@@ -633,6 +658,7 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
             auditTimeline={auditTimeline}
             chatParams={chatParams}
             canCancel={canCancel}
+            cancelRequest={cancelRequest}
             canConfirmReceived={canConfirmReceived}
             canManuallyComplete={canManuallyComplete}
             isCompleted={isCompleted}
@@ -710,6 +736,7 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
                   order={effectiveOrderForDisplay}
                   chatParams={chatParams}
                   canCancel={canCancel}
+                  cancelRequest={cancelRequest}
                   canConfirmReceived={canConfirmReceived}
                   canManuallyComplete={canManuallyComplete}
                   isCompleted={isCompleted}
@@ -762,6 +789,9 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
         onReasonChange={setCancelReason}
         onConfirmCancel={handleCancelOrder}
         isCancelling={isCancelling}
+        isPaidOrder={isPaidOrderForCancel}
+        orderTotal={order.total}
+        midtransTransferFee={cancelRefundPreview.midtransTransferFee}
       />
 
       {/* Integrated 30-Day Warranty Claim Modal */}

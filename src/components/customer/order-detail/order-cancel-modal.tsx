@@ -1,8 +1,16 @@
 'use client'
 
 import React from 'react'
-import { Ban, XCircle } from 'lucide-react'
+import { Ban, XCircle, Clock } from 'lucide-react'
 import { CustomSelect } from '@/components/ui/custom-select'
+
+const formatRupiah = (amount: number) =>
+  new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.round(amount || 0))
 
 interface OrderCancelModalProps {
   isOpen: boolean
@@ -12,6 +20,9 @@ interface OrderCancelModalProps {
   onReasonChange: (reason: string) => void
   onConfirmCancel: () => void
   isCancelling: boolean
+  isPaidOrder?: boolean
+  orderTotal?: number
+  midtransTransferFee?: number
 }
 
 export function OrderCancelModal({
@@ -22,8 +33,16 @@ export function OrderCancelModal({
   onReasonChange,
   onConfirmCancel,
   isCancelling,
+  isPaidOrder = false,
+  orderTotal = 0,
+  midtransTransferFee = 4000,
 }: OrderCancelModalProps) {
   if (!isOpen) return null
+
+  const estimatedRefund = Math.max(
+    0,
+    Math.round(orderTotal - midtransTransferFee)
+  )
 
   return (
     <div className="backdrop-blur-xs fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
@@ -34,7 +53,7 @@ export function OrderCancelModal({
               <Ban className="h-4 w-4" />
             </div>
             <h3 className="text-base font-black text-slate-950 dark:text-white">
-              Batalkan Pesanan
+              {isPaidOrder ? 'Ajukan Pembatalan Pesanan' : 'Batalkan Pesanan'}
             </h3>
           </div>
           <button
@@ -46,13 +65,56 @@ export function OrderCancelModal({
         </div>
 
         <p className="mb-4 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-          Apakah Anda yakin ingin membatalkan pesanan{' '}
-          <span className="font-mono font-bold text-slate-950 dark:text-white">
-            #{orderNumber}
-          </span>
-          ? Pembatalan hanya dapat dilakukan sebelum barang diserahkan ke kurir
-          pengiriman.
+          {isPaidOrder ? (
+            <>
+              Dana pesanan{' '}
+              <span className="font-mono font-bold text-slate-950 dark:text-white">
+                #{orderNumber}
+              </span>{' '}
+              sudah masuk ke Dana Escrow. Pengajuan pembatalan akan{' '}
+              <span className="font-semibold text-slate-900 dark:text-slate-200">
+                menunggu persetujuan Admin Toko
+              </span>{' '}
+              terlebih dahulu sebelum dana dikembalikan via Midtrans.
+            </>
+          ) : (
+            <>
+              Apakah Anda yakin ingin membatalkan pesanan{' '}
+              <span className="font-mono font-bold text-slate-950 dark:text-white">
+                #{orderNumber}
+              </span>
+              ? Pembatalan hanya dapat dilakukan sebelum barang diserahkan ke
+              kurir pengiriman.
+            </>
+          )}
         </p>
+
+        {isPaidOrder && orderTotal > 0 && (
+          <div className="mb-4 space-y-1.5 rounded-2xl border border-amber-200/80 bg-amber-50/60 p-3 text-xs dark:border-amber-900/50 dark:bg-amber-950/20">
+            <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
+              <Clock className="h-3.5 w-3.5 shrink-0" />
+              <span>Estimasi Pengembalian Dana Escrow (Midtrans)</span>
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
+              <span>Total Dibayar</span>
+              <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                {formatRupiah(orderTotal)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-rose-600 dark:text-rose-400">
+              <span>Potongan Biaya Transfer Midtrans</span>
+              <span className="font-mono font-semibold">
+                - {formatRupiah(midtransTransferFee)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between border-t border-amber-200/70 pt-1.5 text-xs font-bold text-slate-950 dark:border-amber-900/50 dark:text-white">
+              <span>Dana Kembali ke Rekening</span>
+              <span className="font-mono text-emerald-700 dark:text-emerald-400">
+                {formatRupiah(estimatedRefund)}
+              </span>
+            </div>
+          </div>
+        )}
 
         <div className="mb-5">
           <label className="mb-2 block text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -96,7 +158,11 @@ export function OrderCancelModal({
             disabled={isCancelling}
             className="shadow-xs cursor-pointer rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-700 disabled:opacity-50"
           >
-            {isCancelling ? 'Membatalkan...' : 'Ya, Batalkan Pesanan'}
+            {isCancelling
+              ? 'Mengirim...'
+              : isPaidOrder
+                ? 'Ajukan Pembatalan'
+                : 'Ya, Batalkan Pesanan'}
           </button>
         </div>
       </div>

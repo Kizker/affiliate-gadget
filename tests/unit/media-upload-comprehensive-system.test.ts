@@ -172,7 +172,7 @@ describe('Comprehensive Media Upload & System-Wide Verification Suite', () => {
   })
 
   describe('3. Customer & Admin Chat Upload Integration', () => {
-    it('verifies customer chat uses processMediaUploadFile and clean accept', () => {
+    it('verifies customer chat uses processMediaUploadFile with chat context and clean accept', () => {
       const customerChatPath = path.join(
         rootDir,
         'src',
@@ -184,17 +184,19 @@ describe('Comprehensive Media Upload & System-Wide Verification Suite', () => {
       )
       const content = fs.readFileSync(customerChatPath, 'utf-8')
 
+      expect(content).toContain("from '@/lib/media-upload-client'")
       expect(content).toContain(
-        "import { processMediaUploadFile } from '@/lib/media-upload-client'"
+        "await processMediaUploadFile(file, { context: 'chat' })"
       )
-      expect(content).toContain('await processMediaUploadFile(file)')
-      expect(content).toContain('accept="image/jpeg,image/png,video/mp4"')
+      expect(content).toContain(
+        'accept="image/jpeg,image/png,video/mp4,video/quicktime,.mov,.m4v"'
+      )
       expect(content).not.toContain(
         'Hanya file foto (JPG, PNG, WebP) dan video (MP4, WebM, MOV)'
       )
     })
 
-    it('verifies admin chat uses processMediaUploadFile and clean accept', () => {
+    it('verifies admin chat uses processMediaUploadFile with chat context and clean accept', () => {
       const adminChatPath = path.join(
         rootDir,
         'src',
@@ -206,11 +208,13 @@ describe('Comprehensive Media Upload & System-Wide Verification Suite', () => {
       )
       const content = fs.readFileSync(adminChatPath, 'utf-8')
 
+      expect(content).toContain("from '@/lib/media-upload-client'")
       expect(content).toContain(
-        "import { processMediaUploadFile } from '@/lib/media-upload-client'"
+        "await processMediaUploadFile(file, { context: 'chat' })"
       )
-      expect(content).toContain('await processMediaUploadFile(file)')
-      expect(content).toContain('accept="image/jpeg,image/png,video/mp4"')
+      expect(content).toContain(
+        'accept="image/jpeg,image/png,video/mp4,video/quicktime,.mov,.m4v"'
+      )
       expect(content).not.toContain(
         'Hanya file foto (JPG, PNG, WebP) dan video (MP4, WebM, MOV)'
       )

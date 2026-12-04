@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
-import { createWhatsAppOtp, verifyWhatsAppOtp } from '@/lib/two-factor-store'
+import {
+  createAndSendWhatsAppOtp,
+  verifyWhatsAppOtp,
+} from '@/lib/two-factor-store'
 import { normalizeToLocalPhone } from '@/lib/utils'
 
 // GET - Retrieve full user profile
@@ -22,8 +25,10 @@ export async function GET() {
         name: true,
         username: true,
         email: true,
+        emailVerified: true,
         image: true,
         phone: true,
+        phoneVerified: true,
         gender: true,
         birthDate: true,
         bio: true,
@@ -101,41 +106,134 @@ export async function PATCH(request: NextRequest) {
       otp,
     } = body
 
-    // Validate email uniqueness if changing email & enforce WhatsApp OTP
-    const cleanEmail = email ? email.trim().toLowerCase() : undefined
-    if (cleanEmail && cleanEmail !== existingSelf.email.toLowerCase()) {
-      const duplicateEmail = await prisma.user.findFirst({
-        where: {
-          email: cleanEmail,
-          id: { not: existingSelf.id },
-        },
-      })
+    // 1. Deteksi perubahan penting (Email atau Nomor Telepon)
+    const cleanEmail =
+      typeof email === 'string' && email.trim()
+        ? email.trim().toLowerCase()
+        : undefined
+    const isChangingEmail = Boolean(
+      cleanEmail && cleanEmail !== existingSelf.email.toLowerCase()
+    )
 
-      if (duplicateEmail) {
+    // Clean phone (normalize to local 08xxxx format)
+    const rawCleanPhone =
+      phone !== undefined
+        ? (typeof phone === 'string' ? phone.trim() : null) || null
+        : undefined
+    const cleanPhone =
+      rawCleanPhone !== undefined
+        ? rawCleanPhone
+          ? normalizeToLocalPhone(rawCleanPhone) || rawCleanPhone
+          : null
+        : undefined
+    const existingNormalizedPhone = existingSelf.phone
+      ? normalizeToLocalPhone(existingSelf.phone) || existingSelf.phone.trim()
+      : null
+
+    const isAddingNewPhone = Boolean(cleanPhone) && !existingNormalizedPhone
+    const isChangingExistingPhone =
+      Boolean(existingNormalizedPhone) &&
+      cleanPhone !== undefined &&
+      cleanPhone !== existingNormalizedPhone
+    const isChangingPhone = isAddingNewPhone || isChangingExistingPhone
+    const requiresSensitiveOtp = isChangingEmail || isChangingPhone
+
+    // 2. Validasi perubahan penting (Email / Nomor Telepon) & Wajib OTP WhatsApp
+    //    Perubahan biasa (nama, username, gender, tanggal lahir, bio) TIDAK memerlukan OTP.
+    if (requiresSensitiveOtp) {
+      if (isChangingEmail && cleanEmail) {
+        const duplicateEmail = await prisma.user.findFirst({
+          where: {
+            email: cleanEmail,
+            id: { not: existingSelf.id },
+          },
+        })
+
+        if (duplicateEmail) {
+          return NextResponse.json(
+            { error: 'Alamat email sudah digunakan oleh akun lain' },
+            { status: 400 }
+          )
+        }
+      }
+
+      if (isChangingPhone && cleanPhone) {
+        const duplicatePhone = await prisma.user.findFirst({
+          where: {
+            OR: [{ phone: cleanPhone }, { phone: rawCleanPhone || cleanPhone }],
+            id: { not: existingSelf.id },
+          },
+        })
+
+        if (duplicatePhone) {
+          return NextResponse.json(
+            { error: 'Nomor telepon sudah digunakan oleh akun lain' },
+            { status: 400 }
+          )
+        }
+      }
+
+      // Target nomor WhatsApp untuk OTP:
+      // - Jika tambah/ganti nomor HP -> kirim ke nomor HP baru untuk memverifikasi kepemilikan nomor
+      // - Jika ganti email saja atau hapus nomor HP -> kirim ke nomor HP terdaftar saat ini
+      const targetPhone =
+        isChangingPhone && cleanPhone
+          ? cleanPhone
+          : existingNormalizedPhone || cleanPhone
+
+      if (!targetPhone || targetPhone.trim().length < 8) {
         return NextResponse.json(
-          { error: 'Alamat email sudah digunakan oleh akun lain' },
+          {
+            error:
+              'Nomor WhatsApp aktif diperlukan untuk menerima kode verifikasi OTP sebelum mengubah email atau nomor telepon.',
+          },
           { status: 400 }
         )
       }
 
-      const targetPhone =
-        existingSelf.phone && existingSelf.phone.trim().length >= 8
-          ? existingSelf.phone
-          : '081289001122'
+      const storeOtpPurpose = isChangingPhone ? 'CHANGE_PHONE' : 'CHANGE_EMAIL'
+      const uiOtpPurpose = isAddingNewPhone
+        ? 'ADD_PHONE'
+        : isChangingPhone
+          ? 'CHANGE_PHONE'
+          : 'CHANGE_EMAIL'
 
-      // If action is request-email-otp or otp is not provided, trigger OTP
-      if (action === 'request-email-otp' || !otp || String(otp).trim() === '') {
-        const otpData = createWhatsAppOtp(
+      const isRequestingOtp =
+        action === 'request-email-otp' ||
+        action === 'request-phone-otp' ||
+        action === 'request-otp'
+
+      // Jika belum menyertakan OTP valid -> kirim OTP ke WhatsApp (awaited) dan STOP (JANGAN simpan ke DB!)
+      if (isRequestingOtp || !otp || String(otp).trim() === '') {
+        const otpData = await createAndSendWhatsAppOtp(
           existingSelf.id,
           targetPhone,
-          'CHANGE_EMAIL'
+          storeOtpPurpose
         )
+
+        if (!otpData.sent) {
+          return NextResponse.json(
+            {
+              error: `Gagal mengirim kode OTP ke WhatsApp (${otpData.errorMessage || 'layanan WhatsApp tidak tersedia'}). Perubahan profil belum disimpan.`,
+              whatsappFailed: true,
+            },
+            { status: 502 }
+          )
+        }
+
         const masked = targetPhone.replace(/(\d{4})\d+(\d{3})/, '$1****$2')
 
         return NextResponse.json({
           requiresOtp: true,
+          otpPurpose: uiOtpPurpose,
           message:
-            'Verifikasi OTP WhatsApp diperlukan untuk mengubah alamat email',
+            isChangingEmail && isChangingPhone
+              ? 'Verifikasi OTP WhatsApp diperlukan untuk mengubah email dan nomor telepon'
+              : isAddingNewPhone
+                ? 'Verifikasi OTP WhatsApp diperlukan untuk menambahkan nomor telepon'
+                : isChangingPhone
+                  ? 'Verifikasi OTP WhatsApp diperlukan untuk mengubah nomor telepon'
+                  : 'Verifikasi OTP WhatsApp diperlukan untuk mengubah alamat email',
           phone: targetPhone,
           maskedPhone: masked,
           whatsappUrl: otpData.whatsappUrl,
@@ -145,18 +243,18 @@ export async function PATCH(request: NextRequest) {
         })
       }
 
-      // Verify OTP
+      // Verifikasi ketat kode OTP sebelum menyentuh database
       const verifyRes = verifyWhatsAppOtp(
         existingSelf.id,
         String(otp).trim(),
-        'CHANGE_EMAIL'
+        storeOtpPurpose
       )
       if (!verifyRes.success) {
         return NextResponse.json(
           {
             error:
               verifyRes.error ||
-              'Kode OTP WhatsApp untuk ganti email tidak cocok',
+              'Kode OTP WhatsApp tidak cocok atau kedaluwarsa. Perubahan profil belum disimpan.',
           },
           { status: 400 }
         )
@@ -209,87 +307,6 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
-    // Clean phone (normalize to local 08xxxx format)
-    const rawCleanPhone =
-      phone !== undefined
-        ? (typeof phone === 'string' ? phone.trim() : null) || null
-        : undefined
-    const cleanPhone =
-      rawCleanPhone !== undefined
-        ? rawCleanPhone
-          ? normalizeToLocalPhone(rawCleanPhone) || rawCleanPhone
-          : null
-        : undefined
-    const existingNormalizedPhone = existingSelf.phone
-      ? normalizeToLocalPhone(existingSelf.phone) || existingSelf.phone.trim()
-      : null
-
-    const isAddingNewPhone = Boolean(cleanPhone) && !existingNormalizedPhone
-    const isChangingExistingPhone =
-      Boolean(cleanPhone) &&
-      Boolean(existingNormalizedPhone) &&
-      cleanPhone !== existingNormalizedPhone
-
-    // Validate phone uniqueness & enforce WhatsApp OTP ONLY if adding or changing phone number
-    if (cleanPhone && (isAddingNewPhone || isChangingExistingPhone)) {
-      const duplicatePhone = await prisma.user.findFirst({
-        where: {
-          OR: [{ phone: cleanPhone }, { phone: rawCleanPhone || cleanPhone }],
-          id: { not: existingSelf.id },
-        },
-      })
-
-      if (duplicatePhone) {
-        return NextResponse.json(
-          { error: 'Nomor telepon sudah digunakan oleh akun lain' },
-          { status: 400 }
-        )
-      }
-
-      const phoneOtpPurpose = isAddingNewPhone ? 'ADD_PHONE' : 'CHANGE_PHONE'
-
-      // If action is request-phone-otp or otp is not provided, trigger OTP
-      if (action === 'request-phone-otp' || !otp || String(otp).trim() === '') {
-        const otpData = createWhatsAppOtp(
-          existingSelf.id,
-          cleanPhone,
-          'CHANGE_PHONE'
-        )
-        const masked = cleanPhone.replace(/(\d{4})\d+(\d{3})/, '$1****$2')
-
-        return NextResponse.json({
-          requiresOtp: true,
-          otpPurpose: phoneOtpPurpose,
-          message: isAddingNewPhone
-            ? 'Verifikasi OTP WhatsApp diperlukan untuk menambahkan nomor telepon'
-            : 'Verifikasi OTP WhatsApp diperlukan untuk mengubah nomor telepon',
-          phone: cleanPhone,
-          maskedPhone: masked,
-          whatsappUrl: otpData.whatsappUrl,
-          otpPreview:
-            process.env.NODE_ENV !== 'production' ? otpData.code : undefined,
-          expiresInSeconds: otpData.expiresInSeconds,
-        })
-      }
-
-      // Verify OTP
-      const verifyRes = verifyWhatsAppOtp(
-        existingSelf.id,
-        String(otp).trim(),
-        'CHANGE_PHONE'
-      )
-      if (!verifyRes.success) {
-        return NextResponse.json(
-          {
-            error:
-              verifyRes.error ||
-              'Kode OTP WhatsApp untuk verifikasi nomor telepon tidak cocok',
-          },
-          { status: 400 }
-        )
-      }
-    }
-
     // Clean gender
     const cleanGender =
       gender !== undefined
@@ -312,12 +329,17 @@ export async function PATCH(request: NextRequest) {
     const updatePayload: Record<string, any> = {
       ...(cleanName !== undefined && { name: cleanName }),
       ...(cleanUsername !== undefined && { username: cleanUsername }),
-      ...(cleanEmail && { email: cleanEmail }),
+      ...(cleanEmail && {
+        email: cleanEmail,
+        ...(isChangingEmail ? { emailVerified: new Date() } : {}),
+      }),
       ...(cleanPhone !== undefined && {
         phone: cleanPhone,
-        ...(isAddingNewPhone || isChangingExistingPhone
+        ...(isAddingNewPhone || (isChangingExistingPhone && cleanPhone)
           ? { phoneVerified: new Date() }
-          : {}),
+          : !cleanPhone
+            ? { phoneVerified: null }
+            : {}),
       }),
       ...(cleanGender !== undefined && { gender: cleanGender }),
       ...(parsedBirthDate !== undefined && { birthDate: parsedBirthDate }),

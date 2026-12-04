@@ -42,6 +42,7 @@ import {
   Laptop,
   LogOut,
   AlertCircle,
+  AlertTriangle,
   FileText,
   ShoppingBag,
   CreditCard,
@@ -144,6 +145,8 @@ function CustomerSettingsContent() {
   const [loggingOutOther, setLoggingOutOther] = useState(false)
 
   // OTP WhatsApp Verification states
+  const [emailVerified, setEmailVerified] = useState(false)
+  const [phoneVerified, setPhoneVerified] = useState(false)
   const [isOtpModalOpen, setIsOtpModalOpen] = useState(false)
   const [otpPurpose, setOtpPurpose] = useState<
     '2FA' | 'CHANGE_PASSWORD' | 'CHANGE_EMAIL' | 'CHANGE_PHONE' | 'ADD_PHONE'
@@ -165,9 +168,11 @@ function CustomerSettingsContent() {
         setUsername(data.user.username || '')
         setEmail(data.user.email || '')
         setInitialEmail(data.user.email || '')
+        setEmailVerified(Boolean(data.user.email && data.user.emailVerified))
         const normalizedPhone = normalizeToLocalPhone(data.user.phone || '')
         setPhone(normalizedPhone)
         setInitialPhone(normalizedPhone)
+        setPhoneVerified(Boolean(normalizedPhone && data.user.phoneVerified))
         setGender(data.user.gender || '')
         if (data.user.birthDate) {
           const date = new Date(data.user.birthDate)
@@ -406,6 +411,11 @@ function CustomerSettingsContent() {
   const handleSaveProfile = async (otpToVerify?: string | React.MouseEvent) => {
     const otpCodeStr = typeof otpToVerify === 'string' ? otpToVerify : undefined
 
+    // Cegah klik tombol Simpan di belakang modal saat verifikasi OTP sedang berlangsung
+    if (isOtpModalOpen && !otpCodeStr) {
+      return
+    }
+
     if (!name.trim()) {
       toast({
         title: 'Nama lengkap wajib diisi',
@@ -423,6 +433,9 @@ function CustomerSettingsContent() {
 
     setSaving(true)
     try {
+      const normalizedCurrentPhone = phone.trim()
+        ? normalizeToLocalPhone(phone.trim()) || phone.trim()
+        : ''
       const res = await fetch('/api/user/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -430,15 +443,11 @@ function CustomerSettingsContent() {
           name: name.trim(),
           username: username.trim(),
           email: email.trim(),
-          phone: phone.trim(),
+          phone: normalizedCurrentPhone,
           gender: gender || null,
           birthDate: birthDate || null,
           bio: bio.trim(),
-          otp:
-            otpCodeStr ||
-            (otpPurpose === 'CHANGE_EMAIL' && otpCode.trim()
-              ? otpCode.trim()
-              : undefined),
+          otp: otpCodeStr || undefined,
         }),
       })
 
@@ -448,9 +457,9 @@ function CustomerSettingsContent() {
         if (data.requiresOtp) {
           setOtpPurpose(
             data.otpPurpose ||
-              (!initialPhone && phone.trim()
+              (!initialPhone && normalizedCurrentPhone
                 ? 'ADD_PHONE'
-                : initialPhone && phone.trim() !== initialPhone
+                : initialPhone && normalizedCurrentPhone !== initialPhone
                   ? 'CHANGE_PHONE'
                   : 'CHANGE_EMAIL')
           )
@@ -466,7 +475,16 @@ function CustomerSettingsContent() {
         }
 
         setInitialEmail(email.trim())
-        setInitialPhone(normalizeToLocalPhone(phone.trim()))
+        setInitialPhone(normalizedCurrentPhone)
+        if (data.user) {
+          setEmailVerified(Boolean(data.user.email && data.user.emailVerified))
+          setPhoneVerified(
+            Boolean(
+              normalizeToLocalPhone(data.user.phone || '') &&
+              data.user.phoneVerified
+            )
+          )
+        }
         setIsOtpModalOpen(false)
         setOtpCode('')
         await update()
@@ -487,6 +505,24 @@ function CustomerSettingsContent() {
       })
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleCloseOtpModal = () => {
+    const wasProfileChange =
+      otpPurpose === 'CHANGE_EMAIL' ||
+      otpPurpose === 'CHANGE_PHONE' ||
+      otpPurpose === 'ADD_PHONE'
+    setIsOtpModalOpen(false)
+    setOtpCode('')
+    if (wasProfileChange) {
+      // Batalkan perubahan sensitif yang belum terverifikasi OTP dan sinkronkan ulang dengan DB
+      setEmail(initialEmail)
+      setPhone(initialPhone)
+      fetchProfile()
+      toast({
+        title: 'Verifikasi OTP dibatalkan, perubahan belum disimpan',
+      })
     }
   }
 
@@ -986,10 +1022,23 @@ function CustomerSettingsContent() {
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   Alamat Email <span className="text-red-500">*</span>
                 </label>
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-100/80 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
-                  <Check className="h-3 w-3" />
-                  Terverifikasi
-                </span>
+                {initialEmail &&
+                email.trim().toLowerCase() !== initialEmail.toLowerCase() ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300">
+                    <ShieldCheck className="h-3 w-3" />
+                    Perlu Verifikasi
+                  </span>
+                ) : email.trim() && emailVerified ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-100/80 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
+                    <Check className="h-3 w-3" />
+                    Terverifikasi
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                    <AlertTriangle className="h-3 w-3" />
+                    Belum Terverifikasi
+                  </span>
+                )}
               </div>
               <input
                 type="email"
@@ -1008,10 +1057,26 @@ function CustomerSettingsContent() {
                   Nomor Telepon / WhatsApp{' '}
                   <span className="text-red-500">*</span>
                 </label>
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-100/80 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
-                  <Check className="h-3 w-3" />
-                  Terverifikasi
-                </span>
+                {!initialPhone && !phone.trim() ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    Belum Diisi
+                  </span>
+                ) : normalizeToLocalPhone(phone.trim()) !== initialPhone ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300">
+                    <ShieldCheck className="h-3 w-3" />
+                    Perlu Verifikasi
+                  </span>
+                ) : phoneVerified ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-100/80 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
+                    <Check className="h-3 w-3" />
+                    Terverifikasi
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                    <AlertTriangle className="h-3 w-3" />
+                    Belum Terverifikasi
+                  </span>
+                )}
               </div>
               <input
                 type="tel"
@@ -1244,10 +1309,15 @@ function CustomerSettingsContent() {
                         <ShieldCheck className="h-3 w-3 text-orange-600" />
                         Perlu OTP WhatsApp
                       </span>
-                    ) : (
+                    ) : email.trim() && emailVerified ? (
                       <span className="shadow-2xs inline-flex items-center gap-1 rounded-full border border-slate-200/70 bg-white px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
                         <CheckCircle2 className="h-3 w-3 text-emerald-600" />
                         Terverifikasi
+                      </span>
+                    ) : (
+                      <span className="shadow-2xs inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700">
+                        <AlertTriangle className="h-3 w-3 text-amber-600" />
+                        Belum Terverifikasi
                       </span>
                     )}
                   </div>
@@ -1281,10 +1351,26 @@ function CustomerSettingsContent() {
                       Nomor Telepon / WhatsApp{' '}
                       <span className="text-red-500">*</span>
                     </label>
-                    <span className="shadow-2xs inline-flex items-center gap-1 rounded-full border border-slate-200/70 bg-white px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                      <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                      WhatsApp Aktif
-                    </span>
+                    {!initialPhone && !phone.trim() ? (
+                      <span className="shadow-2xs inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
+                        Belum Diisi
+                      </span>
+                    ) : normalizeToLocalPhone(phone.trim()) !== initialPhone ? (
+                      <span className="shadow-2xs inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold text-orange-700">
+                        <ShieldCheck className="h-3 w-3 text-orange-600" />
+                        Perlu Verifikasi
+                      </span>
+                    ) : phoneVerified ? (
+                      <span className="shadow-2xs inline-flex items-center gap-1 rounded-full border border-slate-200/70 bg-white px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                        <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                        Terverifikasi
+                      </span>
+                    ) : (
+                      <span className="shadow-2xs inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700">
+                        <AlertTriangle className="h-3 w-3 text-amber-600" />
+                        Belum Terverifikasi
+                      </span>
+                    )}
                   </div>
                   <div className="relative flex items-center">
                     <Phone className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" />
@@ -2546,7 +2632,7 @@ function CustomerSettingsContent() {
               {/* Close Button */}
               <button
                 type="button"
-                onClick={() => setIsOtpModalOpen(false)}
+                onClick={handleCloseOtpModal}
                 className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
@@ -2629,7 +2715,7 @@ function CustomerSettingsContent() {
               <div className="mt-6 flex gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setIsOtpModalOpen(false)}
+                  onClick={handleCloseOtpModal}
                   className="w-1/2 rounded-full border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95"
                 >
                   Batal

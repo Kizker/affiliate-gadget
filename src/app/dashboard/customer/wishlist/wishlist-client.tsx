@@ -29,11 +29,11 @@ export default function WishlistClient() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/50 text-slate-900 selection:bg-orange-500 selection:text-white dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-[100dvh] bg-slate-50/50 text-slate-900 selection:bg-orange-500 selection:text-white dark:bg-slate-950 dark:text-slate-100 md:min-h-screen">
       {/* 1. Mobile Layout */}
       <div className="block md:hidden">
         {/* Clean Top Header matching Screenshot 2 */}
-        <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-100 bg-white/95 px-4 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
+        <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-100 bg-white/95 px-4 py-3 backdrop-blur-md [transform:translate3d(0,0,0)] dark:border-slate-800 dark:bg-slate-950/95">
           <button
             type="button"
             onClick={handleBackToProfile}

@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { Minus, Plus, Trash2, ShieldCheck, Gift, Check } from 'lucide-react'
+import { Minus, Plus, Trash2, Check } from 'lucide-react'
 import { useCartStore } from '@/lib/store/cart-store'
 import type { CartItem as CartItemType } from '@/types/cart'
 
@@ -101,16 +101,6 @@ export default function CartItem({ item, embedded = false }: CartItemProps) {
                 </span>
               </p>
             )}
-
-            {/* Included Value Badges (Desktop Only) */}
-            <div className="hidden flex-wrap items-center gap-1.5 pt-0.5 sm:flex">
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/50 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-900/30 dark:bg-emerald-950/40 dark:text-emerald-300">
-                <ShieldCheck className="h-3 w-3" /> Garansi 30 Hari
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-orange-200/50 bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold text-orange-700 dark:border-orange-900/30 dark:bg-orange-950/40 dark:text-orange-300">
-                <Gift className="h-3 w-3" /> Bonus 3-in-1 (Rp 0)
-              </span>
-            </div>
           </div>
 
           {/* Bottom Row: Stepper, Subtotal Price, and Actions (Desktop Only) */}
@@ -168,20 +158,10 @@ export default function CartItem({ item, embedded = false }: CartItemProps) {
         </div>
       </div>
 
-      {/* Mobile-only Section: Moved to left & full width below thumbnail */}
-      <div className="mt-3 space-y-2.5 border-t border-slate-100 pt-3 dark:border-slate-800 sm:hidden">
-        {/* Mobile Badges: Start from the left */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/50 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-900/30 dark:bg-emerald-950/40 dark:text-emerald-300">
-            <ShieldCheck className="h-3 w-3" /> Garansi 30 Hari
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-orange-200/50 bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold text-orange-700 dark:border-orange-900/30 dark:bg-orange-950/40 dark:text-orange-300">
-            <Gift className="h-3 w-3" /> Bonus 3-in-1 (Rp 0)
-          </span>
-        </div>
-
+      {/* Mobile-only Section: Stepper, Subtotal & Delete */}
+      <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800 sm:hidden">
         {/* Mobile Bottom Row: Stepper on left, Price & Delete on right */}
-        <div className="flex items-center justify-between gap-2 pt-0.5">
+        <div className="flex items-center justify-between gap-2">
           {/* Stepper */}
           <div className="flex items-center gap-1 rounded-full border border-slate-200/60 bg-slate-100 p-0.5 dark:border-slate-700/60 dark:bg-slate-800/90">
             <button

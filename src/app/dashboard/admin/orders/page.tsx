@@ -50,6 +50,7 @@ import TaxInvoiceModal from '@/components/modals/tax-invoice-modal'
 import { CheckResiModal } from '@/components/shipping/check-resi-modal'
 import { AdminOrderPaymentCard } from '@/components/admin/orders/admin-order-payment-card'
 import { usePageGuard } from '@/hooks/use-page-guard'
+import { parseCancelRequest } from '@/lib/order-cancel-request'
 import { useAdminNotifications } from '@/context/admin-notifications-context'
 
 interface OrderItem {
@@ -321,6 +322,15 @@ function renderSimpleStatusBadge(order: Order) {
       </span>
     )
   }
+  const cancelReq = parseCancelRequest(order.notes)
+  if (cancelReq?.status === 'PENDING' && order.status !== 'CANCELLED') {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-500" />
+        <span>Pengajuan Batal</span>
+      </span>
+    )
+  }
   if (order.status === 'PAID') {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400">
@@ -391,6 +401,10 @@ const DATE_RANGE_OPTIONS = [
 ] as const
 
 const STATUS_TABS = STATUS_OPTIONS
+
+function formatPrice(amount: number) {
+  return `Rp ${Math.round(amount || 0).toLocaleString('id-ID')}`
+}
 
 function formatDate(dateStr: string, isFull = false) {
   try {
@@ -638,7 +652,8 @@ export default function AdminOrdersPage() {
       const json = await res.json()
       if (res.ok && json.success) {
         toast.success(
-          `Pesanan #${cancelModalOrder.orderNumber} berhasil dibatalkan.`
+          json.message ||
+            `Pesanan #${cancelModalOrder.orderNumber} berhasil dibatalkan.`
         )
         setCancelModalOrder(null)
         setCancelCustomNotes('')
@@ -655,6 +670,89 @@ export default function AdminOrdersPage() {
       toast.error('Terjadi kesalahan jaringan saat membatalkan pesanan')
     } finally {
       setIsCancellingOrder(false)
+    }
+  }
+
+  const [cancelDecisionLoading, setCancelDecisionLoading] = useState<
+    'approve' | 'reject' | null
+  >(null)
+
+  const handleApproveCancelRequest = async (order: Order) => {
+    setCancelDecisionLoading('approve')
+    try {
+      const res = await fetch(`/api/orders/${order.id}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'APPROVE_CANCEL' }),
+      })
+      const json = await res.json()
+      if (res.ok && json.success) {
+        toast.success(
+          json.message ||
+            `Pembatalan #${order.orderNumber} dikonfirmasi & dana escrow dikirim balik via Midtrans.`
+        )
+        setSelectedOrder((prev) =>
+          prev && prev.id === order.id
+            ? {
+                ...prev,
+                status: 'CANCELLED',
+                notes: json.order?.notes ?? prev.notes,
+              }
+            : prev
+        )
+        fetchOrders()
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('orders-updated'))
+          window.dispatchEvent(new CustomEvent('admin-notifications-refresh'))
+        }
+      } else {
+        toast.error(json.error || 'Gagal mengonfirmasi pembatalan pesanan')
+      }
+    } catch {
+      toast.error('Terjadi kesalahan jaringan saat mengonfirmasi pembatalan')
+    } finally {
+      setCancelDecisionLoading(null)
+    }
+  }
+
+  const handleRejectCancelRequest = async (order: Order) => {
+    setCancelDecisionLoading('reject')
+    try {
+      const res = await fetch(`/api/orders/${order.id}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'REJECT_CANCEL',
+          rejectionReason:
+            'Pesanan sedang dipersiapkan untuk pengiriman oleh toko.',
+        }),
+      })
+      const json = await res.json()
+      if (res.ok && json.success) {
+        toast.info(
+          json.message ||
+            'Pengajuan pembatalan ditolak. Pesanan dilanjutkan ke pengiriman.'
+        )
+        setSelectedOrder((prev) =>
+          prev && prev.id === order.id
+            ? {
+                ...prev,
+                notes: json.order?.notes ?? prev.notes,
+              }
+            : prev
+        )
+        fetchOrders()
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('orders-updated'))
+          window.dispatchEvent(new CustomEvent('admin-notifications-refresh'))
+        }
+      } else {
+        toast.error(json.error || 'Gagal menolak pengajuan pembatalan')
+      }
+    } catch {
+      toast.error('Terjadi kesalahan jaringan saat memproses keputusan')
+    } finally {
+      setCancelDecisionLoading(null)
     }
   }
 
@@ -1457,13 +1555,35 @@ export default function AdminOrdersPage() {
                     </div>
 
                     {/* Status Pill in Header */}
-                    <div className="shadow-2xs inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200/90 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 sm:px-3 sm:py-1 sm:text-xs">
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-slate-500 dark:bg-slate-400" />
-                      <span>
-                        {statusConfig[selectedOrder.status]?.label ||
-                          selectedOrder.status}
-                      </span>
-                    </div>
+                    {(() => {
+                      const req = parseCancelRequest(selectedOrder.notes)
+                      const isPendingCancel =
+                        req?.status === 'PENDING' &&
+                        selectedOrder.status !== 'CANCELLED'
+                      return (
+                        <div
+                          className={`shadow-2xs inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold sm:px-3 sm:py-1 sm:text-xs ${
+                            isPendingCancel
+                              ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300'
+                              : 'border-slate-200/90 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                              isPendingCancel
+                                ? 'animate-pulse bg-rose-500'
+                                : 'bg-slate-500 dark:bg-slate-400'
+                            }`}
+                          />
+                          <span>
+                            {isPendingCancel
+                              ? 'Pengajuan Batal'
+                              : statusConfig[selectedOrder.status]?.label ||
+                                selectedOrder.status}
+                          </span>
+                        </div>
+                      )
+                    })()}
                   </div>
 
                   {/* Order Number + Copy & Timestamp (Strict Max 2 Rows) */}
@@ -1513,6 +1633,94 @@ export default function AdminOrdersPage() {
               <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:space-y-6 sm:p-7">
                 {/* Stacked Vertical Cards Layout (Susun Kebawah, Tidak Sampingan) */}
                 <div className="w-full space-y-4 text-xs">
+                  {/* Banner Pengajuan Pembatalan dari Pembeli / Status Refund Escrow Midtrans */}
+                  {(() => {
+                    const cancelReq = parseCancelRequest(selectedOrder.notes)
+                    if (!cancelReq) return null
+
+                    if (
+                      cancelReq.status === 'PENDING' &&
+                      selectedOrder.status !== 'CANCELLED'
+                    ) {
+                      return (
+                        <div className="space-y-2.5 rounded-2xl border border-rose-200 bg-rose-50/80 p-4 text-xs text-rose-950 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-100">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 font-bold">
+                              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                              <span className="text-sm font-bold">
+                                Permintaan Pembatalan dari Pembeli
+                              </span>
+                            </div>
+                            <span className="shrink-0 whitespace-nowrap rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-900/60 dark:text-rose-200">
+                              Menunggu Persetujuan Toko
+                            </span>
+                          </div>
+                          <p className="text-xs leading-relaxed text-rose-900/90 dark:text-rose-200">
+                            Alasan pembeli:{' '}
+                            <span className="font-semibold">
+                              &ldquo;{cancelReq.reason}&rdquo;
+                            </span>
+                          </p>
+                          <div className="space-y-1.5 rounded-xl border border-rose-200/70 bg-white/80 p-3 dark:border-rose-900/50 dark:bg-slate-900/60">
+                            <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
+                              <span>Dana Escrow Dibayar Pembeli</span>
+                              <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                                {formatPrice(cancelReq.originalPaidAmount)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between text-[11px] text-rose-600 dark:text-rose-400">
+                              <span>Potongan Biaya Transfer Midtrans</span>
+                              <span className="font-mono font-semibold">
+                                - {formatPrice(cancelReq.midtransTransferFee)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between border-t border-slate-100 pt-1.5 text-xs font-bold text-slate-950 dark:border-slate-800 dark:text-white">
+                              <span>
+                                Dana Dikembalikan Otomatis via Midtrans
+                              </span>
+                              <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                                {formatPrice(cancelReq.refundAmount)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    }
+
+                    if (
+                      selectedOrder.status === 'CANCELLED' &&
+                      cancelReq.status === 'APPROVED' &&
+                      cancelReq.refundAmount > 0
+                    ) {
+                      return (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200">
+                          <div className="flex items-center gap-2">
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            <span>
+                              Dana escrow{' '}
+                              <span className="font-mono font-bold">
+                                {formatPrice(cancelReq.refundAmount)}
+                              </span>{' '}
+                              (setelah potong biaya transfer Midtrans{' '}
+                              <span className="font-mono font-semibold">
+                                {formatPrice(cancelReq.midtransTransferFee)}
+                              </span>
+                              ) telah otomatis dikembalikan ke pembeli via
+                              Midtrans.
+                            </span>
+                          </div>
+                          {cancelReq.midtransRefundKey && (
+                            <span className="font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                              Ref: {cancelReq.midtransRefundKey}
+                            </span>
+                          )}
+                        </div>
+                      )
+                    }
+
+                    return null
+                  })()}
+
                   {/* Retur / Penukaran Unit Info Banner & Pelacakan Komprehensif */}
                   {selectedOrder.returnRequests &&
                     selectedOrder.returnRequests.length > 0 &&
@@ -2009,23 +2217,27 @@ export default function AdminOrdersPage() {
                     Tutup
                   </button>
 
-                  {/* Tombol Batalkan Pesanan untuk Toko / Admin */}
+                  {/* Tombol Batalkan Pesanan untuk Toko / Admin (disembunyikan jika sedang ada pengajuan batal pembeli) */}
                   {[
                     'PENDING_PAYMENT',
                     'PAID',
                     'PROCESSING',
                     'IN_PROGRESS',
-                  ].includes(selectedOrder.status) && (
-                    <button
-                      type="button"
-                      onClick={() => setCancelModalOrder(selectedOrder)}
-                      className="shadow-2xs inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-rose-200/90 bg-rose-50/80 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 hover:text-rose-900 active:scale-95 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 sm:gap-1.5 sm:rounded-2xl sm:px-4 sm:py-2.5"
-                    >
-                      <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-600" />
-                      <span className="sm:hidden">Batalkan</span>
-                      <span className="hidden sm:inline">Batalkan Pesanan</span>
-                    </button>
-                  )}
+                  ].includes(selectedOrder.status) &&
+                    parseCancelRequest(selectedOrder.notes)?.status !==
+                      'PENDING' && (
+                      <button
+                        type="button"
+                        onClick={() => setCancelModalOrder(selectedOrder)}
+                        className="shadow-2xs inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-rose-200/90 bg-rose-50/80 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 hover:text-rose-900 active:scale-95 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 sm:gap-1.5 sm:rounded-2xl sm:px-4 sm:py-2.5"
+                      >
+                        <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-600" />
+                        <span className="sm:hidden">Batalkan</span>
+                        <span className="hidden sm:inline">
+                          Batalkan Pesanan
+                        </span>
+                      </button>
+                    )}
 
                   {isPlatformAdmin && (
                     <button
@@ -2062,60 +2274,101 @@ export default function AdminOrdersPage() {
                     </button>
                   )}
 
-                  {selectedOrder.status === 'PAID' && (
-                    <button
-                      type="button"
-                      onClick={() => handleRequestPickup(selectedOrder)}
-                      disabled={requestingPickupId === selectedOrder.id}
-                      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 active:scale-95 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100 sm:gap-2 sm:rounded-2xl sm:px-5 sm:py-2.5"
-                    >
-                      {requestingPickupId === selectedOrder.id ? (
-                        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin sm:h-4 sm:w-4" />
-                      ) : (
-                        <Zap className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-                      )}
-                      <span className="sm:hidden">Pick Up</span>
-                      <span className="hidden sm:inline">
-                        Request Pick Up (
-                        {selectedOrder.courierCode === 'GOJEK'
-                          ? 'Gojek Instant'
-                          : 'JNE'}
-                        )
-                      </span>
-                    </button>
-                  )}
-
-                  {selectedOrder.status === 'IN_PROGRESS' && (
+                  {selectedOrder.status !== 'CANCELLED' &&
+                  parseCancelRequest(selectedOrder.notes)?.status ===
+                    'PENDING' ? (
                     <>
                       <button
                         type="button"
-                        onClick={() => handleSyncStatus(selectedOrder.id)}
-                        disabled={syncingStatusId === selectedOrder.id}
-                        className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        onClick={() => handleRejectCancelRequest(selectedOrder)}
+                        disabled={cancelDecisionLoading !== null}
+                        className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:rounded-2xl sm:px-4 sm:py-2.5"
                       >
-                        {syncingStatusId === selectedOrder.id ? (
+                        {cancelDecisionLoading === 'reject' ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <RefreshCw className="h-3.5 w-3.5 text-slate-500" />
+                          <X className="h-3.5 w-3.5 text-slate-500" />
                         )}
-                        <span>Refresh Status</span>
+                        <span>Tolak Batal</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() =>
-                          handleUpdateStatus(selectedOrder.id, 'COMPLETED')
+                          handleApproveCancelRequest(selectedOrder)
                         }
-                        disabled={updatingId === selectedOrder.id}
-                        className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        disabled={cancelDecisionLoading !== null}
+                        className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 active:scale-95 disabled:opacity-50 sm:gap-2 sm:rounded-2xl sm:px-5 sm:py-2.5"
                       >
-                        {updatingId === selectedOrder.id ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                        {cancelDecisionLoading === 'approve' ? (
+                          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin sm:h-4 sm:w-4" />
                         ) : (
-                          <CheckCircle2 className="h-4 w-4 text-slate-600" />
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                         )}
-                        <span>Tandai Selesai</span>
+                        <span className="sm:hidden">Konfirmasi Batal</span>
+                        <span className="hidden sm:inline">
+                          Konfirmasi Pembatalan
+                        </span>
                       </button>
+                    </>
+                  ) : (
+                    <>
+                      {selectedOrder.status === 'PAID' && (
+                        <button
+                          type="button"
+                          onClick={() => handleRequestPickup(selectedOrder)}
+                          disabled={requestingPickupId === selectedOrder.id}
+                          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 active:scale-95 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100 sm:gap-2 sm:rounded-2xl sm:px-5 sm:py-2.5"
+                        >
+                          {requestingPickupId === selectedOrder.id ? (
+                            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin sm:h-4 sm:w-4" />
+                          ) : (
+                            <Zap className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                          )}
+                          <span className="sm:hidden">Pick Up</span>
+                          <span className="hidden sm:inline">
+                            Request Pick Up (
+                            {selectedOrder.courierCode === 'GOJEK'
+                              ? 'Gojek Instant'
+                              : 'JNE'}
+                            )
+                          </span>
+                        </button>
+                      )}
+
+                      {selectedOrder.status === 'IN_PROGRESS' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleSyncStatus(selectedOrder.id)}
+                            disabled={syncingStatusId === selectedOrder.id}
+                            className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          >
+                            {syncingStatusId === selectedOrder.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <RefreshCw className="h-3.5 w-3.5 text-slate-500" />
+                            )}
+                            <span>Refresh Status</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUpdateStatus(selectedOrder.id, 'COMPLETED')
+                            }
+                            disabled={updatingId === selectedOrder.id}
+                            className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          >
+                            {updatingId === selectedOrder.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <CheckCircle2 className="h-4 w-4 text-slate-600" />
+                            )}
+                            <span>Tandai Selesai</span>
+                          </button>
+                        </>
+                      )}
                     </>
                   )}
 

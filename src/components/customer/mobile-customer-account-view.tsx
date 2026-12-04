@@ -148,12 +148,12 @@ export function MobileCustomerAccountView({
 
   // Default Overview Mode: Shopee/Tokopedia Style Account Hub
   return (
-    <div className="min-h-screen w-full bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-[100dvh] w-full bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* 1. Mobile Top Navigation */}
       <MobileTopNav title="Akun Saya" showBack={false} />
 
       {/* 2. Main Content Body */}
-      <main className="space-y-3 p-3 pb-44">
+      <main className="space-y-3 p-3 pb-24">
         {/* 2. User Profile Summary Card */}
         <div className="shadow-2xs rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-3.5">

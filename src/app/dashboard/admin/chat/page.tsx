@@ -46,7 +46,7 @@ import { DateSeparator } from '@/components/chat/date-separator'
 import { ChatVideoPlayer } from '@/components/chat/chat-video-player'
 import { isSameDay } from '@/utils/chat-helpers'
 import { getChatTickStatus } from '@/lib/chat-status'
-import { processMediaUploadFile } from '@/lib/media-upload-client'
+import { processMediaUploadFile, MEDIA_LIMITS } from '@/lib/media-upload-client'
 import { usePageGuard } from '@/hooks/use-page-guard'
 import { useKeyboardInset } from '@/hooks/use-keyboard-inset'
 import { playChatNotificationSound } from '@/lib/chat-notification-sound'
@@ -1475,8 +1475,12 @@ function AdminChatContent() {
     const file = e.target.files?.[0]
     if (!file || !selectedRoom) return
 
+    const lowerFileName = file.name.toLowerCase()
     const isVideo =
-      file.type.startsWith('video/') || file.name.toLowerCase().endsWith('.mp4')
+      file.type.startsWith('video/') ||
+      lowerFileName.endsWith('.mp4') ||
+      lowerFileName.endsWith('.mov') ||
+      lowerFileName.endsWith('.m4v')
     const isImage = !isVideo
 
     const messageType = isVideo ? 'video' : 'image'
@@ -1485,13 +1489,20 @@ function AdminChatContent() {
     setUploadingMedia(true)
 
     try {
-      // Validasi spesifikasi media dan kompresi otomatis foto jika > 2MB
+      // Validasi spesifikasi media chat (foto > 2MB dikompres di client; video tanpa batas durasi/resolusi, > 30MB dikompres otomatis di server hingga < 30MB, > 150MB ditolak)
       let fileToUpload = file
       try {
-        fileToUpload = await processMediaUploadFile(file)
-        if (isImage && file.size > 2 * 1024 * 1024) {
+        fileToUpload = await processMediaUploadFile(file, { context: 'chat' })
+        if (isImage && file.size > MEDIA_LIMITS.IMAGE.MAX_SIZE_BYTES) {
           toast.info(
             `Foto "${file.name}" otomatis dikompres ke ukuran optimal (< 2 MB).`
+          )
+        } else if (
+          isVideo &&
+          file.size > MEDIA_LIMITS.CHAT_VIDEO.MAX_SIZE_BYTES
+        ) {
+          toast.info(
+            `Video > 30 MB sedang dikompres otomatis ke bawah 30 MB, mohon tunggu...`
           )
         }
       } catch (validationErr: any) {
@@ -1513,10 +1524,14 @@ function AdminChatContent() {
       })
 
       if (!uploadRes.ok) {
-        const err = await uploadRes.json()
+        const err = await uploadRes.json().catch(() => ({}))
         throw new Error(err.error || 'Upload gagal')
       }
       const uploadData = await uploadRes.json()
+      if (isVideo && uploadData.compressed && uploadData.finalSize) {
+        const finalMb = (uploadData.finalSize / (1024 * 1024)).toFixed(1)
+        toast.success(`Video berhasil dikompres menjadi ${finalMb} MB.`)
+      }
 
       const res = await fetch(
         `/api/admin/chat/rooms/${selectedRoom.id}/messages`,
@@ -2404,9 +2419,9 @@ function AdminChatContent() {
                 </AnimatePresence>
               </div>
 
-              {/* Bottom Bar: Instructions / Keyboard shortcuts */}
+              {/* Bottom Bar: Instructions / Keyboard shortcuts (Desktop only) */}
               <div
-                className="z-20 flex w-full max-w-sm cursor-default items-center justify-center gap-3"
+                className="z-20 hidden w-full max-w-sm cursor-default items-center justify-center gap-3 md:flex"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-2 text-[11px] font-bold text-slate-700 shadow-lg backdrop-blur-xl">
@@ -2858,11 +2873,24 @@ function AdminChatContent() {
                       message.sender.role === 'CUSTOMER' ||
                       message.senderId === selectedRoom?.customerId
 
+                    // Apakah user yang sedang login adalah pihak pemohon (customerId) di room Bantuan Superadmin
+                    const isCurrentUserRoomRequester =
+                      Boolean(
+                        currentUserId &&
+                        selectedRoom?.customerId === currentUserId
+                      ) ||
+                      (!isSuperAdmin && isSelectedStoreHelpChat)
+
                     // Perataan posisi chat (Kanan vs Kiri):
-                    // 1. Pesan yang dikirim oleh user yang sedang login selalu di KANAN
-                    // 2. Pesan dari pihak Internal (Toko, Staf, After Sales, Admin) selalu di KANAN (biru)
-                    // 3. Pesan dari Customer/Pembeli selalu di KIRI (putih)
-                    const isRightAligned = isSentByMe || !isCustomerSender
+                    // 1. Jika user yang login adalah pemohon bantuan ke Superadmin (Store Admin / After Sales / Mitra):
+                    //    - Pesan sendiri di KANAN (biru)
+                    //    - Balasan dari Superadmin (lawan bicara) di KIRI (putih)
+                    // 2. Pada percakapan operasional biasa (Toko/After Sales/Superadmin melayani Customer/Pemohon):
+                    //    - Pesan user sendiri & tim internal di KANAN (biru)
+                    //    - Pesan dari Customer/Pemohon di KIRI (putih)
+                    const isRightAligned = isCurrentUserRoomRequester
+                      ? isSentByMe
+                      : isSentByMe || !isCustomerSender
                     const isAdmin = isRightAligned
                     const isVideo = isVideoMedia(
                       message.mediaUrl,
@@ -3236,7 +3264,7 @@ function AdminChatContent() {
                       type="file"
                       ref={fileInputRef}
                       onChange={handleFileUpload}
-                      accept="image/jpeg,image/png,video/mp4"
+                      accept="image/jpeg,image/png,video/mp4,video/quicktime,.mov,.m4v"
                       className="hidden"
                     />
 

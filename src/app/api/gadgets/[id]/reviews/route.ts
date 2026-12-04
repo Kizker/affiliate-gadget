@@ -251,12 +251,10 @@ export async function GET(
     })
 
     const averageRating =
-      totalReviews > 0 ? Number((sumRating / totalReviews).toFixed(1)) : 5.0
+      totalReviews > 0 ? Number((sumRating / totalReviews).toFixed(1)) : 0
     const satisfiedReviews = starCounts[5] + starCounts[4]
     const satisfactionRate =
-      totalReviews > 0
-        ? Math.round((satisfiedReviews / totalReviews) * 100)
-        : 100
+      totalReviews > 0 ? Math.round((satisfiedReviews / totalReviews) * 100) : 0
 
     // Check customer eligibility (Delivered order verification)
     const userEligibility = {

@@ -126,9 +126,9 @@ export function ProductReviewsSection({
   }, [reviews, isExpanded])
 
   const [statistics, setStatistics] = useState({
-    averageRating: 5.0,
+    averageRating: 0,
     totalReviews: 0,
-    satisfactionRate: 100,
+    satisfactionRate: 0,
     starCounts: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } as Record<number, number>,
     mediaCount: 0,
     mediaGallery: [] as MediaItem[],
@@ -236,9 +236,9 @@ export function ProductReviewsSection({
 
       if (data.success && data.data) {
         const stats = data.data.statistics || {
-          averageRating: 5.0,
+          averageRating: 0,
           totalReviews: 0,
-          satisfactionRate: 100,
+          satisfactionRate: 0,
           starCounts: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
           mediaCount: 0,
           mediaGallery: [],

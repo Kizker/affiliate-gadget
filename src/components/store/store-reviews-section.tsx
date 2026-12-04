@@ -9,7 +9,6 @@ import {
   Loader2,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
 } from 'lucide-react'
 import ReviewCard from '@/components/reviews/review-card'
 import {
@@ -127,8 +126,8 @@ export function StoreReviewsSection({
     }))
   }, [statistics?.mediaGallery])
 
-  const totalReviews = statistics?.totalReviews || 0
-  const averageRating = statistics?.averageRating || 5.0
+  const totalReviews = statistics?.totalReviews ?? 0
+  const averageRating = totalReviews > 0 ? (statistics?.averageRating ?? 0) : 0
 
   return (
     <section className={`w-full py-8 md:py-12 ${className}`} id="ulasan-toko">
@@ -136,15 +135,9 @@ export function StoreReviewsSection({
         {/* Section Header */}
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl font-black tracking-tight text-slate-950 dark:text-white sm:text-2xl">
-                Ulasan Pelanggan Gerai
-              </h2>
-              <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 text-xs font-bold text-orange-600 dark:bg-orange-950/40 dark:text-orange-400">
-                <Sparkles className="h-3 w-3" />
-                <span>Terverifikasi</span>
-              </span>
-            </div>
+            <h2 className="text-xl font-black tracking-tight text-slate-950 dark:text-white sm:text-2xl">
+              Ulasan Pelanggan Gerai
+            </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Ulasan asli dari pembeli yang menyelesaikan transaksi di gerai{' '}
               {storeName}

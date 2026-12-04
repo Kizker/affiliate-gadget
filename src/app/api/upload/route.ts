@@ -5,6 +5,13 @@ import path from 'path'
 import { existsSync } from 'fs'
 import crypto from 'crypto'
 import sharp from 'sharp'
+import {
+  compressVideoToUnderLimit,
+  CHAT_VIDEO_HARD_MAX_BYTES,
+} from '@/lib/video-compress-server'
+
+export const runtime = 'nodejs'
+export const maxDuration = 300
 
 // Batas ukuran dan spesifikasi media
 const IMAGE_MAX_SIZE = 2 * 1024 * 1024 // 2 MB
@@ -13,6 +20,7 @@ const VIDEO_MAX_SIZE = 30 * 1024 * 1024 // 30 MB
 
 const ALLOWED_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png']
 const ALLOWED_IMAGE_MIMES = ['image/jpeg', 'image/png']
+const ALLOWED_CHAT_VIDEO_EXTENSIONS = ['mp4', 'mov', 'm4v']
 
 // POST - Upload file
 export async function POST(req: NextRequest) {
@@ -32,11 +40,24 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    const folderParam = formData.get('folder') as string | null
+    const folderSegment = folderParam
+      ? folderParam.split('/').filter(Boolean).pop()
+      : null
+    const sanitizedFolder = folderSegment
+      ? folderSegment.replace(/[^a-zA-Z0-9_-]/g, '_')
+      : ''
+    const folder = sanitizedFolder || 'reviews'
+    const isChatUpload = folder === 'chat'
+
     const rawExtension = file.name.split('.').pop()?.toLowerCase() || ''
     const isImage =
       file.type.startsWith('image/') ||
       ALLOWED_IMAGE_EXTENSIONS.includes(rawExtension)
-    const isVideo = file.type.startsWith('video/') || rawExtension === 'mp4'
+    const isVideo =
+      file.type.startsWith('video/') ||
+      rawExtension === 'mp4' ||
+      (isChatUpload && ALLOWED_CHAT_VIDEO_EXTENSIONS.includes(rawExtension))
 
     if (!isImage && !isVideo) {
       return NextResponse.json(
@@ -50,6 +71,8 @@ export async function POST(req: NextRequest) {
 
     let buffer: Buffer
     let finalExtension = rawExtension
+    let wasCompressed = false
+    let originalSize = file.size
 
     if (isImage) {
       // 1. Validasi Format Foto: JPG, JPEG, atau PNG
@@ -148,53 +171,113 @@ export async function POST(req: NextRequest) {
         }
       }
     } else {
-      // Validasi Video: MP4 (tidak mendukung format VP9), Maks 30 MB
       const isVp9OrWebm =
         file.type.toLowerCase().includes('vp9') ||
         file.type.toLowerCase().includes('webm') ||
         rawExtension === 'webm'
 
-      if (rawExtension !== 'mp4' || isVp9OrWebm) {
-        return NextResponse.json(
-          {
-            error: 'Format file harus MP4 (tidak mendukung format VP9).',
-          },
-          { status: 400 }
-        )
-      }
+      if (isChatUpload) {
+        // Video khusus Chat: tanpa batas durasi/resolusi;
+        // > 150 MB ditolak; > 30 MB (atau format MOV/M4V) otomatis dikompres hingga < 30 MB.
+        const isAllowedChatExt =
+          ALLOWED_CHAT_VIDEO_EXTENSIONS.includes(rawExtension)
+        if (!isAllowedChatExt || isVp9OrWebm) {
+          return NextResponse.json(
+            {
+              error:
+                'Format video harus MP4 atau MOV (tidak mendukung format VP9/WebM).',
+            },
+            { status: 400 }
+          )
+        }
 
-      if (file.size > VIDEO_MAX_SIZE) {
-        return NextResponse.json(
-          {
-            error: 'Ukuran file terlalu besar. Maksimal 30 MB.',
-          },
-          { status: 400 }
-        )
-      }
+        if (file.size > CHAT_VIDEO_HARD_MAX_BYTES) {
+          const sizeMb = (file.size / (1024 * 1024)).toFixed(1)
+          return NextResponse.json(
+            {
+              error: `Ukuran video terlalu besar (${sizeMb} MB). Maksimal 150 MB sebelum kompresi.`,
+            },
+            { status: 400 }
+          )
+        }
 
-      const bytes = await file.arrayBuffer()
-      buffer = Buffer.from(bytes)
+        const bytes = await file.arrayBuffer()
+        buffer = Buffer.from(bytes)
 
-      // Validasi Magic Bytes MP4: bytes 4..7 adalah 'ftyp'
-      const isMp4Magic =
-        buffer.length > 8 && buffer.toString('ascii', 4, 8) === 'ftyp'
-      if (!isMp4Magic) {
-        return NextResponse.json(
-          { error: 'File bukan format video MP4 yang valid' },
-          { status: 400 }
-        )
+        // Validasi Magic Bytes container ISO BMFF / QuickTime (MP4/MOV/M4V)
+        const boxType = buffer.length > 8 ? buffer.toString('ascii', 4, 8) : ''
+        const isValidVideoContainer = [
+          'ftyp',
+          'moov',
+          'mdat',
+          'wide',
+          'free',
+        ].includes(boxType)
+        if (!isValidVideoContainer) {
+          return NextResponse.json(
+            { error: 'File bukan format video MP4/MOV yang valid' },
+            { status: 400 }
+          )
+        }
+
+        if (buffer.length > VIDEO_MAX_SIZE || rawExtension !== 'mp4') {
+          try {
+            const compressedResult = await compressVideoToUnderLimit(
+              buffer,
+              rawExtension,
+              VIDEO_MAX_SIZE
+            )
+            buffer = compressedResult.buffer
+            wasCompressed = compressedResult.compressed
+            originalSize = compressedResult.originalSize
+          } catch (compressErr: any) {
+            console.error('Chat video auto-compression error:', compressErr)
+            return NextResponse.json(
+              {
+                error:
+                  compressErr?.message ||
+                  'Gagal mengompres video hingga di bawah 30 MB.',
+              },
+              { status: 400 }
+            )
+          }
+        }
+        finalExtension = 'mp4'
+      } else {
+        // Validasi Video non-chat (ulasan/iklan/produk): MP4 (tidak mendukung format VP9), Maks 30 MB
+        if (rawExtension !== 'mp4' || isVp9OrWebm) {
+          return NextResponse.json(
+            {
+              error: 'Format file harus MP4 (tidak mendukung format VP9).',
+            },
+            { status: 400 }
+          )
+        }
+
+        if (file.size > VIDEO_MAX_SIZE) {
+          return NextResponse.json(
+            {
+              error: 'Ukuran file terlalu besar. Maksimal 30 MB.',
+            },
+            { status: 400 }
+          )
+        }
+
+        const bytes = await file.arrayBuffer()
+        buffer = Buffer.from(bytes)
+
+        // Validasi Magic Bytes MP4: bytes 4..7 adalah 'ftyp'
+        const isMp4Magic =
+          buffer.length > 8 && buffer.toString('ascii', 4, 8) === 'ftyp'
+        if (!isMp4Magic) {
+          return NextResponse.json(
+            { error: 'File bukan format video MP4 yang valid' },
+            { status: 400 }
+          )
+        }
+        finalExtension = 'mp4'
       }
-      finalExtension = 'mp4'
     }
-
-    const folderParam = formData.get('folder') as string | null
-    const folderSegment = folderParam
-      ? folderParam.split('/').filter(Boolean).pop()
-      : null
-    const sanitizedFolder = folderSegment
-      ? folderSegment.replace(/[^a-zA-Z0-9_-]/g, '_')
-      : ''
-    const folder = sanitizedFolder || 'reviews'
 
     // Create uploads directory if it doesn't exist
     const uploadsDir = path.join(process.cwd(), 'public', 'uploads', folder)
@@ -219,6 +302,9 @@ export async function POST(req: NextRequest) {
       url,
       filename,
       mediaType: isVideo ? 'video' : 'image',
+      compressed: wasCompressed,
+      originalSize,
+      finalSize: buffer.length,
     })
   } catch (error) {
     console.error('Error uploading file:', error)

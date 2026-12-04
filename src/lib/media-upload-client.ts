@@ -30,6 +30,12 @@ export const MEDIA_LIMITS = {
     ALLOWED_EXTENSIONS: ['mp4'],
     ALLOWED_MIME_TYPES: ['video/mp4'],
   },
+  CHAT_VIDEO: {
+    MAX_SIZE_BYTES: 30 * 1024 * 1024, // 30 MB target hasil akhir setelah kompresi
+    HARD_MAX_BYTES: 150 * 1024 * 1024, // 150 MB batas keras sebelum ditolak
+    ALLOWED_EXTENSIONS: ['mp4', 'mov', 'm4v'],
+    ALLOWED_MIME_TYPES: ['video/mp4', 'video/quicktime', 'video/x-m4v'],
+  },
 } as const
 
 /**
@@ -270,14 +276,70 @@ export async function validateVideo(file: File): Promise<{
 }
 
 /**
+ * Validasi video khusus untuk Chat (Customer & Admin).
+ * - Tidak ada minimal durasi maupun maksimal durasi.
+ * - Tidak ada pembatasan resolusi (mendukung video 1080x1920 / 4K dari kamera HP).
+ * - Batas akhir hasil: 30 MB (jika > 30 MB akan dikompres otomatis di server).
+ * - Batas keras ditolak: > 150 MB.
+ * - Format didukung: MP4, MOV, M4V (tidak mendukung WebM/VP9).
+ */
+export async function validateChatVideo(file: File): Promise<{
+  needsCompression: boolean
+}> {
+  const extension = file.name.split('.').pop()?.toLowerCase() || ''
+  const isExtValid = (
+    MEDIA_LIMITS.CHAT_VIDEO.ALLOWED_EXTENSIONS as readonly string[]
+  ).includes(extension)
+  const isMimeValid =
+    (MEDIA_LIMITS.CHAT_VIDEO.ALLOWED_MIME_TYPES as readonly string[]).includes(
+      file.type
+    ) ||
+    file.type === 'video/*' ||
+    file.type === ''
+  const isVp9 =
+    file.type.toLowerCase().includes('vp9') ||
+    file.type.toLowerCase().includes('webm') ||
+    extension === 'webm'
+
+  if (!isExtValid || !isMimeValid || isVp9) {
+    throw new Error(
+      'Format video harus MP4 atau MOV (tidak mendukung format VP9/WebM).'
+    )
+  }
+
+  if (file.size > MEDIA_LIMITS.CHAT_VIDEO.HARD_MAX_BYTES) {
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(1)
+    throw new Error(
+      `Ukuran video terlalu besar (${sizeMb} MB). Maksimal 150 MB sebelum kompresi.`
+    )
+  }
+
+  return {
+    needsCompression:
+      file.size > MEDIA_LIMITS.CHAT_VIDEO.MAX_SIZE_BYTES || extension !== 'mp4',
+  }
+}
+
+/**
  * Helper terpadu: mendeteksi apakah file adalah gambar atau video,
  * lalu memvalidasi dan memproses sesuai ketentuan.
  */
-export async function processMediaUploadFile(file: File): Promise<File> {
+export async function processMediaUploadFile(
+  file: File,
+  options?: { context?: 'default' | 'chat' }
+): Promise<File> {
+  const lowerName = file.name.toLowerCase()
   const isVideo =
-    file.type.startsWith('video/') || file.name.toLowerCase().endsWith('.mp4')
+    file.type.startsWith('video/') ||
+    lowerName.endsWith('.mp4') ||
+    lowerName.endsWith('.mov') ||
+    lowerName.endsWith('.m4v')
 
   if (isVideo) {
+    if (options?.context === 'chat') {
+      await validateChatVideo(file)
+      return file
+    }
     await validateVideo(file)
     return file
   } else {

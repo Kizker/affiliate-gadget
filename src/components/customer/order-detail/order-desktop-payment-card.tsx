@@ -10,7 +10,9 @@ import {
   MessageCircle,
   Ban,
   Play,
+  Clock,
 } from 'lucide-react'
+import type { OrderCancelRequestMetadata } from '@/lib/order-cancel-request'
 import { CustomerPaymentBreakdown } from './customer-payment-breakdown'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -25,6 +27,7 @@ interface OrderDesktopPaymentCardProps {
   order: OrderData
   chatParams: URLSearchParams
   canCancel: boolean
+  cancelRequest?: OrderCancelRequestMetadata | null
   canConfirmReceived: boolean
   canManuallyComplete?: boolean
   isCompleted: boolean
@@ -53,6 +56,7 @@ export function OrderDesktopPaymentCard({
   order,
   chatParams,
   canCancel,
+  cancelRequest,
   canConfirmReceived,
   canManuallyComplete = false,
   isCompleted,
@@ -272,6 +276,47 @@ export function OrderDesktopPaymentCard({
           </>
         )}
 
+        {/* Status Pengajuan Pembatalan (Menunggu Persetujuan Toko / Refund Midtrans) */}
+        {cancelRequest?.status === 'PENDING' &&
+          order.status !== 'CANCELLED' && (
+            <div className="space-y-1 rounded-2xl border border-amber-200/90 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+              <div className="flex items-center gap-1.5 font-bold">
+                <Clock className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>Menunggu Persetujuan Pembatalan dari Toko</span>
+              </div>
+              <p className="text-[11px] leading-relaxed text-amber-800/90 dark:text-amber-300/90">
+                Estimasi dana escrow kembali via Midtrans:{' '}
+                <span className="font-mono font-bold">
+                  {formatPrice(cancelRequest.refundAmount)}
+                </span>{' '}
+                (setelah potong biaya transfer Midtrans{' '}
+                {formatPrice(cancelRequest.midtransTransferFee)}).
+              </p>
+            </div>
+          )}
+
+        {cancelRequest?.status === 'REJECTED' &&
+          order.status !== 'CANCELLED' && (
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-300">
+              Pengajuan pembatalan ditolak toko. Pesanan sedang diproses untuk
+              pengiriman.
+            </div>
+          )}
+
+        {order.status === 'CANCELLED' &&
+          cancelRequest?.status === 'APPROVED' &&
+          cancelRequest.refundAmount > 0 && (
+            <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-3 text-[11px] text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200">
+              Pembatalan disetujui toko. Dana escrow{' '}
+              <span className="font-mono font-bold">
+                {formatPrice(cancelRequest.refundAmount)}
+              </span>{' '}
+              (setelah potong biaya transfer Midtrans{' '}
+              {formatPrice(cancelRequest.midtransTransferFee)}) telah otomatis
+              dikirim kembali ke rekening Anda via Midtrans.
+            </div>
+          )}
+
         {/* Batalkan Pesanan (if canCancel) */}
         {canCancel && (
           <button
@@ -279,7 +324,11 @@ export function OrderDesktopPaymentCard({
             className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 pt-1 text-xs font-semibold text-slate-500 transition hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400"
           >
             <Ban className="h-3.5 w-3.5" />
-            <span>Batalkan Pesanan</span>
+            <span>
+              {order.status === 'PENDING_PAYMENT'
+                ? 'Batalkan Pesanan'
+                : 'Ajukan Pembatalan Pesanan'}
+            </span>
           </button>
         )}
       </div>

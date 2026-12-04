@@ -9,7 +9,7 @@ import { ChevronLeft, Loader2, MessageSquare } from 'lucide-react'
 import { toast } from 'sonner'
 import { isStoreOperational } from '@/lib/chat-status'
 import { findReturnForOrderItem } from '@/lib/order-return-utils'
-import { processMediaUploadFile } from '@/lib/media-upload-client'
+import { processMediaUploadFile, MEDIA_LIMITS } from '@/lib/media-upload-client'
 import { useKeyboardInset } from '@/hooks/use-keyboard-inset'
 import { playChatNotificationSound } from '@/lib/chat-notification-sound'
 
@@ -1451,8 +1451,12 @@ function CustomerChatContent() {
     const file = e.target.files?.[0]
     if (!file || !selectedRoom) return
 
+    const lowerFileName = file.name.toLowerCase()
     const isVideo =
-      file.type.startsWith('video/') || file.name.toLowerCase().endsWith('.mp4')
+      file.type.startsWith('video/') ||
+      lowerFileName.endsWith('.mp4') ||
+      lowerFileName.endsWith('.mov') ||
+      lowerFileName.endsWith('.m4v')
     const isImage = !isVideo
 
     const messageType = isVideo ? 'video' : 'image'
@@ -1461,13 +1465,20 @@ function CustomerChatContent() {
     setUploadingMedia(true)
 
     try {
-      // Validasi spesifikasi media dan kompresi otomatis foto jika > 2MB
+      // Validasi spesifikasi media chat (foto > 2MB dikompres di client; video tanpa batas durasi/resolusi, > 30MB dikompres otomatis di server hingga < 30MB, > 150MB ditolak)
       let fileToUpload = file
       try {
-        fileToUpload = await processMediaUploadFile(file)
-        if (isImage && file.size > 2 * 1024 * 1024) {
+        fileToUpload = await processMediaUploadFile(file, { context: 'chat' })
+        if (isImage && file.size > MEDIA_LIMITS.IMAGE.MAX_SIZE_BYTES) {
           toast.info(
             `Foto "${file.name}" otomatis dikompres ke ukuran optimal (< 2 MB).`
+          )
+        } else if (
+          isVideo &&
+          file.size > MEDIA_LIMITS.CHAT_VIDEO.MAX_SIZE_BYTES
+        ) {
+          toast.info(
+            `Video > 30 MB sedang dikompres otomatis ke bawah 30 MB, mohon tunggu...`
           )
         }
       } catch (validationErr: any) {
@@ -1489,10 +1500,14 @@ function CustomerChatContent() {
       })
 
       if (!uploadRes.ok) {
-        const err = await uploadRes.json()
+        const err = await uploadRes.json().catch(() => ({}))
         throw new Error(err.error || 'Upload gagal')
       }
       const uploadData = await uploadRes.json()
+      if (isVideo && uploadData.compressed && uploadData.finalSize) {
+        const finalMb = (uploadData.finalSize / (1024 * 1024)).toFixed(1)
+        toast.success(`Video berhasil dikompres menjadi ${finalMb} MB.`)
+      }
 
       let res
       if (selectedRoom.type === 'admin') {
@@ -1730,7 +1745,7 @@ function CustomerChatContent() {
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,video/mp4"
+        accept="image/jpeg,image/png,video/mp4,video/quicktime,.mov,.m4v"
         className="hidden"
         onChange={handleFileUpload}
       />

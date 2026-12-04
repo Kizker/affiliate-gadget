@@ -17,7 +17,9 @@ export async function sendWhatsApp(
 
   const isMock =
     process.env.NOTIFICATION_MOCK_MODE === 'true' ||
-    process.env.WA_MOCK_MODE === 'true'
+    process.env.WA_MOCK_MODE === 'true' ||
+    process.env.NODE_ENV === 'test' ||
+    Boolean(process.env.VITEST)
 
   if (isMock) {
     console.log(`\n================== [MOCK WHATSAPP OTP] ==================`)
@@ -35,6 +37,7 @@ export async function sendWhatsApp(
   const openwaUrl = process.env.OPENWA_URL || 'http://openwa:2785'
   const openwaApiKey = process.env.OPENWA_API_KEY || ''
   const openwaSessionId = process.env.OPENWA_SESSION_ID || ''
+  let openwaLastError: string | null = null
 
   if (openwaApiKey) {
     try {
@@ -63,39 +66,50 @@ export async function sendWhatsApp(
         }
       } catch {}
 
-      const openwaRes = await fetch(
-        `${openwaUrl}/api/sessions/${targetSessionId}/messages/send-text`,
-        {
-          method: 'POST',
-          headers: {
-            'X-API-Key': openwaApiKey,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            chatId,
-            text: message,
-          }),
-          signal: controller.signal,
-        }
-      )
-      clearTimeout(timeoutId)
+      if (!targetSessionId) {
+        clearTimeout(timeoutId)
+        openwaLastError = 'Sesi WhatsApp Gateway (OpenWA) belum aktif'
+      } else {
+        const openwaRes = await fetch(
+          `${openwaUrl}/api/sessions/${targetSessionId}/messages/send-text`,
+          {
+            method: 'POST',
+            headers: {
+              'X-API-Key': openwaApiKey,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              chatId,
+              text: message,
+            }),
+            signal: controller.signal,
+          }
+        )
+        clearTimeout(timeoutId)
 
-      const openwaData = await openwaRes.json().catch(() => null)
-      if (
-        openwaRes.ok &&
-        !openwaData?.error &&
-        (openwaData?.id || openwaData?.messageId || !openwaData?.statusCode)
-      ) {
-        return {
-          success: true,
-          provider: 'OPENWA',
-          messageId:
-            openwaData?.id || openwaData?.messageId || `openwa-${Date.now()}`,
-          cost: 0,
+        const openwaData = await openwaRes.json().catch(() => null)
+        if (
+          openwaRes.ok &&
+          !openwaData?.error &&
+          (openwaData?.id || openwaData?.messageId || !openwaData?.statusCode)
+        ) {
+          return {
+            success: true,
+            provider: 'OPENWA',
+            messageId:
+              openwaData?.id || openwaData?.messageId || `openwa-${Date.now()}`,
+            cost: 0,
+          }
         }
+        openwaLastError =
+          openwaData?.message ||
+          openwaData?.error ||
+          `OpenWA HTTP ${openwaRes.status}`
+        console.warn('[OPENWA Response]:', openwaData)
       }
-      console.warn('[OPENWA Response]:', openwaData)
-    } catch (openwaErr) {
+    } catch (openwaErr: any) {
+      openwaLastError =
+        openwaErr?.message || 'Tidak dapat terhubung ke OpenWA gateway'
       console.error('[OPENWA Error]:', openwaErr)
     }
   }
@@ -178,8 +192,15 @@ export async function sendWhatsApp(
     'https://console.zenziva.net/wareguler/api/sendWA/'
 
   if (!userkey || !passkey) {
+    if (openwaLastError) {
+      return {
+        success: false,
+        provider: 'OPENWA',
+        errorMessage: openwaLastError,
+      }
+    }
     console.error(
-      '[WA GATEWAY] Kredensial gateway belum dikonfigurasi (FONNTE_TOKEN / ZENZIVA_USERKEY)'
+      '[WA GATEWAY] Kredensial gateway belum dikonfigurasi (OPENWA_API_KEY / FONNTE_TOKEN / ZENZIVA_USERKEY)'
     )
     return {
       success: false,

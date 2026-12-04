@@ -146,7 +146,7 @@ export function MobileTopNav({
   }
 
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-slate-100 bg-white/95 px-4 py-2.5 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
+    <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-slate-100 bg-white/95 px-4 py-2.5 backdrop-blur-md [transform:translate3d(0,0,0)] dark:border-slate-800 dark:bg-slate-950/95">
       {/* Left: Back Button OR (Brand Logo vs Smart Sticky Search Bar) */}
       {showBack ? (
         <div className="flex items-center gap-3">

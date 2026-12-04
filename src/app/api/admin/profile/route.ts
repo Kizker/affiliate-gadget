@@ -5,7 +5,10 @@ import bcrypt from 'bcryptjs'
 
 import { isAdminStaffRole } from '@/lib/dashboard-utils'
 import { normalizeToLocalPhone } from '@/lib/utils'
-import { createWhatsAppOtp, verifyWhatsAppOtp } from '@/lib/two-factor-store'
+import {
+  createAndSendWhatsAppOtp,
+  verifyWhatsAppOtp,
+} from '@/lib/two-factor-store'
 
 // GET - Fetch admin & store profile
 export async function GET() {
@@ -293,11 +296,22 @@ export async function PATCH(request: NextRequest) {
 
       // Jika belum menyertakan kode OTP atau request OTP baru
       if (action === 'request-otp' || !otp || String(otp).trim() === '') {
-        const otpData = createWhatsAppOtp(
+        const otpData = await createAndSendWhatsAppOtp(
           session.user.id,
           targetPhone,
           otpPurpose
         )
+
+        if (!otpData.sent) {
+          return NextResponse.json(
+            {
+              error: `Gagal mengirim kode OTP ke WhatsApp (${otpData.errorMessage || 'layanan WhatsApp tidak tersedia'}). Perubahan profil belum disimpan.`,
+              whatsappFailed: true,
+            },
+            { status: 502 }
+          )
+        }
+
         const maskedPhone = targetPhone.replace(/(\d{4})\d+(\d{3})/, '$1****$2')
 
         return NextResponse.json({

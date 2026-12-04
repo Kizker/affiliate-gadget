@@ -91,36 +91,38 @@ export function MediaLightboxModal({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[99999] flex flex-col items-center justify-between bg-white/45 backdrop-blur-xl p-4 sm:p-6 select-none cursor-pointer"
+        className="fixed inset-0 z-[99999] flex cursor-pointer select-none flex-col items-center justify-between bg-white/45 p-4 backdrop-blur-xl sm:p-6"
         onClick={onClose}
       >
         {/* Top Floating Info Bar (Centered) */}
         <div
-          className="w-full flex items-center justify-center z-20 cursor-default"
+          className="z-20 flex w-full cursor-default items-center justify-center"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-center gap-3 rounded-full bg-white/80 px-4 py-2 text-xs text-slate-800 backdrop-blur-xl border border-slate-200/80 shadow-md">
-            <span className="font-bold text-slate-950">{currentMedia.authorName || 'Foto Pembeli'}</span>
+          <div className="flex items-center gap-3 rounded-full border border-slate-200/80 bg-white/80 px-4 py-2 text-xs text-slate-800 shadow-md backdrop-blur-xl">
+            <span className="font-bold text-slate-950">
+              {currentMedia.authorName || 'Foto Pembeli'}
+            </span>
             {currentMedia.rating && (
-              <div className="flex items-center gap-1 text-amber-500 font-bold">
+              <div className="flex items-center gap-1 font-bold text-amber-500">
                 <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                 <span>{currentMedia.rating}.0</span>
               </div>
             )}
-            <span className="text-slate-400 text-[11px]">
+            <span className="text-[11px] text-slate-400">
               {currentIndex + 1} / {mediaList.length}
             </span>
           </div>
         </div>
 
         {/* Middle Main Media Stage (Clicking outside the image directly closes the modal) */}
-        <div className="relative flex-1 w-full flex items-center justify-center my-auto px-2 sm:px-14">
+        <div className="relative my-auto flex w-full flex-1 items-center justify-center px-2 sm:px-14">
           {/* Prev Button (Minimalist Clean Black Circle) */}
           {mediaList.length > 1 && (
             <button
               onClick={handlePrev}
               title="Sebelumnya (◄)"
-              className="absolute left-2 sm:left-6 z-30 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-black/80 hover:bg-black text-white backdrop-blur-md shadow-md hover:scale-105 active:scale-95 transition cursor-pointer"
+              className="absolute left-2 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-black/80 text-white shadow-md backdrop-blur-md transition hover:scale-105 hover:bg-black active:scale-95 sm:left-6 sm:h-11 sm:w-11"
             >
               <ChevronLeft className="h-5 w-5 stroke-[2] text-white" />
             </button>
@@ -135,7 +137,7 @@ export function MediaLightboxModal({
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.2 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative max-h-[68vh] sm:max-h-[72vh] max-w-[90vw] sm:max-w-[80vw] overflow-hidden rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200/80 bg-black/90 flex items-center justify-center cursor-default ring-1 ring-black/5"
+              className="relative flex max-h-[68vh] max-w-[90vw] cursor-default items-center justify-center overflow-hidden rounded-2xl border border-slate-200/80 bg-black/90 shadow-2xl ring-1 ring-black/5 sm:max-h-[72vh] sm:max-w-[80vw] sm:rounded-3xl"
             >
               {isVideo ? (
                 <video
@@ -143,13 +145,15 @@ export function MediaLightboxModal({
                   controls
                   autoPlay
                   playsInline
-                  className="max-h-[68vh] sm:max-h-[72vh] w-auto max-w-full rounded-2xl sm:rounded-3xl object-contain shadow-2xl"
+                  className="max-h-[68vh] w-auto max-w-full rounded-2xl object-contain shadow-2xl sm:max-h-[72vh] sm:rounded-3xl"
                 />
               ) : (
                 <img
                   src={currentMedia.url}
-                  alt={currentMedia.authorName || `Foto Ulasan ${currentIndex + 1}`}
-                  className="max-h-[68vh] sm:max-h-[72vh] w-auto max-w-full object-contain rounded-2xl sm:rounded-3xl select-none"
+                  alt={
+                    currentMedia.authorName || `Foto Ulasan ${currentIndex + 1}`
+                  }
+                  className="max-h-[68vh] w-auto max-w-full select-none rounded-2xl object-contain sm:max-h-[72vh] sm:rounded-3xl"
                 />
               )}
             </motion.div>
@@ -160,7 +164,7 @@ export function MediaLightboxModal({
             <button
               onClick={handleNext}
               title="Selanjutnya (►)"
-              className="absolute right-2 sm:right-6 z-30 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-black/80 hover:bg-black text-white backdrop-blur-md shadow-md hover:scale-105 active:scale-95 transition cursor-pointer"
+              className="absolute right-2 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-black/80 text-white shadow-md backdrop-blur-md transition hover:scale-105 hover:bg-black active:scale-95 sm:right-6 sm:h-11 sm:w-11"
             >
               <ChevronRight className="h-5 w-5 stroke-[2] text-white" />
             </button>
@@ -169,27 +173,31 @@ export function MediaLightboxModal({
 
         {/* Bottom Bar: Filmstrip Thumbnails & Keyboard Helper */}
         <div
-          className="w-full max-w-2xl flex flex-col items-center gap-2.5 z-20 cursor-default"
+          className="z-20 flex w-full max-w-2xl cursor-default flex-col items-center gap-2.5"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Filmstrip Carousel if multiple media */}
           {mediaList.length > 1 && (
-            <div className="flex items-center gap-2.5 p-1.5 rounded-2xl bg-white/80 border border-slate-200/80 backdrop-blur-xl shadow-lg overflow-x-auto no-scrollbar">
+            <div className="no-scrollbar flex items-center gap-2.5 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/80 p-1.5 shadow-lg backdrop-blur-xl">
               {mediaList.map((item, idx) => {
-                const isItemVideo = item.type === 'video' || isVideoUrl(item.url)
+                const isItemVideo =
+                  item.type === 'video' || isVideoUrl(item.url)
                 return (
                   <button
                     key={idx}
                     onClick={() => setCurrentIndex(idx)}
-                    className={`relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl transition-all duration-200 cursor-pointer ${
+                    className={`relative h-12 w-12 shrink-0 cursor-pointer overflow-hidden rounded-xl transition-all duration-200 sm:h-14 sm:w-14 ${
                       currentIndex === idx
-                        ? 'ring-2 ring-orange-500 scale-105 opacity-100 shadow-md'
-                        : 'opacity-50 hover:opacity-100 ring-1 ring-slate-200'
+                        ? 'scale-105 opacity-100 shadow-md ring-2 ring-orange-500'
+                        : 'opacity-50 ring-1 ring-slate-200 hover:opacity-100'
                     }`}
                   >
                     {isItemVideo ? (
-                      <div className="relative h-full w-full bg-black flex items-center justify-center">
-                        <video src={item.url} className="h-full w-full object-cover opacity-70" />
+                      <div className="relative flex h-full w-full items-center justify-center bg-black">
+                        <video
+                          src={item.url}
+                          className="h-full w-full object-cover opacity-70"
+                        />
                         <Play className="absolute h-3 w-3 fill-white text-white" />
                       </div>
                     ) : (
@@ -205,12 +213,14 @@ export function MediaLightboxModal({
             </div>
           )}
 
-          {/* Keyboard Helper Text */}
-          <p className="text-[11px] font-medium text-slate-500 tracking-wide text-center">
-            Klik di luar gambar atau tekan <span className="text-slate-900 font-bold">ESC</span> untuk menutup • Gunakan panah <span className="text-slate-900 font-bold">◄ ►</span> untuk beralih
+          {/* Keyboard Helper Text (Desktop only) */}
+          <p className="hidden text-center text-[11px] font-medium tracking-wide text-slate-500 md:block">
+            Klik di luar gambar atau tekan{' '}
+            <span className="font-bold text-slate-900">ESC</span> untuk menutup
+            • Gunakan panah{' '}
+            <span className="font-bold text-slate-900">◄ ►</span> untuk beralih
           </p>
         </div>
-
       </motion.div>
     </AnimatePresence>,
     document.body

@@ -66,4 +66,15 @@ describe('Chat Bantuan CS Superadmin & Bantuan Store Admin', () => {
     expect(content).toContain('Pusat Bantuan CS Superadmin')
     expect(content).toContain('/dashboard/customer/chat?type=cs')
   })
+
+  it('memvalidasi perataan bubble balasan Superadmin di sisi Store Admin berada di kiri (bukan rata kanan)', () => {
+    const content = fs.readFileSync(adminChatPagePath, 'utf-8')
+    expect(content).toContain('isCurrentUserRoomRequester')
+    expect(content).toContain('(!isSuperAdmin && isSelectedStoreHelpChat)')
+    expect(content).toContain(
+      'const isRightAligned = isCurrentUserRoomRequester'
+    )
+    expect(content).toContain('? isSentByMe')
+    expect(content).toContain(': isSentByMe || !isCustomerSender')
+  })
 })

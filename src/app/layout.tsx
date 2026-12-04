@@ -4,6 +4,7 @@ import '@/styles/globals.css'
 import { Toaster } from '@/components/ui/toaster'
 import { Toaster as SonnerToaster } from 'sonner'
 import { SessionProvider } from '@/components/providers/session-provider'
+import { IosScrollGuard } from '@/components/shared/ios-scroll-guard'
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -58,6 +59,7 @@ export default function RootLayout({
   return (
     <html lang="id" className={poppins.variable} suppressHydrationWarning>
       <body className="font-sans antialiased">
+        <IosScrollGuard />
         <SessionProvider>{children}</SessionProvider>
         <Toaster />
         <SonnerToaster position="top-right" visibleToasts={1} expand={false} />
