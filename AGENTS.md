@@ -67,6 +67,21 @@ Agent utama bertindak sebagai **Orchestrator** dan wajib memilih atau mendelegas
 ### 3. Server Status
 
 - **Status:** Active
+- **2026-12-04 (Notifikasi Permintaan Akun Toko Baru Superadmin [Sidebar & Lonceng] Serta Eliminasi OTP Aktivasi Akun):**
+  - **1. Notifikasi Akun Pendaftar Toko/Mitra Baru (`/api/admin/nav-notifications`):**
+    - Memperbaiki query pending users di `nav-notifications` agar memantau pendaftar `role: 'STORE_ADMIN'` dan `role: 'MITRA'` yang berstatus `mitraStatus: 'PENDING'` atau `isActive: false` (bukan hanya role MITRA).
+    - Menghitung `counts.users` dan menyertakan `activeIds.users` ke dalam akumulasi `counts.total`.
+  - **2. Integrasi Badge Sidebar Kelola Pengguna (`sidebar.tsx` & `admin-notifications-context.tsx`):**
+    - Menghubungkan menu **Kelola Pengguna** (`/dashboard/admin/users`) dengan `counts.users` sehingga badge angka merah menyala seketika di sidebar saat ada admin toko baru yang mendaftar dan menunggu ACC/aktivasi.
+    - Menambahkan kategori `'users'` ke dalam `AdminNotificationsContext` dengan penanganan auto-pruning dan sinkronisasi real-time.
+  - **3. Integrasi Lonceng Notifikasi (`admin-notification-bell.tsx`):**
+    - Menambahkan notifikasi **`Persetujuan Akun / Pengguna Baru`** (`id: 'users'`, icon `Users`) pada dropdown lonceng notifikasi header untuk memudahkan Superadmin melihat daftar akun baru dan langsung menuju halaman aktivasi.
+  - **4. Eliminasi Verifikasi WhatsApp saat Aktivasi Akun:**
+    - Menghapus pembatasan `checkSuperadminStepUp` dari handler `PATCH /api/admin/users/[id]`, `/api/admin/mitras/approve`, `/api/admin/mitras/reject`, serta pembuatan produk dan etalase.
+    - Superadmin kini dapat mengaktifkan akun pendaftar toko/mitra secara instan (1-klik) tanpa terhalang pop-up dialog OTP WhatsApp.
+    - Verifikasi OTP WhatsApp dipertahankan khusus untuk aksi krusial: pergantian email/nomor HP akun dan penarikan (withdraw) saldo kas.
+  - **5. Health Verification & Live Deployment:**
+    - TypeScript 0 error (`pnpm tsc --noEmit` pass), unit test suite `tests/unit/superadmin-user-activation-and-nav-badges.test.ts` (3/3) dan suite terkait lulus 100%, commit & push ke GitHub `origin/main` (commit `19a3310`).
 - **2026-12-03 (Wajib Verifikasi OTP ke Nomor Telepon Saja Saat Perubahan Email atau Nomor Telepon):**
   - **1. Enforce OTP ke Nomor Telepon pada Admin Profile (`api/admin/profile/route.ts`):**
     - Mendeteksi perubahan alamat email (`isChangingEmail`) atau nomor telepon (`isChangingPhone`).
