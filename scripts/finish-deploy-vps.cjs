@@ -57,8 +57,8 @@ async function main() {
       await runRemoteCommand('cd /opt/affiliate-gadget && docker compose ps')
 
       // 5. Test HTTP response
-      const httpCode = await runRemoteCommand('curl -s -o /dev/null -w "%{http_code}" http://localhost:3000')
-      console.log(`\nLocal HTTP Response Code: ${httpCode.trim()}`)
+      const httpCode = await runRemoteCommand('sleep 3 && curl -s -k -o /dev/null -w "%{http_code}" https://affiliategadget.id || true')
+      console.log(`\nLive HTTPS Response Code: ${httpCode.trim()}`)
 
       console.log('\nDeployment completed successfully!')
       conn.end()
