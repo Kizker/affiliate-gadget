@@ -157,12 +157,14 @@ export async function GET() {
         }
       }
     } else if (user.role === 'AFTER_SALES') {
-      // Find the group managed by this After Sales user
-      const group = await prisma.storeGroup.findFirst({
+      // Find all groups managed by this After Sales user
+      const groups = await prisma.storeGroup.findMany({
         where: { afterSalesUserId: session.user.id },
         include: { stores: { select: { id: true } } },
       })
-      const storeIds = group?.stores.map((s) => s.id) || []
+      const storeIds = Array.from(
+        new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
+      )
 
       // Bantuan langsung After Sales ke Superadmin
       const helpClause = { customerId: session.user.id, storeId: null }

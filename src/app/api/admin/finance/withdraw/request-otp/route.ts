@@ -16,6 +16,10 @@ import {
   isValidIndonesianPhone,
 } from '@/lib/notifications'
 import { OtpPurpose, OtpChannel } from '@prisma/client'
+import {
+  getTaxConfigData,
+  calculateActiveTaxesForOrder,
+} from '@/lib/tax/tax-config-store'
 
 export async function POST(request: NextRequest) {
   try {
@@ -147,12 +151,21 @@ export async function POST(request: NextRequest) {
       },
     })
 
+    const taxConfig = getTaxConfigData()
     const completedNetRevenue = completedOrders.reduce((sum, ord) => {
+      const subtotalAfterDiscount = Math.max(
+        0,
+        (ord.subtotal || 0) - (ord.discountAmount || 0)
+      )
+      const commission = ord.commissionAmount || 0
+      const activeTaxCalc = calculateActiveTaxesForOrder({
+        subtotalAfterDiscount,
+        platformCommissionAmount: commission,
+        activeTaxes: taxConfig.taxes,
+      })
       const net = Math.max(
         0,
-        (ord.subtotal || 0) -
-          (ord.discountAmount || 0) -
-          (ord.commissionAmount || 0)
+        subtotalAfterDiscount - commission - activeTaxCalc.totalTaxAmount
       )
       return sum + net
     }, 0)

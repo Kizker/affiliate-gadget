@@ -82,8 +82,9 @@ export function ChatHeader({
               </span>
             ) : (selectedRoom.claimedBy as any)?.role === 'AFTER_SALES' ||
               (selectedRoom.store as any)?.isAfterSales ? (
-              <span className="font-semibold text-orange-600 dark:text-orange-400">
-                Layanan Purna Jual &amp; Garansi Terpusat
+              <span className="font-semibold text-purple-600 dark:text-purple-400">
+                Layanan Purna Jual &amp; Garansi:{' '}
+                {selectedRoom.claimedBy?.name || 'Admin After Sales'}
                 {activeOrderContext?.orderNumber
                   ? ` • #${activeOrderContext.orderNumber}`
                   : ''}

@@ -145,7 +145,7 @@ export default function AfterSalesDashboardPage() {
         </div>
 
         {/* Group Badges */}
-        {group && group.stores.length > 0 && (
+        {group && group.stores && group.stores.length > 0 ? (
           <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900 sm:p-3">
             <span className="text-[11px] font-bold text-slate-400">
               Menaungi Cabang:
@@ -159,6 +159,11 @@ export default function AfterSalesDashboardPage() {
                 {s.name}
               </span>
             ))}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400">
+            <AlertCircle className="h-4 w-4 shrink-0 text-amber-500" />
+            <span>Belum ditugaskan ke grup cabang toko manapun</span>
           </div>
         )}
       </div>

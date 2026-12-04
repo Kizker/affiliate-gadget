@@ -32,7 +32,7 @@ interface AfterSalesUserItem {
   name: string | null
   email: string
   phone: string | null
-  managedGroup?: { id: string; name: string } | null
+  managedGroups?: Array<{ id: string; name: string }> | null
 }
 
 interface StoreGroupItem {
@@ -456,25 +456,23 @@ export default function SuperAdminGroupsPage() {
                     -- Pilih Akun After Sales (Opsional) --
                   </option>
                   {afterSalesUsers.map((u) => {
-                    const isBusyWithOtherGroup =
-                      u.managedGroup &&
-                      (!editingGroup || u.managedGroup.id !== editingGroup.id)
+                    const currentManaged = u.managedGroups || []
+                    const otherGroups = currentManaged.filter(
+                      (g) => !editingGroup || g.id !== editingGroup.id
+                    )
                     return (
-                      <option
-                        key={u.id}
-                        value={u.id}
-                        disabled={Boolean(isBusyWithOtherGroup)}
-                      >
+                      <option key={u.id} value={u.id}>
                         {u.name || u.email} ({u.email})
-                        {isBusyWithOtherGroup
-                          ? ` - Sudah mengelola ${u.managedGroup?.name}`
+                        {otherGroups.length > 0
+                          ? ` - Mengelola: ${otherGroups.map((g) => g.name).join(', ')}`
                           : ''}
                       </option>
                     )
                   })}
                 </select>
                 <p className="mt-1 text-[11px] text-slate-400">
-                  1 akun After Sales hanya menangani 1 grup cabang.
+                  Akun After Sales dapat ditugaskan untuk mengelola satu atau
+                  beberapa grup cabang toko.
                 </p>
               </div>
 

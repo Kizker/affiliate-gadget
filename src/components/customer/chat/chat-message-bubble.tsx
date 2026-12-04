@@ -116,17 +116,25 @@ export function ChatMessageBubble({
           parsedContent.mitraId !== undefined)))
 
   const senderAvatar = msg.sender.image || null
-  const senderName =
-    msg.sender.name ||
-    (msg.sender.role === 'AFTER_SALES'
-      ? 'Admin After Sales'
-      : msg.sender.role === 'MITRA'
-        ? 'Mitra Servis'
-        : msg.sender.role === 'ADMIN' ||
-            msg.sender.role === 'SUPER_ADMIN' ||
-            msg.sender.role === 'STORE_ADMIN'
-          ? 'Admin Toko'
-          : 'CS Toko')
+  const isAfterSalesSender = msg.sender.role === 'AFTER_SALES'
+  const isStoreAdminSender =
+    msg.sender.role === 'STORE_ADMIN' || msg.sender.role === 'STORE_SALES'
+  const isMitraSender = msg.sender.role === 'MITRA'
+  const isSuperAdminSender = msg.sender.role === 'SUPER_ADMIN'
+
+  const senderRoleBadge = isAfterSalesSender
+    ? 'After Sales'
+    : isMitraSender
+      ? 'Mitra Servis'
+      : isSuperAdminSender
+        ? 'CS Platform'
+        : 'Admin Toko'
+
+  const senderName = msg.sender.name
+    ? isAfterSalesSender
+      ? `${msg.sender.name} | ${senderRoleBadge}`
+      : msg.sender.name
+    : senderRoleBadge
 
   return (
     <div
@@ -147,7 +155,15 @@ export function ChatMessageBubble({
               className="shadow-2xs h-8 w-8 rounded-full border border-slate-200/80 object-cover dark:border-slate-700"
             />
           ) : (
-            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-orange-200 bg-orange-100 text-xs font-bold text-orange-700 dark:border-slate-700 dark:bg-slate-800 dark:text-orange-400">
+            <div
+              className={`flex h-8 w-8 items-center justify-center rounded-full border text-xs font-bold ${
+                isAfterSalesSender
+                  ? 'border-purple-200 bg-purple-100 text-purple-700 dark:border-purple-800 dark:bg-purple-950/60 dark:text-purple-300'
+                  : isMitraSender
+                    ? 'border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'border-orange-200 bg-orange-100 text-orange-700 dark:border-slate-700 dark:bg-slate-800 dark:text-orange-400'
+              }`}
+            >
               {senderName.charAt(0).toUpperCase()}
             </div>
           )}
@@ -688,9 +704,17 @@ export function ChatMessageBubble({
         >
           {!isMe && (
             <div className="mb-1 flex items-center gap-1.5">
-              <p className="text-[10px] font-black uppercase tracking-wider text-orange-600 dark:text-orange-400">
+              <span
+                className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[9.5px] font-black uppercase tracking-wider ${
+                  isAfterSalesSender
+                    ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300'
+                    : isMitraSender
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                      : 'bg-orange-100 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300'
+                }`}
+              >
                 {senderName}
-              </p>
+              </span>
             </div>
           )}
           <p className="whitespace-pre-wrap break-words text-xs leading-relaxed sm:text-[13px]">

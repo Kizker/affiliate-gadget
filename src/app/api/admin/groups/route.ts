@@ -46,7 +46,7 @@ export async function GET() {
         name: true,
         email: true,
         phone: true,
-        managedGroup: {
+        managedGroups: {
           select: { id: true, name: true },
         },
       },
@@ -100,22 +100,6 @@ export async function POST(request: NextRequest) {
         { error: 'Nama grup wajib diisi' },
         { status: 400 }
       )
-    }
-
-    // Check if afterSalesUserId already manages another group
-    if (afterSalesUserId) {
-      const existingAssignment = await prisma.storeGroup.findFirst({
-        where: { afterSalesUserId },
-      })
-      if (existingAssignment) {
-        return NextResponse.json(
-          {
-            error:
-              'Akun After Sales ini sudah ditugaskan pada grup lain. 1 akun hanya menangani 1 grup.',
-          },
-          { status: 400 }
-        )
-      }
     }
 
     // Create group and connect stores

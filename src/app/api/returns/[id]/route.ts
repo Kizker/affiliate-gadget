@@ -100,15 +100,18 @@ export async function GET(
     }
 
     if (session.user.role === 'AFTER_SALES') {
-      const group = await prisma.storeGroup.findFirst({
+      const groups = await prisma.storeGroup.findMany({
         where: { afterSalesUserId: session.user.id },
         include: { stores: { select: { id: true } } },
       })
-      const storeIds = group?.stores.map((s) => s.id) || []
+      const storeIds = Array.from(
+        new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
+      )
       const orderStoreId = returnRequest.order?.storeId || returnRequest.storeId
       if (
-        storeIds.length > 0 &&
-        (!orderStoreId || !storeIds.includes(orderStoreId))
+        storeIds.length === 0 ||
+        !orderStoreId ||
+        !storeIds.includes(orderStoreId)
       ) {
         return NextResponse.json(
           { error: 'Pengajuan pengembalian tidak ditemukan' },
@@ -181,15 +184,18 @@ export async function PUT(
 
     // IDOR Protection: After Sales can only manage returns within their store group
     if (session.user.role === 'AFTER_SALES') {
-      const group = await prisma.storeGroup.findFirst({
+      const groups = await prisma.storeGroup.findMany({
         where: { afterSalesUserId: session.user.id },
         include: { stores: { select: { id: true } } },
       })
-      const storeIds = group?.stores.map((s) => s.id) || []
+      const storeIds = Array.from(
+        new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
+      )
       const orderStoreId = existing.order?.storeId || existing.storeId
       if (
-        storeIds.length > 0 &&
-        (!orderStoreId || !storeIds.includes(orderStoreId))
+        storeIds.length === 0 ||
+        !orderStoreId ||
+        !storeIds.includes(orderStoreId)
       ) {
         return NextResponse.json(
           { error: 'Pengajuan pengembalian tidak ditemukan' },

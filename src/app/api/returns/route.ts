@@ -27,15 +27,21 @@ export async function GET(request: NextRequest) {
     if (session.user.role === 'CUSTOMER') {
       where.userId = session.user.id
     } else if (session.user.role === 'AFTER_SALES') {
-      const group = await prisma.storeGroup.findFirst({
+      const groups = await prisma.storeGroup.findMany({
         where: { afterSalesUserId: session.user.id },
         include: { stores: { select: { id: true } } },
       })
-      const storeIds = group?.stores.map((s) => s.id) || []
-      where.OR = [
-        { storeId: { in: storeIds } },
-        { order: { storeId: { in: storeIds } } },
-      ]
+      const storeIds = Array.from(
+        new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
+      )
+      if (storeIds.length === 0) {
+        where.id = '__NO_STORES_ASSIGNED__'
+      } else {
+        where.OR = [
+          { storeId: { in: storeIds } },
+          { order: { storeId: { in: storeIds } } },
+        ]
+      }
     } else if (
       session.user.role === 'STORE_ADMIN' ||
       session.user.role === 'STORE_SALES'

@@ -104,11 +104,13 @@ export async function GET(
         room.customerId === session.user.id && room.storeId === null
 
       if (!isSuperAdminHelp) {
-        const group = await prisma.storeGroup.findFirst({
+        const groups = await prisma.storeGroup.findMany({
           where: { afterSalesUserId: session.user.id },
           include: { stores: { select: { id: true } } },
         })
-        const storeIds = group?.stores.map((s) => s.id) || []
+        const storeIds = Array.from(
+          new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
+        )
 
         // Jika belum ditugaskan ke grup cabang manapun, tolak akses
         if (storeIds.length === 0) {
@@ -500,11 +502,13 @@ export async function POST(
         room.customerId === session.user.id && room.storeId === null
 
       if (!isSuperAdminHelp) {
-        const group = await prisma.storeGroup.findFirst({
+        const groups = await prisma.storeGroup.findMany({
           where: { afterSalesUserId: session.user.id },
           include: { stores: { select: { id: true } } },
         })
-        const storeIds = group?.stores.map((s) => s.id) || []
+        const storeIds = Array.from(
+          new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
+        )
 
         // Jika belum ditugaskan ke grup cabang manapun, tolak kirim pesan
         if (storeIds.length === 0) {
@@ -528,6 +532,20 @@ export async function POST(
             { error: 'Akses percakapan grup cabang lain ditolak' },
             { status: 403 }
           )
+        }
+
+        // Handover: After Sales sah mengambil alih percakapan grup toko binaan dari Admin Toko lama
+        if (room.claimedById !== session.user.id) {
+          await prisma.adminChatRoom
+            .update({
+              where: { id: roomId },
+              data: {
+                claimedById: session.user.id,
+                claimedAt: new Date(),
+              },
+            })
+            .catch(() => {})
+          room.claimedById = session.user.id
         }
       }
     }
@@ -628,8 +646,13 @@ export async function POST(
         })
       }
     } else if (room.claimedById !== session.user.id) {
-      // Cegah pengiriman KECUALI pengirim adalah SUPER_ADMIN, pemilik inquiry (admin toko yang meminta bantuan), atau MITRA yang sudah lolos verifikasi di atas
-      if (!isSuperAdmin && !isRoomCustomer && user.role !== 'MITRA') {
+      // Cegah pengiriman KECUALI pengirim adalah SUPER_ADMIN, pemilik inquiry (admin toko yang meminta bantuan), MITRA, atau AFTER_SALES yang sah
+      if (
+        !isSuperAdmin &&
+        !isRoomCustomer &&
+        user.role !== 'MITRA' &&
+        user.role !== 'AFTER_SALES'
+      ) {
         return NextResponse.json(
           { error: 'This chat is already claimed by another admin' },
           { status: 403 }

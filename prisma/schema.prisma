@@ -66,7 +66,7 @@ model User {
   emailVerificationTokens          EmailVerificationToken[]
   voucherUsages                    VoucherUsage[]
   liveStreamComments               LiveStreamComment[]
-  managedGroup                     StoreGroup?              @relation("GroupAfterSalesUser")
+  managedGroups                    StoreGroup[]             @relation("GroupAfterSalesUser")
   chatTemplates                    ChatTemplate[]
   massUpdateTasks                  MassUpdateTask[]
 
@@ -1394,7 +1394,7 @@ model StoreGroup {
   id               String   @id @default(cuid())
   name             String
   description      String?
-  afterSalesUserId String?  @unique
+  afterSalesUserId String?
   afterSalesUser   User?    @relation("GroupAfterSalesUser", fields: [afterSalesUserId], references: [id])
   stores           Store[]
   createdAt        DateTime @default(now())

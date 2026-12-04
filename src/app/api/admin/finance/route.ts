@@ -381,10 +381,19 @@ export async function GET(request: NextRequest) {
         activeTaxes: taxConfig.taxes,
       })
 
-      // Hak bersih toko = subtotal - diskon - komisi platform - pajak aktif
+      const gatewayFee =
+        (order.payment?.method as any) === 'QRIS'
+          ? Math.round((order.total || orderSubtotal) * 0.007)
+          : GATEWAY_FEE_PER_TRANSACTION
+
+      // Hak bersih toko = subtotal - diskon voucher - komisi platform - biaya gateway - pajak aktif
       const netStoreAmount = Math.max(
         0,
-        orderSubtotal - discount - commission - activeTaxCalc.totalTaxAmount
+        orderSubtotal -
+          discount -
+          commission -
+          gatewayFee -
+          activeTaxCalc.totalTaxAmount
       )
 
       // Total unit
@@ -412,10 +421,6 @@ export async function GET(request: NextRequest) {
         0
       )
       const grossProfit = Math.max(0, orderSubtotalCalc - totalCostPrice)
-      const gatewayFee =
-        (order.payment?.method as any) === 'QRIS'
-          ? Math.round((order.total || orderSubtotalCalc) * 0.007)
-          : GATEWAY_FEE_PER_TRANSACTION
 
       const itemsDetail = order.items.map((i) => {
         const resolvedCost = resolveOrderItemCostPrice(i as any)

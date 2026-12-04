@@ -67,6 +67,49 @@ Agent utama bertindak sebagai **Orchestrator** dan wajib memilih atau mendelegas
 ### 3. Server Status
 
 - **Status:** Active
+- **2026-12-04 (Isolasi Scoping Grup After Sales Murni: Nolkan Chat & Retur Jika Belum Ada Grup Serta Dukungan Multi-Grup):**
+  - **1. Scoping Ketat Dashboard After Sales (`/api/after-sales/dashboard` & `after-sales/page.tsx`):**
+    - Mengeliminasi total fallback default group yang sebelumnya keliru menampilkan chat dari toko luar saat akun After Sales belum ditugaskan ke grup manapun.
+    - Jika akun After Sales belum dimasukkan ke grup cabang manapun, dashboard seketika bersih murni: `activeChats: 0`, `pendingReturns: 0`, `recentChats: []`, `recentReturns: []`, dan menampilkan badge status _"Belum ditugaskan ke grup cabang toko manapun"_.
+    - Mengizinkan satu akun After Sales ditugaskan ke lebih dari 1 grup cabang (`groups.flatMap((g) => g.stores)`): jika ditugaskan ke 2 grup, maka chat dan retur dari seluruh toko di kedua grup tersebut otomatis tampil secara terkonsolidasi.
+  - **2. Penyelarasan Endpoint Room Chat, Pesan, Retur & Notifikasi:**
+    - Menyelaraskan `/api/admin/chat/rooms`, `/api/admin/chat/rooms/[roomId]/messages`, `/api/returns`, dan `/api/admin/nav-notifications` agar secara ketat mengisolasi hak akses percakapan dan retur purna jual hanya pada toko-toko yang berada di dalam grup cabang binaan akun After Sales terkait.
+  - **3. Skema Multi-Grup Prisma (`prisma/schema.prisma` & `admin/groups`):**
+    - Mengubah relasi `afterSalesUserId` pada `StoreGroup` menjadi non-unique dan `User.managedGroups StoreGroup[]`, memungkinkan Superadmin menugaskan satu akun After Sales untuk menaungi beberapa grup cabang toko sekaligus tanpa error batasan unik.
+- **2026-12-04 (Perbaikan Bug Overflow Teks Dropdown Toko Panjang pada Header Katalog Produk):**
+  - **1. Truncation Presisi & Anti-Overflow pada CustomSelect (`custom-select.tsx` & `select.tsx`):**
+    - Membungkus label value di dalam `<span className="min-w-0 flex-1 truncate text-left">` dan menambahkan `overflow-hidden min-w-0` pada `SelectTrigger`.
+    - Mencegah teks pilihan dropdown yang panjang (seperti _"Semua Cabang Toko (Konsolidasi)"_ atau _"Hafiyan Gadget (Jakarta Selatan)"_) meluber keluar atau mendesak tombol chevron.
+  - **2. Tata Letak Anti-Tabrakan Header Katalog (`dashboard/admin/products/page.tsx`):**
+    - Mengunci kontainer dropdown kiri (`w-52 sm:w-60`) dan menambahkan `shrink-0 whitespace-nowrap` pada teks counter _"X Produk ditampilkan"_.
+    - Mengunci kontainer dropdown kanan tujuan tambah produk (`w-52 sm:w-56`) serta mengunci tombol _"Update massal"_ dan _"Tambah gadget"_ dengan `shrink-0 whitespace-nowrap`, mengeliminasi bug teks tertimpa atau terhimpit.
+- **2026-12-04 (Handover Chat After Sales & Identitas Purna Jual Transparan pada Sisi Customer):**
+  - **1. Handover Otomatis Chat Purna Jual ke After Sales (`api/admin/chat/rooms/[roomId]/messages` & `claim`):**
+    - Mengeliminasi error 403 _"This chat is already claimed by another admin"_ (toast _"Gagal mengirim pesan"_) saat staf After Sales membalas percakapan toko binaannya yang sebelumnya sempat di-claim secara mandiri oleh Admin Toko.
+    - Sistem secara otomatis mengalihkan kepemilikan klaim room (`claimedById: afterSalesUserId`) ke akun After Sales saat After Sales mengirim pesan balasan atau mengklaim room.
+  - **2. Identitas Pengirim Purna Jual Transparan di Bubble Chat Customer (`chat-message-bubble.tsx` & `chat-header.tsx`):**
+    - Pesan yang dikirim oleh After Sales kini menampilkan identitas resmi purna jual: **`[NAMA AFTERSALES] | AFTER SALES`** dengan badge dan avatar beraksen ungu/purple.
+    - Membedakan secara tegas antara pesan lama Admin Toko (oranye) dengan pesan After Sales baru (ungu), sehingga customer mengetahui secara transparan bahwa percakapan telah dialihkan dan sedang ditangani oleh tim layanan purna jual resmi.
+    - Sub-header chat customer otomatis menampilkan: **`Layanan Purna Jual & Garansi: [Nama Aftersales]`** saat percakapan dipegang After Sales.
+- **2026-12-04 (Penyederhanaan Ekstrem Dropdown Mutasi Buku Kas: Eliminasi Box Hak Bersih & Detail Customer/Pengiriman/Catatan):**
+  - **1. Pembersihan Dropdown Mutasi Transaksi (`mutations-view.tsx`):**
+    - Menghapus total box hijau redundan _"Hak Bersih Toko"_ dan _"Total Dibayar Pembeli"_.
+    - Menghapus total box informasi panjang _"Customer, Telp, Ekspedisi, No. Resi, Kanal Pembayaran, dan Catatan Alamat Panjang"_.
+    - Dropdown mutasi penjualan kini tampil sangat ramping, bersih, dan profesional: murni hanya menyajikan daftar unit produk & varian serta perbandingan ringkas dua kolom (_Komponen Penjualan & Modal_ vs _Rincian Potongan & Biaya_).
+- **2026-12-04 (Sinkronisasi Penerimaan Bersih Toko netStoreAmount: Potong Gateway Fee & Pajak Aktif):**
+  - **1. Pemotongan Biaya Payment Gateway & Pajak dari Penerimaan Bersih Toko (`api/admin/finance/route.ts`):**
+    - Memperbaiki kalkulasi `netStoreAmount` per pesanan toko agar secara otomatis memotong biaya gateway pemrosesan transaksi (`gatewayFee`, flat Rp 4.000) dan pajak aktif (`activeTaxCalc.totalTaxAmount`), bukan hanya memotong diskon dan komisi platform.
+    - Menghilangkan selisih antara kartu KPI Saldo Siap Cair (`availableBalance: Rp 9.746.000`) dengan baris mutasi penjualan (`netStoreAmount: Rp 9.746.000`) serta rincian footer dropdown (`Hak Bersih Toko: + Rp 9.746.000`).
+    - Memastikan jika kebijakan pajak negara (PPh 22, PPN, dll) diaktifkan, potongan pajak otomatis mengurangi penerimaan bersih toko secara real-time dan dialirkan ke kas penampungan pajak platform.
+  - **2. Sinkronisasi Validasi Saldo Siap Cair Penarikan (`finance/withdraw` & `finance/withdraw/request-otp`):**
+    - Menyertakan kalkulasi potongan pajak aktif `calculateActiveTaxesForOrder` saat memvalidasi kecukupan saldo siap cair toko pada endpoint penarikan saldo dan pengajuan OTP penarikan, menjamin tidak terjadi penarikan dana melebihi saldo bersih pasca-pajak.
+  - **3. Koreksi Tanda Minus & Warna Merah Beban Mutasi Toko (`mutations-view.tsx`):**
+    - Memperbaiki `TransactionItemRow` agar mutasi bertipe `EXPENSE` (Bagi Hasil Platform & Biaya Gateway Midtrans) bertanda minus (`-`) dengan warna merah rose (`text-rose-600`), icon panah keluar `ArrowDownLeft`, dan badge status `Terpotong` merah rose, bukan lagi bertanda plus hijau.
+- **2026-12-04 (Penghapusan Fitur Template Chat & AutoSuggest pada Sisi Customer):**
+  - **1. Pemurnian Input Chat Customer (`chat-input-bar.tsx`):**
+    - Mengeliminasi komponen `AutoSuggestInput` dan konstanta `DEFAULT_CHAT_SUGGESTIONS` (yang memuat template balasan admin toko) dari input chat pelanggan.
+    - Menggantikannya dengan elemen `<input type="text" />` mandiri yang bersih dan responsif, dengan dukungan `Enter` untuk kirim pesan, tanpa suggestion pop-up atau text selection highlight milik admin.
+    - Fitur template chat cepat tetap dipertahankan secara eksklusif hanya untuk admin toko/superadmin di dashboard admin.
 - **2026-12-04 (Eliminasi Total OTP WhatsApp pada Toggle Kebijakan Pajak Negara):**
   - **1. Pemisahan Otorisasi Step-Up di Route Pajak (`/api/admin/tax`):**
     - Mengeliminasi pencegatan `checkSuperadminStepUp` dari seluruh operasi toggle hidupkan/matikan jenis pajak (`Array.isArray(body.taxes)`). Superadmin dapat langsung menghidupkan atau mematikan tarif pajak (PPh 22, PPN PMSE, dll) secara instan tanpa dicegat OTP WhatsApp.

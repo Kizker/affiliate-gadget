@@ -170,11 +170,13 @@ export async function GET() {
 
     // Role AFTER_SALES: Khusus memantau percakapan purna jual cabang binaan & komplain/retur
     if (user.role === 'AFTER_SALES') {
-      const group = await prisma.storeGroup.findFirst({
+      const groups = await prisma.storeGroup.findMany({
         where: { afterSalesUserId: user.id },
         include: { stores: { select: { id: true } } },
       })
-      const storeIds = group?.stores.map((s) => s.id) || []
+      const storeIds = Array.from(
+        new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
+      )
 
       const [chatRooms, helpRooms, complaintRecords, returnRecords] =
         await Promise.all([

@@ -34,6 +34,9 @@ export async function POST(
         claimedBy: {
           select: { id: true, name: true },
         },
+        order: {
+          select: { id: true, storeId: true },
+        },
       },
     })
 
@@ -67,12 +70,31 @@ export async function POST(
           room,
         })
       }
-      return NextResponse.json(
-        {
-          error: `Room already claimed by ${room.claimedBy?.name || 'another admin'}`,
-        },
-        { status: 409 }
-      )
+
+      // Allow handover to AFTER_SALES if store belongs to their group
+      let allowHandover = false
+      if (user.role === 'AFTER_SALES') {
+        const groups = await prisma.storeGroup.findMany({
+          where: { afterSalesUserId: session.user.id },
+          include: { stores: { select: { id: true } } },
+        })
+        const storeIds = Array.from(
+          new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
+        )
+        const roomStoreId = room.storeId || (room.order as any)?.storeId
+        if (storeIds.includes(roomStoreId || '')) {
+          allowHandover = true
+        }
+      }
+
+      if (!allowHandover) {
+        return NextResponse.json(
+          {
+            error: `Room already claimed by ${room.claimedBy?.name || 'another admin'}`,
+          },
+          { status: 409 }
+        )
+      }
     }
 
     // Claim the room

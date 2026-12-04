@@ -22,6 +22,10 @@ import {
   normalizePhone,
 } from '@/lib/notifications'
 import { createIrisPayout } from '@/lib/midtrans-iris'
+import {
+  getTaxConfigData,
+  calculateActiveTaxesForOrder,
+} from '@/lib/tax/tax-config-store'
 
 async function safeCreateAuditLog(data: any) {
   try {
@@ -150,12 +154,21 @@ export async function POST(request: NextRequest) {
       },
     })
 
+    const taxConfig = getTaxConfigData()
     const completedNetRevenue = completedOrders.reduce((sum, ord) => {
+      const subtotalAfterDiscount = Math.max(
+        0,
+        (ord.subtotal || 0) - (ord.discountAmount || 0)
+      )
+      const commission = ord.commissionAmount || 0
+      const activeTaxCalc = calculateActiveTaxesForOrder({
+        subtotalAfterDiscount,
+        platformCommissionAmount: commission,
+        activeTaxes: taxConfig.taxes,
+      })
       const net = Math.max(
         0,
-        (ord.subtotal || 0) -
-          (ord.discountAmount || 0) -
-          (ord.commissionAmount || 0)
+        subtotalAfterDiscount - commission - activeTaxCalc.totalTaxAmount
       )
       return sum + net
     }, 0)

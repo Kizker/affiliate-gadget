@@ -115,23 +115,25 @@ export function CustomSelect({
   }
 
   return (
-    <div className={cn('relative inline-block', className)}>
+    <div className={cn('relative inline-block w-full min-w-0', className)}>
       <Select value={internalValue} onValueChange={handleValueChange}>
         <SelectTrigger
           aria-label={ariaLabel || placeholder || 'Pilih opsi'}
           className={cn(
             heightClass,
-            'shadow-2xs rounded-2xl border-slate-200/90 bg-white/95 font-medium text-slate-800 transition-all hover:bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-100 dark:hover:bg-slate-800/60',
+            'shadow-2xs w-full min-w-0 max-w-full overflow-hidden rounded-2xl border-slate-200/90 bg-white/95 font-medium text-slate-800 transition-all hover:bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-100 dark:hover:bg-slate-800/60',
             triggerClassName
           )}
         >
-          <div className="flex items-center gap-2 truncate">
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
             {icon && (
               <span className="shrink-0 text-slate-400 dark:text-slate-500">
                 {icon}
               </span>
             )}
-            <SelectValue placeholder={placeholder} />
+            <span className="min-w-0 flex-1 truncate text-left">
+              <SelectValue placeholder={placeholder} />
+            </span>
           </div>
         </SelectTrigger>
         <SelectContent

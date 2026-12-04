@@ -30,25 +30,6 @@ export async function PUT(
       )
     }
 
-    // Check if another group already has this afterSalesUserId
-    if (afterSalesUserId) {
-      const existingAssignment = await prisma.storeGroup.findFirst({
-        where: {
-          afterSalesUserId,
-          NOT: { id },
-        },
-      })
-      if (existingAssignment) {
-        return NextResponse.json(
-          {
-            error:
-              'Akun After Sales ini sudah ditugaskan pada grup lain. 1 akun hanya menangani 1 grup.',
-          },
-          { status: 400 }
-        )
-      }
-    }
-
     // Disconnect previously connected stores and connect new stores in transaction
     const targetStoreIds = Array.isArray(storeIds) ? storeIds : []
 

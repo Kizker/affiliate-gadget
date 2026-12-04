@@ -34,8 +34,8 @@ export async function GET() {
       )
     }
 
-    // Find the group managed by this user
-    let group = await prisma.storeGroup.findFirst({
+    // Find all groups managed by this After Sales user
+    const groups = await prisma.storeGroup.findMany({
       where: { afterSalesUserId: session.user.id },
       include: {
         stores: {
@@ -49,37 +49,51 @@ export async function GET() {
       },
     })
 
-    // Fallback if not specifically assigned: load default group
-    if (!group) {
-      group = await prisma.storeGroup.findFirst({
-        include: {
-          stores: {
-            select: {
-              id: true,
-              name: true,
-              city: true,
-              slug: true,
-            },
+    // Kumpulkan seluruh toko dari seluruh grup yang ditugaskan ke akun ini
+    const allStores = groups.flatMap((g) => g.stores)
+    const storeIds = Array.from(new Set(allStores.map((s) => s.id)))
+
+    // Jika akun aftersales belum ditugaskan ke grup manapun, kembalikan data kosong
+    if (storeIds.length === 0) {
+      return NextResponse.json(
+        {
+          success: true,
+          group: null,
+          groups: [],
+          stats: {
+            activeChats: 0,
+            pendingReturns: 0,
+            approvedReturns: 0,
+            totalStoresInGroup: 0,
           },
+          recentChats: [],
+          recentReturns: [],
         },
-      })
+        { headers: NO_CACHE_HEADERS }
+      )
     }
 
-    const storeIds = group?.stores.map((s) => s.id) || []
+    // Nama grup terpadu (jika 1 grup gunakan namanya, jika multiple gabungkan namanya)
+    const groupDisplay = {
+      id: groups.map((g) => g.id).join(','),
+      name: groups.map((g) => g.name).join(' & '),
+      description: groups
+        .map((g) => g.description)
+        .filter(Boolean)
+        .join(' · '),
+      stores: allStores,
+    }
 
-    // Fetch active completed order chat rooms
+    // Fetch active completed order chat rooms khusus untuk toko-toko binaan
     const chatRoomsWhere: any = {
       messages: { some: {} },
       order: {
         status: 'COMPLETED',
+        OR: [
+          { storeId: { in: storeIds } },
+          { items: { some: { product: { storeId: { in: storeIds } } } } },
+        ],
       },
-    }
-
-    if (storeIds.length > 0) {
-      chatRoomsWhere.order.OR = [
-        { storeId: { in: storeIds } },
-        { items: { some: { product: { storeId: { in: storeIds } } } } },
-      ]
     }
 
     const chatRooms = await prisma.adminChatRoom.findMany({
@@ -155,14 +169,13 @@ export async function GET() {
     return NextResponse.json(
       {
         success: true,
-        group: group
-          ? {
-              id: group.id,
-              name: group.name,
-              description: group.description,
-              stores: group.stores,
-            }
-          : null,
+        group: groupDisplay,
+        groups: groups.map((g) => ({
+          id: g.id,
+          name: g.name,
+          description: g.description,
+          stores: g.stores,
+        })),
         stats: {
           activeChats: chatRooms.length,
           pendingReturns: pendingReturnsCount,

@@ -52,7 +52,9 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
   const [isExpanded, setIsExpanded] = React.useState(false)
   const isIncome = tx.type === 'INCOME'
   const isPayout = tx.type === 'PAYOUT'
+  const isExpense = tx.type === 'EXPENSE'
   const isEscrow = tx.type === 'ESCROW'
+  const isDeduction = isPayout || isExpense
   const isGateway = tx.category === 'GATEWAY'
   const b = tx.breakdown
 
@@ -66,7 +68,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
         <div className="flex min-w-0 items-start gap-3">
           <div
             className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-              isPayout
+              isDeduction
                 ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400'
                 : isEscrow
                   ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400'
@@ -77,7 +79,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                       : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
             }`}
           >
-            {isPayout ? (
+            {isDeduction ? (
               <ArrowDownLeft className="h-4 w-4" />
             ) : isEscrow ? (
               <Clock className="h-4 w-4" />
@@ -128,23 +130,25 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
           <div className="flex flex-col items-end justify-center">
             <p
               className={`whitespace-nowrap font-mono text-xs font-bold sm:text-sm ${
-                isPayout
+                isDeduction
                   ? 'text-rose-600 dark:text-rose-400'
                   : isEscrow
                     ? 'text-amber-600 dark:text-amber-400'
                     : 'text-emerald-600 dark:text-emerald-400'
               }`}
             >
-              {isPayout ? '-' : '+'} {formatRupiah(tx.amount)}
+              {isDeduction ? '-' : '+'} {formatRupiah(tx.amount)}
             </p>
             <div className="flex items-center gap-1.5 whitespace-nowrap text-[10px] text-slate-400">
               <span>{tx.date}</span>
               <span>·</span>
               <span
                 className={`font-semibold ${
-                  tx.status === 'SUCCESS' || tx.status === 'SETTLED'
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-amber-600 dark:text-amber-400'
+                  isDeduction
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : tx.status === 'SUCCESS' || tx.status === 'SETTLED'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-amber-600 dark:text-amber-400'
                 }`}
               >
                 {tx.statusLabel}
@@ -481,84 +485,6 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
-
-              {/* 3. Ringkasan Penerimaan Bersih Toko (Net Settlement) */}
-              {b && (
-                <div className="flex flex-col gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 dark:border-emerald-900/50 dark:bg-emerald-950/30 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="space-y-0.5">
-                    <p className="text-xs font-bold text-emerald-900 dark:text-emerald-300">
-                      Hak Bersih Toko: + {formatRupiah(b.netStoreAmount)}
-                    </p>
-                    <p className="text-[11px] text-emerald-700/90 dark:text-emerald-400">
-                      {tx.type === 'ESCROW'
-                        ? '🔒 Dana saat ini diamankan di Rekening Escrow Midtrans dan otomatis cair ke saldo toko setelah barang diterima pembeli.'
-                        : '✓ Dana telah selesai dan masuk ke saldo siap cair toko.'}
-                    </p>
-                  </div>
-                  <div className="shrink-0 sm:text-right">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      Total Dibayar Pembeli
-                    </span>
-                    <p className="font-mono text-xs font-black text-slate-900 dark:text-white">
-                      {formatRupiah(b.totalCustomerPaid)}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* 4. Detail Pembeli, Pengiriman & Pembayaran */}
-              {b && (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-slate-200/60 bg-white p-3 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
-                  {b.customerName && (
-                    <span>
-                      Customer:{' '}
-                      <strong className="text-slate-900 dark:text-white">
-                        {b.customerName}
-                      </strong>
-                    </span>
-                  )}
-                  {b.customerPhone && (
-                    <span>
-                      Telp:{' '}
-                      <strong className="font-mono text-slate-900 dark:text-white">
-                        {b.customerPhone}
-                      </strong>
-                    </span>
-                  )}
-                  {b.courierCode && (
-                    <span>
-                      Ekspedisi:{' '}
-                      <strong className="text-slate-900 dark:text-white">
-                        {b.courierCode} {b.courierService || ''}
-                      </strong>
-                    </span>
-                  )}
-                  {b.trackingNumber && (
-                    <span>
-                      No. Resi:{' '}
-                      <strong className="font-mono text-slate-900 dark:text-white">
-                        {b.trackingNumber}
-                      </strong>
-                    </span>
-                  )}
-                  {b.paymentMethod && (
-                    <span>
-                      Kanal Pembayaran:{' '}
-                      <strong className="text-slate-900 dark:text-white">
-                        {b.paymentMethod}
-                      </strong>
-                    </span>
-                  )}
-                  {b.notes && (
-                    <span>
-                      Catatan:{' '}
-                      <strong className="italic text-slate-800 dark:text-slate-200">
-                        {b.notes}
-                      </strong>
-                    </span>
-                  )}
                 </div>
               )}
             </>

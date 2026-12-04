@@ -15,11 +15,12 @@ describe('After Sales Dashboard Endpoint & Protection Integrity', () => {
     expect(content).toContain('no-store, no-cache, must-revalidate')
   })
 
-  it('2. Endpoint memiliki fallback aman untuk StoreGroup dan null safety pada customer', () => {
+  it('2. Endpoint membatasi data HANYA untuk grup toko binaan dan mengembalikan kosong jika belum ditugaskan', () => {
     const content = fs.readFileSync(routePath, 'utf8')
-    expect(content).toContain('prisma.storeGroup.findFirst')
-    // Memastikan fallback group jika user belum di-assign spesifik
-    expect(content).toContain('if (!group)')
+    expect(content).toContain('prisma.storeGroup.findMany')
+    // Memastikan jika belum ditugaskan ke grup manapun, kembalikan stats 0 dan recent data kosong
+    expect(content).toContain('if (storeIds.length === 0)')
+    expect(content).toContain('activeChats: 0')
     // Memastikan null safety pada customer mapping
     expect(content).toContain('r.customer?.name || r.customer?.email')
   })
