@@ -33,13 +33,12 @@ describe('iPhone Safari Fixes Suite (Bottom Nav, Auto-Zoom, Uniform Grid)', () =
     expect(css).toContain('-webkit-text-size-adjust: 100%')
   })
 
-  it('3. should attach mobile-bottom-nav-fixed and overscroll bleed protection to mobile bottom nav', () => {
+  it('3. should attach mobile-bottom-nav-fixed and floating glass pill with safe-area padding to mobile bottom nav', () => {
     const navContent = fs.readFileSync(mobileBottomNavPath, 'utf-8')
     expect(navContent).toContain('mobile-bottom-nav-fixed')
-    expect(navContent).toContain(
-      'pb-[max(0.5rem,env(safe-area-inset-bottom,0px))]'
-    )
-    expect(navContent).toContain('-bottom-24')
+    expect(navContent).toContain('env(safe-area-inset-bottom,0px)')
+    expect(navContent).toContain('rounded-full')
+    expect(navContent).toContain('backdrop-blur-xl')
   })
 
   it('4. should use natural height image boxes and 2-column masonry waterfall without warranty badges in mobile catalog', () => {

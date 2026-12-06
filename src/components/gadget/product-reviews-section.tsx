@@ -735,11 +735,11 @@ export function ProductReviewsSection({
               return (
                 <div
                   key={review.id}
-                  className="shadow-xs space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 transition duration-200 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
+                  className="shadow-xs w-full min-w-0 max-w-full space-y-4 overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 transition duration-200 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
                 >
                   {/* 1. Review Author Header & Badges */}
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-0 max-w-full flex-1 items-center gap-3">
                       {/* User Monogram Squircle Avatar */}
                       {review.user?.image ? (
                         <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-2xl border border-slate-200">
@@ -759,18 +759,18 @@ export function ProductReviewsSection({
                         </div>
                       )}
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                      <div className="min-w-0 flex-1 overflow-hidden">
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                          <h3 className="truncate text-xs font-bold text-slate-900 dark:text-white">
                             {maskName(review.user?.name)}
                           </h3>
-                          <span className="py-0.2 inline-flex items-center gap-1 rounded-full border border-emerald-200/50 bg-emerald-50 px-2 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                            <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                          <span className="py-0.2 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200/50 bg-emerald-50 px-2 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                            <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-600" />
                             <span>Pembeli Terverifikasi</span>
                           </span>
                         </div>
 
-                        <div className="mt-0.5 flex items-center gap-1.5 overflow-hidden text-[10.5px] text-slate-500">
+                        <div className="mt-0.5 flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden text-[10.5px] text-slate-500">
                           <span className="shrink-0 whitespace-nowrap">
                             {formattedDate}
                           </span>
@@ -808,7 +808,7 @@ export function ProductReviewsSection({
                                   •
                                 </span>
                                 <span
-                                  className="truncate whitespace-nowrap font-medium text-slate-600 dark:text-slate-400"
+                                  className="min-w-0 flex-1 truncate whitespace-nowrap font-medium text-slate-600 dark:text-slate-400"
                                   title={fullProductInfo}
                                 >
                                   {fullProductInfo}
@@ -849,7 +849,7 @@ export function ProductReviewsSection({
 
                   {/* 2. Review Text Comment */}
                   {review.comment && (
-                    <p className="whitespace-pre-line text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                    <p className="whitespace-pre-line break-words text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                       {review.comment}
                     </p>
                   )}

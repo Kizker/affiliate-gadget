@@ -151,82 +151,70 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Mobile Navigation Bar"
-      className={`mobile-bottom-nav-fixed fixed bottom-0 left-0 right-0 z-50 border-t border-slate-200/80 bg-white/95 px-4 py-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] shadow-[0_-4px_16px_rgba(0,0,0,0.04)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 md:hidden ${
+      className={`mobile-bottom-nav-fixed fixed bottom-0 left-0 right-0 z-50 flex justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-1 md:hidden ${
         isVisible ? 'mobile-bottom-nav-visible' : 'mobile-bottom-nav-hidden'
       }`}
     >
-      {/* iOS Safari Home Indicator & Overscroll Bottom Bleed */}
-      <div className="pointer-events-none absolute -bottom-24 left-0 right-0 h-24 bg-white/95 dark:bg-slate-950/95" />
-      <div className="relative z-10 mx-auto flex max-w-md items-center justify-around">
-        {/* 1. Beranda (Katalog Gadget yang kini berfungsi sebagai Beranda utama di mode mobile) */}
+      {/* Floating Glass Pill Dock (Instagram / iOS Minimalist Icon-Only) */}
+      <div className="mx-auto flex w-fit items-center justify-center gap-1.5 rounded-full border border-white/75 bg-white/75 px-2.5 py-1.5 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
+        {/* 1. Beranda */}
         <Link
           href="/gadget"
           prefetch={false}
           aria-label="Beranda Katalog Gadget"
-          className={`flex flex-col items-center justify-center px-3 py-1 transition-colors ${
+          aria-current={currentTab === 'beranda' ? 'page' : undefined}
+          className={`flex h-10 w-12 items-center justify-center rounded-full transition-all duration-200 active:scale-90 ${
             currentTab === 'beranda'
-              ? 'font-bold text-orange-700 dark:text-orange-400'
-              : 'font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              ? 'bg-orange-500/15 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400'
+              : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white'
           }`}
         >
           <Home
-            className={`h-5 w-5 transition-transform ${
-              currentTab === 'beranda'
-                ? 'scale-110 text-orange-700 dark:text-orange-400'
-                : ''
+            className={`h-[21px] w-[21px] transition-transform ${
+              currentTab === 'beranda' ? 'scale-105' : ''
             }`}
-            strokeWidth={currentTab === 'beranda' ? 2.5 : 1.8}
+            strokeWidth={currentTab === 'beranda' ? 2.4 : 1.9}
           />
-          <span className="mt-1 text-[10px] tracking-tight">Beranda</span>
         </Link>
 
-        {/* 3. Servis */}
+        {/* 2. Servis */}
         <Link
           href="/servis"
           prefetch={false}
           aria-label="Layanan Servis Gadget"
-          className={`flex flex-col items-center justify-center px-3 py-1 transition-colors ${
+          aria-current={currentTab === 'servis' ? 'page' : undefined}
+          className={`flex h-10 w-12 items-center justify-center rounded-full transition-all duration-200 active:scale-90 ${
             currentTab === 'servis'
-              ? 'font-bold text-orange-700 dark:text-orange-400'
-              : 'font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              ? 'bg-orange-500/15 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400'
+              : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white'
           }`}
         >
-          <div className="relative">
-            <Wrench
-              className={`h-5 w-5 transition-transform ${
-                currentTab === 'servis'
-                  ? 'scale-110 text-orange-700 dark:text-orange-400'
-                  : ''
-              }`}
-              strokeWidth={currentTab === 'servis' ? 2.5 : 1.8}
-            />
-            {currentTab === 'servis' && (
-              <span className="absolute -right-1 -top-0.5 h-1.5 w-1.5 rounded-full bg-orange-700 dark:bg-orange-400" />
-            )}
-          </div>
-          <span className="mt-1 text-[10px] tracking-tight">Servis</span>
+          <Wrench
+            className={`h-[20px] w-[20px] transition-transform ${
+              currentTab === 'servis' ? 'scale-105' : ''
+            }`}
+            strokeWidth={currentTab === 'servis' ? 2.4 : 1.9}
+          />
         </Link>
 
-        {/* 4. Toko */}
+        {/* 3. Toko */}
         <Link
           href="/toko"
           prefetch={false}
           aria-label="Daftar Toko Cabang"
-          className={`flex flex-col items-center justify-center px-3 py-1 transition-colors ${
+          aria-current={currentTab === 'toko' ? 'page' : undefined}
+          className={`flex h-10 w-12 items-center justify-center rounded-full transition-all duration-200 active:scale-90 ${
             currentTab === 'toko'
-              ? 'font-bold text-orange-700 dark:text-orange-400'
-              : 'font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              ? 'bg-orange-500/15 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400'
+              : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white'
           }`}
         >
           <Store
-            className={`h-5 w-5 transition-transform ${
-              currentTab === 'toko'
-                ? 'scale-110 text-orange-700 dark:text-orange-400'
-                : ''
+            className={`h-[21px] w-[21px] transition-transform ${
+              currentTab === 'toko' ? 'scale-105' : ''
             }`}
-            strokeWidth={currentTab === 'toko' ? 2.5 : 1.8}
+            strokeWidth={currentTab === 'toko' ? 2.4 : 1.9}
           />
-          <span className="mt-1 text-[10px] tracking-tight">Toko</span>
         </Link>
 
         {/* Optional 4. Keranjang (if enabled) */}
@@ -235,28 +223,26 @@ export function MobileBottomNav({
             href="/cart"
             prefetch={false}
             aria-label="Keranjang Belanja"
-            className={`relative flex flex-col items-center justify-center px-3 py-1 transition-colors ${
+            aria-current={currentTab === 'keranjang' ? 'page' : undefined}
+            className={`relative flex h-10 w-12 items-center justify-center rounded-full transition-all duration-200 active:scale-90 ${
               currentTab === 'keranjang'
-                ? 'font-bold text-orange-700 dark:text-orange-400'
-                : 'font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                ? 'bg-orange-500/15 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400'
+                : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white'
             }`}
           >
             <div className="relative">
               <ShoppingBag
-                className={`h-5 w-5 transition-transform ${
-                  currentTab === 'keranjang'
-                    ? 'scale-110 text-orange-700 dark:text-orange-400'
-                    : ''
+                className={`h-[21px] w-[21px] transition-transform ${
+                  currentTab === 'keranjang' ? 'scale-105' : ''
                 }`}
-                strokeWidth={currentTab === 'keranjang' ? 2.5 : 1.8}
+                strokeWidth={currentTab === 'keranjang' ? 2.4 : 1.9}
               />
               {itemCount > 0 && (
-                <span className="absolute -right-2 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-orange-500 text-[9px] font-bold text-white ring-2 ring-white dark:ring-slate-900">
+                <span className="absolute -right-2 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-orange-600 text-[9px] font-bold text-white ring-2 ring-white dark:ring-slate-900">
                   {itemCount > 9 ? '9+' : itemCount}
                 </span>
               )}
             </div>
-            <span className="mt-1 text-[10px] tracking-tight">Keranjang</span>
           </Link>
         )}
 
@@ -265,30 +251,28 @@ export function MobileBottomNav({
           href={accountHref}
           prefetch={false}
           aria-label={accountLabel}
-          className={`flex flex-col items-center justify-center px-3 py-1 transition-colors ${
+          aria-current={currentTab === 'akun' ? 'page' : undefined}
+          className={`flex h-10 w-12 items-center justify-center rounded-full transition-all duration-200 active:scale-90 ${
             currentTab === 'akun'
-              ? 'font-bold text-orange-700 dark:text-orange-400'
-              : 'font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              ? 'bg-orange-500/15 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400'
+              : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white'
           }`}
         >
           {isLoggedIn ? (
             <User
-              className={`h-5 w-5 transition-transform ${
-                currentTab === 'akun' ? 'scale-110 text-orange-500' : ''
+              className={`h-[21px] w-[21px] transition-transform ${
+                currentTab === 'akun' ? 'scale-105' : ''
               }`}
-              strokeWidth={currentTab === 'akun' ? 2.5 : 1.8}
+              strokeWidth={currentTab === 'akun' ? 2.4 : 1.9}
             />
           ) : (
             <LogIn
-              className={`h-5 w-5 transition-transform ${
-                currentTab === 'akun' ? 'scale-110 text-orange-500' : ''
+              className={`h-[21px] w-[21px] transition-transform ${
+                currentTab === 'akun' ? 'scale-105' : ''
               }`}
-              strokeWidth={currentTab === 'akun' ? 2.5 : 1.8}
+              strokeWidth={currentTab === 'akun' ? 2.4 : 1.9}
             />
           )}
-          <span className="mt-1 text-[10px] tracking-tight">
-            {accountLabel}
-          </span>
         </Link>
       </div>
     </nav>
