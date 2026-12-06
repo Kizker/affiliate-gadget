@@ -29,7 +29,10 @@ import {
   InFeedStoreAdCard,
   InFeedAdData,
 } from '@/components/ads/in-feed-store-ad-card'
-import { MobileTopHeroBanner } from '@/components/ads/mobile-top-hero-banner'
+import {
+  MobileTopHeroBanner,
+  HeroSlideData,
+} from '@/components/ads/mobile-top-hero-banner'
 import { SmartAnalysisResult } from '@/lib/smart-search'
 import {
   LiveBannerCard,
@@ -56,6 +59,8 @@ interface MobileCatalogViewProps {
   ignoreCorrection?: boolean
   setIgnoreCorrection?: (v: boolean) => void
   liveStreams?: LiveBannerData[]
+  initialHeroSlides?: HeroSlideData[]
+  totalCatalogCount?: number
 }
 
 export function MobileCatalogView({
@@ -75,6 +80,8 @@ export function MobileCatalogView({
   ignoreCorrection = false,
   setIgnoreCorrection,
   liveStreams = [],
+  initialHeroSlides,
+  totalCatalogCount,
 }: MobileCatalogViewProps) {
   const { isInWishlist, toggleItem } = useWishlistSafe()
   const { items } = useCartStore()
@@ -479,7 +486,7 @@ export function MobileCatalogView({
 
       {/* 2. TOP ADVERTISING STORE BANNER (Level 1: Pilihan Tertinggi Iklan Toko) */}
       <section className="px-3.5 pb-1 pt-3">
-        <MobileTopHeroBanner />
+        <MobileTopHeroBanner initialSlides={initialHeroSlides} />
       </section>
 
       {/* 3. SEARCH BAR & FILTER ICON ROW */}
@@ -602,7 +609,11 @@ export function MobileCatalogView({
             Katalog Gadget
           </h1>
           <span className="text-xs font-medium text-slate-500">
-            ({gadgets.length} Pilihan)
+            (
+            {totalCatalogCount && !search.trim() && brand === 'ALL'
+              ? Math.max(gadgets.length, totalCatalogCount)
+              : gadgets.length}{' '}
+            Pilihan)
           </span>
         </div>
 

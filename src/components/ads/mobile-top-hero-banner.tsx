@@ -87,6 +87,12 @@ export function MobileTopHeroBanner({
   }, [])
 
   useEffect(() => {
+    // Jika slide sudah disuplai langsung dari Server Component (SSR), tidak perlu
+    // memblokir jaringan awal dengan fetch duplikat di frame 1.
+    if (initialSlides && initialSlides.length > 0) {
+      return
+    }
+
     let isSubscribed = true
 
     async function loadHeroAds() {
@@ -141,7 +147,16 @@ export function MobileTopHeroBanner({
           )
 
           if (isSubscribed) {
-            setSlides(mapped)
+            setSlides((prev) => {
+              if (
+                prev.length === mapped.length &&
+                prev[0]?.id === mapped[0]?.id &&
+                prev[0]?.image === mapped[0]?.image
+              ) {
+                return prev
+              }
+              return mapped
+            })
           }
         }
       } catch {
@@ -154,7 +169,7 @@ export function MobileTopHeroBanner({
     return () => {
       isSubscribed = false
     }
-  }, [])
+  }, [initialSlides])
 
   // Auto-play timer (advance every 5 seconds)
   useEffect(() => {
@@ -226,7 +241,7 @@ export function MobileTopHeroBanner({
             key={slide.id}
             role="button"
             tabIndex={0}
-            aria-label={`Advertisement - ${slide.storeName || 'Affiliate Gadget'}`}
+            aria-label={`${slide.title || 'Promo Gadget Pilihan'}${slide.subtitle ? ` - ${slide.subtitle}` : ''}`}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault()

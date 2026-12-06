@@ -85,11 +85,18 @@ describe('Gadget Catalog Phase 2 Lighthouse 100 Suite', () => {
 
   it('5. Gadget page gates mobile vs desktop mount to eliminate double mount and has h1', () => {
     const pagePath = path.join(process.cwd(), 'src/app/gadget/page.tsx')
-    const content = fs.readFileSync(pagePath, 'utf-8')
+    const clientPath = path.join(
+      process.cwd(),
+      'src/app/gadget/gadget-catalog-client.tsx'
+    )
+    const content =
+      fs.readFileSync(pagePath, 'utf-8') +
+      '\n' +
+      fs.readFileSync(clientPath, 'utf-8')
 
     expect(content).toContain('useIsMobile')
-    expect(content).toContain('(!mounted || isMobile)')
-    expect(content).toContain('(!mounted || !isMobile)')
+    expect(content).toContain('initialIsMobile')
+    expect(content).toContain('if (isMobile)')
     expect(content).toContain(
       'Katalog Smartphone & Gadget Original Garansi 30 Hari'
     )

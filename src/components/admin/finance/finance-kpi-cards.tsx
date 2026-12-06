@@ -99,7 +99,10 @@ export function FinanceKpiCards({
           <div className="flex items-baseline gap-1">
             <span className="text-sm font-semibold text-slate-400">Rp</span>
             <p className="truncate text-xl font-black tabular-nums tracking-tight text-slate-950 dark:text-white">
-              {(reportData.financials?.cogs ?? 0).toLocaleString('id-ID')}
+              {(isPlatformCommissionOnly
+                ? 0
+                : (reportData.financials?.cogs ?? 0)
+              ).toLocaleString('id-ID')}
             </p>
           </div>
           <div className="mt-3 border-t border-slate-100 pt-2.5 text-[11px] text-slate-400 dark:border-slate-800">

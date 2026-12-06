@@ -3,10 +3,12 @@ import prisma from '@/lib/db'
 import { auth } from '@/auth'
 import { analyzeSmartQuery } from '@/lib/smart-search'
 import { getEtalases, getPublicGadgetsCacheVersion } from '@/lib/etalase-db'
+import { slimCatalogItem } from '@/lib/gadget-catalog-data'
 
 // In-memory cache for public default gadget catalog requests (drops latency from 2s to <5ms)
 let publicGadgetsCache: {
   data: any[]
+  slimData: any[]
   timestamp: number
   version: number
 } | null = null
@@ -21,6 +23,7 @@ export async function GET(request: Request) {
     let storeId = searchParams.get('storeId') || ''
     const scoped = searchParams.get('scoped') === 'true'
     const rawProducts = searchParams.get('rawProducts') === 'true'
+    const slim = searchParams.get('slim') === 'true'
     const sort = searchParams.get('sort') || ''
     const minPrice = searchParams.get('minPrice')
       ? parseFloat(searchParams.get('minPrice')!)
@@ -47,7 +50,7 @@ export async function GET(request: Request) {
       return NextResponse.json(
         {
           success: true,
-          data: publicGadgetsCache.data,
+          data: slim ? publicGadgetsCache.slimData : publicGadgetsCache.data,
         },
         {
           headers: {
@@ -70,9 +73,12 @@ export async function GET(request: Request) {
         sort,
       })
 
+      const slimData = etalases.map(slimCatalogItem)
+
       if (isDefaultPublicRequest) {
         publicGadgetsCache = {
           data: etalases,
+          slimData,
           timestamp: Date.now(),
           version: getPublicGadgetsCacheVersion(),
         }
@@ -81,7 +87,7 @@ export async function GET(request: Request) {
       return NextResponse.json(
         {
           success: true,
-          data: etalases,
+          data: slim ? slimData : etalases,
         },
         {
           headers: {
@@ -231,6 +237,7 @@ export async function GET(request: Request) {
     if (isDefaultPublicRequest) {
       publicGadgetsCache = {
         data: enrichedProducts,
+        slimData: enrichedProducts.map(slimCatalogItem),
         timestamp: Date.now(),
         version: getPublicGadgetsCacheVersion(),
       }

@@ -34,7 +34,7 @@ export function StoreSelect({
   const selectedStore = stores.find((st) => st.id === value)
 
   return (
-    <Select value={value || 'ALL'} onValueChange={onChange}>
+    <Select value={value || 'PLATFORM_COMMISSION'} onValueChange={onChange}>
       <SelectTrigger
         className={cn(
           'shadow-2xs h-9 w-auto min-w-[220px] max-w-[380px] rounded-2xl border-slate-200/90 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-800 transition-all hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-100 dark:hover:bg-slate-800/80 sm:max-w-[460px]',
@@ -44,9 +44,9 @@ export function StoreSelect({
         <div className="flex items-center gap-2 truncate">
           <Building2 className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
           <SelectValue placeholder="Pilih Cabang PT">
-            {value === 'PLATFORM_COMMISSION'
+            {!value || value === 'PLATFORM_COMMISSION'
               ? 'Pendapatan Platform Saja (Kas Komisi)'
-              : value === 'ALL' || !value
+              : value === 'ALL'
                 ? 'Semua Cabang (Konsolidasi Multi-PT)'
                 : selectedStore
                   ? selectedStore.companyName
@@ -58,22 +58,6 @@ export function StoreSelect({
         className="w-[420px] max-w-[95vw] sm:w-[460px]"
         align="start"
       >
-        <SelectItem
-          value="ALL"
-          className="py-2 text-xs font-bold text-blue-600 dark:text-blue-400"
-        >
-          <div className="flex w-full items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Building2 className="h-3.5 w-3.5 shrink-0" />
-              <span className="font-bold">
-                Semua Cabang (Konsolidasi Multi-PT)
-              </span>
-            </div>
-            <span className="shrink-0 rounded-md bg-blue-100/70 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
-              Pusat
-            </span>
-          </div>
-        </SelectItem>
         <SelectItem
           value="PLATFORM_COMMISSION"
           className="py-2 text-xs font-bold text-orange-600 dark:text-orange-400"
@@ -87,6 +71,22 @@ export function StoreSelect({
             </div>
             <span className="shrink-0 rounded-md bg-orange-100/70 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-900/50 dark:text-orange-300">
               Holding
+            </span>
+          </div>
+        </SelectItem>
+        <SelectItem
+          value="ALL"
+          className="py-2 text-xs font-bold text-blue-600 dark:text-blue-400"
+        >
+          <div className="flex w-full items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Building2 className="h-3.5 w-3.5 shrink-0" />
+              <span className="font-bold">
+                Semua Cabang (Konsolidasi Multi-PT)
+              </span>
+            </div>
+            <span className="shrink-0 rounded-md bg-blue-100/70 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
+              Pusat
             </span>
           </div>
         </SelectItem>

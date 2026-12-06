@@ -92,7 +92,11 @@ export async function GET(request: NextRequest) {
       storeId = userStoreId || 'none'
     } else if (session.user.role === 'SUPER_ADMIN') {
       storeId =
-        queryStoreId && queryStoreId !== 'ALL' ? queryStoreId : undefined
+        queryStoreId &&
+        queryStoreId !== 'ALL' &&
+        queryStoreId !== 'PLATFORM_COMMISSION'
+          ? queryStoreId
+          : undefined
     }
 
     // Shared store scope filter for order-level queries

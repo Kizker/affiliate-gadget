@@ -395,7 +395,7 @@ function CTASection() {
           </Link>
         </div>
 
-        <footer className="absolute bottom-8 left-0 w-full text-center sm:bottom-12">
+        <footer className="absolute bottom-8 left-0 hidden w-full text-center sm:bottom-12 md:block">
           <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-300 sm:text-xs">
             &copy; 2025 Affiliate Gadget Inc.
           </p>

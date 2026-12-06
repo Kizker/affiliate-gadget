@@ -9,13 +9,18 @@ import { SectionTrustPillars } from '@/components/landing/section-trust-pillars'
 import { SectionFeaturedGadgets } from '@/components/landing/section-featured-gadgets'
 import { SectionStoreSpotlight } from '@/components/landing/section-store-spotlight'
 import { useIsMobile } from '@/hooks/use-is-mobile'
-import GadgetKatalogPage from '@/app/gadget/page'
+import GadgetCatalogClient from '@/app/gadget/gadget-catalog-client'
+import type { GadgetCatalogInitialData } from '@/lib/gadget-catalog-data'
 
 interface HomeClientProps {
   initialIsMobile: boolean
+  initialCatalogData?: GadgetCatalogInitialData
 }
 
-export function HomeClient({ initialIsMobile }: HomeClientProps) {
+export function HomeClient({
+  initialIsMobile,
+  initialCatalogData,
+}: HomeClientProps) {
   const router = useRouter()
   const { data: session } = useSession()
   const isMobile = useIsMobile(768, initialIsMobile)
@@ -32,7 +37,15 @@ export function HomeClient({ initialIsMobile }: HomeClientProps) {
       {/* 1. Mobile View — Katalog Gadget sebagai Beranda Mobile Tunggal */}
       {isMobile ? (
         <div className="block md:hidden">
-          <GadgetKatalogPage />
+          <GadgetCatalogClient
+            initialIsMobile={true}
+            initialGadgets={initialCatalogData?.initialGadgets}
+            totalCatalogCount={initialCatalogData?.totalCatalogCount}
+            hasMoreFromServer={initialCatalogData?.hasMoreFromServer}
+            initialHeroSlides={initialCatalogData?.initialHeroSlides}
+            initialPromotedAds={initialCatalogData?.initialPromotedAds}
+            initialLiveStreams={initialCatalogData?.initialLiveStreams}
+          />
         </div>
       ) : (
         /* 2. Desktop View — Natural Scroll Layout */

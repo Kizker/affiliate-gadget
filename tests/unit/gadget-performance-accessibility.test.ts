@@ -28,11 +28,18 @@ describe('Gadget Catalog Performance & Accessibility Suite', () => {
     expect(content).toContain('-poster.webp')
   })
 
-  it('3. Gadget page preloads initial items and has proper accessibility labels', () => {
+  it('3. Gadget page preloads initial items via SSR and has proper accessibility labels', () => {
     const pagePath = path.join(process.cwd(), 'src/app/gadget/page.tsx')
-    const content = fs.readFileSync(pagePath, 'utf-8')
+    const clientPath = path.join(
+      process.cwd(),
+      'src/app/gadget/gadget-catalog-client.tsx'
+    )
+    const content =
+      fs.readFileSync(pagePath, 'utf-8') +
+      '\n' +
+      fs.readFileSync(clientPath, 'utf-8')
 
-    expect(content).toContain('INITIAL_CATALOG_GADGETS')
+    expect(content).toContain('getGadgetCatalogInitialData')
     expect(content).toContain(
       'aria-label="Cari iPhone, Samsung, Xiaomi atau model smartphone"'
     )

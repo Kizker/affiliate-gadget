@@ -25,7 +25,7 @@ export function AdminFooter({
 
   return (
     <footer
-      className={`shrink-0 border-t border-slate-200/60 py-4 text-center text-[11px] font-medium text-slate-400 dark:border-slate-800 dark:text-slate-500 ${className}`}
+      className={`hidden shrink-0 border-t border-slate-200/60 py-4 text-center text-[11px] font-medium text-slate-400 dark:border-slate-800 dark:text-slate-500 md:block ${className}`}
     >
       <p>© 2026 Affiliate Gadget • Platform Toko Resmi Indonesia</p>
     </footer>

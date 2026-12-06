@@ -862,8 +862,8 @@ function ForgotPasswordContent() {
         </div>
       </main>
 
-      {/* Footer Simple */}
-      <footer className="relative z-10 py-6 text-center text-[11px] text-slate-400 dark:text-slate-600">
+      {/* Footer Simple (Desktop Only) */}
+      <footer className="relative z-10 hidden py-6 text-center text-[11px] text-slate-400 dark:text-slate-600 md:block">
         © 2026 Affiliate Gadget. All rights reserved. Jaringan Toko Smartphone
         Resmi & Terpercaya.
       </footer>

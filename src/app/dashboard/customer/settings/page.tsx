@@ -1023,22 +1023,12 @@ function CustomerSettingsContent() {
                   Alamat Email <span className="text-red-500">*</span>
                 </label>
                 {initialEmail &&
-                email.trim().toLowerCase() !== initialEmail.toLowerCase() ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300">
-                    <ShieldCheck className="h-3 w-3" />
-                    Perlu Verifikasi
-                  </span>
-                ) : email.trim() && emailVerified ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-100/80 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
-                    <Check className="h-3 w-3" />
-                    Terverifikasi
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-                    <AlertTriangle className="h-3 w-3" />
-                    Belum Terverifikasi
-                  </span>
-                )}
+                  email.trim().toLowerCase() !== initialEmail.toLowerCase() && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300">
+                      <ShieldCheck className="h-3 w-3" />
+                      Perlu Verifikasi
+                    </span>
+                  )}
               </div>
               <input
                 type="email"
@@ -1303,23 +1293,13 @@ function CustomerSettingsContent() {
                       Alamat Email <span className="text-red-500">*</span>
                     </label>
                     {initialEmail &&
-                    email.trim().toLowerCase() !==
-                      initialEmail.toLowerCase() ? (
-                      <span className="shadow-2xs inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold text-orange-700">
-                        <ShieldCheck className="h-3 w-3 text-orange-600" />
-                        Perlu OTP WhatsApp
-                      </span>
-                    ) : email.trim() && emailVerified ? (
-                      <span className="shadow-2xs inline-flex items-center gap-1 rounded-full border border-slate-200/70 bg-white px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                        <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                        Terverifikasi
-                      </span>
-                    ) : (
-                      <span className="shadow-2xs inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700">
-                        <AlertTriangle className="h-3 w-3 text-amber-600" />
-                        Belum Terverifikasi
-                      </span>
-                    )}
+                      email.trim().toLowerCase() !==
+                        initialEmail.toLowerCase() && (
+                        <span className="shadow-2xs inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold text-orange-700">
+                          <ShieldCheck className="h-3 w-3 text-orange-600" />
+                          Perlu OTP WhatsApp
+                        </span>
+                      )}
                   </div>
                   <div className="relative flex items-center">
                     <Mail className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" />

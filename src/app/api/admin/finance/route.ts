@@ -90,11 +90,11 @@ export async function GET(request: NextRequest) {
     const rawStoreParam = searchParams.get('storeId')
     const isPlatformCommissionOnly =
       session.user.role === 'SUPER_ADMIN' &&
-      rawStoreParam === 'PLATFORM_COMMISSION'
+      (!rawStoreParam || rawStoreParam === 'PLATFORM_COMMISSION')
     const isConsolidated =
       !targetStoreId &&
       session.user.role === 'SUPER_ADMIN' &&
-      !isPlatformCommissionOnly
+      rawStoreParam === 'ALL'
 
     let targetStore: any = null
 

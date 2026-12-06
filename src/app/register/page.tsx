@@ -1222,18 +1222,18 @@ export default function RegisterPage() {
             )}
           </div>
 
-          {/* Trust Security Footer Tag */}
-          <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+          {/* Trust Security Footer Tag (Desktop Only) */}
+          <div className="mt-6 hidden items-center justify-center gap-1.5 text-[11px] text-slate-400 md:flex">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
             <span>Koneksi Akun Aman & Terlindungi 100%</span>
           </div>
         </div>
       </main>
 
-      {/* Footer */}
+      {/* Footer (Desktop Only) */}
       <footer
         suppressHydrationWarning
-        className="relative z-10 border-t border-slate-200/50 py-6 text-center text-[11px] text-slate-400 dark:border-slate-800/50"
+        className="relative z-10 hidden border-t border-slate-200/50 py-6 text-center text-[11px] text-slate-400 dark:border-slate-800/50 md:block"
       >
         © {new Date().getFullYear()} Affiliate Gadget. All rights reserved.
         Jaringan Toko Smartphone Resmi & Terpercaya.

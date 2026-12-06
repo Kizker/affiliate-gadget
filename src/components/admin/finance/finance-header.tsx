@@ -135,8 +135,8 @@ export function FinanceHeader({
           {/* Superadmin Store Selector */}
           {allStores && allStores.length > 0 && (
             <StoreSelect
-              value={selectedStoreId || 'ALL'}
-              onChange={(val) => setSelectedStoreId(val === 'ALL' ? '' : val)}
+              value={selectedStoreId || 'PLATFORM_COMMISSION'}
+              onChange={(val) => setSelectedStoreId(val)}
               stores={allStores}
             />
           )}

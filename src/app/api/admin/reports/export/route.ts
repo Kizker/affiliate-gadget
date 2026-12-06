@@ -156,7 +156,11 @@ export async function GET(request: NextRequest) {
       effectiveStoreId = userStoreId || 'none'
     } else if (session.user.role === 'SUPER_ADMIN') {
       effectiveStoreId =
-        queryStoreId && queryStoreId !== 'ALL' ? queryStoreId : undefined
+        queryStoreId &&
+        queryStoreId !== 'ALL' &&
+        queryStoreId !== 'PLATFORM_COMMISSION'
+          ? queryStoreId
+          : undefined
     }
     const storeScope = effectiveStoreId ? { storeId: effectiveStoreId } : {}
 

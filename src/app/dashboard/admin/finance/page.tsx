@@ -78,8 +78,10 @@ export default function UnifiedFinanceAndReportsPage() {
   const [orderCurrentPage, setOrderCurrentPage] = useState(1)
   const orderItemsPerPage = 10
 
-  // Multi-Store Selector (Superadmin)
-  const [selectedStoreId, setSelectedStoreId] = useState<string>('')
+  // Multi-Store Selector (Superadmin) — default Pendapatan Platform Saja
+  const [selectedStoreId, setSelectedStoreId] = useState<string>(
+    'PLATFORM_COMMISSION'
+  )
   const [allStores, setAllStores] = useState<StoreOption[]>([])
 
   // Finance API State
@@ -143,7 +145,7 @@ export default function UnifiedFinanceAndReportsPage() {
         const params = new URLSearchParams()
         if (startDate) params.append('startDate', startDate)
         if (endDate) params.append('endDate', endDate)
-        if (selectedStoreId && selectedStoreId !== 'ALL') {
+        if (selectedStoreId) {
           params.append('storeId', selectedStoreId)
         }
 
@@ -502,7 +504,7 @@ export default function UnifiedFinanceAndReportsPage() {
       })
       if (startDate) params.append('startDate', startDate)
       if (endDate) params.append('endDate', endDate)
-      if (selectedStoreId && selectedStoreId !== 'ALL') {
+      if (selectedStoreId) {
         params.append('storeId', selectedStoreId)
       }
 
@@ -549,7 +551,7 @@ export default function UnifiedFinanceAndReportsPage() {
       })
       if (startDate) params.append('startDate', startDate)
       if (endDate) params.append('endDate', endDate)
-      if (selectedStoreId && selectedStoreId !== 'ALL') {
+      if (selectedStoreId) {
         params.append('storeId', selectedStoreId)
       }
 
@@ -653,11 +655,11 @@ export default function UnifiedFinanceAndReportsPage() {
 
   const isPlatformCommissionOnly =
     session?.user?.role === 'SUPER_ADMIN' &&
-    selectedStoreId === 'PLATFORM_COMMISSION'
+    (!selectedStoreId || selectedStoreId === 'PLATFORM_COMMISSION')
 
   const isConsolidated =
     session?.user?.role === 'SUPER_ADMIN' &&
-    (!selectedStoreId || selectedStoreId === 'ALL') &&
+    selectedStoreId === 'ALL' &&
     !isPlatformCommissionOnly
 
   return (

@@ -56,19 +56,33 @@ describe('Gadget Catalog Phase 5 Mobile Lighthouse 90+ Suite', () => {
     expect(adContent).toContain('quality={70}')
   })
 
-  it('5. Gadget page Suspense fallback renders MobileCatalogView shell for instant Frame-1 LCP', () => {
+  it('5. Gadget page SSR & Suspense fallback renders MobileCatalogView with SSR data for instant Frame-1 LCP', () => {
     const pagePath = path.join(process.cwd(), 'src/app/gadget/page.tsx')
-    const content = fs.readFileSync(pagePath, 'utf-8')
+    const clientPath = path.join(
+      process.cwd(),
+      'src/app/gadget/gadget-catalog-client.tsx'
+    )
+    const content =
+      fs.readFileSync(pagePath, 'utf-8') +
+      '\n' +
+      fs.readFileSync(clientPath, 'utf-8')
 
     expect(content).toContain('fallback=')
     expect(content).toContain('<MobileCatalogView')
-    expect(content).toContain('INITIAL_CATALOG_GADGETS')
+    expect(content).toContain('getGadgetCatalogInitialData')
     expect(content).toContain('<MobileBottomNav activeTab="beranda" />')
   })
 
-  it('6. Gadget catalog defers background sync to user interaction / 6s, preserves desktop SSR Navbar & enables WCAG aria-pressed', () => {
+  it('6. Gadget catalog defers background sync to user interaction / 6s, code-splits desktop Navbar & enables WCAG 100 accessibility', () => {
     const pagePath = path.join(process.cwd(), 'src/app/gadget/page.tsx')
-    const pageContent = fs.readFileSync(pagePath, 'utf-8')
+    const clientPath = path.join(
+      process.cwd(),
+      'src/app/gadget/gadget-catalog-client.tsx'
+    )
+    const pageContent =
+      fs.readFileSync(pagePath, 'utf-8') +
+      '\n' +
+      fs.readFileSync(clientPath, 'utf-8')
 
     // Must defer fetchGadgets to interaction events to eliminate TBT & drop Speed Index
     expect(pageContent).toContain("addEventListener('scroll'")
@@ -76,12 +90,13 @@ describe('Gadget Catalog Phase 5 Mobile Lighthouse 90+ Suite', () => {
     expect(pageContent).toContain('setTimeout')
     expect(pageContent).toContain('fetchGadgets()')
 
-    // Desktop navbar & footer static SSR import for 0 CLS and instant FCP
-    expect(pageContent).toContain('import { Navbar, Footer, MobileBottomNav }')
+    // Desktop navbar & footer code-split via dynamic (SSR preserved, zero mobile download)
+    expect(pageContent).toContain("import('@/components/layouts/navbar')")
+    expect(pageContent).toContain("import('@/components/layouts/footer')")
 
     // Direct poster LCP preload for frame-1 instant paint
     expect(pageContent).toContain('rel="preload"')
-    expect(pageContent).toContain('1790671997412-zuzb6l-poster.webp')
+    expect(pageContent).toContain('fetchPriority="high"')
     expect(pageContent).toContain('<h2 className="sr-only">')
 
     // Brand filter and load more WCAG accessibility
@@ -92,6 +107,14 @@ describe('Gadget Catalog Phase 5 Mobile Lighthouse 90+ Suite', () => {
     const catalogContent = fs.readFileSync(catalogPath, 'utf-8')
     expect(catalogContent).toContain('aria-pressed={isSelected}')
     expect(catalogContent).toContain('aria-label="Muat Lebih Banyak Gadget"')
+
+    // MobileTopNav WCAG 100 contrast & label-content-name match
+    const topNavPath = path.join(
+      process.cwd(),
+      'src/components/layouts/mobile-top-nav.tsx'
+    )
+    const topNavContent = fs.readFileSync(topNavPath, 'utf-8')
+    expect(topNavContent).toContain('text-orange-700')
 
     // Hero banner slide WCAG button role, unoptimized poster, and keyboard interaction
     const heroBannerPath = path.join(

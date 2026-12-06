@@ -186,10 +186,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         try {
           const existingUser = await prisma.user.findUnique({
             where: { email: user.email },
-            select: { isActive: true },
+            select: { id: true, isActive: true, emailVerified: true },
           })
           if (existingUser && !existingUser.isActive) {
             return false // Account deactivated by admin
+          }
+          if (existingUser && !existingUser.emailVerified) {
+            await prisma.user.update({
+              where: { id: existingUser.id },
+              data: { emailVerified: new Date() },
+            })
           }
         } catch (e) {
           console.error('[Google SignIn Check Error]:', e)
@@ -331,6 +337,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             },
           })
           if (dbUser) {
+            if (!dbUser.emailVerified) {
+              await prisma.user.update({
+                where: { id: user.id },
+                data: { emailVerified: new Date() },
+              })
+            }
             // Update the user object with cached data for JWT
             user.name = dbUser.mitra?.businessName || dbUser.name
             // eslint-disable-next-line @typescript-eslint/no-explicit-any

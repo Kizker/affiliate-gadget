@@ -66,8 +66,8 @@ export default async function AuthErrorPage({
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="relative z-10 border-t border-slate-200/50 py-6 text-center text-[11px] text-slate-400 dark:border-slate-800/50">
+      {/* Footer (Desktop Only) */}
+      <footer className="relative z-10 hidden border-t border-slate-200/50 py-6 text-center text-[11px] text-slate-400 dark:border-slate-800/50 md:block">
         © {new Date().getFullYear()} Affiliate Gadget. All rights reserved.
       </footer>
     </div>
