@@ -104,7 +104,9 @@ interface CatalogCacheEntry {
 }
 
 let catalogCache: CatalogCacheEntry | null = null
-const CATALOG_CACHE_TTL_MS = 60 * 1000 // 60 seconds
+let catalogInflight: Promise<CatalogCacheEntry> | null = null
+const CATALOG_CACHE_TTL_MS = 60 * 1000 // fresh window
+const CATALOG_STALE_MAX_MS = 30 * 60 * 1000 // serve stale while revalidating
 
 function mapHeroAdToSlide(ad: any, index: number): HeroSlideData {
   const fallbackPoster =
@@ -146,16 +148,33 @@ function mapHeroAdToSlide(ad: any, index: number): HeroSlideData {
   }
 }
 
+function refreshCatalogCache(): Promise<CatalogCacheEntry> {
+  if (!catalogInflight) {
+    catalogInflight = buildCatalogCache().finally(() => {
+      catalogInflight = null
+    })
+  }
+  return catalogInflight
+}
+
 async function loadCatalogCache(): Promise<CatalogCacheEntry> {
   const currentVersion = getPublicGadgetsCacheVersion()
-  if (
-    catalogCache &&
-    catalogCache.version === currentVersion &&
-    Date.now() - catalogCache.timestamp < CATALOG_CACHE_TTL_MS
-  ) {
-    return catalogCache
+
+  if (catalogCache && catalogCache.version === currentVersion) {
+    const age = Date.now() - catalogCache.timestamp
+    if (age < CATALOG_CACHE_TTL_MS) return catalogCache
+    if (age < CATALOG_STALE_MAX_MS) {
+      // Stale-while-revalidate: jawab instan dari cache, segarkan di background
+      refreshCatalogCache().catch(() => {})
+      return catalogCache
+    }
   }
 
+  return refreshCatalogCache()
+}
+
+async function buildCatalogCache(): Promise<CatalogCacheEntry> {
+  const currentVersion = getPublicGadgetsCacheVersion()
   const now = new Date()
   const cutoffTime = new Date(Date.now() - LIVE_STREAM_DISCONNECT_TIMEOUT_MS)
 
