@@ -99,22 +99,22 @@ describe('Gadget Catalog Phase 5 Mobile Lighthouse 90+ Suite', () => {
     expect(pageContent).toContain('fetchPriority="high"')
     expect(pageContent).toContain('<h2 className="sr-only">')
 
-    // Brand filter and load more WCAG accessibility
+    // Load more WCAG accessibility
     const catalogPath = path.join(
       process.cwd(),
       'src/components/gadget/mobile-catalog-view.tsx'
     )
     const catalogContent = fs.readFileSync(catalogPath, 'utf-8')
-    expect(catalogContent).toContain('aria-pressed={isSelected}')
     expect(catalogContent).toContain('aria-label="Muat Lebih Banyak Gadget"')
 
-    // MobileTopNav WCAG 100 contrast & label-content-name match
+    // MobileTopNav floating glass accessibility
     const topNavPath = path.join(
       process.cwd(),
       'src/components/layouts/mobile-top-nav.tsx'
     )
     const topNavContent = fs.readFileSync(topNavPath, 'utf-8')
-    expect(topNavContent).toContain('text-orange-700')
+    expect(topNavContent).toContain('aria-label="Cari gadget atau merek"')
+    expect(topNavContent).toContain('backdrop-blur-xl')
 
     // Hero banner slide WCAG button role, unoptimized poster, and keyboard interaction
     const heroBannerPath = path.join(

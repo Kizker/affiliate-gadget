@@ -216,7 +216,7 @@ export default function SparepartClientPage({
           setPage((prev) => prev + 1)
         }
       },
-      { threshold: 0.1, rootMargin: '100px' }
+      { threshold: 0.01, rootMargin: '1200px 0px' }
     )
 
     if (loaderRef.current) {

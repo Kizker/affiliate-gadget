@@ -61,17 +61,15 @@ describe('Gadget Catalog Performance & Accessibility Suite', () => {
     )
   })
 
-  it('5. MobileCatalogView contains accessible search and filter buttons', () => {
-    const mobileViewPath = path.join(
+  it('5. MobileTopNav contains accessible floating smart search controls', () => {
+    const topNavPath = path.join(
       process.cwd(),
-      'src/components/gadget/mobile-catalog-view.tsx'
+      'src/components/layouts/mobile-top-nav.tsx'
     )
-    const content = fs.readFileSync(mobileViewPath, 'utf-8')
+    const content = fs.readFileSync(topNavPath, 'utf-8')
 
-    expect(content).toContain(
-      'aria-label="Cari tipe iPhone, Galaxy, Xiaomi atau model smartphone"'
-    )
+    expect(content).toContain('aria-label="Cari gadget atau merek"')
     expect(content).toContain('aria-label="Hapus kata kunci pencarian"')
-    expect(content).toContain('aria-label="Urutkan dan filter produk katalog"')
+    expect(content).toContain('aria-label="Cari produk smartphone"')
   })
 })

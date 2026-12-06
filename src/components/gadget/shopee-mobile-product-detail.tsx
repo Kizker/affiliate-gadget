@@ -572,26 +572,14 @@ export function ShopeeMobileProductDetail({
   )
 
   const loadMoreRecommendations = useCallback(() => {
-    if (
-      isLoadingMoreRecommendations ||
-      recommendationsCount >= relatedProducts.length
-    ) {
-      return
-    }
-    setIsLoadingMoreRecommendations(true)
-    setTimeout(() => {
-      setRecommendationsCount((prev) =>
-        Math.min(prev + RECOMMENDATIONS_BATCH_SIZE, relatedProducts.length)
-      )
-      setIsLoadingMoreRecommendations(false)
-    }, 250)
-  }, [
-    isLoadingMoreRecommendations,
-    recommendationsCount,
-    relatedProducts.length,
-  ])
+    setRecommendationsCount((prev) => {
+      if (prev >= relatedProducts.length) return prev
+      return Math.min(prev + RECOMMENDATIONS_BATCH_SIZE, relatedProducts.length)
+    })
+  }, [relatedProducts.length])
 
-  // IntersectionObserver for recommendations lazy load
+  // Proactive lazy loading jauh sebelum dasar dokumen (rootMargin 1200px + passive scroll lookahead)
+  // untuk mencegah bottom-bounce yang memunculkan browser toolbar iOS/Android
   useEffect(() => {
     if (!hasMoreRecommendations) return
     const el = recommendationSentinelRef.current
@@ -603,11 +591,25 @@ export function ShopeeMobileProductDetail({
           loadMoreRecommendations()
         }
       },
-      { rootMargin: '300px' }
+      { rootMargin: '1200px 0px' }
     )
 
     observer.observe(el)
-    return () => observer.disconnect()
+
+    const handleScrollLookahead = () => {
+      const remaining =
+        document.documentElement.scrollHeight -
+        (window.scrollY + window.innerHeight)
+      if (remaining < 1200) {
+        loadMoreRecommendations()
+      }
+    }
+
+    window.addEventListener('scroll', handleScrollLookahead, { passive: true })
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', handleScrollLookahead)
+    }
   }, [hasMoreRecommendations, loadMoreRecommendations])
 
   // Condition Label mapping

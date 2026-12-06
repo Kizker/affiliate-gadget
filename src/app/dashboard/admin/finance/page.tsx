@@ -255,15 +255,11 @@ export default function UnifiedFinanceAndReportsPage() {
   const mobileHasMore = mobileVisibleCount < filteredTransactions.length
 
   const loadMoreMobile = useCallback(() => {
-    if (isLoadingMoreMobile || !mobileHasMore) return
-    setIsLoadingMoreMobile(true)
-    setTimeout(() => {
-      setMobileVisibleCount((prev) =>
-        Math.min(prev + 8, filteredTransactions.length)
-      )
-      setIsLoadingMoreMobile(false)
-    }, 250)
-  }, [isLoadingMoreMobile, mobileHasMore, filteredTransactions.length])
+    setMobileVisibleCount((prev) => {
+      if (prev >= filteredTransactions.length) return prev
+      return Math.min(prev + 12, filteredTransactions.length)
+    })
+  }, [filteredTransactions.length])
 
   useEffect(() => {
     if (!mobileHasMore || isLoading) return
@@ -276,11 +272,25 @@ export default function UnifiedFinanceAndReportsPage() {
           loadMoreMobile()
         }
       },
-      { rootMargin: '100px' }
+      { rootMargin: '1200px 0px' }
     )
 
     observer.observe(sentinel)
-    return () => observer.disconnect()
+
+    const handleScrollLookahead = () => {
+      const remaining =
+        document.documentElement.scrollHeight -
+        (window.scrollY + window.innerHeight)
+      if (remaining < 1200) {
+        loadMoreMobile()
+      }
+    }
+
+    window.addEventListener('scroll', handleScrollLookahead, { passive: true })
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', handleScrollLookahead)
+    }
   }, [mobileHasMore, isLoading, loadMoreMobile])
 
   // 2-Step Withdrawal Handlers

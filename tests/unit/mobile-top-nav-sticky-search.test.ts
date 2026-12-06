@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import fs from 'fs'
 import path from 'path'
 
-describe('Mobile Top Nav Non-Sticky Logo & Smart Sticky Search on Scroll Suite', () => {
+describe('Mobile Floating Glass Top Nav & Unified Smart Search Suite', () => {
   const rootDir = process.cwd()
   const mobileTopNavPath = path.join(
     rootDir,
@@ -25,53 +25,49 @@ describe('Mobile Top Nav Non-Sticky Logo & Smart Sticky Search on Scroll Suite',
     'utf-8'
   )
 
-  describe('1. MobileTopNav Scroll Detection & Replacement Logic', () => {
-    it('listens to window scroll event and sets isScrolled based on threshold', () => {
-      expect(mobileTopNavContent).toContain(
-        'const [isScrolled, setIsScrolled] = useState(false)'
-      )
-      expect(mobileTopNavContent).toContain(
-        "window.addEventListener('scroll', handleScroll, { passive: true })"
-      )
-      expect(mobileTopNavContent).toContain('scrollThreshold')
-    })
+  describe('1. MobileTopNav Floating Glass Capsule', () => {
+    it('renders floating glass capsule matching bottom dock with logo, blank-placeholder search bar + right magnifier, chat, and cart', () => {
+      expect(mobileTopNavContent).toContain('rounded-full')
+      expect(mobileTopNavContent).toContain('backdrop-blur-xl')
+      expect(mobileTopNavContent).toContain('bg-white/75')
 
-    it('replaces logo with smart search bar when scrolled (logo is not sticky)', () => {
-      // Scrolled condition shows search form and hides logo
-      expect(mobileTopNavContent).toContain('searchable && isScrolled ? (')
-      // Search form has magnifier button on the left
-      expect(mobileTopNavContent).toMatch(/<Search className="h-4 w-4" \/>/)
-      // Search input takes up all available width
-      expect(mobileTopNavContent).toMatch(/min-w-0 flex-1|flex-1 min-w-0/)
+      // Search bar tanpa placeholder ramai, magnifier berada di dalam search bar di sebelah kanan
+      expect(mobileTopNavContent).toContain('placeholder=""')
       expect(mobileTopNavContent).toContain('type="search"')
-      expect(mobileTopNavContent).toContain('placeholder={searchPlaceholder}')
-    })
+      expect(mobileTopNavContent).toContain('<Search className="h-4 w-4" />')
 
-    it('keeps Chat and Keranjang Belanja sticky on the right in both states', () => {
-      expect(mobileTopNavContent).toContain(
-        '{/* Right Action Icons: Chat & Keranjang Belanja (Tetap Sticky di Kanan) */}'
+      // Urutan: Logo -> Search Form -> Magnifier -> Chat -> Keranjang
+      const logoIdx = mobileTopNavContent.indexOf('src="/logo.webp"')
+      const inputIdx = mobileTopNavContent.indexOf('type="search"')
+      const magnifierIdx = mobileTopNavContent.indexOf(
+        '<Search className="h-4 w-4" />'
       )
-      expect(mobileTopNavContent).toContain('flex shrink-0 items-center gap-2')
-      expect(mobileTopNavContent).toContain(
-        '<MessageSquare className="h-4 w-4" />'
-      )
-      expect(mobileTopNavContent).toContain(
-        '<ShoppingBag className="h-4 w-4" />'
-      )
+      const chatIdx = mobileTopNavContent.indexOf('<MessageSquare')
+      const cartIdx = mobileTopNavContent.indexOf('<ShoppingBag')
+
+      expect(logoIdx).toBeGreaterThan(-1)
+      expect(logoIdx).toBeLessThan(inputIdx)
+      expect(inputIdx).toBeLessThan(magnifierIdx)
+      expect(magnifierIdx).toBeLessThan(chatIdx)
+      expect(chatIdx).toBeLessThan(cartIdx)
     })
   })
 
-  describe('2. MobileCatalogView Integration', () => {
-    it('wires search state and handlers into MobileTopNav', () => {
+  describe('2. MobileCatalogView Clean Integration', () => {
+    it('removes duplicate search bar, filter icon button, and brand pills from catalog body', () => {
       expect(mobileCatalogViewContent).toContain('<MobileTopNav')
       expect(mobileCatalogViewContent).toContain('searchable')
       expect(mobileCatalogViewContent).toContain('searchValue={search}')
       expect(mobileCatalogViewContent).toContain('onSearchChange={setSearch}')
-      expect(mobileCatalogViewContent).toContain(
-        'onSearchSubmit={handleSearchSubmit}'
+
+      expect(mobileCatalogViewContent).not.toContain(
+        'Cari iPhone, Galaxy, Xiaomi...'
       )
-      expect(mobileCatalogViewContent).toContain(
-        'onClearSearch={handleClearSearch}'
+      expect(mobileCatalogViewContent).not.toContain(
+        'Urutkan dan filter produk katalog'
+      )
+      expect(mobileCatalogViewContent).not.toContain(
+        'HORIZONTAL BRAND SELECTOR'
       )
     })
   })

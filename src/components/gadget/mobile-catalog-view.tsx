@@ -40,7 +40,7 @@ import {
 } from '@/components/live/live-banner-card'
 
 const INITIAL_COUNT = 8
-const BATCH_SIZE = 8
+const BATCH_SIZE = 16
 
 interface MobileCatalogViewProps {
   gadgets: any[]
@@ -259,15 +259,14 @@ export function MobileCatalogView({
   }, [displayedGadgets, promotedAds, promotedAd, liveStreams, hasMore])
 
   const loadMore = useCallback(() => {
-    if (isLoadingMore || visibleCount >= gadgets.length) return
-    setIsLoadingMore(true)
-    setTimeout(() => {
-      setVisibleCount((prev) => Math.min(prev + BATCH_SIZE, gadgets.length))
-      setIsLoadingMore(false)
-    }, 300)
-  }, [isLoadingMore, visibleCount, gadgets.length])
+    setVisibleCount((prev) => {
+      if (prev >= gadgets.length) return prev
+      return Math.min(prev + BATCH_SIZE, gadgets.length)
+    })
+  }, [gadgets.length])
 
-  // IntersectionObserver for auto lazy loading on scroll
+  // Proactive lazy loading jauh sebelum dasar dokumen (rootMargin 1400px + passive scroll lookahead)
+  // agar momentum scroll iOS/Android tidak pernah mentok dasar & tidak memicu browser toolbar muncul kembali.
   useEffect(() => {
     if (!hasMore || loading) return
     const el = sentinelRef.current
@@ -279,11 +278,25 @@ export function MobileCatalogView({
           loadMore()
         }
       },
-      { rootMargin: '250px' }
+      { rootMargin: '1400px 0px' }
     )
 
     observer.observe(el)
-    return () => observer.disconnect()
+
+    const handleScrollLookahead = () => {
+      const remaining =
+        document.documentElement.scrollHeight -
+        (window.scrollY + window.innerHeight)
+      if (remaining < 1400) {
+        loadMore()
+      }
+    }
+
+    window.addEventListener('scroll', handleScrollLookahead, { passive: true })
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', handleScrollLookahead)
+    }
   }, [hasMore, loading, loadMore])
 
   const cartCount =
@@ -475,7 +488,7 @@ export function MobileCatalogView({
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-md select-none bg-white pb-24 font-sans text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* 1. TOP HEADER (Komponen Terpisah Reusable dengan Smart Sticky Search saat di-scroll) */}
+      {/* 1. FLOATING GLASS TOP HEADER (Logo + Smart Search Bar + Chat + Keranjang) */}
       <MobileTopNav
         searchable
         searchValue={search}
@@ -485,125 +498,12 @@ export function MobileCatalogView({
       />
 
       {/* 2. TOP ADVERTISING STORE BANNER (Level 1: Pilihan Tertinggi Iklan Toko) */}
-      <section className="px-3.5 pb-1 pt-3">
+      <section className="px-3.5 pb-1 pt-2.5">
         <MobileTopHeroBanner initialSlides={initialHeroSlides} />
       </section>
 
-      {/* 3. SEARCH BAR & FILTER ICON ROW */}
-      <section className="px-4 pt-2">
-        <form
-          role="search"
-          action=""
-          onSubmit={(e) => {
-            e.preventDefault()
-            handleSearchSubmit(e)
-          }}
-          className="flex items-center gap-2"
-        >
-          {/* Search Box Input */}
-          <div className="relative flex-1">
-            <button
-              type="submit"
-              aria-label="Cari produk smartphone"
-              className="absolute left-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-slate-400 hover:text-orange-600 focus:outline-none"
-            >
-              <Search className="h-4 w-4" />
-            </button>
-            <input
-              ref={searchInputRef}
-              type="search"
-              name="q"
-              inputMode="search"
-              enterKeyHint="search"
-              autoCapitalize="none"
-              autoCorrect="off"
-              autoComplete="off"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.keyCode === 13 || e.which === 13) {
-                  e.currentTarget.blur()
-                  handleSearchSubmit()
-                }
-              }}
-              placeholder="Cari iPhone, Galaxy, Xiaomi..."
-              aria-label="Cari tipe iPhone, Galaxy, Xiaomi atau model smartphone"
-              className="shadow-2xs w-full rounded-2xl border border-slate-200/80 bg-slate-50/90 py-2.5 pl-9 pr-8 text-sm font-medium text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-orange-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:focus:bg-slate-900 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={handleClearSearch}
-                aria-label="Hapus kata kunci pencarian"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Filter Button Icon */}
-          <button
-            type="button"
-            onClick={() => {
-              // Toggle through sort: RELEVANCE -> POPULAR -> PRICE_LOW -> PRICE_HIGH -> RATING -> RELEVANCE
-              const nextSort =
-                sortBy === 'RELEVANCE' || sortBy === 'DEFAULT'
-                  ? 'POPULAR'
-                  : sortBy === 'POPULAR'
-                    ? 'PRICE_LOW'
-                    : sortBy === 'PRICE_LOW'
-                      ? 'PRICE_HIGH'
-                      : sortBy === 'PRICE_HIGH'
-                        ? 'RATING'
-                        : 'RELEVANCE'
-              setSortBy(nextSort)
-              const labels: Record<string, string> = {
-                RELEVANCE: 'Paling Relevan',
-                POPULAR: 'Terlaris',
-                PRICE_LOW: 'Harga Terendah',
-                PRICE_HIGH: 'Harga Tertinggi',
-                RATING: 'Rating Tertinggi',
-              }
-              toast.info(`Urutan: ${labels[nextSort] || nextSort}`)
-            }}
-            className="shadow-2xs flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-slate-50/90 text-orange-500 transition-all hover:bg-orange-50 active:scale-95 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-orange-950/30"
-            aria-label="Urutkan dan filter produk katalog"
-          >
-            <SlidersHorizontal className="h-4 w-4" />
-          </button>
-        </form>
-      </section>
-
-      {/* 3. HORIZONTAL BRAND SELECTOR (Pills) */}
-      <section className="mt-2.5 px-4">
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto py-1">
-          {brands.map((b) => {
-            const isSelected =
-              brand.toUpperCase() === b.toUpperCase() ||
-              (b === 'ALL' && (!brand || brand === 'ALL'))
-            return (
-              <button
-                key={b}
-                type="button"
-                onClick={() => setBrand(b)}
-                aria-pressed={isSelected}
-                aria-label={`Filter merek ${b === 'ALL' ? 'Semua Merek' : b}`}
-                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
-                  isSelected
-                    ? 'shadow-xs bg-slate-950 text-white dark:bg-white dark:text-slate-950'
-                    : 'border border-slate-200/70 bg-slate-50 text-slate-600 hover:text-slate-950 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-white'
-                }`}
-              >
-                {b === 'ALL' ? 'Semua' : b}
-              </button>
-            )
-          })}
-        </div>
-      </section>
-
-      {/* 4. SUMMARY & SORT ROW */}
-      <section className="mt-3 flex items-center justify-between px-4">
+      {/* 3. SUMMARY & SORT ROW */}
+      <section className="mt-2.5 flex items-center justify-between px-4">
         <div className="flex items-baseline gap-1">
           <h1 className="text-sm font-extrabold text-slate-950 dark:text-white">
             Katalog Gadget

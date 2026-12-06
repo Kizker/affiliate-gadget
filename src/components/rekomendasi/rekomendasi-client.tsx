@@ -245,7 +245,7 @@ export default function RekomendasiClientPage({
           setPage((prev) => prev + 1)
         }
       },
-      { threshold: 0.1, rootMargin: '200px' }
+      { threshold: 0.01, rootMargin: '1200px 0px' }
     )
 
     if (loaderRef.current) observer.observe(loaderRef.current)

@@ -45,7 +45,7 @@ export default async function GadgetKatalogPage() {
   const isMobileDevice = parseUserAgent(ua).deviceType === 'mobile'
 
   const catalogData = await getGadgetCatalogInitialData(
-    isMobileDevice ? 12 : 24
+    isMobileDevice ? 20 : 24
   )
 
   const lcpHeroImg = catalogData.initialHeroSlides[0]?.image || null

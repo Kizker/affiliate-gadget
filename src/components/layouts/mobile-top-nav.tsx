@@ -30,41 +30,24 @@ export function MobileTopNav({
   backHref,
   title,
   showBack = false,
-  subtitle = 'GADGET SECOND GARANSI',
   onBack,
   searchable = true,
   searchValue,
   onSearchChange,
   onSearchSubmit,
   onClearSearch,
-  searchPlaceholder = 'Cari iPhone, Galaxy, Xiaomi...',
-  scrollThreshold = 35,
 }: MobileTopNavProps) {
   const pathname = usePathname()
   const router = useRouter()
   const { data: session, status } = useSession()
   const [mounted, setMounted] = useState(false)
-  const [isScrolled, setIsScrolled] = useState(false)
   const [localSearch, setLocalSearch] = useState('')
-  const stickyInputRef = useRef<HTMLInputElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const { items } = useCartStore()
 
   useEffect(() => {
     setMounted(true)
   }, [])
-
-  // Deteksi scroll: Logo berganti menjadi search bar panjang saat di-scroll
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const handleScroll = () => {
-      const scrollY = window.scrollY || window.pageYOffset || 0
-      setIsScrolled(scrollY > scrollThreshold)
-    }
-
-    handleScroll()
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [scrollThreshold])
 
   const cartCount =
     mounted && status === 'authenticated'
@@ -94,15 +77,15 @@ export function MobileTopNav({
     } else {
       setLocalSearch('')
     }
-    if (stickyInputRef.current) {
-      stickyInputRef.current.focus()
+    if (searchInputRef.current) {
+      searchInputRef.current.focus()
     }
   }
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault()
-    if (stickyInputRef.current) {
-      stickyInputRef.current.blur()
+    if (searchInputRef.current) {
+      searchInputRef.current.blur()
     }
     if (onSearchSubmit) {
       onSearchSubmit(e)
@@ -146,141 +129,141 @@ export function MobileTopNav({
   }
 
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-slate-100 bg-white/95 px-4 py-2.5 backdrop-blur-md [transform:translate3d(0,0,0)] dark:border-slate-800 dark:bg-slate-950/95">
-      {/* Left: Back Button OR (Brand Logo vs Smart Sticky Search Bar) */}
-      {showBack ? (
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={handleBack}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-slate-50 text-slate-700 transition-all hover:text-orange-500 active:scale-95 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-            aria-label="Kembali"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          {title && (
-            <h1 className="max-w-[200px] truncate text-base font-extrabold text-slate-900 dark:text-white">
-              {title}
-            </h1>
-          )}
-        </div>
-      ) : searchable && isScrolled ? (
-        /* Fitur Search Pintar Sticky saat di-scroll menggantikan Logo */
-        <form
-          role="search"
-          action=""
-          onSubmit={handleSubmit}
-          className="relative mr-2.5 min-w-0 flex-1 duration-200 animate-in fade-in sm:mr-3"
-        >
-          {/* Logo Magnifier di sisi kiri input */}
-          <button
-            type="submit"
-            aria-label="Cari produk smartphone"
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-orange-500 focus:outline-none"
-          >
-            <Search className="h-4 w-4" />
-          </button>
-          <input
-            ref={stickyInputRef}
-            type="search"
-            name="q"
-            inputMode="search"
-            enterKeyHint="search"
-            autoCapitalize="none"
-            autoCorrect="off"
-            autoComplete="off"
-            value={effectiveSearchValue}
-            onChange={handleInputChange}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.keyCode === 13 || e.which === 13) {
-                e.currentTarget.blur()
-                handleSubmit(e)
-              }
-            }}
-            placeholder={searchPlaceholder}
-            aria-label={searchPlaceholder}
-            className="shadow-2xs h-9 w-full rounded-2xl border border-slate-200/90 bg-slate-50/90 pl-9 pr-8 text-xs font-medium text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-orange-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:focus:bg-slate-900 [&::-webkit-search-cancel-button]:hidden"
-          />
-          {effectiveSearchValue && (
+    <header className="pointer-events-none sticky top-2.5 z-40 px-3 py-1 [transform:translate3d(0,0,0)]">
+      {/* Floating Glass Top Capsule (Seirama dengan Floating Glass Bottom Dock) */}
+      <div className="pointer-events-auto mx-auto flex h-12 w-full max-w-md items-center gap-2 rounded-full border border-white/75 bg-white/75 px-2 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
+        {showBack ? (
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <button
               type="button"
-              onClick={handleClear}
-              aria-label="Hapus kata kunci pencarian"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              onClick={handleBack}
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-slate-900/[0.05] text-slate-700 transition-all hover:text-orange-600 active:scale-90 dark:bg-white/10 dark:text-slate-200"
+              aria-label="Kembali"
             >
-              <X className="h-3.5 w-3.5" />
+              <ArrowLeft className="h-4 w-4" />
             </button>
-          )}
-        </form>
-      ) : (
-        /* Brand Logo (Hanya tampil saat di posisi paling atas, tidak sticky saat di-scroll) */
-        <Link
-          href="/gadget"
-          prefetch={false}
-          className="flex items-center gap-2.5 duration-200 animate-in fade-in"
-        >
-          <div className="shadow-xs flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-950 p-1.5">
-            <Image
-              src="/logo.webp"
-              alt=""
-              width={28}
-              height={28}
-              className="h-full w-full object-contain"
-              priority
-            />
+            {title && (
+              <h1 className="min-w-0 flex-1 truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                {title}
+              </h1>
+            )}
           </div>
-          <div className="flex flex-col">
-            <span className="text-[9px] font-bold uppercase leading-none tracking-wider text-orange-700 dark:text-orange-400">
-              {subtitle}
-            </span>
-            <span className="mt-0.5 text-[17px] font-extrabold leading-tight text-slate-900 dark:text-white">
-              AffiliateGadget
-            </span>
-          </div>
-        </Link>
-      )}
+        ) : (
+          <>
+            {/* 1. Paling Kiri: Logo Icon */}
+            <Link
+              href="/gadget"
+              prefetch={false}
+              aria-label="AffiliateGadget Beranda"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-950 p-1.5 transition-transform active:scale-90"
+            >
+              <Image
+                src="/logo.webp"
+                alt=""
+                width={24}
+                height={24}
+                className="h-full w-full object-contain"
+                priority
+              />
+            </Link>
 
-      {/* Right Action Icons: Chat & Keranjang Belanja (Tetap Sticky di Kanan) */}
-      <div className="flex shrink-0 items-center gap-2">
-        {/* Chat Icon */}
-        <Link
-          href={chatHref}
-          prefetch={false}
-          className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all active:scale-95 ${
-            isChatActive
-              ? 'shadow-xs border-orange-500 bg-orange-50 text-orange-600 ring-2 ring-orange-500/20 dark:border-orange-500 dark:bg-orange-950/40 dark:text-orange-400'
-              : 'border-slate-200/80 bg-slate-50 text-slate-700 hover:text-orange-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-          }`}
-          aria-label="Chat Customer Service"
-          title="Chat"
-        >
-          <MessageSquare className="h-4 w-4" />
-        </Link>
+            {/* 2. Tengah: Floating Smart Search Bar (Tanpa placeholder, magnifier di kanan dalam search bar) */}
+            {searchable ? (
+              <form
+                role="search"
+                action=""
+                onSubmit={handleSubmit}
+                className="relative flex h-9 min-w-0 flex-1 items-center rounded-full border border-slate-900/[0.06] bg-slate-900/[0.045] transition-all focus-within:border-orange-500/60 focus-within:bg-white/95 dark:border-white/10 dark:bg-white/10 dark:focus-within:bg-slate-900/95"
+              >
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  name="q"
+                  inputMode="search"
+                  enterKeyHint="search"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  autoComplete="off"
+                  value={effectiveSearchValue}
+                  onChange={handleInputChange}
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === 'Enter' ||
+                      e.keyCode === 13 ||
+                      e.which === 13
+                    ) {
+                      e.currentTarget.blur()
+                      handleSubmit(e)
+                    }
+                  }}
+                  placeholder=""
+                  aria-label="Cari gadget atau merek"
+                  className="h-full w-full min-w-0 bg-transparent pl-3.5 pr-1 text-xs font-medium text-slate-900 outline-none dark:text-white [&::-webkit-search-cancel-button]:hidden"
+                />
+                {effectiveSearchValue && (
+                  <button
+                    type="button"
+                    onClick={handleClear}
+                    aria-label="Hapus kata kunci pencarian"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:text-slate-700 dark:hover:text-slate-200"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  aria-label="Cari produk smartphone"
+                  className="mr-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:text-orange-600 focus:outline-none dark:text-slate-300 dark:hover:text-orange-400"
+                >
+                  <Search className="h-4 w-4" />
+                </button>
+              </form>
+            ) : (
+              <div className="min-w-0 flex-1" />
+            )}
+          </>
+        )}
 
-        {/* Cart Icon with badge */}
-        <Link
-          href="/cart"
-          prefetch={false}
-          onClick={(e) => {
-            if (session?.user?.role && session.user.role !== 'CUSTOMER') {
-              e.preventDefault()
-              toast.error('Silahkan login menggunakan akun customer')
-            }
-          }}
-          className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition-all active:scale-95 ${
-            isCartActive
-              ? 'shadow-xs border-orange-500 bg-orange-50 text-orange-600 ring-2 ring-orange-500/20 dark:border-orange-500 dark:bg-orange-950/40 dark:text-orange-400'
-              : 'border-slate-200/80 bg-slate-50 text-slate-700 hover:text-orange-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-          }`}
-          aria-label="Keranjang Belanja"
-        >
-          <ShoppingBag className="h-4 w-4" />
-          {mounted && cartCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-orange-500 text-[9px] font-black text-white ring-2 ring-white animate-in zoom-in dark:ring-slate-950">
-              {cartCount > 9 ? '9+' : cartCount}
-            </span>
-          )}
-        </Link>
+        {/* 3 & 4. Kanan: Logo Chat & Logo Keranjang */}
+        <div className="flex shrink-0 items-center gap-1">
+          <Link
+            href={chatHref}
+            prefetch={false}
+            className={`flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-90 ${
+              isChatActive
+                ? 'bg-orange-500/15 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400'
+                : 'text-slate-700 hover:bg-slate-900/5 hover:text-orange-600 dark:text-slate-200 dark:hover:bg-white/10'
+            }`}
+            aria-label="Chat Customer Service"
+            title="Chat"
+          >
+            <MessageSquare className="h-[19px] w-[19px]" strokeWidth={1.9} />
+          </Link>
+
+          <Link
+            href="/cart"
+            prefetch={false}
+            onClick={(e) => {
+              if (session?.user?.role && session.user.role !== 'CUSTOMER') {
+                e.preventDefault()
+                toast.error('Silahkan login menggunakan akun customer')
+              }
+            }}
+            className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-90 ${
+              isCartActive
+                ? 'bg-orange-500/15 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400'
+                : 'text-slate-700 hover:bg-slate-900/5 hover:text-orange-600 dark:text-slate-200 dark:hover:bg-white/10'
+            }`}
+            aria-label="Keranjang Belanja"
+          >
+            <ShoppingBag className="h-[19px] w-[19px]" strokeWidth={1.9} />
+            {mounted && cartCount > 0 && (
+              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-orange-600 px-1 text-[9px] font-bold text-white ring-2 ring-white/90 animate-in zoom-in dark:ring-slate-900">
+                {cartCount > 9 ? '9+' : cartCount}
+              </span>
+            )}
+          </Link>
+        </div>
       </div>
     </header>
   )

@@ -11,7 +11,7 @@ export default async function HomePage() {
   const isMobileDevice = parseUserAgent(ua).deviceType === 'mobile'
 
   const initialCatalogData = isMobileDevice
-    ? await getGadgetCatalogInitialData(12)
+    ? await getGadgetCatalogInitialData(20)
     : undefined
 
   return (

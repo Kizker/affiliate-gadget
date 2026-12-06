@@ -293,15 +293,11 @@ export function MobileHomeView() {
   }, [])
 
   const loadMore = useCallback(() => {
-    if (isLoadingMoreRef.current) return
-    if (visibleCount >= allProducts.length) return
-
-    setIsLoadingMore(true)
-    setTimeout(() => {
-      setVisibleCount((prev) => Math.min(prev + BATCH_SIZE, allProducts.length))
-      setIsLoadingMore(false)
-    }, 200)
-  }, [visibleCount, allProducts.length])
+    setVisibleCount((prev) => {
+      if (prev >= allProducts.length) return prev
+      return Math.min(prev + BATCH_SIZE, allProducts.length)
+    })
+  }, [allProducts.length])
 
   useEffect(() => {
     const sentinel = sentinelRef.current
@@ -316,13 +312,27 @@ export function MobileHomeView() {
       },
       {
         root: null,
-        rootMargin: '300px',
-        threshold: 0.05,
+        rootMargin: '1200px 0px',
+        threshold: 0.01,
       }
     )
 
     observer.observe(sentinel)
-    return () => observer.disconnect()
+
+    const handleScrollLookahead = () => {
+      const remaining =
+        document.documentElement.scrollHeight -
+        (window.scrollY + window.innerHeight)
+      if (remaining < 1200) {
+        loadMore()
+      }
+    }
+
+    window.addEventListener('scroll', handleScrollLookahead, { passive: true })
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', handleScrollLookahead)
+    }
   }, [loadMore])
 
   const accountHref =
