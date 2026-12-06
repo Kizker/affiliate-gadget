@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { StoreDirectoryItem } from '@/lib/store-data'
+import { filterStoresWithSmartSearch } from '@/lib/smart-search'
 
 const DEFAULT_BANNER =
   'https://images.unsplash.com/photo-1555529669-e69e7aa0ba9a?w=1200&q=80'
@@ -101,21 +102,17 @@ export default function TokoDirectoryClient({
     return ['ALL', ...unique]
   }, [stores])
 
-  const filtered = useMemo(() => {
-    return stores.filter((s) => {
-      const matchesCity = selectedCity === 'ALL' || s.city === selectedCity
-      const matchesSearch =
-        !search ||
-        s.name.toLowerCase().includes(search.toLowerCase()) ||
-        s.city.toLowerCase().includes(search.toLowerCase()) ||
-        (s.address && s.address.toLowerCase().includes(search.toLowerCase()))
-
-      return matchesCity && matchesSearch
-    })
-  }, [stores, selectedCity, search])
-
   const showMobile = !mounted ? initialIsMobile : isMobile
   const showDesktop = !mounted ? !initialIsMobile : !isMobile
+
+  // Smart Search khusus Toko (nama toko, PT, kota/singkatan, mall, alamat, & typo-tolerant)
+  const filtered = useMemo(() => {
+    return filterStoresWithSmartSearch(
+      stores,
+      search,
+      showMobile ? 'ALL' : selectedCity
+    )
+  }, [stores, selectedCity, search, showMobile])
 
   return (
     <>

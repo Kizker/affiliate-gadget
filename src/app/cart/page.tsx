@@ -335,19 +335,19 @@ export default function CartPage() {
         </div>
       </main>
 
-      {/* 2. Floating Mobile Checkout Bar (Menempel di Bawah Layar Tanpa Navbar Mengganggu) */}
+      {/* 2. Floating Glass Mobile Checkout Bar */}
       {status === 'authenticated' && hasSelected && (
         <aside
           aria-label="Bar Ringkasan Checkout Mobile"
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 md:hidden"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-1 md:hidden"
         >
-          <div className="mx-auto flex max-w-md items-center justify-between gap-3">
+          <div className="pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-3 rounded-full border border-white/75 bg-white/75 py-2 pl-4 pr-2 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
             {/* Kiri: Total Harga Barang Diceklist */}
             <div className="flex min-w-0 flex-col">
-              <span className="text-[11px] font-medium leading-tight text-slate-500 dark:text-slate-400">
-                Total ({selectedCount} barang):
+              <span className="text-[10.5px] font-medium leading-tight text-slate-500 dark:text-slate-400">
+                Total ({selectedCount} barang)
               </span>
-              <span className="mt-0.5 truncate text-base font-extrabold tabular-nums leading-tight tracking-tight text-orange-500">
+              <span className="mt-0.5 truncate text-sm font-extrabold tabular-nums leading-tight tracking-tight text-orange-600 dark:text-orange-400">
                 Rp {selectedTotal.toLocaleString('id-ID')}
               </span>
             </div>
@@ -355,9 +355,9 @@ export default function CartPage() {
             {/* Kanan: Button Lanjut ke Checkout */}
             <Link
               href="/checkout"
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-500/25 transition-all hover:bg-orange-600 active:scale-95"
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-orange-500 px-5 py-2.5 text-xs font-bold text-white shadow-sm shadow-orange-500/25 transition-all hover:bg-orange-600 active:scale-95"
             >
-              <span>Lanjut ke Checkout</span>
+              <span>Checkout</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>

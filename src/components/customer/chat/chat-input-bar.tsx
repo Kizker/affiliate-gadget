@@ -13,6 +13,7 @@ interface ChatInputBarProps {
   placeholder?: string
   onOpenOrderPicker?: () => void
   suggestions?: string[]
+  keyboardClearance?: number
 }
 
 export function ChatInputBar({
@@ -24,9 +25,24 @@ export function ChatInputBar({
   sending,
   placeholder = 'Ketik pesan...',
   onOpenOrderPicker,
+  keyboardClearance = 0,
 }: ChatInputBarProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const lastSendTriggerRef = useRef<number>(0)
+
+  const handleTriggerSend = () => {
+    const now = Date.now()
+    if (now - lastSendTriggerRef.current < 250) return
+    if (!messageInput.trim() || sending) return
+    lastSendTriggerRef.current = now
+    onSendMessage()
+    // Pertahankan fokus & keyboard tetap terbuka seperti WhatsApp di iPhone/Android
+    requestAnimationFrame(() => {
+      inputRef.current?.focus({ preventScroll: true })
+    })
+  }
 
   // Menutup menu pop-up saat pengguna menekan di luar
   useEffect(() => {
@@ -45,7 +61,14 @@ export function ChatInputBar({
   }, [menuOpen])
 
   return (
-    <div className="w-full shrink-0 border-t border-slate-200/80 bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] dark:border-slate-800 dark:bg-slate-900 sm:p-3.5 sm:pb-3.5">
+    <div
+      style={
+        keyboardClearance > 0
+          ? { paddingBottom: `${keyboardClearance}px` }
+          : undefined
+      }
+      className="w-full shrink-0 border-t border-slate-200/80 bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] transition-[padding] duration-150 dark:border-slate-800 dark:bg-slate-900 sm:p-3.5 sm:pb-3.5"
+    >
       <div className="flex w-full items-center gap-2">
         <div ref={menuRef} className="relative">
           <button
@@ -106,25 +129,32 @@ export function ChatInputBar({
         </div>
 
         <input
+          ref={inputRef}
           type="text"
+          enterKeyHint="send"
           value={messageInput}
           onChange={(e) => setMessageInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
-              if (messageInput.trim() && !sending) {
-                onSendMessage()
-              }
+              handleTriggerSend()
             }
           }}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="focus:outline-hidden min-w-0 flex-1 rounded-full border border-slate-200/90 bg-slate-50/80 px-4 py-2 text-xs text-slate-900 transition placeholder:text-slate-400 focus:border-slate-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-slate-600 sm:text-sm"
+          className="min-w-0 flex-1 rounded-full border border-slate-200/90 bg-slate-50/80 px-4 py-2 text-xs text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-slate-600 sm:text-sm"
         />
 
         <button
           type="button"
-          onClick={onSendMessage}
+          onMouseDown={(e) => e.preventDefault()}
+          onPointerDown={(e) => e.preventDefault()}
+          onTouchEnd={(e) => {
+            if (!messageInput.trim() || sending) return
+            e.preventDefault()
+            handleTriggerSend()
+          }}
+          onClick={handleTriggerSend}
           disabled={!messageInput.trim() || sending}
           aria-label="Kirim pesan"
           className="shadow-xs flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white transition hover:bg-slate-800 active:scale-95 disabled:opacity-40 dark:bg-white dark:text-slate-950"

@@ -68,8 +68,10 @@ describe('Gadget Catalog Performance & Accessibility Suite', () => {
     )
     const content = fs.readFileSync(topNavPath, 'utf-8')
 
-    expect(content).toContain('aria-label="Cari gadget atau merek"')
+    expect(content).toContain(
+      'aria-label="Cari gadget, layanan servis, atau toko"'
+    )
     expect(content).toContain('aria-label="Hapus kata kunci pencarian"')
-    expect(content).toContain('aria-label="Cari produk smartphone"')
+    expect(content).toContain('Buka kolom pencarian')
   })
 })

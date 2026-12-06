@@ -563,6 +563,15 @@ export function ShopeeMobileProductDetail({
   // Reset pagination when product id changes
   useEffect(() => {
     setRecommendationsCount(INITIAL_RECOMMENDATIONS)
+    if (typeof window !== 'undefined' && !window.location.hash) {
+      window.scrollTo({
+        top: 0,
+        left: 0,
+        behavior: 'instant' as ScrollBehavior,
+      })
+      document.documentElement.scrollTop = 0
+      if (document.body) document.body.scrollTop = 0
+    }
   }, [product?.id])
 
   const hasMoreRecommendations = recommendationsCount < relatedProducts.length
@@ -677,15 +686,15 @@ export function ShopeeMobileProductDetail({
 
   return (
     <div className="relative min-h-screen bg-slate-50 pb-24 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* 1. Sleek Floating Header App Bar */}
-      <header
-        className={`fixed left-0 right-0 top-0 z-50 transition-all duration-200 ${
-          isScrolled
-            ? 'shadow-xs border-b border-slate-200/80 bg-white/95 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95'
-            : 'bg-gradient-to-b from-black/40 via-transparent to-transparent pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]'
-        }`}
-      >
-        <div className="flex items-center justify-between px-3">
+      {/* 1. Floating Glass Top Header App Bar */}
+      <header className="pointer-events-none fixed left-0 right-0 top-0 z-50 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] transition-all duration-200">
+        <div
+          className={`pointer-events-auto mx-auto flex h-12 max-w-md items-center justify-between rounded-full px-1.5 transition-all duration-200 ${
+            isScrolled
+              ? 'border border-white/75 bg-white/75 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10'
+              : 'bg-transparent'
+          }`}
+        >
           {/* Back Button: Guaranteed Link with Smart Fallback */}
           <Link
             href={backHref}
@@ -693,8 +702,8 @@ export function ShopeeMobileProductDetail({
             onClick={handleBack}
             className={`relative z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-all active:scale-90 ${
               isScrolled
-                ? 'bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-white'
-                : 'shadow-xs border border-white/20 bg-white/80 text-slate-900 backdrop-blur-md hover:bg-white dark:bg-slate-900/80 dark:text-white'
+                ? 'text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10'
+                : 'border border-white/60 bg-white/75 text-slate-900 shadow-sm backdrop-blur-xl hover:bg-white dark:border-white/15 dark:bg-slate-900/75 dark:text-white'
             }`}
             aria-label="Kembali ke Katalog"
           >
@@ -703,7 +712,7 @@ export function ShopeeMobileProductDetail({
 
           {/* Center Product Title (revealed when scrolled) */}
           <div
-            className={`min-w-0 flex-1 px-3 text-center transition-opacity duration-200 ${
+            className={`min-w-0 flex-1 px-2.5 text-center transition-opacity duration-200 ${
               isScrolled ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}
           >
@@ -713,14 +722,14 @@ export function ShopeeMobileProductDetail({
           </div>
 
           {/* Right Action Icons: Wishlist, Cart & Share */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={handleToggleWishlist}
               className={`flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-90 ${
                 isScrolled
-                  ? 'bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-white'
-                  : 'shadow-xs border border-white/20 bg-white/80 text-slate-900 backdrop-blur-md hover:bg-white dark:bg-slate-900/80 dark:text-white'
+                  ? 'text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10'
+                  : 'border border-white/60 bg-white/75 text-slate-900 shadow-sm backdrop-blur-xl hover:bg-white dark:border-white/15 dark:bg-slate-900/75 dark:text-white'
               }`}
               aria-label="Wishlist"
               title={
@@ -745,16 +754,16 @@ export function ShopeeMobileProductDetail({
                   toast.error('Silahkan login menggunakan akun customer')
                 }
               }}
-              className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-all ${
+              className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-90 ${
                 isScrolled
-                  ? 'bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-white'
-                  : 'shadow-xs border border-white/20 bg-white/80 text-slate-900 backdrop-blur-md hover:bg-white dark:bg-slate-900/80 dark:text-white'
+                  ? 'text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10'
+                  : 'border border-white/60 bg-white/75 text-slate-900 shadow-sm backdrop-blur-xl hover:bg-white dark:border-white/15 dark:bg-slate-900/75 dark:text-white'
               }`}
               aria-label="Keranjang Belanja"
             >
               <ShoppingBag className="h-4 w-4" />
               {totalCartCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange-500 px-1 text-[9px] font-black text-white shadow-sm">
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-orange-600 px-1 text-[9px] font-bold text-white ring-2 ring-white/90 dark:ring-slate-900">
                   {totalCartCount > 99 ? '99+' : totalCartCount}
                 </span>
               )}
@@ -763,10 +772,10 @@ export function ShopeeMobileProductDetail({
             <button
               type="button"
               onClick={handleShare}
-              className={`flex h-9 w-9 items-center justify-center rounded-full transition-all ${
+              className={`flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-90 ${
                 isScrolled
-                  ? 'bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-white'
-                  : 'shadow-xs border border-white/20 bg-white/80 text-slate-900 backdrop-blur-md hover:bg-white dark:bg-slate-900/80 dark:text-white'
+                  ? 'text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10'
+                  : 'border border-white/60 bg-white/75 text-slate-900 shadow-sm backdrop-blur-xl hover:bg-white dark:border-white/15 dark:bg-slate-900/75 dark:text-white'
               }`}
               aria-label="Bagikan"
             >
@@ -1312,56 +1321,56 @@ export function ShopeeMobileProductDetail({
         <button
           type="button"
           onClick={scrollToTop}
-          className="bottom-18 fixed right-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          className="fixed bottom-20 right-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-white/75 bg-white/80 text-slate-700 shadow-md backdrop-blur-xl transition hover:bg-white dark:border-white/10 dark:bg-slate-900/80 dark:text-slate-200"
           aria-label="Kembali ke atas"
         >
           <ArrowUp className="h-4 w-4" />
         </button>
       )}
 
-      {/* 12. Bottom Sticky Action Bar matching Screenshot 4 */}
+      {/* 12. Floating Glass Bottom Action Capsule (Simple, Clean & Minimalis) */}
       {!isReviewModalOpen && !isShareModalOpen && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 flex h-16 items-center border-t border-slate-100 bg-white px-4 py-2 shadow-lg dark:border-slate-800 dark:bg-slate-900">
-          {/* Chat Button */}
-          <button
-            type="button"
-            onClick={handleChatStore}
-            aria-label="Chat"
-            className="flex flex-col items-center justify-center px-3 text-slate-700 transition hover:text-slate-950 active:scale-95 dark:text-slate-300 dark:hover:text-white"
-          >
-            <MessageSquare className="h-5 w-5" />
-            <span className="mt-0.5 text-[10px] font-semibold">Chat</span>
-          </button>
+        <div className="pointer-events-none fixed bottom-0 left-0 right-0 z-50 px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-1">
+          <div className="pointer-events-auto mx-auto flex w-full max-w-md items-center gap-1.5 rounded-full border border-white/75 bg-white/75 p-1.5 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
+            {/* Chat Icon Button */}
+            <button
+              type="button"
+              onClick={handleChatStore}
+              aria-label="Chat"
+              title="Chat Toko"
+              className="flex h-10 w-11 shrink-0 items-center justify-center rounded-full text-slate-700 transition-all hover:bg-slate-900/5 hover:text-orange-600 active:scale-90 dark:text-slate-200 dark:hover:bg-white/10"
+            >
+              <MessageSquare className="h-[20px] w-[20px]" strokeWidth={1.9} />
+            </button>
 
-          {/* Add To Cart Button */}
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={isOutOfStock}
-            aria-label="Tambah ke Keranjang"
-            className="relative flex flex-col items-center justify-center px-3 text-slate-700 transition hover:text-slate-950 active:scale-95 disabled:opacity-40 dark:text-slate-300 dark:hover:text-white"
-          >
-            <ShoppingBag className="h-5 w-5" />
-            <span className="mt-0.5 text-[10px] font-semibold">
-              + Keranjang
-            </span>
-            {totalCartCount > 0 && (
-              <span className="absolute -top-1 right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange-500 px-1 text-[9px] font-bold text-white">
-                {totalCartCount > 99 ? '99+' : totalCartCount}
-              </span>
-            )}
-          </button>
+            {/* Add To Cart Icon Button */}
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={isOutOfStock}
+              aria-label="Tambah ke Keranjang"
+              title="Tambah ke Keranjang"
+              className="relative flex h-10 w-11 shrink-0 items-center justify-center rounded-full text-slate-700 transition-all hover:bg-slate-900/5 hover:text-orange-600 active:scale-90 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-white/10"
+            >
+              <ShoppingBag className="h-[20px] w-[20px]" strokeWidth={1.9} />
+              {totalCartCount > 0 && (
+                <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-orange-600 px-1 text-[9px] font-bold text-white ring-2 ring-white/90 dark:ring-slate-900">
+                  {totalCartCount > 99 ? '99+' : totalCartCount}
+                </span>
+              )}
+            </button>
 
-          {/* Buy Now Button (Solid Orange) */}
-          <button
-            type="button"
-            onClick={handleBuyNow}
-            disabled={isOutOfStock}
-            aria-label="Beli Sekarang"
-            className="ml-2 flex h-11 flex-1 items-center justify-center rounded-2xl bg-orange-500 text-sm font-bold text-white shadow-sm shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200"
-          >
-            {isOutOfStock ? 'Stok Habis' : 'Beli Sekarang'}
-          </button>
+            {/* Buy Now Pill Button (Solid Orange) */}
+            <button
+              type="button"
+              onClick={handleBuyNow}
+              disabled={isOutOfStock}
+              aria-label="Beli Sekarang"
+              className="flex h-10 flex-1 items-center justify-center rounded-full bg-orange-500 text-sm font-bold text-white shadow-sm shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+            >
+              {isOutOfStock ? 'Stok Habis' : 'Beli Sekarang'}
+            </button>
+          </div>
         </div>
       )}
 

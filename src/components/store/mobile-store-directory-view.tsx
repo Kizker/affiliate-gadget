@@ -117,64 +117,16 @@ export function MobileStoreDirectoryView({
       {/* Semantic H1 for WCAG Accessibility & SEO */}
       <h1 className="sr-only">Jaringan Toko Offline Resmi Affiliate Gadget</h1>
 
-      {/* 1. TOP HEADER (Komponen Terpisah Reusable) */}
-      <MobileTopNav />
+      {/* 1. FLOATING GLASS TOP HEADER dengan Smart Search khusus Toko */}
+      <MobileTopNav
+        searchable
+        searchValue={search}
+        onSearchChange={setSearch}
+        onClearSearch={() => setSearch('')}
+      />
 
-      {/* 2. SEARCH & CITY FILTER SECTION */}
-      <section className="space-y-2 px-4 pt-3">
-        {/* Quick Search */}
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari cabang toko atau mall..."
-            aria-label="Cari cabang toko atau pusat perbelanjaan"
-            className="shadow-2xs w-full rounded-2xl border border-slate-200/80 bg-slate-50/90 py-2.5 pl-9 pr-8 text-xs font-medium text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-orange-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:focus:bg-slate-900"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              aria-label="Hapus pencarian toko"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-
-        {/* City Filter Pills */}
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto py-1">
-          {cities.map((c) => {
-            const isSelected = selectedCity === c
-            return (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setSelectedCity(c)}
-                aria-pressed={isSelected}
-                aria-label={
-                  c === 'ALL'
-                    ? 'Tampilkan semua kota cabang'
-                    : `Filter cabang toko di kota ${c}`
-                }
-                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
-                  isSelected
-                    ? 'shadow-xs bg-slate-950 text-white dark:bg-white dark:text-slate-950'
-                    : 'border border-slate-200/70 bg-slate-50 text-slate-600 hover:text-slate-950 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-white'
-                }`}
-              >
-                {c === 'ALL' ? `Semua Kota (${stores.length})` : c}
-              </button>
-            )
-          })}
-        </div>
-      </section>
-
-      {/* 4. STORE LIST CARDS (Vertical Stack matching Figma Screen 4) */}
-      <section className="mt-3 space-y-4 px-4">
+      {/* 2. STORE LIST CARDS */}
+      <section className="mt-1.5 space-y-4 px-4">
         {loading ? (
           <div className="py-24 text-center text-slate-400">
             <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-orange-500" />

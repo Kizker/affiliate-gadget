@@ -422,3 +422,308 @@ export function createProductFuseIndex(gadgets: any[]) {
     ignoreLocation: true,
   })
 }
+
+// Kamus singkatan & typo lokasi kota, mall, serta layanan servis di Indonesia
+export const LOCATION_SERVICE_SYNONYM_MAP: Record<string, string> = {
+  // Singkatan & typo kota Indonesia
+  jkt: 'jakarta',
+  jakrta: 'jakarta',
+  jakpus: 'jakarta pusat',
+  jaksel: 'jakarta selatan',
+  jakbar: 'jakarta barat',
+  jakut: 'jakarta utara',
+  jaktim: 'jakarta timur',
+  sby: 'surabaya',
+  surabya: 'surabaya',
+  bdg: 'bandung',
+  bandng: 'bandung',
+  jogja: 'yogyakarta',
+  yogya: 'yogyakarta',
+  djogja: 'yogyakarta',
+  smg: 'semarang',
+  semarng: 'semarang',
+  mdn: 'medan',
+  mks: 'makassar',
+  makasar: 'makassar',
+  ptk: 'pontianak',
+  pontinak: 'pontianak',
+  plg: 'palembang',
+  palembng: 'palembang',
+  pku: 'pekanbaru',
+  mlg: 'malang',
+  dps: 'denpasar',
+  bali: 'denpasar',
+  bks: 'bekasi',
+  beksi: 'bekasi',
+  tgr: 'tangerang',
+  tangsel: 'tangerang selatan',
+  dpk: 'depok',
+  bgr: 'bogor',
+  cmh: 'cimahi',
+
+  // Mall / pusat gadget populer
+  roksi: 'roxy',
+  roxy: 'roxy',
+  matos: 'malang town square',
+  wtc: 'wtc',
+  bec: 'bec',
+  itc: 'itc',
+  jogjatronik: 'jogjatronik',
+
+  // Istilah & typo layanan servis
+  batre: 'baterai',
+  batrai: 'baterai',
+  batery: 'baterai',
+  battery: 'baterai',
+  lsd: 'lcd',
+  layar: 'lcd',
+  screen: 'lcd',
+  pecah: 'lcd',
+  cas: 'charging',
+  casan: 'charging',
+  charger: 'charging',
+  ngecas: 'charging',
+  matot: 'mati total',
+  spiker: 'speaker',
+  cam: 'kamera',
+  camera: 'kamera',
+  faceid: 'face id',
+  serpis: 'servis',
+  service: 'servis',
+  hp: 'ponsel',
+  hape: 'ponsel',
+  handphone: 'ponsel',
+}
+
+function expandLocationServiceTokens(rawQuery: string): string[] {
+  const baseTokens = tokenizeText(rawQuery)
+  const expanded: string[] = []
+  for (const t of baseTokens) {
+    const mapped = LOCATION_SERVICE_SYNONYM_MAP[t]
+    if (mapped) {
+      expanded.push(...tokenizeText(mapped))
+    } else {
+      expanded.push(t)
+    }
+  }
+  return expanded
+}
+
+/**
+ * Smart Search untuk Mitra Servis (Tab Servis):
+ * Mencari lintas nama bengkel, kota, provinsi, alamat, tagline, deskripsi,
+ * keunggulan, dan daftar layanan servis — mendukung singkatan kota, sinonim
+ * servis, dan fuzzy typo tolerance (Levenshtein + Fuse.js).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function filterMitrasWithSmartSearch<T extends Record<string, any>>(
+  mitras: T[],
+  searchQuery: string,
+  selectedCity = 'all'
+): T[] {
+  const cityFiltered =
+    selectedCity && selectedCity !== 'all'
+      ? mitras.filter(
+          (m) =>
+            String(m.city || '').toLowerCase() === selectedCity.toLowerCase()
+        )
+      : mitras
+
+  const trimmed = searchQuery.trim()
+  if (!trimmed) return cityFiltered
+
+  const rawQ = trimmed.toLowerCase()
+  const rawTokens = tokenizeText(trimmed)
+  const expandedTokens = expandLocationServiceTokens(trimmed)
+
+  const getCorpus = (m: T): string =>
+    [
+      m.businessName,
+      m.city,
+      m.address,
+      m.province,
+      m.phone,
+      m.whatsapp,
+      m.tagline,
+      m.description,
+      ...(Array.isArray(m.features) ? m.features : []),
+      ...(Array.isArray(m.services)
+        ? m.services.map((s: any) => `${s?.name || ''} ${s?.price || ''}`)
+        : []),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+
+  const exactMatches = cityFiltered.filter((m) => {
+    const corpus = getCorpus(m)
+    if (corpus.includes(rawQ)) return true
+
+    const normalizedCorpus = tokenizeText(corpus).join(' ')
+    if (
+      rawTokens.length > 0 &&
+      rawTokens.every((t) => corpus.includes(t) || normalizedCorpus.includes(t))
+    ) {
+      return true
+    }
+    if (
+      expandedTokens.length > 0 &&
+      expandedTokens.every(
+        (t) => corpus.includes(t) || normalizedCorpus.includes(t)
+      )
+    ) {
+      return true
+    }
+    return false
+  })
+
+  if (exactMatches.length > 0) return exactMatches
+
+  // Fallback 1: Token-level Levenshtein fuzzy match pada kata-kata korpus (ketat)
+  const fuzzyMatches = cityFiltered.filter((m) => {
+    const corpus = getCorpus(m)
+    const corpusWords = tokenizeText(corpus)
+    return expandedTokens.every((token) => {
+      if (token.length <= 2) return corpus.includes(token)
+      return corpusWords.some((word) => {
+        if (word.includes(token) || token.includes(word)) return true
+        const longer = Math.max(token.length, word.length)
+        const maxDist = longer <= 5 ? 1 : 2
+        if (Math.abs(token.length - word.length) > maxDist) return false
+        return calculateLevenshtein(token, word) <= maxDist
+      })
+    })
+  })
+
+  if (fuzzyMatches.length > 0) return fuzzyMatches
+
+  // Fallback 2: Fuse.js fuzzy search lintas field bengkel servis (ranked by score)
+  const fuse = new Fuse(cityFiltered, {
+    keys: [
+      { name: 'businessName', weight: 3 },
+      { name: 'city', weight: 2.5 },
+      { name: 'address', weight: 2 },
+      { name: 'province', weight: 1.5 },
+      { name: 'services.name', weight: 2.5 },
+      { name: 'tagline', weight: 1.5 },
+      { name: 'description', weight: 1 },
+      { name: 'features', weight: 1 },
+    ],
+    threshold: 0.4,
+    distance: 200,
+    minMatchCharLength: 2,
+    ignoreLocation: true,
+  })
+
+  const expandedQueryStr = expandedTokens.join(' ') || trimmed
+  const fuseResults = fuse.search(expandedQueryStr)
+  return fuseResults.map((r) => r.item)
+}
+
+/**
+ * Smart Search untuk Direktori Toko Cabang (Tab Toko):
+ * Mencari lintas nama toko, nama PT, kota, provinsi, alamat/mall, slug, tagline,
+ * dan deskripsi — mendukung singkatan kota/mall dan typo tolerance (Levenshtein + Fuse.js).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function filterStoresWithSmartSearch<T extends Record<string, any>>(
+  stores: T[],
+  searchQuery: string,
+  selectedCity = 'ALL'
+): T[] {
+  const cityFiltered =
+    selectedCity && selectedCity !== 'ALL'
+      ? stores.filter(
+          (s) =>
+            String(s.city || '').toLowerCase() === selectedCity.toLowerCase()
+        )
+      : stores
+
+  const trimmed = searchQuery.trim()
+  if (!trimmed) return cityFiltered
+
+  const rawQ = trimmed.toLowerCase()
+  const rawTokens = tokenizeText(trimmed)
+  const expandedTokens = expandLocationServiceTokens(trimmed)
+
+  const getCorpus = (s: T): string =>
+    [
+      s.name,
+      s.companyName,
+      s.city,
+      s.province,
+      s.address,
+      s.slug,
+      s.tagline,
+      s.description,
+      s.phone,
+      s.whatsapp,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+
+  const exactMatches = cityFiltered.filter((s) => {
+    const corpus = getCorpus(s)
+    if (corpus.includes(rawQ)) return true
+
+    const normalizedCorpus = tokenizeText(corpus).join(' ')
+    if (
+      rawTokens.length > 0 &&
+      rawTokens.every((t) => corpus.includes(t) || normalizedCorpus.includes(t))
+    ) {
+      return true
+    }
+    if (
+      expandedTokens.length > 0 &&
+      expandedTokens.every(
+        (t) => corpus.includes(t) || normalizedCorpus.includes(t)
+      )
+    ) {
+      return true
+    }
+    return false
+  })
+
+  if (exactMatches.length > 0) return exactMatches
+
+  // Fallback 1: Token-level Levenshtein fuzzy match ketat
+  const fuzzyMatches = cityFiltered.filter((s) => {
+    const corpus = getCorpus(s)
+    const corpusWords = tokenizeText(corpus)
+    return expandedTokens.every((token) => {
+      if (token.length <= 2) return corpus.includes(token)
+      return corpusWords.some((word) => {
+        if (word.includes(token) || token.includes(word)) return true
+        const longer = Math.max(token.length, word.length)
+        const maxDist = longer <= 5 ? 1 : 2
+        if (Math.abs(token.length - word.length) > maxDist) return false
+        return calculateLevenshtein(token, word) <= maxDist
+      })
+    })
+  })
+
+  if (fuzzyMatches.length > 0) return fuzzyMatches
+
+  // Fallback 2: Fuse.js fuzzy search lintas field toko cabang (ranked by score)
+  const fuse = new Fuse(cityFiltered, {
+    keys: [
+      { name: 'name', weight: 3 },
+      { name: 'city', weight: 2.5 },
+      { name: 'address', weight: 2.5 },
+      { name: 'companyName', weight: 2 },
+      { name: 'province', weight: 1.5 },
+      { name: 'slug', weight: 1.5 },
+      { name: 'tagline', weight: 1 },
+      { name: 'description', weight: 1 },
+    ],
+    threshold: 0.4,
+    distance: 200,
+    minMatchCharLength: 2,
+    ignoreLocation: true,
+  })
+
+  const expandedQueryStr = expandedTokens.join(' ') || trimmed
+  const fuseResults = fuse.search(expandedQueryStr)
+  return fuseResults.map((r) => r.item)
+}

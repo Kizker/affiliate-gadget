@@ -108,31 +108,33 @@ export function MobileCustomerAccountView({
 
     return (
       <div className="fixed inset-0 z-40 flex h-full w-full flex-col overflow-hidden bg-slate-50/50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-        {/* Clean Centered Header matching Screenshot 2 */}
-        <header className="sticky top-0 z-50 flex shrink-0 items-center justify-between border-b border-slate-100 bg-white/95 px-4 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
-          <button
-            type="button"
-            onClick={onBack || (() => setActiveSubView('overview'))}
-            className="-ml-1 cursor-pointer p-1 text-slate-700 transition hover:text-slate-900 active:scale-95 dark:text-slate-300"
-            aria-label="Kembali"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <h1 className="text-sm font-bold text-slate-900 dark:text-white sm:text-base">
-            {currentMeta.title}
-          </h1>
-          {activeSubView === 'profile' && onSaveProfile ? (
+        {/* Floating Glass Sub-View Header */}
+        <header className="pointer-events-none sticky top-1.5 z-50 shrink-0 px-3 pb-2 pt-1.5">
+          <div className="pointer-events-auto mx-auto flex h-12 w-full max-w-md items-center justify-between rounded-full border border-white/75 bg-white/75 px-2.5 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
             <button
               type="button"
-              onClick={onSaveProfile}
-              disabled={saving}
-              className="cursor-pointer rounded-full bg-orange-500 px-3 py-1 text-xs font-bold text-white transition hover:bg-orange-600 active:scale-95 disabled:opacity-50"
+              onClick={onBack || (() => setActiveSubView('overview'))}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-slate-900/[0.05] text-slate-700 transition hover:text-slate-900 active:scale-90 dark:bg-white/10 dark:text-slate-200"
+              aria-label="Kembali"
             >
-              {saving ? '...' : 'Simpan'}
+              <ArrowLeft className="h-4 w-4" />
             </button>
-          ) : (
-            <div className="w-5" />
-          )}
+            <h1 className="truncate px-2 text-sm font-bold text-slate-900 dark:text-white">
+              {currentMeta.title}
+            </h1>
+            {activeSubView === 'profile' && onSaveProfile ? (
+              <button
+                type="button"
+                onClick={onSaveProfile}
+                disabled={saving}
+                className="cursor-pointer rounded-full bg-orange-500 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-orange-600 active:scale-95 disabled:opacity-50"
+              >
+                {saving ? '...' : 'Simpan'}
+              </button>
+            ) : (
+              <div className="w-8" />
+            )}
+          </div>
         </header>
 
         {/* Scrollable Content Body with Natural In-Container Scrolling */}
@@ -146,14 +148,11 @@ export function MobileCustomerAccountView({
     )
   }
 
-  // Default Overview Mode: Shopee/Tokopedia Style Account Hub
+  // Default Overview Mode: Shopee/Tokopedia Style Account Hub (Tanpa Floating Top Navbar)
   return (
     <div className="min-h-[100dvh] w-full bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* 1. Mobile Top Navigation */}
-      <MobileTopNav title="Akun Saya" showBack={false} />
-
-      {/* 2. Main Content Body */}
-      <main className="space-y-3 p-3 pb-24">
+      {/* Main Content Body */}
+      <main className="space-y-3 p-3 pb-24 pt-4">
         {/* 2. User Profile Summary Card */}
         <div className="shadow-2xs rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-3.5">

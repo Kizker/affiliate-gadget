@@ -11,6 +11,7 @@ import { isStoreOperational } from '@/lib/chat-status'
 import { findReturnForOrderItem } from '@/lib/order-return-utils'
 import { processMediaUploadFile, MEDIA_LIMITS } from '@/lib/media-upload-client'
 import { useKeyboardInset } from '@/hooks/use-keyboard-inset'
+import { useIsMobile } from '@/hooks/use-is-mobile'
 import { playChatNotificationSound } from '@/lib/chat-notification-sound'
 
 import dynamic from 'next/dynamic'
@@ -45,7 +46,14 @@ function CustomerChatContent() {
   const { data: session, status } = useSession()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { keyboardInset } = useKeyboardInset(true)
+  const isMobileViewport = useIsMobile(768)
+  const {
+    keyboardInset,
+    isKeyboardOpen,
+    visualHeight,
+    offsetTop,
+    accessoryClearance,
+  } = useKeyboardInset(isMobileViewport)
 
   const paramOrderId = searchParams.get('orderId')
   const paramOrderItemId = searchParams.get('orderItemId')
@@ -516,25 +524,19 @@ function CustomerChatContent() {
     }
   }, [fetchRooms, fetchMessages])
 
-  // Helper to scroll messages to bottom and reset window scroll
+  // Helper to scroll ONLY the internal messages container to bottom (never window.scrollIntoView which breaks iOS keyboard viewport)
   const scrollToBottom = useCallback((smooth = false) => {
-    if (typeof window !== 'undefined') {
-      window.scrollTo(0, 0)
-    }
     const container = messagesContainerRef.current
-    if (container) {
+    if (!container) return
+    const doScroll = () => {
       if (smooth) {
         container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' })
       } else {
         container.scrollTop = container.scrollHeight
       }
     }
-    if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({
-        behavior: smooth ? 'smooth' : 'auto',
-        block: 'end',
-      })
-    }
+    doScroll()
+    requestAnimationFrame(doScroll)
   }, [])
 
   // Auto scroll to bottom
@@ -1721,6 +1723,18 @@ function CustomerChatContent() {
     ? selectedRoom.claimedBy.image || null
     : activeStore?.logo || selectedRoom?.order?.claimedBy?.image || null
 
+  // Saat keyboard virtual mobile terbuka, pastikan pesan terakhir tetap tampak di atas form chat
+  useEffect(() => {
+    if (!isMobileViewport || !isKeyboardOpen) return
+    const timer = window.setTimeout(() => {
+      const container = messagesContainerRef.current
+      if (container) {
+        container.scrollTop = container.scrollHeight
+      }
+    }, 60)
+    return () => window.clearTimeout(timer)
+  }, [isMobileViewport, isKeyboardOpen, visualHeight])
+
   if (status === 'loading' || loading) {
     return (
       <div className="flex h-[100dvh] h-screen flex-col overflow-hidden bg-white dark:bg-slate-950">
@@ -1735,7 +1749,19 @@ function CustomerChatContent() {
   }
 
   return (
-    <div className="fixed inset-0 z-20 flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-white font-sans dark:bg-slate-950 md:static md:z-auto md:h-[100dvh]">
+    <div
+      style={
+        isMobileViewport && isKeyboardOpen && visualHeight
+          ? {
+              top: `${offsetTop}px`,
+              height: `${visualHeight}px`,
+              maxHeight: `${visualHeight}px`,
+              bottom: 'auto',
+            }
+          : undefined
+      }
+      className="fixed inset-0 z-20 flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-white font-sans dark:bg-slate-950 md:static md:z-auto md:h-[100dvh]"
+    >
       {/* 1. Top Navigation: Desktop Navbar only */}
       <div className="hidden shrink-0 md:block">
         <Navbar variant="light" />
@@ -1916,6 +1942,11 @@ function CustomerChatContent() {
                     setMessageInput={setMessageInput}
                     onSendMessage={() => handleSendMessage()}
                     sending={sending}
+                    keyboardClearance={
+                      isMobileViewport && isKeyboardOpen
+                        ? accessoryClearance
+                        : 0
+                    }
                     onOpenOrderPicker={
                       !isCsActive ? () => setOrderPickerOpen(true) : undefined
                     }

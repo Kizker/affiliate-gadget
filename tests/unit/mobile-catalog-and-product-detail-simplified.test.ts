@@ -113,10 +113,10 @@ describe('Mobile Catalog & Product Detail Alignment Suite (Screenshots 1-4)', ()
     )
     expect(content).toContain('REKOMENDASI GADGET LAINNYA')
 
-    // Bottom Sticky Action Bar matching Screenshot 4
-    expect(content).toContain('Bottom Sticky Action Bar matching Screenshot 4')
-    expect(content).toContain('Chat')
-    expect(content).toContain('+ Keranjang')
+    // Floating Glass Bottom Action Capsule
+    expect(content).toContain('Floating Glass Bottom Action Capsule')
+    expect(content).toContain('aria-label="Chat"')
+    expect(content).toContain('aria-label="Tambah ke Keranjang"')
     expect(content).toContain('Beli Sekarang')
   })
 })

@@ -32,20 +32,22 @@ export default function WishlistClient() {
     <div className="min-h-[100dvh] bg-slate-50/50 text-slate-900 selection:bg-orange-500 selection:text-white dark:bg-slate-950 dark:text-slate-100 md:min-h-screen">
       {/* 1. Mobile Layout */}
       <div className="block md:hidden">
-        {/* Clean Top Header matching Screenshot 2 */}
-        <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-100 bg-white/95 px-4 py-3 backdrop-blur-md [transform:translate3d(0,0,0)] dark:border-slate-800 dark:bg-slate-950/95">
-          <button
-            type="button"
-            onClick={handleBackToProfile}
-            className="-ml-1 cursor-pointer p-1 text-slate-700 transition hover:text-slate-900 active:scale-95 dark:text-slate-300"
-            aria-label="Kembali"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <h1 className="text-sm font-bold text-slate-900 dark:text-white sm:text-base">
-            Wishlist Saya
-          </h1>
-          <div className="w-5" />
+        {/* Floating Glass Top Header */}
+        <header className="pointer-events-none sticky top-1.5 z-40 px-3 pb-2 pt-1.5 [transform:translate3d(0,0,0)]">
+          <div className="pointer-events-auto mx-auto flex h-12 max-w-md items-center justify-between rounded-full border border-white/75 bg-white/75 px-2.5 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
+            <button
+              type="button"
+              onClick={handleBackToProfile}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-slate-900/[0.05] text-slate-700 transition hover:text-slate-900 active:scale-90 dark:bg-white/10 dark:text-slate-200"
+              aria-label="Kembali"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <h1 className="truncate px-2 text-sm font-bold text-slate-900 dark:text-white">
+              Wishlist Saya
+            </h1>
+            <div className="w-8" />
+          </div>
         </header>
 
         <main className="p-4">

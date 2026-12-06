@@ -425,6 +425,7 @@ export function MobileCatalogView({
         <Link
           href={`/gadget/${item.id}`}
           prefetch={false}
+          scroll={true}
           className="flex w-full flex-col gap-1.5 focus:outline-none"
         >
           <div>
@@ -498,7 +499,7 @@ export function MobileCatalogView({
       />
 
       {/* 2. TOP ADVERTISING STORE BANNER (Level 1: Pilihan Tertinggi Iklan Toko) */}
-      <section className="px-3.5 pb-1 pt-2.5">
+      <section className="px-3.5 pb-1 pt-1.5">
         <MobileTopHeroBanner initialSlides={initialHeroSlides} />
       </section>
 

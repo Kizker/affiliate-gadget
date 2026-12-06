@@ -1,22 +1,26 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { usePathname } from 'next/navigation'
 
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect
+
 /**
- * Global iOS Safari / Chrome WKWebView Pull-to-Refresh Scroll Guard.
+ * Global iOS Safari / Chrome WKWebView Scroll-to-Top & Pull-to-Refresh Guard.
  *
- * Mencegah bug iOS di mana setelah pull-to-refresh (reload halaman), browser
- * otomatis menggeser halaman turun ~48-64px sehingga header sticky atas tertutup
- * dan memantul kembali ke bawah saat pengguna mencoba menggeser ke atas.
+ * 1. Menjamin setiap navigasi rute baru (misal dari katalog posisi bawah ke detail
+ *    produk `/gadget/[id]`) SELALU dimulai dari puncak halaman (`y = 0`), mengatasi bug
+ *    Next.js App Router + sticky header yang kadang mewarisi offset scroll halaman sebelumnya.
+ * 2. Mencegah bug iOS pasca pull-to-refresh yang menggeser halaman turun ~48-64px.
  */
 export function IosScrollGuard() {
   const pathname = usePathname()
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (typeof window === 'undefined') return
 
-    // Pastikan browser tidak memulihkan offset scroll liar saat pull-to-refresh / reload
+    // Pastikan browser tidak memulihkan offset scroll liar saat navigasi / reload
     try {
       if ('scrollRestoration' in window.history) {
         window.history.scrollRestoration = 'manual'
@@ -28,11 +32,14 @@ export function IosScrollGuard() {
       userInteracted = true
     }
 
-    const forceTopIfNeeded = (onlySmallOffset = false) => {
+    const forceTop = () => {
       if (userInteracted || window.location.hash) return
-      const y = window.scrollY || document.documentElement.scrollTop || 0
+      const y =
+        window.scrollY ||
+        document.documentElement.scrollTop ||
+        document.body?.scrollTop ||
+        0
       if (y === 0) return
-      if (onlySmallOffset && y > 220) return
 
       window.scrollTo({
         top: 0,
@@ -45,37 +52,26 @@ export function IosScrollGuard() {
       }
     }
 
-    // Deteksi apakah halaman baru saja di-reload (mis. pull-to-refresh di iPhone)
-    let isReload = false
-    try {
-      const navEntries = performance.getEntriesByType(
-        'navigation'
-      ) as PerformanceNavigationTiming[]
-      if (navEntries && navEntries[0]?.type === 'reload') {
-        isReload = true
-      }
-    } catch {}
+    // Reset instan secara sinkron sebelum browser melukis frame rute baru
+    forceTop()
+    const raf1 = window.requestAnimationFrame(() => {
+      forceTop()
+      window.requestAnimationFrame(forceTop)
+    })
 
-    // Reset instan saat mount / perpindahan rute / reload
-    forceTopIfNeeded(!isReload)
-    const rafId = window.requestAnimationFrame(() =>
-      forceTopIfNeeded(!isReload)
-    )
+    // Guard lanjutan pasca animasi toolbar iOS / hidrasi Next.js App Router
+    const t1 = window.setTimeout(forceTop, 60)
+    const t2 = window.setTimeout(forceTop, 180)
+    const t3 = window.setTimeout(forceTop, 360)
 
-    // Guard lanjutan setelah iOS toolbar selesai animasi pasca pull-to-refresh
-    const t1 = window.setTimeout(() => forceTopIfNeeded(true), 80)
-    const t2 = window.setTimeout(() => forceTopIfNeeded(true), 220)
-    const t3 = window.setTimeout(() => forceTopIfNeeded(true), 450)
-
-    // Tangani bfcache / pageshow & visualViewport resize sesaat setelah reload
     const handlePageShow = () => {
       if (!userInteracted) {
-        forceTopIfNeeded(true)
+        forceTop()
       }
     }
     const handleViewportResize = () => {
       if (!userInteracted) {
-        forceTopIfNeeded(true)
+        forceTop()
       }
     }
 
@@ -85,7 +81,7 @@ export function IosScrollGuard() {
     window.visualViewport?.addEventListener('resize', handleViewportResize)
 
     return () => {
-      window.cancelAnimationFrame(rafId)
+      window.cancelAnimationFrame(raf1)
       window.clearTimeout(t1)
       window.clearTimeout(t2)
       window.clearTimeout(t3)

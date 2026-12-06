@@ -18,6 +18,7 @@ import { useIsMobile } from '@/hooks/use-is-mobile'
 import { Navbar, Footer, MobileBottomNav } from '@/components/layouts'
 import { MobileTopNav } from '@/components/layouts/mobile-top-nav'
 import { MitraData, MitraService } from '@/lib/mitra-service-data'
+import { filterMitrasWithSmartSearch } from '@/lib/smart-search'
 import { toast } from 'sonner'
 
 export type { MitraData, MitraService }
@@ -267,41 +268,32 @@ export function IntegratedServiceView({
     ]
   }, [mitras])
 
-  // Filter mitras based on city and search query with resilient multi-token & number matching
-  const filteredMitras = useMemo(() => {
-    return mitras.filter((mitra) => {
-      // 1. City filter check
-      if (
-        selectedCity !== 'all' &&
-        mitra.city.toLowerCase() !== selectedCity.toLowerCase()
-      ) {
-        return false
-      }
-      return isMitraMatchingQuery(mitra, searchQuery)
-    })
-  }, [mitras, selectedCity, searchQuery])
-
-  // Detect matches in other cities if current city filter has 0 results
-  const matchesInOtherCities = useMemo(() => {
-    if (selectedCity === 'all' || !searchQuery.trim()) return []
-    return mitras.filter((m) => {
-      if (m.city.toLowerCase() === selectedCity.toLowerCase()) return false
-      return isMitraMatchingQuery(m, searchQuery)
-    })
-  }, [mitras, selectedCity, searchQuery])
-
   // Viewport Mount Gating: Mount only the active viewport in the DOM to eliminate 50% DOM size
   const showMobile = !mounted ? initialIsMobile : isMobile
   const showDesktop = !mounted ? !initialIsMobile : !isMobile
 
+  // Smart Search lintas nama bengkel, lokasi/kota/provinsi, alamat, layanan, & typo-tolerant
+  const filteredMitras = useMemo(() => {
+    return filterMitrasWithSmartSearch(
+      mitras,
+      searchQuery,
+      showMobile ? 'all' : selectedCity
+    )
+  }, [mitras, selectedCity, searchQuery, showMobile])
+
+  // Detect matches in other cities if current city filter has 0 results (Desktop)
+  const matchesInOtherCities = useMemo(() => {
+    if (showMobile || selectedCity === 'all' || !searchQuery.trim()) return []
+    return filterMitrasWithSmartSearch(mitras, searchQuery, 'all').filter(
+      (m) => m.city.toLowerCase() !== selectedCity.toLowerCase()
+    )
+  }, [mitras, selectedCity, searchQuery, showMobile])
+
   return (
     <>
-      {/* 1. Mobile View — Figma Screen 3 / Servis Gadget Konsisten dengan /gadget & /toko */}
+      {/* 1. Mobile View — Floating Glass Smart Search & Clean Mitra Cards */}
       {showMobile && (
         <div className="block md:hidden">
-          {/* Header Mobile Konsisten Tanpa Profile Button */}
-          <MobileTopNav />
-
           <main className="mx-auto min-h-screen w-full select-none bg-slate-50 pb-24 font-sans text-slate-900 dark:bg-slate-950 dark:text-slate-100">
             {/* WCAG 100 Semantic Root Heading */}
             <h1 className="sr-only">
@@ -309,88 +301,17 @@ export function IntegratedServiceView({
               Indonesia
             </h1>
 
-            {/* Mobile Search & City Filter */}
-            <section className="space-y-2.5 px-4 pt-3">
-              {/* Quick Search */}
-              <form
-                role="search"
-                action=""
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  handleSearchSubmit(e)
-                }}
-                className="relative"
-              >
-                <button
-                  type="submit"
-                  aria-label="Cari nama mitra, layanan, atau kota"
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-orange-500 focus:outline-none"
-                >
-                  <Search className="h-4 w-4" />
-                </button>
-                <input
-                  ref={mobileSearchRef}
-                  type="search"
-                  name="q"
-                  inputMode="search"
-                  enterKeyHint="search"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  autoComplete="off"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (
-                      e.key === 'Enter' ||
-                      e.keyCode === 13 ||
-                      e.which === 13
-                    ) {
-                      e.currentTarget.blur()
-                      handleSearchSubmit()
-                    }
-                  }}
-                  placeholder="Cari mitra, layanan, atau kota..."
-                  aria-label="Cari nama mitra, layanan, atau kota"
-                  className="shadow-2xs w-full rounded-2xl border border-slate-200/80 bg-white py-2.5 pl-9 pr-8 text-xs font-medium text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-orange-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900 dark:text-white [&::-webkit-search-cancel-button]:hidden"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={handleClearSearch}
-                    aria-label="Hapus pencarian"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </form>
-
-              {/* Dynamic City Filter Tabs */}
-              <div className="no-scrollbar flex items-center gap-2 overflow-x-auto py-1">
-                {cityFilters.map((f) => {
-                  const isActive = selectedCity === f.key
-                  return (
-                    <button
-                      key={f.key}
-                      type="button"
-                      onClick={() => setSelectedCity(f.key)}
-                      aria-pressed={isActive}
-                      aria-label={`Filter daerah ${f.label}`}
-                      className={`shrink-0 whitespace-nowrap rounded-full px-5 py-2 text-xs font-bold transition-all duration-200 ${
-                        isActive
-                          ? 'shadow-xs bg-orange-500 text-white'
-                          : 'border border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  )
-                })}
-              </div>
-            </section>
+            {/* Floating Glass Top Navbar dengan Smart Search khusus Servis */}
+            <MobileTopNav
+              searchable
+              searchValue={searchQuery}
+              onSearchChange={setSearchQuery}
+              onSearchSubmit={handleSearchSubmit}
+              onClearSearch={handleClearSearch}
+            />
 
             {/* Mobile Mitras List */}
-            <div className="px-4 pt-3">
+            <div className="px-4 pt-1.5">
               {/* Loading */}
               {loading && (
                 <div className="space-y-4">

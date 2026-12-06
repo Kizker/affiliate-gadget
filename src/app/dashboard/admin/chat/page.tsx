@@ -49,6 +49,7 @@ import { getChatTickStatus } from '@/lib/chat-status'
 import { processMediaUploadFile, MEDIA_LIMITS } from '@/lib/media-upload-client'
 import { usePageGuard } from '@/hooks/use-page-guard'
 import { useKeyboardInset } from '@/hooks/use-keyboard-inset'
+import { useIsMobile } from '@/hooks/use-is-mobile'
 import { playChatNotificationSound } from '@/lib/chat-notification-sound'
 import { findReturnForOrderItem } from '@/lib/order-return-utils'
 
@@ -319,7 +320,14 @@ function AdminChatContent() {
   const userRole = session?.user?.role as string | undefined
   const isSuperAdmin = userRole === 'SUPER_ADMIN'
   const isStoreAdmin = userRole === 'STORE_ADMIN' || userRole === 'STORE_SALES'
-  const { keyboardInset } = useKeyboardInset(true)
+  const isMobileChatViewport = useIsMobile(1024)
+  const {
+    keyboardInset,
+    isKeyboardOpen,
+    visualHeight,
+    offsetTop,
+    accessoryClearance,
+  } = useKeyboardInset(isMobileChatViewport)
 
   const [rooms, setRooms] = useState<ChatRoom[]>([])
   const [selectedRoom, setSelectedRoom] = useState<ChatRoom | null>(null)
@@ -2441,6 +2449,20 @@ function AdminChatContent() {
 
       {/* Single-Surface Unified Bento Chat Hub Container */}
       <div
+        style={
+          isMobileChatViewport &&
+          showChatOnMobile &&
+          selectedRoom &&
+          isKeyboardOpen &&
+          visualHeight
+            ? {
+                top: `${offsetTop}px`,
+                height: `${visualHeight}px`,
+                maxHeight: `${visualHeight}px`,
+                bottom: 'auto',
+              }
+            : undefined
+        }
         className={`shadow-xs flex h-full max-h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-white dark:bg-slate-900 lg:grid lg:grid-cols-12 lg:grid-rows-1 lg:rounded-3xl lg:border lg:border-slate-200/80 dark:lg:border-slate-800 ${
           showChatOnMobile && selectedRoom
             ? 'fixed inset-0 z-50 h-[100dvh] max-h-[100dvh] rounded-none border-0 lg:static lg:z-auto lg:h-full lg:max-h-full'
@@ -3076,7 +3098,17 @@ function AdminChatContent() {
               </div>
 
               {/* Bottom Message Input Bar */}
-              <div className="w-full max-w-full shrink-0 space-y-2 border-t border-slate-200/80 bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] dark:border-slate-800 dark:bg-slate-900 sm:p-3.5 sm:pb-3.5">
+              <div
+                style={
+                  isMobileChatViewport &&
+                  showChatOnMobile &&
+                  isKeyboardOpen &&
+                  accessoryClearance > 0
+                    ? { paddingBottom: `${accessoryClearance}px` }
+                    : undefined
+                }
+                className="w-full max-w-full shrink-0 space-y-2 border-t border-slate-200/80 bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] transition-[padding] duration-150 dark:border-slate-800 dark:bg-slate-900 sm:p-3.5 sm:pb-3.5"
+              >
                 {/* Contextual Active Order / Return Banner above Input */}
                 {activeOrderContext && (
                   <div
@@ -3305,6 +3337,18 @@ function AdminChatContent() {
 
                     <button
                       type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onPointerDown={(e) => e.preventDefault()}
+                      onTouchEnd={(e) => {
+                        if (
+                          (!messageInput.trim() && !activeOrderContext) ||
+                          sending
+                        ) {
+                          return
+                        }
+                        e.preventDefault()
+                        handleSendMessage('text')
+                      }}
                       onClick={() => handleSendMessage('text')}
                       disabled={
                         (!messageInput.trim() && !activeOrderContext) || sending

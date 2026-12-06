@@ -256,24 +256,26 @@ export function MobileShopeeCheckoutView({
 
   return (
     <div className="min-h-screen select-none bg-[#F6F6F9] font-sans text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* 1. Header Minimalis Shopee Style */}
-      <header className="shadow-2xs sticky top-0 z-30 flex h-12 items-center justify-between border-b border-slate-200/80 bg-white px-3.5 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleBack}
-            className="-ml-1 flex h-8 w-8 cursor-pointer items-center justify-center text-orange-500 transition-colors active:scale-90"
-            aria-label="Kembali"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <h1 className="text-[15px] font-bold tracking-tight text-slate-950 dark:text-white">
-            Checkout
-          </h1>
-        </div>
-        <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-          <span>Garansi 30 Hari</span>
+      {/* 1. Floating Glass Top Header Checkout */}
+      <header className="pointer-events-none sticky top-1.5 z-30 px-3 pb-2 pt-1.5 [transform:translate3d(0,0,0)]">
+        <div className="pointer-events-auto mx-auto flex h-12 max-w-md items-center justify-between rounded-full border border-white/75 bg-white/75 px-3 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleBack}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-slate-900/[0.05] text-orange-600 transition-colors active:scale-90 dark:bg-white/10 dark:text-orange-400"
+              aria-label="Kembali"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <h1 className="text-sm font-bold tracking-tight text-slate-950 dark:text-white">
+              Checkout
+            </h1>
+          </div>
+          <div className="flex items-center gap-1 pr-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>Garansi 30 Hari</span>
+          </div>
         </div>
       </header>
 
@@ -1109,16 +1111,16 @@ export function MobileShopeeCheckoutView({
         </div>
       </main>
 
-      {/* 7. Fixed Bottom Floating Summary Bar (Shopee Style) */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200/80 bg-white/95 px-4 py-2.5 shadow-lg backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
-        <div className="mx-auto flex max-w-md items-center justify-between gap-3">
+      {/* 7. Floating Glass Bottom Summary Bar */}
+      <div className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-1">
+        <div className="pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-3 rounded-full border border-white/75 bg-white/75 py-2 pl-4 pr-2 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
           {/* Sisi Kiri: Total & Hemat */}
           <div className="min-w-0">
             <div className="flex items-baseline gap-1">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
                 Total:
               </span>
-              <span className="text-base font-black text-orange-500">
+              <span className="truncate text-sm font-black text-orange-600 dark:text-orange-400">
                 Rp {total.toLocaleString('id-ID')}
               </span>
             </div>
@@ -1134,7 +1136,7 @@ export function MobileShopeeCheckoutView({
             type="button"
             onClick={handleBuatPesanan}
             disabled={submitting || !selectedAddress}
-            className="flex items-center justify-center gap-1.5 rounded-xl bg-orange-500 px-6 py-2.5 text-xs font-bold text-white shadow-sm shadow-orange-500/25 transition-all hover:bg-orange-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-orange-500 px-5 py-2.5 text-xs font-bold text-white shadow-sm shadow-orange-500/25 transition-all hover:bg-orange-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? (
               <>

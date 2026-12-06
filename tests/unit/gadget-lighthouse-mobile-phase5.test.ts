@@ -113,7 +113,9 @@ describe('Gadget Catalog Phase 5 Mobile Lighthouse 90+ Suite', () => {
       'src/components/layouts/mobile-top-nav.tsx'
     )
     const topNavContent = fs.readFileSync(topNavPath, 'utf-8')
-    expect(topNavContent).toContain('aria-label="Cari gadget atau merek"')
+    expect(topNavContent).toContain(
+      'aria-label="Cari gadget, layanan servis, atau toko"'
+    )
     expect(topNavContent).toContain('backdrop-blur-xl')
 
     // Hero banner slide WCAG button role, unoptimized poster, and keyboard interaction

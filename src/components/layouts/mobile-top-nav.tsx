@@ -42,12 +42,48 @@ export function MobileTopNav({
   const { data: session, status } = useSession()
   const [mounted, setMounted] = useState(false)
   const [localSearch, setLocalSearch] = useState('')
+  const [isSearchOpen, setIsSearchOpen] = useState(
+    Boolean(searchValue && searchValue.trim().length > 0)
+  )
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const navCapsuleRef = useRef<HTMLDivElement>(null)
   const { items } = useCartStore()
 
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  const effectiveSearchValue =
+    searchValue !== undefined ? searchValue : localSearch
+
+  // Jika ada nilai pencarian aktif (misal dari URL query), otomatis buka search bar
+  useEffect(() => {
+    if (effectiveSearchValue.trim().length > 0) {
+      setIsSearchOpen(true)
+    }
+  }, [effectiveSearchValue])
+
+  // Tutup animasi search bar saat user klik di luar kapsul dan input masih kosong
+  useEffect(() => {
+    if (!isSearchOpen) return
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      if (
+        navCapsuleRef.current &&
+        !navCapsuleRef.current.contains(e.target as Node) &&
+        !effectiveSearchValue.trim()
+      ) {
+        setIsSearchOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick)
+    document.addEventListener('touchstart', handleOutsideClick, {
+      passive: true,
+    })
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+      document.removeEventListener('touchstart', handleOutsideClick)
+    }
+  }, [isSearchOpen, effectiveSearchValue])
 
   const cartCount =
     mounted && status === 'authenticated'
@@ -60,9 +96,6 @@ export function MobileTopNav({
 
   const isCartActive = pathname === '/cart'
 
-  const effectiveSearchValue =
-    searchValue !== undefined ? searchValue : localSearch
-
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (onSearchChange) {
       onSearchChange(e.target.value)
@@ -71,24 +104,42 @@ export function MobileTopNav({
     }
   }
 
+  const handleOpenSearch = () => {
+    setIsSearchOpen(true)
+    requestAnimationFrame(() => {
+      searchInputRef.current?.focus()
+    })
+  }
+
   const handleClear = () => {
     if (onClearSearch) {
       onClearSearch()
+    } else if (onSearchChange) {
+      onSearchChange('')
     } else {
       setLocalSearch('')
     }
-    if (searchInputRef.current) {
-      searchInputRef.current.focus()
-    }
+    searchInputRef.current?.focus()
   }
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault()
+    if (!isSearchOpen) {
+      handleOpenSearch()
+      return
+    }
     if (searchInputRef.current) {
       searchInputRef.current.blur()
     }
+    if (!effectiveSearchValue.trim()) {
+      setIsSearchOpen(false)
+      return
+    }
     if (onSearchSubmit) {
       onSearchSubmit(e)
+    } else if (onSearchChange) {
+      // Sudah terfilter real-time di halaman aktif (servis / toko / produk)
+      return
     } else if (effectiveSearchValue.trim()) {
       router.push(
         `/gadget?search=${encodeURIComponent(effectiveSearchValue.trim())}`
@@ -129,9 +180,12 @@ export function MobileTopNav({
   }
 
   return (
-    <header className="pointer-events-none sticky top-2.5 z-40 px-3 py-1 [transform:translate3d(0,0,0)]">
+    <header className="pointer-events-none sticky top-1.5 z-40 px-3 pb-2.5 pt-1.5 [transform:translate3d(0,0,0)]">
       {/* Floating Glass Top Capsule (Seirama dengan Floating Glass Bottom Dock) */}
-      <div className="pointer-events-auto mx-auto flex h-12 w-full max-w-md items-center gap-2 rounded-full border border-white/75 bg-white/75 px-2 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
+      <div
+        ref={navCapsuleRef}
+        className="pointer-events-auto mx-auto flex h-12 w-full max-w-md items-center gap-2 rounded-full border border-white/75 bg-white/75 px-2 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10"
+      >
         {showBack ? (
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <button
@@ -167,57 +221,89 @@ export function MobileTopNav({
               />
             </Link>
 
-            {/* 2. Tengah: Floating Smart Search Bar (Tanpa placeholder, magnifier di kanan dalam search bar) */}
+            {/* 2. Tengah -> Kanan: Expandable Animated Smart Search Bar (Melebar ke kiri saat magnifier diklik) */}
             {searchable ? (
-              <form
-                role="search"
-                action=""
-                onSubmit={handleSubmit}
-                className="relative flex h-9 min-w-0 flex-1 items-center rounded-full border border-slate-900/[0.06] bg-slate-900/[0.045] transition-all focus-within:border-orange-500/60 focus-within:bg-white/95 dark:border-white/10 dark:bg-white/10 dark:focus-within:bg-slate-900/95"
-              >
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  name="q"
-                  inputMode="search"
-                  enterKeyHint="search"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  autoComplete="off"
-                  value={effectiveSearchValue}
-                  onChange={handleInputChange}
-                  onKeyDown={(e) => {
-                    if (
-                      e.key === 'Enter' ||
-                      e.keyCode === 13 ||
-                      e.which === 13
-                    ) {
-                      e.currentTarget.blur()
-                      handleSubmit(e)
-                    }
-                  }}
-                  placeholder=""
-                  aria-label="Cari gadget atau merek"
-                  className="h-full w-full min-w-0 bg-transparent pl-3.5 pr-1 text-xs font-medium text-slate-900 outline-none dark:text-white [&::-webkit-search-cancel-button]:hidden"
-                />
-                {effectiveSearchValue && (
-                  <button
-                    type="button"
-                    onClick={handleClear}
-                    aria-label="Hapus kata kunci pencarian"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:text-slate-700 dark:hover:text-slate-200"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-                <button
-                  type="submit"
-                  aria-label="Cari produk smartphone"
-                  className="mr-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:text-orange-600 focus:outline-none dark:text-slate-300 dark:hover:text-orange-400"
+              <div className="flex min-w-0 flex-1 items-center justify-end">
+                <form
+                  role="search"
+                  action=""
+                  onSubmit={handleSubmit}
+                  className={`relative ml-auto flex h-9 items-center overflow-hidden rounded-full transition-all duration-300 ease-out ${
+                    isSearchOpen
+                      ? 'w-full border border-slate-900/[0.07] bg-slate-900/[0.055] focus-within:border-orange-500/60 focus-within:bg-white/95 dark:border-white/10 dark:bg-white/10 dark:focus-within:bg-slate-900/95'
+                      : 'w-9 border border-transparent bg-transparent'
+                  }`}
                 >
-                  <Search className="h-4 w-4" />
-                </button>
-              </form>
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    name="q"
+                    inputMode="search"
+                    enterKeyHint="search"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    autoComplete="off"
+                    value={effectiveSearchValue}
+                    onChange={handleInputChange}
+                    onBlur={() => {
+                      if (!effectiveSearchValue.trim()) {
+                        setIsSearchOpen(false)
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.currentTarget.blur()
+                        if (!effectiveSearchValue.trim()) {
+                          setIsSearchOpen(false)
+                        }
+                      } else if (
+                        e.key === 'Enter' ||
+                        e.keyCode === 13 ||
+                        e.which === 13
+                      ) {
+                        e.currentTarget.blur()
+                        handleSubmit(e)
+                      }
+                    }}
+                    placeholder=""
+                    aria-label="Cari gadget, layanan servis, atau toko"
+                    tabIndex={isSearchOpen ? 0 : -1}
+                    className={`h-full min-w-0 bg-transparent text-xs font-medium text-slate-900 outline-none transition-all duration-300 dark:text-white [&::-webkit-search-cancel-button]:hidden ${
+                      isSearchOpen
+                        ? 'w-full flex-1 pl-3.5 pr-1 opacity-100'
+                        : 'pointer-events-none w-0 flex-none px-0 opacity-0'
+                    }`}
+                  />
+                  {isSearchOpen && effectiveSearchValue && (
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={handleClear}
+                      aria-label="Hapus kata kunci pencarian"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:text-slate-700 dark:hover:text-slate-200"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type={isSearchOpen ? 'submit' : 'button'}
+                    onClick={!isSearchOpen ? handleOpenSearch : undefined}
+                    aria-label={
+                      isSearchOpen
+                        ? 'Cari produk smartphone'
+                        : 'Buka kolom pencarian'
+                    }
+                    aria-expanded={isSearchOpen}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus:outline-none active:scale-90 ${
+                      isSearchOpen
+                        ? 'text-slate-500 hover:text-orange-600 dark:text-slate-300 dark:hover:text-orange-400'
+                        : 'text-slate-700 hover:bg-slate-900/5 hover:text-orange-600 dark:text-slate-200 dark:hover:bg-white/10'
+                    }`}
+                  >
+                    <Search className="h-[19px] w-[19px]" strokeWidth={1.9} />
+                  </button>
+                </form>
+              </div>
             ) : (
               <div className="min-w-0 flex-1" />
             )}
