@@ -88,11 +88,11 @@ describe('Service Page Lighthouse Optimization Suite (/servis)', () => {
     )
     const content = fs.readFileSync(navbarPath, 'utf-8')
 
-    // 1. Next Image with dimensions
+    // 1. Next Image with v4 Brand Navbar Lockup & explicit dimensions
     expect(content).toContain("import Image from 'next/image'")
     expect(content).toContain('<Image')
-    expect(content).toContain('src="/logo.webp"')
-    expect(content).toContain('width={32}')
+    expect(content).toContain('src="/brand/logo-navbar-light.svg"')
+    expect(content).toContain('width={154}')
     expect(content).toContain('height={32}')
 
     // 2. Mobile touch target >= 44px

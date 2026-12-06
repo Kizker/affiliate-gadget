@@ -212,25 +212,30 @@ export function Navbar({ variant = 'light' }: NavbarProps) {
     >
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between gap-2 sm:gap-4">
-          {/* 1. Brand Logo (Clean & High Contrast with Official Logo) */}
+          {/* 1. Brand Logo (Official v4 Navbar Lockup — Light & Dark) */}
           <Link
             href="/"
-            className="group flex shrink-0 items-center gap-2 focus:outline-none sm:gap-2.5"
+            className="group flex shrink-0 items-center focus:outline-none"
             aria-label="AffiliateGadget Beranda"
           >
             <Image
-              src="/logo.webp"
-              alt="Affiliate Gadget Logo"
-              width={32}
+              src="/brand/logo-navbar-light.svg"
+              alt="Affiliate Gadget"
+              width={154}
               height={32}
-              className="shadow-2xs h-7 w-7 rounded-xl object-contain transition-transform duration-200 group-hover:scale-105 sm:h-8 sm:w-8"
+              unoptimized
+              priority
+              className="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] dark:hidden sm:h-8"
             />
-            <span className="text-sm font-black leading-none tracking-tight text-slate-950 dark:text-white sm:text-base">
-              Affiliate
-              <span className="text-orange-600 dark:text-orange-400">
-                Gadget
-              </span>
-            </span>
+            <Image
+              src="/brand/logo-navbar-dark.svg"
+              alt="Affiliate Gadget"
+              width={154}
+              height={32}
+              unoptimized
+              priority
+              className="hidden h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] dark:block sm:h-8"
+            />
           </Link>
 
           {/* 2. Center: Dedicated Floating Nav Island (Ultra-Clean Whitespace) */}

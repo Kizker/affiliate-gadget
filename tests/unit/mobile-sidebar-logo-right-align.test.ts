@@ -36,6 +36,6 @@ describe('Mobile Sidebar Brand Logo Alignment Suite', () => {
 
   it('4. verifies mobile logo click triggers closeMobile to auto-close drawer', () => {
     expect(sidebarContent).toContain('onClick={closeMobile}')
-    expect(sidebarContent).toContain('alt="Affiliate Gadget Logo"')
+    expect(sidebarContent).toContain('/brand/logo-compact-light.svg')
   })
 })

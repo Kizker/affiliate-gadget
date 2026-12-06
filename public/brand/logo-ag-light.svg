@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Affiliate Gadget Retro Camera AG Lettermark (Light)</title>
+    <path fill="#111111" d="M 64 16 H 192 A 48 48 0 0 1 240 64 V 192 A 48 48 0 0 1 192 240 H 64 A 48 48 0 0 1 16 192 V 64 A 48 48 0 0 1 64 16 Z"/>
+    <path fill="#EA580C" d="M 64 28 H 192 A 36 36 0 0 1 228 64 V 96 H 28 V 64 A 36 36 0 0 1 64 28 Z"/>
+    <path fill="#FFFFFF" d="M 28 106 H 228 V 192 A 36 36 0 0 1 192 228 H 64 A 36 36 0 0 1 28 192 V 106 Z"/>
+    <rect x="64" y="28" width="9" height="68" fill="#FFFFFF"/>
+    <rect x="73" y="28" width="9" height="68" fill="#111111"/>
+    <rect x="82" y="28" width="9" height="68" fill="#FFFFFF"/>
+    <rect x="178" y="43" width="34" height="34" rx="9" fill="#111111"/>
+    <circle cx="202" cy="53" r="5.5" fill="#FFFFFF"/>
+    <circle cx="128" cy="142" r="66" fill="#FFFFFF"/>
+    <circle cx="128" cy="142" r="57" fill="#111111"/>
+    <path fill="#EA580C" fill-rule="evenodd" d="M 178 142 A 50 50 0 1 0 78 142 A 50 50 0 1 0 178 142 Z M 172 142 A 44 44 0 1 1 84 142 A 44 44 0 1 1 172 142 Z"/>
+    <g transform="translate(76.8,90.8) scale(0.4)">
+      <path fill="#FFFFFF" fill-rule="evenodd" d="M 71 70 L 93 70 L 124.08 186 L 102.08 186 L 96.99 167 L 67.01 167 L 61.92 186 L 39.92 186 Z M 82 111.05 L 91.9 148 L 72.1 148 Z"/>
+      <path fill="#EA580C" d="M 216.23 99 A 58 58 0 1 0 223.3 119 L 164 119 L 164 140 L 198.88 140 A 35 35 0 1 1 196.31 110.5 Z"/>
+    </g>
+</svg>

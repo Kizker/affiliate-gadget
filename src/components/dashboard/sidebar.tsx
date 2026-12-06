@@ -653,24 +653,24 @@ export function Sidebar({
                 <Link
                   href="/"
                   onClick={closeMobile}
-                  className="group ml-auto flex min-w-0 items-center gap-2.5 transition-opacity hover:opacity-90 lg:ml-0"
+                  className="group ml-auto flex min-w-0 items-center gap-2 transition-opacity hover:opacity-90 lg:ml-0"
                 >
                   <img
-                    src="/logo.webp"
-                    alt="Affiliate Gadget Logo"
-                    className="shadow-2xs h-7 w-7 shrink-0 rounded-lg object-contain"
+                    src="/brand/logo-compact-light.svg"
+                    alt="Affiliate Gadget"
+                    className="h-8 w-auto shrink-0 object-contain dark:hidden"
                   />
-                  <div
-                    className="flex min-w-0 flex-col"
+                  <img
+                    src="/brand/logo-compact-dark.svg"
+                    alt="Affiliate Gadget"
+                    className="hidden h-8 w-auto shrink-0 object-contain dark:block"
+                  />
+                  <span
                     suppressHydrationWarning
+                    className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold uppercase leading-none tracking-wider text-slate-500 dark:bg-slate-800 dark:text-slate-400"
                   >
-                    <span className="truncate text-sm font-black leading-tight tracking-tight text-slate-950 dark:text-white">
-                      Affiliate<span className="text-orange-500">Gadget</span>
-                    </span>
-                    <span className="text-[10px] font-bold uppercase leading-none tracking-wider text-slate-400 dark:text-slate-500">
-                      {effectiveRole === 'MITRA' ? 'Mitra Servis' : 'Admin'}
-                    </span>
-                  </div>
+                    {effectiveRole === 'MITRA' ? 'Mitra' : 'Admin'}
+                  </span>
                 </Link>
 
                 {/* Desktop Collapse Button */}
@@ -691,9 +691,14 @@ export function Sidebar({
                   className="group relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   <img
-                    src="/logo.webp"
-                    alt="Logo"
-                    className="shadow-2xs h-6 w-6 rounded-lg object-contain transition-opacity group-hover:opacity-0"
+                    src="/brand/logo-mark-light.svg"
+                    alt="Affiliate Gadget"
+                    className="h-7 w-7 object-contain transition-opacity group-hover:opacity-0 dark:hidden"
+                  />
+                  <img
+                    src="/brand/logo-mark-dark.svg"
+                    alt="Affiliate Gadget"
+                    className="hidden h-7 w-7 object-contain transition-opacity group-hover:opacity-0 dark:block"
                   />
                   <PanelLeftClose className="absolute h-4 w-4 rotate-180 text-orange-500 opacity-0 transition-opacity group-hover:opacity-100" />
 

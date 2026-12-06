@@ -93,8 +93,9 @@ export async function sendVerificationEmail({
   <div style="max-width: 560px; margin: 0 auto; background-color: #ffffff; border-radius: 20px; border: 1px solid #e2e8f0; padding: 36px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
 
     <div style="margin-bottom: 24px; text-align: center;">
-      <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; margin: 0;">
-        Affiliate<span style="color: #f97316;">Gadget</span>
+      <img src="https://affiliategadget.id/logo.png" alt="Affiliate Gadget" width="44" height="44" style="display: block; margin: 0 auto 10px auto; border-radius: 10px;" />
+      <h2 style="font-size: 20px; font-weight: 800; color: #111111; margin: 0;">
+        Affiliate <span style="color: #EA580C;">Gadget</span>
       </h2>
       <p style="font-size: 12px; color: #64748b; margin-top: 4px;">Marketplace Gadget Terverifikasi se-Indonesia</p>
     </div>

@@ -82,7 +82,7 @@ export function useKeyboardInset(enabled = true): KeyboardInsetState {
           (isInputFocused &&
             (baselineDelta > 75 || (isIos && vv.offsetTop > 0)))
         const visualHeight = isKeyboardActive ? Math.round(vv.height) : null
-        const accessoryClearance = isKeyboardActive ? (isIos ? 60 : 16) : 0
+        const accessoryClearance = isKeyboardActive ? (isIos ? 12 : 16) : 0
 
         setState((prev) => {
           const nextOffsetTop = Math.max(0, Math.round(vv.offsetTop))

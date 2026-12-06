@@ -17,8 +17,8 @@ function baseEmailLayout(title: string, bodyContent: string): string {
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #0f172a; margin: 0; padding: 32px 16px; -webkit-font-smoothing: antialiased; }
     .container { max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); }
     .header { padding: 22px 28px; border-bottom: 1px solid #f1f5f9; background: #ffffff; }
-    .logo { font-size: 17px; font-weight: 800; color: #0f172a; letter-spacing: -0.4px; text-decoration: none; }
-    .logo-accent { color: #2563eb; }
+    .logo { font-size: 17px; font-weight: 800; color: #111111; letter-spacing: -0.4px; text-decoration: none; vertical-align: middle; }
+    .logo-accent { color: #EA580C; }
     .content { padding: 28px; }
     .footer { padding: 20px 28px; background: #f8fafc; border-top: 1px solid #f1f5f9; font-size: 12px; color: #64748b; line-height: 1.6; }
     .btn { display: inline-block; padding: 10px 22px; background: #0f172a; color: #ffffff !important; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 13px; }
@@ -28,7 +28,8 @@ function baseEmailLayout(title: string, bodyContent: string): string {
 <body>
   <div class="container">
     <div class="header">
-      <span class="logo">Affiliate<span class="logo-accent">Gadget</span></span>
+      <img src="https://affiliategadget.id/logo.png" alt="Affiliate Gadget" width="28" height="28" style="vertical-align: middle; margin-right: 8px; border-radius: 6px;" />
+      <span class="logo">Affiliate <span class="logo-accent">Gadget</span></span>
     </div>
     <div class="content">
       ${bodyContent}

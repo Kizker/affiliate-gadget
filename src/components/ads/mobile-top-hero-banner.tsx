@@ -222,15 +222,14 @@ export function MobileTopHeroBanner({
           <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-orange-500/15 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-10 -left-10 h-48 w-48 rounded-full bg-blue-600/15 blur-3xl" />
 
-          {/* Centered Brand Name & Clean Slogan */}
+          {/* Centered Brand Logo v4 & Clean Slogan */}
           <div className="relative z-10 flex flex-col items-center justify-center">
-            <h2 className="text-xl font-black tracking-tight text-white sm:text-2xl md:text-3xl">
-              Affiliate{' '}
-              <span className="bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">
-                Gadget
-              </span>
-            </h2>
-            <p className="mt-1 text-xs font-medium text-slate-300 sm:text-sm">
+            <img
+              src="/brand/logo-navbar-dark.svg"
+              alt="Affiliate Gadget"
+              className="h-8 w-auto object-contain sm:h-10 md:h-12"
+            />
+            <p className="mt-2 text-xs font-medium text-slate-300 sm:text-sm">
               Gadget Second Terpercaya &middot; Teruji Teknisi Resmi
             </p>
           </div>

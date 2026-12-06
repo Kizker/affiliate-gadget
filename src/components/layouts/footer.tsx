@@ -19,18 +19,23 @@ export function Footer({ variant = 'light', className = '' }: FooterProps) {
         <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between lg:gap-16">
           {/* Left Anchor: Brand Info */}
           <div className="max-w-sm space-y-3.5">
-            <Link href="/" className="flex items-center gap-2.5">
+            <Link href="/" className="inline-flex items-center">
               <img
-                src="/logo.webp"
-                alt="Affiliate Gadget Logo"
-                width={32}
+                src="/brand/logo-navbar-light.svg"
+                alt="Affiliate Gadget"
+                width={154}
                 height={32}
                 decoding="async"
-                className="shadow-2xs h-8 w-8 rounded-xl object-contain"
+                className="h-8 w-auto object-contain dark:hidden"
               />
-              <span className="text-base font-black tracking-tight text-slate-950 dark:text-white">
-                Affiliate<span className="text-orange-500">Gadget</span>
-              </span>
+              <img
+                src="/brand/logo-navbar-dark.svg"
+                alt="Affiliate Gadget"
+                width={154}
+                height={32}
+                decoding="async"
+                className="hidden h-8 w-auto object-contain dark:block"
+              />
             </Link>
             <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
               Platform marketplace gadget second / bekas berkualitas terpercaya

@@ -147,10 +147,19 @@ function CekResiContent() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="flex items-center gap-2 text-lg font-bold text-[#1E3A8A]"
+              className="flex items-center focus:outline-none"
+              aria-label="Affiliate Gadget Beranda"
             >
-              <Package className="h-5 w-5 text-[#F97316]" />
-              <span>Affiliate Gadget</span>
+              <img
+                src="/brand/logo-navbar-light.svg"
+                alt="Affiliate Gadget"
+                className="h-7 w-auto object-contain dark:hidden"
+              />
+              <img
+                src="/brand/logo-navbar-dark.svg"
+                alt="Affiliate Gadget"
+                className="hidden h-7 w-auto object-contain dark:block"
+              />
             </Link>
             <span className="text-slate-300">|</span>
             <span className="text-sm font-semibold text-slate-500">

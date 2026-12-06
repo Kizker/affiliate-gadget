@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useId } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -39,6 +39,7 @@ export function MobileTopNav({
 }: MobileTopNavProps) {
   const pathname = usePathname()
   const router = useRouter()
+  const searchInputId = useId()
   const { data: session, status } = useSession()
   const [mounted, setMounted] = useState(false)
   const [localSearch, setLocalSearch] = useState('')
@@ -104,11 +105,33 @@ export function MobileTopNav({
     }
   }
 
+  const handleInputFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    setIsSearchOpen(true)
+    // Pastikan kursor selalu berada di ujung kanan teks (mencegah bug Android/iOS caret di awal/belakang)
+    const input = e.currentTarget
+    const len = input.value.length
+    try {
+      input.setSelectionRange(len, len)
+    } catch {}
+    requestAnimationFrame(() => {
+      try {
+        const curLen = input.value.length
+        input.setSelectionRange(curLen, curLen)
+      } catch {}
+    })
+  }
+
   const handleOpenSearch = () => {
     setIsSearchOpen(true)
-    requestAnimationFrame(() => {
-      searchInputRef.current?.focus()
-    })
+    // Panggil focus() secara SINKRON dalam user gesture agar iOS Safari/Chrome langsung membuka keyboard
+    const input = searchInputRef.current
+    if (input) {
+      input.focus()
+      const len = input.value.length
+      try {
+        input.setSelectionRange(len, len)
+      } catch {}
+    }
   }
 
   const handleClear = () => {
@@ -119,7 +142,10 @@ export function MobileTopNav({
     } else {
       setLocalSearch('')
     }
-    searchInputRef.current?.focus()
+    const input = searchInputRef.current
+    if (input) {
+      input.focus()
+    }
   }
 
   const handleSubmit = (e?: React.FormEvent) => {
@@ -204,19 +230,29 @@ export function MobileTopNav({
           </div>
         ) : (
           <>
-            {/* 1. Paling Kiri: Logo Icon */}
+            {/* 1. Paling Kiri: Logo Mark v4 (Gambar saja, tanpa teks) */}
             <Link
               href="/gadget"
               prefetch={false}
               aria-label="AffiliateGadget Beranda"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-950 p-1.5 transition-transform active:scale-90"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full p-0.5 transition-transform active:scale-90"
             >
               <Image
-                src="/logo.webp"
+                src="/brand/logo-mark-light.svg"
                 alt=""
-                width={24}
-                height={24}
-                className="h-full w-full object-contain"
+                width={32}
+                height={32}
+                unoptimized
+                className="h-8 w-8 object-contain dark:hidden"
+                priority
+              />
+              <Image
+                src="/brand/logo-mark-dark.svg"
+                alt=""
+                width={32}
+                height={32}
+                unoptimized
+                className="hidden h-8 w-8 object-contain dark:block"
                 priority
               />
             </Link>
@@ -234,16 +270,20 @@ export function MobileTopNav({
                       : 'w-9 border border-transparent bg-transparent'
                   }`}
                 >
+                  {/* Input tetap focusable & tidak menganimasi width sendiri agar iOS keyboard selalu muncul & caret Android tepat di kanan */}
                   <input
+                    id={searchInputId}
                     ref={searchInputRef}
                     type="search"
                     name="q"
+                    dir="ltr"
                     inputMode="search"
                     enterKeyHint="search"
                     autoCapitalize="none"
                     autoCorrect="off"
                     autoComplete="off"
                     value={effectiveSearchValue}
+                    onFocus={handleInputFocus}
                     onChange={handleInputChange}
                     onBlur={() => {
                       if (!effectiveSearchValue.trim()) {
@@ -267,17 +307,15 @@ export function MobileTopNav({
                     }}
                     placeholder=""
                     aria-label="Cari gadget, layanan servis, atau toko"
-                    tabIndex={isSearchOpen ? 0 : -1}
-                    className={`h-full min-w-0 bg-transparent text-xs font-medium text-slate-900 outline-none transition-all duration-300 dark:text-white [&::-webkit-search-cancel-button]:hidden ${
-                      isSearchOpen
-                        ? 'w-full flex-1 pl-3.5 pr-1 opacity-100'
-                        : 'pointer-events-none w-0 flex-none px-0 opacity-0'
+                    className={`h-full min-w-0 flex-1 bg-transparent text-left text-xs font-medium text-slate-900 outline-none dark:text-white [&::-webkit-search-cancel-button]:hidden ${
+                      isSearchOpen ? 'pl-3.5 pr-1 opacity-100' : 'opacity-0'
                     }`}
                   />
                   {isSearchOpen && effectiveSearchValue && (
                     <button
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
+                      onPointerDown={(e) => e.preventDefault()}
                       onClick={handleClear}
                       aria-label="Hapus kata kunci pencarian"
                       className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:text-slate-700 dark:hover:text-slate-200"
@@ -285,23 +323,28 @@ export function MobileTopNav({
                       <X className="h-3.5 w-3.5" />
                     </button>
                   )}
-                  <button
-                    type={isSearchOpen ? 'submit' : 'button'}
-                    onClick={!isSearchOpen ? handleOpenSearch : undefined}
-                    aria-label={
-                      isSearchOpen
-                        ? 'Cari produk smartphone'
-                        : 'Buka kolom pencarian'
-                    }
-                    aria-expanded={isSearchOpen}
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus:outline-none active:scale-90 ${
-                      isSearchOpen
-                        ? 'text-slate-500 hover:text-orange-600 dark:text-slate-300 dark:hover:text-orange-400'
-                        : 'text-slate-700 hover:bg-slate-900/5 hover:text-orange-600 dark:text-slate-200 dark:hover:bg-white/10'
-                    }`}
-                  >
-                    <Search className="h-[19px] w-[19px]" strokeWidth={1.9} />
-                  </button>
+                  {isSearchOpen ? (
+                    <button
+                      type="submit"
+                      aria-label="Cari produk smartphone"
+                      aria-expanded={true}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:text-orange-600 focus:outline-none active:scale-90 dark:text-slate-300 dark:hover:text-orange-400"
+                    >
+                      <Search className="h-[19px] w-[19px]" strokeWidth={1.9} />
+                    </button>
+                  ) : (
+                    /* Native <label htmlFor> menjamin iOS Safari/Chrome 100% langsung memunculkan keyboard saat ikon magnifier disentuh */
+                    <label
+                      htmlFor={searchInputId}
+                      onClick={handleOpenSearch}
+                      role="button"
+                      aria-label="Buka kolom pencarian"
+                      aria-expanded={false}
+                      className="absolute inset-0 z-10 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-900/5 hover:text-orange-600 active:scale-90 dark:text-slate-200 dark:hover:bg-white/10"
+                    >
+                      <Search className="h-[19px] w-[19px]" strokeWidth={1.9} />
+                    </label>
+                  )}
                 </form>
               </div>
             ) : (

@@ -104,15 +104,17 @@ function AdminLayoutInner({
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white/80 px-4 backdrop-blur-md transition-colors dark:border-slate-800 dark:bg-slate-900/80 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
             <img
-              src="/logo.webp"
+              src="/brand/logo-navbar-light.svg"
               alt="Affiliate Gadget"
-              className="h-7 w-7 rounded-lg object-contain"
+              className="h-7 w-auto object-contain dark:hidden"
             />
-            <span className="text-sm font-black tracking-tight text-slate-900 dark:text-white">
-              Affiliate<span className="text-orange-500">Gadget</span>{' '}
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                Toko
-              </span>
+            <img
+              src="/brand/logo-navbar-dark.svg"
+              alt="Affiliate Gadget"
+              className="hidden h-7 w-auto object-contain dark:block"
+            />
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              Toko
             </span>
           </div>
 

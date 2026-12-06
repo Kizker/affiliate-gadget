@@ -56,8 +56,10 @@ describe('Mobile Floating Glass Top Nav, Expandable Search & Smart Search Suite'
       )
       expect(mobileTopNavContent).toContain('placeholder=""')
 
-      // Urutan: Logo -> Search Form -> Magnifier -> Chat -> Keranjang
-      const logoIdx = mobileTopNavContent.indexOf('src="/logo.webp"')
+      // Urutan: Logo v4 Mark -> Search Form -> Magnifier -> Chat -> Keranjang
+      const logoIdx = mobileTopNavContent.indexOf(
+        'src="/brand/logo-mark-light.svg"'
+      )
       const inputIdx = mobileTopNavContent.indexOf('type="search"')
       const magnifierIdx = mobileTopNavContent.indexOf('<Search ')
       const chatIdx = mobileTopNavContent.indexOf('<MessageSquare')

@@ -436,17 +436,19 @@ function LoginForm() {
       <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-6 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="group flex items-center gap-2.5 focus:outline-none"
+          className="group flex items-center focus:outline-none"
           aria-label="Affiliate Gadget Beranda"
         >
           <img
-            src="/logo.webp"
-            alt="Affiliate Gadget Logo"
-            className="shadow-2xs h-8 w-8 rounded-xl object-contain transition-transform duration-200 group-hover:scale-105"
+            src="/brand/logo-navbar-light.svg"
+            alt="Affiliate Gadget"
+            className="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] dark:hidden sm:h-8"
           />
-          <span className="text-base font-black leading-none tracking-tight text-slate-950 dark:text-white">
-            Affiliate<span className="text-orange-500">Gadget</span>
-          </span>
+          <img
+            src="/brand/logo-navbar-dark.svg"
+            alt="Affiliate Gadget"
+            className="hidden h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] dark:block sm:h-8"
+          />
         </Link>
 
         <Link
@@ -472,9 +474,14 @@ function LoginForm() {
                     aria-label="Affiliate Gadget Beranda"
                   >
                     <img
-                      src="/logo.webp"
+                      src="/brand/logo-stacked-light.svg"
                       alt="Affiliate Gadget"
-                      className="shadow-2xs h-11 w-11 rounded-2xl object-contain transition-transform duration-200 group-hover:scale-105"
+                      className="h-14 w-auto object-contain transition-transform duration-200 group-hover:scale-105 dark:hidden"
+                    />
+                    <img
+                      src="/brand/logo-stacked-dark.svg"
+                      alt="Affiliate Gadget"
+                      className="hidden h-14 w-auto object-contain transition-transform duration-200 group-hover:scale-105 dark:block"
                     />
                   </Link>
                   <h1 className="text-xl font-bold tracking-tight text-slate-950 dark:text-white">
