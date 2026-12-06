@@ -7,8 +7,23 @@ import {
   preloadBrandLottie,
 } from '@/components/ui/brand-lottie-loader'
 
-const SHOW_DELAY_MS = 80
-const SAFETY_TIMEOUT_MS = 8000
+// Hanya muncul jika jaringan/server benar-benar lambat (> 320ms).
+// Transisi cepat (< 320ms) langsung pindah instan 0ms tanpa overlay apapun!
+const SHOW_DELAY_MS = 320
+const SAFETY_TIMEOUT_MS = 1800
+
+function isEquivalentMobileHome(a: string, b: string): boolean {
+  if (typeof window === 'undefined' || window.innerWidth >= 768) return false
+  const cleanA = a.split('?')[0]
+  const cleanB = b.split('?')[0]
+  const hasQueryA = a.includes('?') && a.split('?')[1].length > 0
+  const hasQueryB = b.includes('?') && b.split('?')[1].length > 0
+  if (hasQueryA || hasQueryB) return false
+  return (
+    (cleanA === '/' && cleanB === '/gadget') ||
+    (cleanA === '/gadget' && cleanB === '/')
+  )
+}
 
 function RouteTransitionController() {
   const pathname = usePathname()
@@ -16,6 +31,8 @@ function RouteTransitionController() {
   const [visible, setVisible] = useState(false)
   const delayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const startHrefRef = useRef<string>('')
   const currentRouteKey = `${pathname || ''}?${searchParams?.toString() || ''}`
 
   const clearTimers = () => {
@@ -27,6 +44,10 @@ function RouteTransitionController() {
       clearTimeout(safetyTimerRef.current)
       safetyTimerRef.current = null
     }
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current)
+      pollTimerRef.current = null
+    }
   }
 
   const stopLoading = () => {
@@ -36,21 +57,41 @@ function RouteTransitionController() {
 
   const startLoading = () => {
     clearTimers()
+    startHrefRef.current =
+      typeof window !== 'undefined' ? window.location.href : ''
+
     delayTimerRef.current = setTimeout(() => {
+      // Jika URL sudah berubah sebelum threshold tercapai, batalkan overlay
+      if (
+        typeof window !== 'undefined' &&
+        window.location.href !== startHrefRef.current
+      ) {
+        stopLoading()
+        return
+      }
       setVisible(true)
+      pollTimerRef.current = setInterval(() => {
+        if (
+          typeof window !== 'undefined' &&
+          window.location.href !== startHrefRef.current
+        ) {
+          stopLoading()
+        }
+      }, 100)
     }, SHOW_DELAY_MS)
+
     safetyTimerRef.current = setTimeout(() => {
-      setVisible(false)
+      stopLoading()
     }, SAFETY_TIMEOUT_MS)
   }
 
-  // Selesaikan overlay segera begitu rute selesai berubah
+  // Selesaikan overlay seketika begitu rute berubah
   useEffect(() => {
     stopLoading()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentRouteKey])
 
-  // Idle prefetch lottie_light & 4KB JSON setelah halaman selesai paint pertama (0 beban ke LCP/TBT)
+  // Idle prefetch lottie_light & 4KB JSON setelah interaksi pertama (0 dampak ke LCP/TBT)
   useEffect(() => {
     let idleId: number | null = null
     let fallbackTimer: ReturnType<typeof setTimeout> | null = null
@@ -111,7 +152,7 @@ function RouteTransitionController() {
     }
   }, [])
 
-  // Tangkap semua klik link internal & navigasi popstate
+  // Tangkap klik link internal pada BUBBLE phase (setelah React onClick selesai sehingga e.defaultPrevented akurat!)
   useEffect(() => {
     const handleClick = (event: MouseEvent) => {
       if (
@@ -126,6 +167,9 @@ function RouteTransitionController() {
       }
 
       const target = event.target as HTMLElement | null
+      // Abaikan klik pada button interaktif di dalam/dekat kartu (wishlist, share, back custom, dll)
+      if (target?.closest?.('button')) return
+
       const anchor = target?.closest?.('a') as HTMLAnchorElement | null
       if (!anchor) return
       if (anchor.target && anchor.target !== '_self') return
@@ -149,8 +193,14 @@ function RouteTransitionController() {
         const currentFull = `${window.location.pathname}${window.location.search}`
         const destFull = `${dest.pathname}${dest.search}`
         if (destFull === currentFull) return
+        if (isEquivalentMobileHome(currentFull, destFull)) return
 
-        startLoading()
+        // Tunggu microtask agar handler onClick React yang memanggil preventDefault() terdeteksi sempurna
+        queueMicrotask(() => {
+          if (!event.defaultPrevented) {
+            startLoading()
+          }
+        })
       } catch {
         // Ignore malformed URLs
       }
@@ -158,17 +208,15 @@ function RouteTransitionController() {
 
     const handleCustomStart = () => startLoading()
     const handleCustomEnd = () => stopLoading()
-    const handlePopState = () => startLoading()
 
-    document.addEventListener('click', handleClick, true)
-    window.addEventListener('popstate', handlePopState)
+    // Bubble phase (false) — bukan capture phase!
+    document.addEventListener('click', handleClick, false)
     window.addEventListener('app-route-loading-start', handleCustomStart)
     window.addEventListener('app-route-loading-end', handleCustomEnd)
 
     return () => {
       clearTimers()
-      document.removeEventListener('click', handleClick, true)
-      window.removeEventListener('popstate', handlePopState)
+      document.removeEventListener('click', handleClick, false)
       window.removeEventListener('app-route-loading-start', handleCustomStart)
       window.removeEventListener('app-route-loading-end', handleCustomEnd)
     }
@@ -180,10 +228,10 @@ function RouteTransitionController() {
   return (
     <div
       aria-busy="true"
-      className="pointer-events-none fixed inset-0 z-[99990] flex items-center justify-center bg-white/40 backdrop-blur-[2px] duration-150 animate-in fade-in dark:bg-slate-950/45"
+      className="pointer-events-none fixed inset-0 z-[99990] flex items-center justify-center duration-100 animate-in fade-in"
     >
-      <div className="flex flex-col items-center justify-center rounded-3xl border border-white/80 bg-white/90 px-6 py-5 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.22)] ring-1 ring-slate-900/[0.06] backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/90 dark:ring-white/10">
-        <BrandLottieLoader size={76} variant="camera" label="Memuat..." />
+      <div className="flex flex-col items-center justify-center rounded-3xl border border-slate-200/80 bg-white/95 px-5 py-4 shadow-[0_16px_40px_-10px_rgba(15,23,42,0.2)] backdrop-blur-md dark:border-white/10 dark:bg-slate-900/95">
+        <BrandLottieLoader size={64} variant="camera" label="Memuat..." />
       </div>
     </div>
   )

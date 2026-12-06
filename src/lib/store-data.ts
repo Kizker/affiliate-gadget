@@ -1,6 +1,18 @@
+import { cache } from 'react'
 import prisma from '@/lib/db'
 import { StorePublicProfile } from '@/types/store-public'
-import { getEtalases } from '@/lib/etalase-db'
+import { getEtalases, getPublicGadgetsCacheVersion } from '@/lib/etalase-db'
+
+let cachedStoresDirectory: {
+  data: StoreDirectoryItem[]
+  timestamp: number
+  version: number
+} | null = null
+const storeDetailCache = new Map<
+  string,
+  { data: StorePublicProfile; timestamp: number; version: number }
+>()
+const STORE_CACHE_TTL_MS = 45 * 1000
 
 export interface StoreDirectoryItem {
   id: string
@@ -27,36 +39,92 @@ export interface StoreDirectoryItem {
 /**
  * Fetch active stores for instant SSR hydration in the store directory (/toko)
  */
-export async function getStoresDirectoryData(): Promise<StoreDirectoryItem[]> {
-  try {
-    const stores = await prisma.store.findMany({
-      where: {
-        isActive: true,
-      },
-      include: {
-        bankAccounts: true,
-        schedules: true,
-        _count: {
-          select: {
-            products: true,
-            orders: true,
+export const getStoresDirectoryData = cache(
+  async (): Promise<StoreDirectoryItem[]> => {
+    const isTestEnv = process.env.NODE_ENV === 'test'
+    const version = getPublicGadgetsCacheVersion()
+    if (
+      !isTestEnv &&
+      cachedStoresDirectory &&
+      cachedStoresDirectory.version === version &&
+      Date.now() - cachedStoresDirectory.timestamp < STORE_CACHE_TTL_MS
+    ) {
+      return cachedStoresDirectory.data
+    }
+
+    try {
+      const stores = await prisma.store.findMany({
+        where: {
+          isActive: true,
+        },
+        include: {
+          bankAccounts: true,
+          schedules: true,
+          _count: {
+            select: {
+              products: true,
+              orders: true,
+            },
           },
         },
-      },
-      orderBy: [{ isOwnerStore: 'desc' }, { rating: 'desc' }],
-    })
+        orderBy: [{ isOwnerStore: 'desc' }, { rating: 'desc' }],
+      })
 
-    return JSON.parse(JSON.stringify(stores))
-  } catch (error) {
-    console.error('Error fetching stores directory data:', error)
-    return []
+      const serialized = JSON.parse(JSON.stringify(stores))
+      cachedStoresDirectory = {
+        data: serialized,
+        timestamp: Date.now(),
+        version,
+      }
+      return serialized
+    } catch (error) {
+      console.error('Error fetching stores directory data:', error)
+      return []
+    }
   }
-}
+)
 
 /**
  * Fetch complete public store profile and inventory for instant SSR hydration (/toko/[slug])
  */
-export async function getStoreDetailData(
+export const getStoreDetailData = cache(
+  async (slugOrId: string): Promise<StorePublicProfile | null> => {
+    const normalizedKey = decodeURIComponent(String(slugOrId || ''))
+      .trim()
+      .toLowerCase()
+    if (!normalizedKey) return null
+
+    const isTestEnv = process.env.NODE_ENV === 'test'
+    const version = getPublicGadgetsCacheVersion()
+    const hit = !isTestEnv ? storeDetailCache.get(normalizedKey) : undefined
+    if (
+      hit &&
+      hit.version === version &&
+      Date.now() - hit.timestamp < STORE_CACHE_TTL_MS
+    ) {
+      return hit.data
+    }
+
+    const result = await fetchStoreDetailUncached(slugOrId)
+    if (result) {
+      storeDetailCache.set(normalizedKey, {
+        data: result,
+        timestamp: Date.now(),
+        version,
+      })
+      if (result.slug && result.slug.toLowerCase() !== normalizedKey) {
+        storeDetailCache.set(result.slug.toLowerCase(), {
+          data: result,
+          timestamp: Date.now(),
+          version,
+        })
+      }
+    }
+    return result
+  }
+)
+
+async function fetchStoreDetailUncached(
   slugOrId: string
 ): Promise<StorePublicProfile | null> {
   try {

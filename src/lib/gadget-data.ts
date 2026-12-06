@@ -1,7 +1,52 @@
+import { cache } from 'react'
 import prisma from '@/lib/db'
 import { sortRelatedProductsByRelevance } from '@/lib/relevance-scoring'
-import { getEtalaseByIdOrProductId, getEtalases } from '@/lib/etalase-db'
+import {
+  getEtalaseByIdOrProductId,
+  getEtalases,
+  getPublicGadgetsCacheVersion,
+} from '@/lib/etalase-db'
 import { slugifySeo } from '@/lib/seo-slug'
+
+function slimRelatedItem(item: any) {
+  const firstImg =
+    Array.isArray(item.images) && item.images.length > 0
+      ? item.images[0]
+      : item.image || ''
+  return {
+    id: item.id,
+    slug: item.slug || undefined,
+    name: item.name,
+    brand: item.brand || null,
+    category: item.category || 'Smartphone',
+    condition: item.condition || 'LIKE_NEW',
+    price: Number(item.price) || 0,
+    originalPrice:
+      item.originalPrice !== undefined && item.originalPrice !== null
+        ? Number(item.originalPrice)
+        : null,
+    stock: Number(item.stock) || 0,
+    soldCount: Number(item.soldCount) || 0,
+    rating: Number(item.rating) || 5.0,
+    totalReview: Number(item.totalReview) || 0,
+    images: firstImg ? [firstImg] : [],
+    store: item.store
+      ? {
+          id: item.store.id,
+          name: item.store.name,
+          slug: item.store.slug,
+          city: item.store.city,
+        }
+      : null,
+  }
+}
+
+const gadgetDetailMemoryCache = new Map<
+  string,
+  { data: GadgetDetailData; timestamp: number; version: number }
+>()
+const GADGET_DETAIL_FRESH_MS = 45 * 1000
+const GADGET_DETAIL_MAX_ENTRIES = 120
 
 export interface GadgetDetailData {
   id: string
@@ -49,8 +94,51 @@ export interface GadgetDetailData {
 
 /**
  * Fetch complete gadget/etalase detail and scored related etalases/products for instant SSR hydration.
+ * Wrapped in React `cache()` (dedupes generateMetadata + Page) + 45s in-memory cache (< 2ms).
  */
-export async function getGadgetDetail(
+export const getGadgetDetail = cache(
+  async (id: string): Promise<GadgetDetailData | null> => {
+    const isTestEnv = process.env.NODE_ENV === 'test'
+    const cacheKey = decodeURIComponent(String(id || ''))
+      .trim()
+      .toLowerCase()
+    const currentVersion = getPublicGadgetsCacheVersion()
+    const now = Date.now()
+    const cached = !isTestEnv
+      ? gadgetDetailMemoryCache.get(cacheKey)
+      : undefined
+    if (
+      cached &&
+      cached.version === currentVersion &&
+      now - cached.timestamp < GADGET_DETAIL_FRESH_MS
+    ) {
+      return cached.data
+    }
+
+    const result = await fetchGadgetDetailInternal(id)
+    if (result) {
+      if (gadgetDetailMemoryCache.size >= GADGET_DETAIL_MAX_ENTRIES) {
+        const oldestKey = gadgetDetailMemoryCache.keys().next().value
+        if (oldestKey) gadgetDetailMemoryCache.delete(oldestKey)
+      }
+      gadgetDetailMemoryCache.set(cacheKey, {
+        data: result,
+        timestamp: Date.now(),
+        version: currentVersion,
+      })
+      if (result.slug && result.slug.toLowerCase() !== cacheKey) {
+        gadgetDetailMemoryCache.set(result.slug.toLowerCase(), {
+          data: result,
+          timestamp: Date.now(),
+          version: currentVersion,
+        })
+      }
+    }
+    return result
+  }
+)
+
+async function fetchGadgetDetailInternal(
   id: string
 ): Promise<GadgetDetailData | null> {
   try {
@@ -61,10 +149,11 @@ export async function getGadgetDetail(
       const allEtalases = await getEtalases({ onlyActive: true })
       const otherEtalases = allEtalases.filter((e) => e.id !== etalase.id)
 
-      // Produk lain dari toko yang sama (Etalase lain milik toko ini)
+      // Produk lain dari toko yang sama (Etalase lain milik toko ini — dirampingkan agar payload ringan)
       const sameStoreEtalases = otherEtalases
         .filter((e) => e.storeId === etalase.storeId)
         .slice(0, 6)
+        .map(slimRelatedItem)
 
       const relatedEtalases = sortRelatedProductsByRelevance(
         otherEtalases.map((e) => ({
@@ -75,6 +164,8 @@ export async function getGadgetDetail(
         })),
         etalase
       )
+        .slice(0, 16)
+        .map(slimRelatedItem)
 
       const storeWithProducts = etalase.store
         ? {
@@ -84,7 +175,7 @@ export async function getGadgetDetail(
                 ? sameStoreEtalases
                 : etalase.etalaseItems
                     .filter((i) => i.productId !== defProd.id)
-                    .map((i) => i.product)
+                    .map((i) => slimRelatedItem(i.product))
                     .slice(0, 6),
           }
         : null

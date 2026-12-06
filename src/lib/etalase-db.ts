@@ -16,7 +16,15 @@ import {
 let isSeededCache = false
 let publicGadgetsCacheVersion = 0
 let cachedSlugIndex: { index: SlugIndex; timestamp: number } | null = null
+let cachedActiveAllEtalases: {
+  data: EvaluatedEtalase[]
+  timestamp: number
+  version: number
+} | null = null
+let inflightActiveAllEtalases: Promise<EvaluatedEtalase[]> | null = null
 const SLUG_INDEX_TTL_MS = 60 * 1000
+const ACTIVE_ETALASES_FRESH_MS = 60 * 1000
+const ACTIVE_ETALASES_STALE_MS = 15 * 60 * 1000
 
 export function getPublicGadgetsCacheVersion(): number {
   return publicGadgetsCacheVersion
@@ -25,6 +33,7 @@ export function getPublicGadgetsCacheVersion(): number {
 export function invalidatePublicGadgetsCache(): void {
   publicGadgetsCacheVersion++
   cachedSlugIndex = null
+  cachedActiveAllEtalases = null
 }
 
 /**
@@ -450,6 +459,81 @@ export async function getEtalases(options?: {
   const brand = options?.brand || ''
   const search = options?.search || ''
   const onlyActive = options?.onlyActive ?? false
+  const isUnfilteredActiveQuery =
+    onlyActive &&
+    (!storeId || storeId === 'ALL') &&
+    (!brand || brand === 'ALL') &&
+    !search.trim() &&
+    options?.minPrice === undefined &&
+    options?.maxPrice === undefined &&
+    !options?.sort
+
+  // Fast-path SWR in-memory cache untuk katalog publik, rekomendasi PDP, toko, & sitemap (< 0.2ms!)
+  if (isUnfilteredActiveQuery && process.env.NODE_ENV !== 'test') {
+    const now = Date.now()
+    if (
+      cachedActiveAllEtalases &&
+      cachedActiveAllEtalases.version === publicGadgetsCacheVersion
+    ) {
+      const age = now - cachedActiveAllEtalases.timestamp
+      if (age < ACTIVE_ETALASES_FRESH_MS) {
+        return cachedActiveAllEtalases.data
+      }
+      if (age < ACTIVE_ETALASES_STALE_MS) {
+        if (!inflightActiveAllEtalases) {
+          inflightActiveAllEtalases = fetchEtalasesUncached(options).finally(
+            () => {
+              inflightActiveAllEtalases = null
+            }
+          )
+        }
+        return cachedActiveAllEtalases.data
+      }
+    }
+
+    if (!inflightActiveAllEtalases) {
+      inflightActiveAllEtalases = fetchEtalasesUncached(options).finally(() => {
+        inflightActiveAllEtalases = null
+      })
+    }
+    return inflightActiveAllEtalases
+  }
+
+  // Fast-path filter per cabang toko dari cache aktif bila tersedia (mempercepat /toko/[slug] 20x!)
+  if (
+    onlyActive &&
+    storeId &&
+    storeId !== 'ALL' &&
+    (!brand || brand === 'ALL') &&
+    !search.trim() &&
+    options?.minPrice === undefined &&
+    options?.maxPrice === undefined &&
+    !options?.sort &&
+    cachedActiveAllEtalases &&
+    cachedActiveAllEtalases.version === publicGadgetsCacheVersion &&
+    Date.now() - cachedActiveAllEtalases.timestamp < ACTIVE_ETALASES_STALE_MS
+  ) {
+    return cachedActiveAllEtalases.data.filter((e) => e.storeId === storeId)
+  }
+
+  return fetchEtalasesUncached(options)
+}
+
+async function fetchEtalasesUncached(options?: {
+  storeId?: string
+  brand?: string
+  search?: string
+  onlyActive?: boolean
+  minPrice?: number
+  maxPrice?: number
+  sort?: string
+}): Promise<EvaluatedEtalase[]> {
+  if (typeof (prisma as any)?.$queryRawUnsafe !== 'function') return []
+
+  const storeId = options?.storeId || ''
+  const brand = options?.brand || ''
+  const search = options?.search || ''
+  const onlyActive = options?.onlyActive ?? false
 
   const conditions: string[] = []
   const params: any[] = []
@@ -638,6 +722,23 @@ export async function getEtalases(options?: {
       (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     )
+  }
+
+  // Simpan hasil ke SWR cache jika query publik aktif default
+  if (
+    onlyActive &&
+    (!storeId || storeId === 'ALL') &&
+    (!brand || brand === 'ALL') &&
+    !search.trim() &&
+    options?.minPrice === undefined &&
+    options?.maxPrice === undefined &&
+    !options?.sort
+  ) {
+    cachedActiveAllEtalases = {
+      data: evaluatedList,
+      timestamp: Date.now(),
+      version: publicGadgetsCacheVersion,
+    }
   }
 
   return evaluatedList

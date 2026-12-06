@@ -240,10 +240,13 @@ describe('SEO Slug Engine & Ultra-Light 3D Lottie Loading System', () => {
 
       expect(transitionContent).toContain('preloadBrandLottie')
       expect(transitionContent).toContain('requestIdleCallback')
+      expect(transitionContent).toContain('SHOW_DELAY_MS = 320')
+      expect(transitionContent).not.toContain('backdrop-blur-[2px]')
       expect(layoutContent).toContain('<RouteTransitionLoader />')
 
+      // Root app/loading.tsx tidak dipasang agar Next.js tidak meng-unmount layar saat transisi SWR instan (< 30ms)
       expect(fs.existsSync(path.join(rootDir, 'src/app/loading.tsx'))).toBe(
-        true
+        false
       )
       expect(
         fs.existsSync(path.join(rootDir, 'src/app/dashboard/loading.tsx'))

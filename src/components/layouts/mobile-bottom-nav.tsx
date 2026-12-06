@@ -91,7 +91,13 @@ export function MobileBottomNav({
         {/* 1. Beranda */}
         <Link
           href="/gadget"
-          prefetch={false}
+          prefetch={true}
+          onClick={(e) => {
+            if (pathname === '/' || pathname === '/gadget') {
+              e.preventDefault()
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }
+          }}
           aria-label="Beranda Katalog Gadget"
           aria-current={currentTab === 'beranda' ? 'page' : undefined}
           className={`flex h-10 w-12 items-center justify-center rounded-full transition-all duration-200 active:scale-90 ${
@@ -111,7 +117,13 @@ export function MobileBottomNav({
         {/* 2. Servis */}
         <Link
           href="/servis"
-          prefetch={false}
+          prefetch={true}
+          onClick={(e) => {
+            if (pathname === '/servis') {
+              e.preventDefault()
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }
+          }}
           aria-label="Layanan Servis Gadget"
           aria-current={currentTab === 'servis' ? 'page' : undefined}
           className={`flex h-10 w-12 items-center justify-center rounded-full transition-all duration-200 active:scale-90 ${
@@ -131,7 +143,13 @@ export function MobileBottomNav({
         {/* 3. Toko */}
         <Link
           href="/toko"
-          prefetch={false}
+          prefetch={true}
+          onClick={(e) => {
+            if (pathname === '/toko') {
+              e.preventDefault()
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }
+          }}
           aria-label="Daftar Toko Cabang"
           aria-current={currentTab === 'toko' ? 'page' : undefined}
           className={`flex h-10 w-12 items-center justify-center rounded-full transition-all duration-200 active:scale-90 ${

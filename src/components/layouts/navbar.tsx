@@ -249,7 +249,7 @@ export function Navbar({ variant = 'light' }: NavbarProps) {
                 <Link
                   key={link.href}
                   href={link.href}
-                  prefetch={false}
+                  prefetch={true}
                   className={`rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide transition-all duration-200 ${
                     isActive
                       ? 'shadow-xs border border-orange-500/20 bg-orange-50 font-bold text-orange-600 dark:border-orange-500/30 dark:bg-orange-950/40 dark:text-orange-400'

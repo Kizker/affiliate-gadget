@@ -233,7 +233,13 @@ export function MobileTopNav({
             {/* 1. Paling Kiri: Brand Lockup v4 ("Affiliate Gadget" sama seperti desktop; ringkas jadi icon saat search terbuka) */}
             <Link
               href="/gadget"
-              prefetch={false}
+              prefetch={true}
+              onClick={(e) => {
+                if (pathname === '/' || pathname === '/gadget') {
+                  e.preventDefault()
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }
+              }}
               aria-label="AffiliateGadget Beranda"
               className={`flex h-9 shrink-0 items-center justify-center rounded-full transition-all duration-300 active:scale-90 ${
                 isSearchOpen ? 'w-9 p-0.5' : 'pl-1.5 pr-1'

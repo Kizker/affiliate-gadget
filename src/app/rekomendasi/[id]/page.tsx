@@ -1,6 +1,6 @@
 import prisma from '@/lib/db'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { Suspense } from 'react'
+import { Suspense, cache } from 'react'
 import MitraDetailClient from './mitra-detail-client'
 import { auth } from '@/auth'
 import { Footer } from '@/components/layouts/footer'
@@ -142,8 +142,10 @@ export type MitraData = {
   }>
 }
 
-// Fetch mitra data on server with optimized select
-async function getMitra(id: string): Promise<MitraData | null> {
+// Fetch mitra data on server with optimized select & React request-level deduplication
+const getMitra = cache(async function getMitra(
+  id: string
+): Promise<MitraData | null> {
   try {
     const mitra = await prisma.mitra.findUnique({
       where: { id },
@@ -260,7 +262,7 @@ async function getMitra(id: string): Promise<MitraData | null> {
     console.error('Error fetching mitra:', error)
     return null
   }
-}
+})
 
 // Loading fallback
 function MitraDetailLoading() {
