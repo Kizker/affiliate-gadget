@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
+import { getMitraSlugIndex } from '@/lib/mitra-service-data'
+import { slugifySeo } from '@/lib/seo-slug'
 
 export const dynamic = 'force-dynamic'
 
@@ -132,6 +134,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Transform data for frontend
+    const slugIndex = await getMitraSlugIndex()
     let transformedMitras = mitras.map((mitra) => {
       let distance: number | null = null
 
@@ -153,6 +156,10 @@ export async function GET(request: NextRequest) {
 
       return {
         id: mitra.id,
+        slug:
+          slugIndex.idToSlug.get(mitra.id) ||
+          slugifySeo(`${mitra.businessName} ${mitra.city}`) ||
+          mitra.id,
         businessName: mitra.businessName,
         tagline: mitra.tagline,
         description: mitra.description,

@@ -14,6 +14,7 @@ import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
 import { MobileBottomNav } from '@/components/layouts/mobile-bottom-nav'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import { MobileCatalogView } from '@/components/gadget/mobile-catalog-view'
 import {
   MobileTopHeroBanner,
@@ -210,7 +211,7 @@ function GadgetKatalogContent({
       price: item.price,
       originalPrice: item.originalPrice,
       image: rawImg,
-      href: `/gadget/${item.id}`,
+      href: `/gadget/${item.slug || item.id}`,
       rating: item.rating,
       reviewCount: item.totalReview,
       originCity: item.store?.city,
@@ -604,15 +605,22 @@ function GadgetKatalogContent({
 
           {/* Products Grid: 4 Columns on Desktop */}
           {loading ? (
-            <div className="py-24 text-center text-slate-400">
-              <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-orange-500" />
-              <p className="text-xs font-medium">
-                Memuat katalog smartphone...
-              </p>
+            <div className="flex justify-center py-24">
+              <BrandLottieLoader
+                size={84}
+                label="Memuat katalog smartphone..."
+              />
             </div>
           ) : filtered.length === 0 ? (
-            <div className="shadow-xs space-y-3 rounded-2xl border border-slate-200/80 bg-white p-6 py-16 text-center dark:border-slate-800 dark:bg-slate-900 sm:rounded-3xl sm:p-10 sm:py-20">
-              <Smartphone className="mx-auto h-10 w-10 text-slate-300" />
+            <div className="shadow-xs space-y-3 rounded-2xl border border-slate-200/80 bg-white p-6 py-14 text-center dark:border-slate-800 dark:bg-slate-900 sm:rounded-3xl sm:p-10 sm:py-16">
+              <img
+                src="/brand/v4/illustrations/v4-empty-search.svg"
+                alt="Tidak ada produk serupa"
+                width={136}
+                height={114}
+                decoding="async"
+                className="mx-auto h-auto w-32 object-contain"
+              />
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Tidak ada produk serupa
               </h3>
@@ -697,7 +705,7 @@ function GadgetKatalogContent({
                       </button>
 
                       <Link
-                        href={`/gadget/${item.id}`}
+                        href={`/gadget/${item.slug || item.id}`}
                         prefetch={false}
                         className="block cursor-pointer focus:outline-none"
                       >

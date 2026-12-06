@@ -42,11 +42,34 @@ export function Footer({ variant = 'light', className = '' }: FooterProps) {
               di Indonesia. Menyediakan smartphone second original bergaransi
               toko 30 hari tukar unit dengan paket bonus lengkap 3-in-1.
             </p>
-            <div className="flex items-center gap-2 text-slate-500">
-              <Building2 className="h-4 w-4 text-blue-600" />
-              <span className="text-[11px] font-medium">
-                Jaringan Toko Resmi di Indonesia
-              </span>
+            <div className="flex flex-wrap items-center gap-2.5 pt-0.5 text-slate-500">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/20 bg-orange-50/70 px-2.5 py-1 dark:border-orange-500/25 dark:bg-orange-950/30">
+                <img
+                  src="/brand/v4/emblem/v4-emblem-camera-crest-light.svg"
+                  alt=""
+                  width={18}
+                  height={18}
+                  decoding="async"
+                  className="h-[18px] w-[18px] shrink-0 object-contain dark:hidden"
+                />
+                <img
+                  src="/brand/v4/emblem/v4-emblem-camera-crest-dark.svg"
+                  alt=""
+                  width={18}
+                  height={18}
+                  decoding="async"
+                  className="hidden h-[18px] w-[18px] shrink-0 object-contain dark:block"
+                />
+                <span className="text-[11px] font-semibold text-orange-700 dark:text-orange-400">
+                  Garansi 30 Hari Tukar Unit
+                </span>
+              </div>
+              <div className="inline-flex items-center gap-1.5">
+                <Building2 className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
+                <span className="text-[11px] font-medium">
+                  Jaringan Toko Resmi
+                </span>
+              </div>
             </div>
           </div>
 

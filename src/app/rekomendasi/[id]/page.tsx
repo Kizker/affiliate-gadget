@@ -1,13 +1,14 @@
 import prisma from '@/lib/db'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { Suspense } from 'react'
 import MitraDetailClient from './mitra-detail-client'
-import { Loader2 } from 'lucide-react'
 import { auth } from '@/auth'
 import { Footer } from '@/components/layouts/footer'
 import { headers } from 'next/headers'
 import { parseUserAgent } from '@/lib/user-agent-parser'
 import { isMitraCurrentlyOpen } from '@/lib/mitra-utils'
+import { resolveMitraIdAndSlug } from '@/lib/mitra-service-data'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 
 // Force dynamic rendering - avoid DB calls at build time (Docker build stage has no DB)
 export const dynamic = 'force-dynamic'
@@ -19,24 +20,77 @@ export async function generateMetadata({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
+  const baseUrl =
+    process.env.NEXT_PUBLIC_APP_URL || 'https://affiliategadget.id'
+
+  const resolved = await resolveMitraIdAndSlug(id)
+  const targetId = resolved?.id || id
+  const canonicalSlug = resolved?.slug || id
 
   const mitra = await prisma.mitra.findUnique({
-    where: { id, isApproved: true, isActive: true },
-    select: { businessName: true, tagline: true, banner: true, city: true },
+    where: { id: targetId, isApproved: true, isActive: true },
+    select: {
+      businessName: true,
+      tagline: true,
+      description: true,
+      banner: true,
+      city: true,
+      province: true,
+    },
   })
 
   if (!mitra) {
-    return { title: 'Mitra Tidak Ditemukan - Affiliate Gadget' }
+    return {
+      title: 'Mitra Servis Tidak Ditemukan | Affiliate Gadget',
+      robots: { index: false, follow: true },
+    }
   }
 
+  const canonicalUrl = `${baseUrl}/rekomendasi/${canonicalSlug}`
+  const title = `${mitra.businessName} — Servis HP & Ganti LCD ${mitra.city} | Affiliate Gadget`
+  const description =
+    mitra.tagline ||
+    mitra.description ||
+    `Layanan servis HP, ganti LCD kilat 2 jam, ganti baterai & reparasi smartphone bergaransi di ${mitra.businessName}, ${mitra.city}.`
+
   return {
-    title: `${mitra.businessName} - Rekomendasi Affiliate Gadget`,
-    description:
-      mitra.tagline ||
-      `${mitra.businessName} - Mitra servis terpercaya di ${mitra.city}`,
+    title,
+    description,
+    keywords: [
+      mitra.businessName,
+      `servis hp ${mitra.city}`,
+      `ganti lcd ${mitra.city}`,
+      `servis iphone ${mitra.city}`,
+      `servis samsung ${mitra.city}`,
+      `reparasi handphone ${mitra.city}`,
+      'servis lcd kilat 2 jam',
+      'affiliate gadget',
+    ],
+    alternates: {
+      canonical: canonicalUrl,
+    },
     openGraph: {
-      title: mitra.businessName,
-      description: mitra.tagline || '',
+      title,
+      description,
+      url: canonicalUrl,
+      siteName: 'Affiliate Gadget',
+      locale: 'id_ID',
+      type: 'website',
+      images: mitra.banner
+        ? [
+            {
+              url: mitra.banner,
+              width: 1200,
+              height: 630,
+              alt: mitra.businessName,
+            },
+          ]
+        : [],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
       images: mitra.banner ? [mitra.banner] : [],
     },
   }
@@ -212,7 +266,7 @@ async function getMitra(id: string): Promise<MitraData | null> {
 function MitraDetailLoading() {
   return (
     <div className="flex min-h-screen items-center justify-center">
-      <Loader2 className="h-12 w-12 animate-spin text-blue-600" />
+      <BrandLottieLoader size={88} label="Memuat informasi mitra servis..." />
     </div>
   )
 }
@@ -223,8 +277,19 @@ export default async function MitraDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
+  const baseUrl =
+    process.env.NEXT_PUBLIC_APP_URL || 'https://affiliategadget.id'
+
+  const resolved = await resolveMitraIdAndSlug(id)
+  const targetId = resolved?.id || id
+
+  // 301 Permanent Redirect dari CUID lama ke URL SEO slug nama bengkel & kota
+  if (resolved?.slug && decodeURIComponent(id).trim() !== resolved.slug) {
+    permanentRedirect(`/rekomendasi/${resolved.slug}`)
+  }
+
   const [mitra, session, headersList] = await Promise.all([
-    getMitra(id),
+    getMitra(targetId),
     auth(),
     headers(),
   ])
@@ -233,6 +298,7 @@ export default async function MitraDetailPage({
     notFound()
   }
 
+  const canonicalUrl = `${baseUrl}/rekomendasi/${resolved?.slug || mitra.id}`
   const ua = headersList.get('user-agent') || ''
   const clientDevice = parseUserAgent(ua)
   const isMobileDevice = clientDevice.deviceType === 'mobile'
@@ -242,7 +308,7 @@ export default async function MitraDetailPage({
     const existingReview = await prisma.review.findFirst({
       where: {
         userId: session.user.id,
-        mitraId: id,
+        mitraId: mitra.id,
       },
       select: { id: true },
     })
@@ -262,8 +328,74 @@ export default async function MitraDetailPage({
     randomEditorialImage = mitra.banner || null
   }
 
+  const mitraSchema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'AutoRepair',
+        name: mitra.businessName,
+        description:
+          mitra.description ||
+          mitra.tagline ||
+          `Pusat servis HP & ganti LCD kilat terpercaya di ${mitra.city}`,
+        image: mitra.banner || randomEditorialImage || `${baseUrl}/icon.png`,
+        url: canonicalUrl,
+        telephone: mitra.phone || mitra.whatsapp || '',
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: mitra.address,
+          addressLocality: mitra.city,
+          addressRegion: mitra.province,
+          addressCountry: 'ID',
+        },
+        ...(mitra.latitude && mitra.longitude
+          ? {
+              geo: {
+                '@type': 'GeoCoordinates',
+                latitude: Number(mitra.latitude),
+                longitude: Number(mitra.longitude),
+              },
+            }
+          : {}),
+        ...(mitra.totalReview > 0
+          ? {
+              aggregateRating: {
+                '@type': 'AggregateRating',
+                ratingValue: mitra.rating || 5.0,
+                reviewCount: mitra.totalReview,
+                bestRating: 5,
+                worstRating: 1,
+              },
+            }
+          : {}),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Beranda', item: baseUrl },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Servis HP & LCD',
+            item: `${baseUrl}/servis`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: mitra.businessName,
+            item: canonicalUrl,
+          },
+        ],
+      },
+    ],
+  }
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(mitraSchema) }}
+      />
       <Suspense fallback={<MitraDetailLoading />}>
         <MitraDetailClient
           mitra={mitra}

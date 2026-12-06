@@ -1,5 +1,6 @@
 import prisma from '@/lib/db'
 import { DEFAULT_MITRAS } from '@/lib/mitra-seed-data'
+import { buildMitraSlugIndex, slugifySeo, type SlugIndex } from '@/lib/seo-slug'
 
 export interface MitraService {
   id: string
@@ -10,6 +11,7 @@ export interface MitraService {
 
 export interface MitraData {
   id: string
+  slug: string
   businessName: string
   tagline: string | null
   description: string | null
@@ -32,10 +34,71 @@ export interface MitraData {
 }
 
 let cachedMitras: { data: MitraData[]; timestamp: number } | null = null
+let cachedMitraSlugIndex: { index: SlugIndex; timestamp: number } | null = null
 const CACHE_TTL_MS = 60 * 1000 // 60 seconds cache
 
 export function invalidateMitraServiceDataCache() {
   cachedMitras = null
+  cachedMitraSlugIndex = null
+}
+
+/**
+ * Membangun peta slug SEO deterministik dan bebas bentrok untuk seluruh mitra servis.
+ */
+export async function getMitraSlugIndex(): Promise<SlugIndex> {
+  const now = Date.now()
+  if (
+    cachedMitraSlugIndex &&
+    now - cachedMitraSlugIndex.timestamp < CACHE_TTL_MS
+  ) {
+    return cachedMitraSlugIndex.index
+  }
+
+  try {
+    const rows = await prisma.mitra.findMany({
+      select: {
+        id: true,
+        businessName: true,
+        city: true,
+        createdAt: true,
+      },
+    })
+    const index = buildMitraSlugIndex(rows)
+    cachedMitraSlugIndex = { index, timestamp: now }
+    return index
+  } catch (error) {
+    console.warn('[getMitraSlugIndex Warning]:', error)
+    return { idToSlug: new Map(), slugToId: new Map() }
+  }
+}
+
+/**
+ * Resolusi parameter URL /rekomendasi/[id] baik berupa SEO slug maupun legacy ID.
+ */
+export async function resolveMitraIdAndSlug(
+  idOrSlug: string
+): Promise<{ id: string; slug: string } | null> {
+  const normalized = decodeURIComponent(String(idOrSlug || '')).trim()
+  if (!normalized) return null
+
+  const slugIndex = await getMitraSlugIndex()
+  const matchedId =
+    slugIndex.slugToId.get(normalized) ||
+    slugIndex.slugToId.get(normalized.toLowerCase())
+
+  if (matchedId) {
+    return {
+      id: matchedId,
+      slug: slugIndex.idToSlug.get(matchedId) || normalized,
+    }
+  }
+
+  const matchedSlug = slugIndex.idToSlug.get(normalized)
+  if (matchedSlug) {
+    return { id: normalized, slug: matchedSlug }
+  }
+
+  return null
 }
 
 /**
@@ -78,8 +141,13 @@ export async function getMitraServiceListData(): Promise<MitraData[]> {
     })
 
     if (mitras && mitras.length > 0) {
+      const slugIndex = await getMitraSlugIndex()
       const result = mitras.map((mitra) => ({
         id: mitra.id,
+        slug:
+          slugIndex.idToSlug.get(mitra.id) ||
+          slugifySeo(`${mitra.businessName} ${mitra.city}`) ||
+          mitra.id,
         businessName: mitra.businessName,
         tagline: mitra.tagline,
         description: mitra.description,

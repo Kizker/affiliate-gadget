@@ -1,17 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
+import { resolveMitraIdAndSlug } from '@/lib/mitra-service-data'
 
-// GET /api/mitra/[id] - Get detailed mitra profile by ID
+// GET /api/mitra/[id] - Get detailed mitra profile by ID or SEO slug
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params
+    const resolved = await resolveMitraIdAndSlug(id)
+    const targetId = resolved?.id || id
 
     // Fetch mitra with all relations
     const mitra = await prisma.mitra.findUnique({
-      where: { id },
+      where: { id: targetId },
       include: {
         services: {
           orderBy: { createdAt: 'asc' },

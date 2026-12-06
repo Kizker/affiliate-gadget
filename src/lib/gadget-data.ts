@@ -1,9 +1,11 @@
 import prisma from '@/lib/db'
 import { sortRelatedProductsByRelevance } from '@/lib/relevance-scoring'
 import { getEtalaseByIdOrProductId, getEtalases } from '@/lib/etalase-db'
+import { slugifySeo } from '@/lib/seo-slug'
 
 export interface GadgetDetailData {
   id: string
+  slug?: string
   name: string
   description: string | null
   category: string
@@ -91,6 +93,7 @@ export async function getGadgetDetail(
         JSON.stringify({
           ...defProd,
           id: etalase.id,
+          slug: etalase.slug || slugifySeo(etalase.name) || etalase.id,
           activeProductId: defProd.id,
           name: etalase.name,
           description: etalase.description || defProd.description,
@@ -266,6 +269,7 @@ export async function getGadgetDetail(
     return JSON.parse(
       JSON.stringify({
         ...product,
+        slug: slugifySeo(product.name) || product.id,
         relatedProducts,
       })
     )

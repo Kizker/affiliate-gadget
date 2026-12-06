@@ -64,7 +64,7 @@ export function SectionFeaturedGadgets() {
       price: product.price,
       originalPrice: product.originalPrice,
       image: rawImg,
-      href: `/gadget/${product.id}`,
+      href: `/gadget/${product.slug || product.id}`,
       rating: product.rating,
       reviewCount: product.totalReview,
       storeName: storeName || 'Toko Resmi',
@@ -278,7 +278,7 @@ export function SectionFeaturedGadgets() {
                     </button>
 
                     <Link
-                      href={`/gadget/${product.id}`}
+                      href={`/gadget/${product.slug || product.id}`}
                       prefetch={false}
                       className="block cursor-pointer focus:outline-none"
                     >

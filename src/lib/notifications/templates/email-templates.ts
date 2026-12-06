@@ -3,7 +3,7 @@
  */
 
 const APP_NAME = 'Affiliate Gadget'
-const PRIMARY_COLOR = '#2563EB'
+const PRIMARY_COLOR = '#EA580C'
 const ACCENT_COLOR = '#F97316'
 
 function baseEmailLayout(title: string, bodyContent: string): string {
@@ -14,21 +14,22 @@ function baseEmailLayout(title: string, bodyContent: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${title}</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #0f172a; margin: 0; padding: 32px 16px; -webkit-font-smoothing: antialiased; }
-    .container { max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); }
-    .header { padding: 22px 28px; border-bottom: 1px solid #f1f5f9; background: #ffffff; }
-    .logo { font-size: 17px; font-weight: 800; color: #111111; letter-spacing: -0.4px; text-decoration: none; vertical-align: middle; }
-    .logo-accent { color: #EA580C; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f4f4f5; color: #111111; margin: 0; padding: 32px 16px; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e4e4e7; overflow: hidden; box-shadow: 0 2px 8px rgba(17, 17, 17, 0.06); }
+    .accent-bar { height: 4px; background: #EA580C; width: 100%; }
+    .header { padding: 20px 28px; background: #111111; }
+    .logo { font-size: 17px; font-weight: 800; color: #ffffff; letter-spacing: -0.4px; text-decoration: none; vertical-align: middle; }
+    .logo-accent { color: #F97316; }
     .content { padding: 28px; }
-    .footer { padding: 20px 28px; background: #f8fafc; border-top: 1px solid #f1f5f9; font-size: 12px; color: #64748b; line-height: 1.6; }
-    .btn { display: inline-block; padding: 10px 22px; background: #0f172a; color: #ffffff !important; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 13px; }
-    .btn:hover { background: #1e293b; }
+    .btn { display: inline-block; padding: 11px 22px; background: #EA580C; color: #ffffff !important; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 13px; }
+    .btn:hover { background: #c2410c; }
   </style>
 </head>
 <body>
   <div class="container">
+    <div class="accent-bar"></div>
     <div class="header">
-      <img src="https://affiliategadget.id/logo.png" alt="Affiliate Gadget" width="28" height="28" style="vertical-align: middle; margin-right: 8px; border-radius: 6px;" />
+      <img src="https://affiliategadget.id/logo.png" alt="Affiliate Gadget" width="28" height="28" style="vertical-align: middle; margin-right: 10px; border-radius: 7px;" />
       <span class="logo">Affiliate <span class="logo-accent">Gadget</span></span>
     </div>
     <div class="content">
@@ -45,12 +46,12 @@ export function otpEmailTemplate(
   expireMinutes = 5
 ): string {
   const content = `
-    <h2 style="font-size: 20px; color: #0f172a; margin-top: 0;">Kode Verifikasi Akun</h2>
-    <p style="color: #475569; font-size: 15px; line-height: 1.6;">
+    <h2 style="font-size: 20px; color: #111111; margin-top: 0;">Kode Verifikasi Akun</h2>
+    <p style="color: #52525b; font-size: 15px; line-height: 1.6;">
       Gunakan kode verifikasi (OTP) berikut untuk menyelesaikan <strong>${purposeText}</strong> di Affiliate Gadget:
     </p>
     <div style="text-align: center; margin: 28px 0;">
-      <span style="display: inline-block; font-size: 32px; font-weight: 800; letter-spacing: 8px; color: ${PRIMARY_COLOR}; background: #eff6ff; padding: 14px 28px; border-radius: 12px; border: 1px dashed #93c5fd;">
+      <span style="display: inline-block; font-size: 32px; font-weight: 800; letter-spacing: 8px; color: ${PRIMARY_COLOR}; background: #fff7ed; padding: 14px 28px; border-radius: 12px; border: 1px dashed #fdba74;">
         ${code}
       </span>
     </div>

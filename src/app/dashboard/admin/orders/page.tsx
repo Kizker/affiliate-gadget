@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import {
   Search,
   Package,
@@ -1225,9 +1226,12 @@ export default function AdminOrdersPage() {
       {/* 2. Orders Inventory Bento Table (Identik dengan Tabel Manajemen Produk) */}
       <div className="shadow-xs rounded-3xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
         {loading ? (
-          <div className="py-20 text-center text-slate-400">
-            <Loader2 className="mx-auto mb-2 h-8 w-8 animate-spin text-orange-500" />
-            <p className="text-xs font-medium">Memuat data pesanan masuk...</p>
+          <div className="flex justify-center py-20">
+            <BrandLottieLoader
+              size={80}
+              variant="ag"
+              label="Memuat data pesanan masuk..."
+            />
           </div>
         ) : orders.length === 0 ? (
           <div className="space-y-4 py-16 text-center text-slate-500">

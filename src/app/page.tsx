@@ -6,6 +6,8 @@ import { HomeClient } from '@/components/landing/home-client'
 export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
+  const baseUrl =
+    process.env.NEXT_PUBLIC_APP_URL || 'https://affiliategadget.id'
   const headerList = await headers()
   const ua = headerList.get('user-agent') || ''
   const isMobileDevice = parseUserAgent(ua).deviceType === 'mobile'
@@ -14,10 +16,41 @@ export default async function HomePage() {
     ? await getGadgetCatalogInitialData(20)
     : undefined
 
+  // Schema.org Organization + WebSite SearchAction agar Google menampilkan Sitelinks Search Box
+  const websiteSchema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        name: 'Affiliate Gadget',
+        url: baseUrl,
+        logo: `${baseUrl}/icon.png`,
+        description:
+          'Marketplace handphone & gadget second original bergaransi toko 30 hari tukar unit se-Indonesia.',
+      },
+      {
+        '@type': 'WebSite',
+        name: 'Affiliate Gadget',
+        url: baseUrl,
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${baseUrl}/gadget?search={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+    ],
+  }
+
   return (
-    <HomeClient
-      initialIsMobile={isMobileDevice}
-      initialCatalogData={initialCatalogData}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+      />
+      <HomeClient
+        initialIsMobile={isMobileDevice}
+        initialCatalogData={initialCatalogData}
+      />
+    </>
   )
 }

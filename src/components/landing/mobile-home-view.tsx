@@ -188,7 +188,7 @@ function formatApiProduct(p: any): ProductCardData {
     image,
     perkText: 'Bonus 3-in-1 Lengkap',
     perkIcon: 'gift',
-    href: `/gadget/${p.id}`,
+    href: `/gadget/${p.slug || p.id}`,
   }
 }
 

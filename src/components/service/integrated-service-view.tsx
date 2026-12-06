@@ -414,7 +414,7 @@ export function IntegratedServiceView({
                       >
                         {/* Mobile image banner */}
                         <Link
-                          href={`/rekomendasi/${mitra.id}`}
+                          href={`/rekomendasi/${mitra.slug || mitra.id}`}
                           aria-label={`Lihat detail mitra ${mitra.businessName}`}
                           className="relative block h-48 w-full overflow-hidden bg-slate-100 dark:bg-slate-800"
                         >
@@ -454,7 +454,7 @@ export function IntegratedServiceView({
                         <div className="space-y-3 p-4">
                           <div className="flex items-start justify-between gap-2">
                             <Link
-                              href={`/rekomendasi/${mitra.id}`}
+                              href={`/rekomendasi/${mitra.slug || mitra.id}`}
                               aria-label={`Kunjungi profil ${mitra.businessName}`}
                             >
                               <h2 className="text-sm font-bold text-slate-950 transition-colors hover:text-orange-600 dark:text-white">
@@ -734,7 +734,7 @@ export function IntegratedServiceView({
                         {/* Image area */}
                         <div>
                           <Link
-                            href={`/rekomendasi/${mitra.id}`}
+                            href={`/rekomendasi/${mitra.slug || mitra.id}`}
                             aria-label={`Lihat detail mitra ${mitra.businessName}`}
                             className="relative block h-48 w-full cursor-pointer overflow-hidden bg-slate-100 dark:bg-slate-800"
                           >
@@ -774,7 +774,7 @@ export function IntegratedServiceView({
                           <div className="space-y-3 p-5">
                             <div className="flex items-start justify-between gap-2">
                               <Link
-                                href={`/rekomendasi/${mitra.id}`}
+                                href={`/rekomendasi/${mitra.slug || mitra.id}`}
                                 aria-label={`Kunjungi profil ${mitra.businessName}`}
                               >
                                 <h2 className="text-sm font-bold text-slate-950 transition-colors hover:text-orange-600 dark:text-white">

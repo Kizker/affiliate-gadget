@@ -7,9 +7,16 @@ import {
   getProductEffectiveMinPrice,
   getProductEffectiveStock,
 } from '@/lib/etalase-utils'
+import {
+  buildEtalaseSlugIndex,
+  slugifySeo,
+  type SlugIndex,
+} from '@/lib/seo-slug'
 
 let isSeededCache = false
 let publicGadgetsCacheVersion = 0
+let cachedSlugIndex: { index: SlugIndex; timestamp: number } | null = null
+const SLUG_INDEX_TTL_MS = 60 * 1000
 
 export function getPublicGadgetsCacheVersion(): number {
   return publicGadgetsCacheVersion
@@ -17,6 +24,45 @@ export function getPublicGadgetsCacheVersion(): number {
 
 export function invalidatePublicGadgetsCache(): void {
   publicGadgetsCacheVersion++
+  cachedSlugIndex = null
+}
+
+/**
+ * Membangun & men-cache peta slug SEO unik untuk seluruh etalase aktif/non-aktif.
+ * Query sangat ringan (hanya id, name, customTitle, storeName, city) dan dicache 60 detik.
+ */
+export async function getEtalaseSlugIndex(): Promise<SlugIndex> {
+  const now = Date.now()
+  if (cachedSlugIndex && now - cachedSlugIndex.timestamp < SLUG_INDEX_TTL_MS) {
+    return cachedSlugIndex.index
+  }
+
+  if (typeof (prisma as any)?.$queryRawUnsafe !== 'function') {
+    return { idToSlug: new Map(), slugToId: new Map() }
+  }
+
+  try {
+    const rows: any[] = await prisma.$queryRawUnsafe(
+      `SELECT e."id", e."name", e."customTitle", e."createdAt", s."name" AS "storeName", s."city" AS "storeCity"
+       FROM "etalases" e
+       LEFT JOIN "stores" s ON s."id" = e."storeId"`
+    )
+    const index = buildEtalaseSlugIndex(
+      rows.map((r) => ({
+        id: String(r.id),
+        name: String(r.name || ''),
+        customTitle: r.customTitle ? String(r.customTitle) : null,
+        storeName: r.storeName ? String(r.storeName) : null,
+        storeCity: r.storeCity ? String(r.storeCity) : null,
+        createdAt: r.createdAt || null,
+      }))
+    )
+    cachedSlugIndex = { index, timestamp: now }
+    return index
+  } catch (err) {
+    console.warn('[getEtalaseSlugIndex Warning]:', err)
+    return { idToSlug: new Map(), slugToId: new Map() }
+  }
 }
 
 function makeId(prefix = 'eta'): string {
@@ -515,6 +561,8 @@ export async function getEtalases(options?: {
     itemsByEtalase.get(item.etalaseId)!.push(item)
   }
 
+  const slugIndex = await getEtalaseSlugIndex()
+
   let evaluatedList: EvaluatedEtalase[] = []
   for (const raw of rawEtalases) {
     const eItems = itemsByEtalase.get(raw.id) || []
@@ -527,6 +575,10 @@ export async function getEtalases(options?: {
     )
 
     if (onlyActive && evaluated.productCount === 0) continue
+    evaluated.slug =
+      slugIndex.idToSlug.get(evaluated.id) ||
+      slugifySeo(evaluated.name) ||
+      evaluated.id
     evaluatedList.push(evaluated)
   }
 
@@ -592,19 +644,29 @@ export async function getEtalases(options?: {
 }
 
 /**
- * Mencari Etalase berdasarkan ID Etalase ATAU ID Produk yang ada di dalamnya
+ * Mencari Etalase berdasarkan SEO Slug, ID Etalase, ATAU ID Produk yang ada di dalamnya
  */
 export async function getEtalaseByIdOrProductId(
-  id: string
+  idOrSlug: string
 ): Promise<EvaluatedEtalase | null> {
   if (typeof (prisma as any)?.$queryRawUnsafe !== 'function') return null
+
+  const normalizedKey = decodeURIComponent(String(idOrSlug || '')).trim()
+  if (!normalizedKey) return null
+
+  const slugIndex = await getEtalaseSlugIndex()
+  const resolvedEtalaseIdFromSlug =
+    slugIndex.slugToId.get(normalizedKey) ||
+    slugIndex.slugToId.get(normalizedKey.toLowerCase()) ||
+    null
 
   let rawEtalase: any = null
   let requestedProductId: string | null = null
 
+  const lookupId = resolvedEtalaseIdFromSlug || normalizedKey
   const byIdRows: any[] = await prisma.$queryRawUnsafe(
     `SELECT * FROM "etalases" WHERE "id" = $1 LIMIT 1`,
-    id
+    lookupId
   )
   if (byIdRows.length > 0) {
     rawEtalase = byIdRows[0]
@@ -616,11 +678,11 @@ export async function getEtalaseByIdOrProductId(
        WHERE ep."productId" = $1
        ORDER BY e."isActive" DESC, e."updatedAt" DESC
        LIMIT 1`,
-      id
+      normalizedKey
     )
     if (byProdRows.length > 0) {
       rawEtalase = byProdRows[0]
-      requestedProductId = id
+      requestedProductId = normalizedKey
     }
   }
 
@@ -676,13 +738,18 @@ export async function getEtalaseByIdOrProductId(
     if (s.productId) salesMap.set(s.productId, s._sum.quantity || 0)
   })
 
-  return evaluateEtalase(
+  const evaluated = evaluateEtalase(
     { ...rawEtalase, store },
     rawItems,
     productsMap,
     salesMap,
     requestedProductId
   )
+  evaluated.slug =
+    slugIndex.idToSlug.get(evaluated.id) ||
+    slugifySeo(evaluated.name) ||
+    evaluated.id
+  return evaluated
 }
 
 export interface CreateOrUpdateEtalaseInput {

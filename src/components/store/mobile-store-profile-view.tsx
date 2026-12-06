@@ -341,7 +341,7 @@ export function MobileStoreProfileView({
                   className="shadow-2xs group relative flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-2 transition-all duration-300 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900"
                 >
                   <Link
-                    href={`/gadget/${item.id}`}
+                    href={`/gadget/${item.slug || item.id}`}
                     className="block cursor-pointer focus:outline-none"
                   >
                     {/* Media Container */}
@@ -395,7 +395,7 @@ export function MobileStoreProfileView({
                   {/* Bottom Action CTA */}
                   <div className="mt-2.5 border-t border-slate-100 pt-2 dark:border-slate-800">
                     <Link
-                      href={`/gadget/${item.id}`}
+                      href={`/gadget/${item.slug || item.id}`}
                       className={`flex w-full items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-bold transition-all ${
                         totalStock > 0
                           ? 'shadow-2xs bg-orange-500 text-white shadow-orange-500/25 hover:bg-orange-600 active:scale-[0.98]'

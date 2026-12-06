@@ -57,78 +57,90 @@ export async function getStoresDirectoryData(): Promise<StoreDirectoryItem[]> {
  * Fetch complete public store profile and inventory for instant SSR hydration (/toko/[slug])
  */
 export async function getStoreDetailData(
-  slug: string
+  slugOrId: string
 ): Promise<StorePublicProfile | null> {
   try {
-    const store = await prisma.store.findUnique({
-      where: { slug },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        companyName: true,
-        taxId: true,
-        tagline: true,
-        description: true,
-        logo: true,
-        banner: true,
-        address: true,
-        city: true,
-        province: true,
-        postalCode: true,
-        latitude: true,
-        longitude: true,
-        phone: true,
-        whatsapp: true,
-        email: true,
-        rating: true,
-        totalReview: true,
-        totalSales: true,
-        isActive: true,
-        schedules: {
-          select: {
-            id: true,
-            day: true,
-            openTime: true,
-            closeTime: true,
-            isClosed: true,
-          },
+    const normalized = decodeURIComponent(String(slugOrId || '')).trim()
+    if (!normalized) return null
+
+    const storeSelect = {
+      id: true,
+      name: true,
+      slug: true,
+      companyName: true,
+      taxId: true,
+      tagline: true,
+      description: true,
+      logo: true,
+      banner: true,
+      address: true,
+      city: true,
+      province: true,
+      postalCode: true,
+      latitude: true,
+      longitude: true,
+      phone: true,
+      whatsapp: true,
+      email: true,
+      rating: true,
+      totalReview: true,
+      totalSales: true,
+      isActive: true,
+      schedules: {
+        select: {
+          id: true,
+          day: true,
+          openTime: true,
+          closeTime: true,
+          isClosed: true,
         },
-        products: {
-          where: { isActive: true },
-          select: {
-            id: true,
-            name: true,
-            description: true,
-            category: true,
-            brand: true,
-            model: true,
-            condition: true,
-            price: true,
-            originalPrice: true,
-            stock: true,
-            images: true,
-            rating: true,
-            totalReview: true,
-            isPromoted: true,
-            promotionPriority: true,
-            variants: {
-              select: {
-                id: true,
-                name: true,
-                price: true,
-                stock: true,
-                color: true,
-                ram: true,
-                storage: true,
-                image: true,
-              },
+      },
+      products: {
+        where: { isActive: true },
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          category: true,
+          brand: true,
+          model: true,
+          condition: true,
+          price: true,
+          originalPrice: true,
+          stock: true,
+          images: true,
+          rating: true,
+          totalReview: true,
+          isPromoted: true,
+          promotionPriority: true,
+          variants: {
+            select: {
+              id: true,
+              name: true,
+              price: true,
+              stock: true,
+              color: true,
+              ram: true,
+              storage: true,
+              image: true,
             },
           },
-          orderBy: { createdAt: 'desc' },
         },
-      } as any,
+        orderBy: { createdAt: 'desc' },
+      },
+    } as any
+
+    let store = await prisma.store.findUnique({
+      where: { slug: normalized },
+      select: storeSelect,
     })
+
+    if (!store) {
+      store = await prisma.store.findUnique({
+        where: { id: normalized },
+        select: storeSelect,
+      })
+    }
 
     if (!store || !store.isActive) {
       return null

@@ -1,10 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
-  <title id="title">Affiliate Gadget Retro Camera Favicon (16px Small Cut)</title>
-    <path fill="#111111" d="M 64 16 H 192 A 48 48 0 0 1 240 64 V 192 A 48 48 0 0 1 192 240 H 64 A 48 48 0 0 1 16 192 V 64 A 48 48 0 0 1 64 16 Z"/>
-    <path fill="#EA580C" d="M 64 28 H 192 A 36 36 0 0 1 228 64 V 96 H 28 V 64 A 36 36 0 0 1 64 28 Z"/>
-    <path fill="#FFFFFF" d="M 28 106 H 228 V 192 A 36 36 0 0 1 192 228 H 64 A 36 36 0 0 1 28 192 V 106 Z"/>
-    <rect x="174" y="41" width="38" height="38" rx="9" fill="#111111"/>
-    <circle cx="128" cy="142" r="66" fill="#FFFFFF"/>
-    <circle cx="128" cy="142" r="55" fill="#111111"/>
-    <path fill="#EA580C" fill-rule="evenodd" d="M 162 142 A 34 34 0 1 0 94 142 A 34 34 0 1 0 162 142 Z M 146 142 A 18 18 0 1 1 110 142 A 18 18 0 1 1 146 142 Z"/>
+  <title id="title">Affiliate Gadget</title>
+  <style>
+    .dark-rim { display: none; }
+    @media (prefers-color-scheme: dark) {
+      .dark-rim { display: inline; }
+    }
+  </style>
+  <path class="dark-rim" fill="#FFFFFF" d="M 64 12 H 192 A 52 52 0 0 1 244 64 V 192 A 52 52 0 0 1 192 244 H 64 A 52 52 0 0 1 12 192 V 64 A 52 52 0 0 1 64 12 Z"/>
+  <path fill="#111111" d="M 64 16 H 192 A 48 48 0 0 1 240 64 V 192 A 48 48 0 0 1 192 240 H 64 A 48 48 0 0 1 16 192 V 64 A 48 48 0 0 1 64 16 Z"/>
+  <path fill="#EA580C" d="M 64 28 H 192 A 36 36 0 0 1 228 64 V 96 H 28 V 64 A 36 36 0 0 1 64 28 Z"/>
+  <path fill="#FFFFFF" d="M 28 106 H 228 V 192 A 36 36 0 0 1 192 228 H 64 A 36 36 0 0 1 28 192 V 106 Z"/>
+  <rect x="64" y="28" width="9" height="68" fill="#FFFFFF"/>
+  <rect x="73" y="28" width="9" height="68" fill="#111111"/>
+  <rect x="82" y="28" width="9" height="68" fill="#FFFFFF"/>
+  <rect x="178" y="43" width="34" height="34" rx="9" fill="#111111"/>
+  <circle cx="202" cy="53" r="5.5" fill="#FFFFFF"/>
+  <circle cx="128" cy="142" r="62" fill="#FFFFFF"/>
+  <circle cx="128" cy="142" r="52" fill="#111111"/>
+  <path fill="#EA580C" fill-rule="evenodd" d="M 162 142 A 34 34 0 1 0 94 142 A 34 34 0 1 0 162 142 Z M 147 142 A 19 19 0 1 1 109 142 A 19 19 0 1 1 147 142 Z"/>
+  <circle cx="139" cy="131" r="6.5" fill="#FFFFFF"/>
 </svg>

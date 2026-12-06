@@ -56,7 +56,13 @@ describe('Mobile Floating Glass Top Nav, Expandable Search & Smart Search Suite'
       )
       expect(mobileTopNavContent).toContain('placeholder=""')
 
-      // Urutan: Logo v4 Mark -> Search Form -> Magnifier -> Chat -> Keranjang
+      // Urutan: Logo v4 Lockup ("Affiliate Gadget") / Mark -> Search Form -> Magnifier -> Chat -> Keranjang
+      const navbarLogoIdx = mobileTopNavContent.indexOf(
+        'src="/brand/logo-navbar-light.svg"'
+      )
+      const navbarDarkLogoIdx = mobileTopNavContent.indexOf(
+        'src="/brand/logo-navbar-dark.svg"'
+      )
       const logoIdx = mobileTopNavContent.indexOf(
         'src="/brand/logo-mark-light.svg"'
       )
@@ -65,8 +71,12 @@ describe('Mobile Floating Glass Top Nav, Expandable Search & Smart Search Suite'
       const chatIdx = mobileTopNavContent.indexOf('<MessageSquare')
       const cartIdx = mobileTopNavContent.indexOf('<ShoppingBag')
 
+      expect(navbarLogoIdx).toBeGreaterThan(-1)
+      expect(navbarDarkLogoIdx).toBeGreaterThan(-1)
+      expect(mobileTopNavContent).toContain('alt="Affiliate Gadget"')
       expect(logoIdx).toBeGreaterThan(-1)
       expect(logoIdx).toBeLessThan(inputIdx)
+      expect(navbarLogoIdx).toBeLessThan(inputIdx)
       expect(inputIdx).toBeLessThan(magnifierIdx)
       expect(magnifierIdx).toBeLessThan(chatIdx)
       expect(chatIdx).toBeLessThan(cartIdx)

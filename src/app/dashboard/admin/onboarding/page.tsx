@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useSession, signOut } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import {
   Store,
   Building2,
@@ -348,12 +349,11 @@ export default function StoreAdminOnboardingPage() {
   if (loading || status === 'loading') {
     return (
       <div className="flex min-h-[75vh] items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
-          <p className="text-xs font-semibold text-slate-500">
-            Memuat status pendaftaran toko...
-          </p>
-        </div>
+        <BrandLottieLoader
+          size={84}
+          variant="ag"
+          label="Memuat status pendaftaran toko..."
+        />
       </div>
     )
   }

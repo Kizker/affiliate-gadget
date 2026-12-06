@@ -230,31 +230,58 @@ export function MobileTopNav({
           </div>
         ) : (
           <>
-            {/* 1. Paling Kiri: Logo Mark v4 (Gambar saja, tanpa teks) */}
+            {/* 1. Paling Kiri: Brand Lockup v4 ("Affiliate Gadget" sama seperti desktop; ringkas jadi icon saat search terbuka) */}
             <Link
               href="/gadget"
               prefetch={false}
               aria-label="AffiliateGadget Beranda"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full p-0.5 transition-transform active:scale-90"
+              className={`flex h-9 shrink-0 items-center justify-center rounded-full transition-all duration-300 active:scale-90 ${
+                isSearchOpen ? 'w-9 p-0.5' : 'pl-1.5 pr-1'
+              }`}
             >
-              <Image
-                src="/brand/logo-mark-light.svg"
-                alt=""
-                width={32}
-                height={32}
-                unoptimized
-                className="h-8 w-8 object-contain dark:hidden"
-                priority
-              />
-              <Image
-                src="/brand/logo-mark-dark.svg"
-                alt=""
-                width={32}
-                height={32}
-                unoptimized
-                className="hidden h-8 w-8 object-contain dark:block"
-                priority
-              />
+              {isSearchOpen ? (
+                <>
+                  <Image
+                    src="/brand/logo-mark-light.svg"
+                    alt=""
+                    width={32}
+                    height={32}
+                    unoptimized
+                    className="h-8 w-8 object-contain dark:hidden"
+                    priority
+                  />
+                  <Image
+                    src="/brand/logo-mark-dark.svg"
+                    alt=""
+                    width={32}
+                    height={32}
+                    unoptimized
+                    className="hidden h-8 w-8 object-contain dark:block"
+                    priority
+                  />
+                </>
+              ) : (
+                <>
+                  <Image
+                    src="/brand/logo-navbar-light.svg"
+                    alt="Affiliate Gadget"
+                    width={154}
+                    height={32}
+                    unoptimized
+                    className="h-7 w-auto object-contain dark:hidden min-[360px]:h-8"
+                    priority
+                  />
+                  <Image
+                    src="/brand/logo-navbar-dark.svg"
+                    alt="Affiliate Gadget"
+                    width={154}
+                    height={32}
+                    unoptimized
+                    className="hidden h-7 w-auto object-contain dark:block min-[360px]:h-8"
+                    priority
+                  />
+                </>
+              )}
             </Link>
 
             {/* 2. Tengah -> Kanan: Expandable Animated Smart Search Bar (Melebar ke kiri saat magnifier diklik) */}

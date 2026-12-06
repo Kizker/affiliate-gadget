@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { Navbar } from '@/components/layouts/navbar'
 import { Footer } from '@/components/layouts/footer'
 import { CustomPaymentModal } from '@/components/payment/custom-payment-modal'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import {
   CreditCard,
   Loader2,
@@ -80,7 +81,7 @@ function CheckoutPaymentContent() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+        <BrandLottieLoader size={88} label="Memuat pembayaran..." />
       </div>
     )
   }
@@ -341,7 +342,7 @@ export default function CheckoutPaymentPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
-          <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+          <BrandLottieLoader size={88} label="Memuat pembayaran..." />
         </div>
       }
     >

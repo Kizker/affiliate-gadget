@@ -724,7 +724,7 @@ export default function AdminEtalasePage() {
                     </button>
 
                     <Link
-                      href={`/gadget/${eta.id}`}
+                      href={`/gadget/${eta.slug || eta.id}`}
                       target="_blank"
                       className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:hover:bg-slate-800"
                       title="Lihat Etalase di Web Publik"

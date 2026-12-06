@@ -113,4 +113,16 @@ describe('Product Detail Page Reviews Real Rating & Single-Line Card Layout', ()
     expect(content).toContain('review.product?.name')
     expect(content).toContain('fullProductInfo')
   })
+
+  it('9. Product Reviews Card: Hapus badge Pembeli Terverifikasi & jenis pengiriman, tampilkan varian full-width maks 2 baris', () => {
+    const content = fs.readFileSync(reviewsSectionPath, 'utf8')
+
+    // Tidak lagi menampilkan badge Pembeli Terverifikasi di kartu ulasan maupun kurir (Diterima)
+    expect(content).not.toContain('<span>Pembeli Terverifikasi</span>')
+    expect(content).not.toContain('(Diterima)')
+    expect(content).not.toContain('<Truck')
+
+    // Varian tampil full-width dengan line-clamp-2 tanpa terpotong truncate 1 baris sempit
+    expect(content).toContain('line-clamp-2 w-full break-words')
+  })
 })

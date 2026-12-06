@@ -58,6 +58,7 @@
     "fuse.js": "^7.5.0",
     "livekit-client": "^2.22.3",
     "livekit-server-sdk": "^2.19.1",
+    "lottie-web": "^5.13.0",
     "lucide-react": "^0.469.0",
     "midtrans-client": "^1.4.3",
     "next": "^15.5.29",

@@ -12,6 +12,7 @@ import {
   MobileBottomNav,
 } from '@/components/layouts'
 import { CustomPaymentModal } from '@/components/payment/custom-payment-modal'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import { loadMidtransSnap } from '@/lib/snap'
 import {
   CheckCircle2,
@@ -245,7 +246,7 @@ function MultipleOrderConfirmationContent() {
         </div>
 
         <div className="flex flex-1 items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+          <BrandLottieLoader size={84} label="Memuat pesanan..." />
         </div>
 
         <div className="block md:hidden">
@@ -711,7 +712,7 @@ export default function MultipleOrderConfirmationPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
-          <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+          <BrandLottieLoader size={84} label="Memuat pesanan..." />
         </div>
       }
     >

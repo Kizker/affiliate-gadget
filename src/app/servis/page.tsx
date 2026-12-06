@@ -71,7 +71,7 @@ export default async function ServisPage() {
         name: m.businessName,
         image: m.banner || `${baseUrl}/logo.webp`,
         telephone: m.phone || m.whatsapp || '+6281234567890',
-        url: `${baseUrl}/rekomendasi/${m.id}`,
+        url: `${baseUrl}/rekomendasi/${m.slug || m.id}`,
         address: {
           '@type': 'PostalAddress',
           streetAddress: m.address || '',

@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { RichText } from '@/components/ui/rich-text'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import { Navbar } from '@/components/layouts/navbar'
 import { Footer } from '@/components/layouts/footer'
 import { useCartStore } from '@/lib/store/cart-store'
@@ -254,7 +255,7 @@ export default function GadgetDetailClient({
       price: priceToUse,
       originalPrice: selectedVariant?.originalPrice || product.originalPrice,
       image: selectedImage || (product.images && product.images[0]) || '',
-      href: `/gadget/${product.id}`,
+      href: `/gadget/${product.slug || product.id}`,
       rating: product.rating,
       reviewCount: product.totalReview,
       originCity: product.store?.city,
@@ -683,12 +684,10 @@ export default function GadgetDetailClient({
       <div className="flex min-h-screen flex-col justify-between bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
         <Navbar variant="light" />
         <div className="flex h-96 items-center justify-center pt-28">
-          <div className="text-center text-slate-400">
-            <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-orange-500" />
-            <p className="text-xs font-medium">
-              Memuat spesifikasi unit gadget...
-            </p>
-          </div>
+          <BrandLottieLoader
+            size={84}
+            label="Memuat spesifikasi unit gadget..."
+          />
         </div>
         <Footer variant="light" />
       </div>
@@ -1807,7 +1806,7 @@ export default function GadgetDetailClient({
                           className="shadow-xs group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-3 transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
                         >
                           <Link
-                            href={`/gadget/${item.id}`}
+                            href={`/gadget/${item.slug || item.id}`}
                             prefetch={false}
                             className="block"
                           >

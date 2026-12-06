@@ -142,7 +142,7 @@ export function SectionProductShowcase() {
               className="shadow-2xs sm:shadow-xs group relative flex flex-col justify-between rounded-2xl border-2 border-slate-200 bg-white p-2 transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 sm:rounded-3xl sm:p-4"
             >
               <Link
-                href={`/gadget/${product.id}`}
+                href={`/gadget/${(product as { slug?: string }).slug || product.id}`}
                 className="block cursor-pointer focus:outline-none"
               >
                 {/* 1. Media Header (Square Cropped Hero Photo) */}

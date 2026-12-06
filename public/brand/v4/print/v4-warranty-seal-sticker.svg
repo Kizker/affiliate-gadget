@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-labelledby="title">
+  <title id="title">Affiliate Gadget 30-Day Warranty Box Seal Sticker</title>
+  <defs>
+    <path id="topArc" d="M 88 300 A 212 212 0 1 1 512 300"/>
+    <!-- Left-to-right counter-clockwise bottom arc so bottom text reads UPRIGHT! -->
+    <path id="botArc" d="M 72 300 A 228 228 0 0 0 528 300"/>
+  </defs>
+  <!-- Outer Obsidian Badge Disc -->
+  <circle cx="300" cy="300" r="286" fill="#111111"/>
+  <!-- Outer Orange Ring + Micro Dashed Tamper Perforation -->
+  <circle cx="300" cy="300" r="270" fill="none" stroke="#EA580C" stroke-width="10"/>
+  <circle cx="300" cy="300" r="254" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6 8" opacity="0.5"/>
+  <!-- Inner Ring -->
+  <circle cx="300" cy="300" r="184" fill="#FFFFFF"/>
+  <circle cx="300" cy="300" r="176" fill="none" stroke="#EA580C" stroke-width="4"/>
+  <!-- Circular Top & Bottom Legal Copy -->
+  <text font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="25" font-weight="900" letter-spacing="4.5" fill="#FFFFFF">
+    <textPath href="#topArc" startOffset="50%" text-anchor="middle">GARANSI 30 HARI TUKAR UNIT</textPath>
+  </text>
+  <text font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" font-weight="800" letter-spacing="3.5" fill="#F97316">
+    <textPath href="#botArc" startOffset="50%" text-anchor="middle">SEGEL RESMI · JANGAN DIRUSAK</textPath>
+  </text>
+  <!-- Flanking Star Diamonds at 3 & 9 o'clock -->
+  <polygon points="72,300 84,290 96,300 84,310" fill="#F97316"/>
+  <polygon points="504,300 516,290 528,300 516,310" fill="#F97316"/>
+  <!-- Center v4 Retro Camera Crest Emblem -->
+  <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 360 360" x="190" y="152" width="220" height="220" preserveAspectRatio="xMidYMid meet">
+  <title id="wsc-title">Affiliate Gadget Retro Camera Crest Emblem (Dark)</title>
+    <path fill="#FFFFFF" d="M 68 12 H 292 A 56 56 0 0 1 348 68 V 292 A 56 56 0 0 1 292 348 H 68 A 56 56 0 0 1 12 292 V 68 A 56 56 0 0 1 68 12 Z"/>
+    <path fill="#111111" d="M 68 18 H 292 A 50 50 0 0 1 342 68 V 292 A 50 50 0 0 1 292 342 H 68 A 50 50 0 0 1 18 292 V 68 A 50 50 0 0 1 68 18 Z"/>
+    <path fill="#F97316" d="M 70 32 H 290 A 38 38 0 0 1 328 70 V 116 H 32 V 70 A 38 38 0 0 1 70 32 Z"/>
+    <path fill="#111111" d="M 32 126 H 328 V 290 A 38 38 0 0 1 290 328 H 70 A 38 38 0 0 1 32 290 V 126 Z"/>
+    <rect x="70" y="32" width="9" height="84" fill="#FFFFFF"/>
+    <rect x="79" y="32" width="9" height="84" fill="#111111"/>
+    <rect x="280" y="54" width="28" height="28" rx="8" fill="#111111"/>
+    <circle cx="299" cy="63" r="4" fill="#FFFFFF"/>
+    <g transform="translate(113.62,86) scale(0.255)">
+      <path transform="translate(0,0)" fill="#FFFFFF" fill-rule="evenodd" d="M 31 -100 L 51 -100 L 78 0 L 60 0 L 55.14 -18 L 26.86 -18 L 22 0 L 4 0 Z M 41 -70.37 L 31.18 -34 L 50.82 -34 Z"/>
+      <path transform="translate(83.5,0)" fill="#FFFFFF" d="M 6 0 L 6 -100 L 56 -100 L 56 -84 L 24 -84 L 24 -57 L 50 -57 L 50 -41 L 24 -41 L 24 0 Z"/>
+      <path transform="translate(147,0)" fill="#FFFFFF" d="M 6 0 L 6 -100 L 56 -100 L 56 -84 L 24 -84 L 24 -57 L 50 -57 L 50 -41 L 24 -41 L 24 0 Z"/>
+      <path transform="translate(212.5,0)" fill="#FFFFFF" d="M 4 0 L 4 -100 L 22 -100 L 22 0 Z"/>
+      <path transform="translate(246,0)" fill="#FFFFFF" d="M 6 0 L 6 -100 L 24 -100 L 24 -16 L 54 -16 L 54 0 Z"/>
+      <path transform="translate(309.5,0)" fill="#FFFFFF" d="M 4 0 L 4 -100 L 22 -100 L 22 0 Z"/>
+      <path transform="translate(341,0)" fill="#FFFFFF" fill-rule="evenodd" d="M 31 -100 L 51 -100 L 78 0 L 60 0 L 55.14 -18 L 26.86 -18 L 22 0 L 4 0 Z M 41 -70.37 L 31.18 -34 L 50.82 -34 Z"/>
+      <path transform="translate(420.5,0)" fill="#FFFFFF" d="M 2 -100 L 64 -100 L 64 -84 L 42 -84 L 42 0 L 24 0 L 24 -84 L 2 -84 Z"/>
+      <path transform="translate(492,0)" fill="#FFFFFF" d="M 6 0 L 6 -100 L 56 -100 L 56 -84 L 24 -84 L 24 -58 L 50 -58 L 50 -42 L 24 -42 L 24 -16 L 56 -16 L 56 0 Z"/>
+    </g>
+    <circle cx="180" cy="186" r="66" fill="#111111"/>
+    <circle cx="180" cy="186" r="58" fill="#FFFFFF"/>
+    <path fill="#F97316" fill-rule="evenodd" d="M 231 186 A 51 51 0 1 0 129 186 A 51 51 0 1 0 231 186 Z M 225 186 A 45 45 0 1 1 135 186 A 45 45 0 1 1 225 186 Z"/>
+    <g transform="translate(131.3,137.3) scale(0.38)">
+      <path fill="#111111" fill-rule="evenodd" d="M 71 70 L 93 70 L 124.08 186 L 102.08 186 L 96.99 167 L 67.01 167 L 61.92 186 L 39.92 186 Z M 82 111.05 L 91.9 148 L 72.1 148 Z"/>
+      <path fill="#F97316" d="M 216.23 99 A 58 58 0 1 0 223.3 119 L 164 119 L 164 140 L 198.88 140 A 35 35 0 1 1 196.31 110.5 Z"/>
+    </g>
+    <rect x="56" y="262" width="248" height="52" rx="14" fill="#F97316"/>
+    <g transform="translate(96.87,304) scale(0.34)">
+      <path transform="translate(0,0)" fill="#111111" d="M 42 -54 L 80.88 -54 A 39 51.5 0 1 1 75.77 -75.75 L 60.44 -66.90 A 21 35.5 0 1 0 61.76 -38 L 42 -38 Z"/>
+      <path transform="translate(87,0)" fill="#111111" fill-rule="evenodd" d="M 31 -100 L 51 -100 L 78 0 L 60 0 L 55.14 -18 L 26.86 -18 L 22 0 L 4 0 Z M 41 -70.37 L 31.18 -34 L 50.82 -34 Z"/>
+      <path transform="translate(178,0)" fill="#111111" fill-rule="evenodd" d="M 6 0 L 6 -100 L 32 -100 A 40 50 0 0 1 32 0 Z M 24 -84 L 24 -16 L 32 -16 A 22 34 0 0 0 32 -84 Z"/>
+      <path transform="translate(263,0)" fill="#111111" d="M 42 -54 L 80.88 -54 A 39 51.5 0 1 1 75.77 -75.75 L 60.44 -66.90 A 21 35.5 0 1 0 61.76 -38 L 42 -38 Z"/>
+      <path transform="translate(355,0)" fill="#111111" d="M 6 0 L 6 -100 L 56 -100 L 56 -84 L 24 -84 L 24 -58 L 50 -58 L 50 -42 L 24 -42 L 24 -16 L 56 -16 L 56 0 Z"/>
+      <path transform="translate(423,0)" fill="#111111" d="M 2 -100 L 64 -100 L 64 -84 L 42 -84 L 42 0 L 24 0 L 24 -84 L 2 -84 Z"/>
+    </g>
+</svg>
+
+  <!-- QC Passed Pill inside lower white circle -->
+  <rect x="212" y="388" width="176" height="36" rx="18" fill="#EA580C"/>
+  <text x="300" y="411" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="900" letter-spacing="1.2" fill="#FFFFFF" text-anchor="middle">LOLOS QC TEKNISI</text>
+</svg>

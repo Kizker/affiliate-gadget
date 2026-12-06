@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import {
   Headphones,
   MessageSquare,
@@ -120,7 +121,11 @@ export default function AfterSalesDashboardPage() {
   if (guardLoading || loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+        <BrandLottieLoader
+          size={80}
+          variant="ag"
+          label="Memuat dashboard after sales..."
+        />
       </div>
     )
   }

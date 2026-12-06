@@ -333,7 +333,7 @@ export function MobileCatalogView({
       price: item.price,
       originalPrice: item.originalPrice,
       image: item.images?.[0],
-      href: `/gadget/${item.id}`,
+      href: `/gadget/${item.slug || item.id}`,
       conditionBadge: badge.label,
       conditionBadgeColor: badge.color,
       rating: item.rating,
@@ -423,7 +423,7 @@ export function MobileCatalogView({
         </button>
 
         <Link
-          href={`/gadget/${item.id}`}
+          href={`/gadget/${item.slug || item.id}`}
           prefetch={false}
           scroll={true}
           className="flex w-full flex-col gap-1.5 focus:outline-none"

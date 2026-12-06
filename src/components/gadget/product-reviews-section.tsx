@@ -19,13 +19,13 @@ import {
   ChevronUp,
   Sparkles,
   Loader2,
-  Truck,
   PenSquare,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { MediaLightboxModal, MediaItem } from './media-lightbox-modal'
 import { ProductReviewModal } from './product-review-modal'
 import { CustomSelect } from '@/components/ui/custom-select'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 
 interface ProductReviewsSectionProps {
   productId: string
@@ -668,14 +668,14 @@ export function ProductReviewsSection({
           <div
             className={
               compact
-                ? 'py-4 text-center'
-                : 'shadow-xs rounded-3xl border border-slate-200/80 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900'
+                ? 'flex justify-center py-4'
+                : 'shadow-xs flex justify-center rounded-3xl border border-slate-200/80 bg-white p-12 dark:border-slate-800 dark:bg-slate-900'
             }
           >
-            <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin text-orange-500" />
-            <p className="text-xs font-medium text-slate-500">
-              Memuat ulasan pembeli...
-            </p>
+            <BrandLottieLoader
+              size={compact ? 56 : 72}
+              label="Memuat ulasan pembeli..."
+            />
           </div>
         ) : reviews.length === 0 ? (
           compact ? (
@@ -737,92 +737,41 @@ export function ProductReviewsSection({
                   key={review.id}
                   className="shadow-xs w-full min-w-0 max-w-full space-y-4 overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 transition duration-200 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
                 >
-                  {/* 1. Review Author Header & Badges */}
-                  <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-                    <div className="flex min-w-0 max-w-full flex-1 items-center gap-3">
-                      {/* User Monogram Squircle Avatar */}
-                      {review.user?.image ? (
-                        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-2xl border border-slate-200">
-                          <Image
-                            src={review.user.image}
-                            alt="Avatar"
-                            fill
-                            sizes="40px"
-                            className="object-cover"
-                          />
-                        </div>
-                      ) : (
-                        <div
-                          className={`shadow-2xs flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border text-xs font-bold ${colorClass}`}
-                        >
-                          {getMonogram(review.user?.name)}
-                        </div>
-                      )}
+                  {/* 1. Review Author Header (Avatar, Nama, Tanggal & Bintang; Varian full-width 1-2 baris di bawah) */}
+                  <div className="space-y-2">
+                    <div className="flex min-w-0 items-center justify-between gap-3">
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        {/* User Monogram Squircle Avatar */}
+                        {review.user?.image ? (
+                          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-2xl border border-slate-200">
+                            <Image
+                              src={review.user.image}
+                              alt="Avatar"
+                              fill
+                              sizes="40px"
+                              className="object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <div
+                            className={`shadow-2xs flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border text-xs font-bold ${colorClass}`}
+                          >
+                            {getMonogram(review.user?.name)}
+                          </div>
+                        )}
 
-                      <div className="min-w-0 flex-1 overflow-hidden">
-                        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <div className="min-w-0 flex-1">
                           <h3 className="truncate text-xs font-bold text-slate-900 dark:text-white">
                             {maskName(review.user?.name)}
                           </h3>
-                          <span className="py-0.2 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200/50 bg-emerald-50 px-2 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                            <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-600" />
-                            <span>Pembeli Terverifikasi</span>
-                          </span>
-                        </div>
-
-                        <div className="mt-0.5 flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden text-[10.5px] text-slate-500">
-                          <span className="shrink-0 whitespace-nowrap">
+                          <p className="mt-0.5 whitespace-nowrap text-[10.5px] text-slate-500">
                             {formattedDate}
-                          </span>
-                          {(() => {
-                            const rawVariant = review.variantName
-                              ? review.variantName
-                                  .replace(/^Varian:\s*/i, '')
-                                  .trim()
-                              : ''
-                            const prodName =
-                              review.product?.name ||
-                              (reviewScope === 'ETALASE' ? '' : productName) ||
-                              ''
-
-                            let fullProductInfo = ''
-                            if (prodName && rawVariant) {
-                              if (
-                                rawVariant
-                                  .toLowerCase()
-                                  .includes(prodName.toLowerCase())
-                              ) {
-                                fullProductInfo = rawVariant
-                              } else {
-                                fullProductInfo = `${prodName} (${rawVariant})`
-                              }
-                            } else {
-                              fullProductInfo = prodName || rawVariant
-                            }
-
-                            if (!fullProductInfo) return null
-
-                            return (
-                              <>
-                                <span className="shrink-0 text-slate-300 dark:text-slate-700">
-                                  •
-                                </span>
-                                <span
-                                  className="min-w-0 flex-1 truncate whitespace-nowrap font-medium text-slate-600 dark:text-slate-400"
-                                  title={fullProductInfo}
-                                >
-                                  {fullProductInfo}
-                                </span>
-                              </>
-                            )
-                          })()}
+                          </p>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Rating Stars & Logistics Tag */}
-                    <div className="flex flex-col gap-1 sm:items-end">
-                      <div className="flex items-center gap-1 text-amber-400">
+                      {/* Rating Stars */}
+                      <div className="flex shrink-0 items-center gap-0.5 text-amber-400">
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Star
                             key={star}
@@ -834,17 +783,44 @@ export function ProductReviewsSection({
                           />
                         ))}
                       </div>
-
-                      {review.order?.courierCode && (
-                        <span className="flex items-center gap-1 text-[10px] font-semibold text-slate-500">
-                          <Truck className="h-3 w-3 text-orange-500" />
-                          <span>
-                            {review.order.courierCode}{' '}
-                            {review.order.courierService || 'REG'} (Diterima)
-                          </span>
-                        </span>
-                      )}
                     </div>
+
+                    {/* Varian & Produk Dibeli — Full Width di bawah bintang, maks 2 baris tanpa terpotong */}
+                    {(() => {
+                      const rawVariant = review.variantName
+                        ? review.variantName.replace(/^Varian:\s*/i, '').trim()
+                        : ''
+                      const prodName =
+                        review.product?.name ||
+                        (reviewScope === 'ETALASE' ? '' : productName) ||
+                        ''
+
+                      let fullProductInfo = ''
+                      if (prodName && rawVariant) {
+                        if (
+                          rawVariant
+                            .toLowerCase()
+                            .includes(prodName.toLowerCase())
+                        ) {
+                          fullProductInfo = rawVariant
+                        } else {
+                          fullProductInfo = `${prodName} (${rawVariant})`
+                        }
+                      } else {
+                        fullProductInfo = prodName || rawVariant
+                      }
+
+                      if (!fullProductInfo) return null
+
+                      return (
+                        <p
+                          className="line-clamp-2 w-full break-words text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400"
+                          title={fullProductInfo}
+                        >
+                          {fullProductInfo}
+                        </p>
+                      )
+                    })()}
                   </div>
 
                   {/* 2. Review Text Comment */}

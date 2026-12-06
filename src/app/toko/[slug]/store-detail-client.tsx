@@ -134,7 +134,7 @@ export default function StoreDetailClient({
       name: item.name,
       price: item.price,
       image: imageUrl,
-      href: `/gadget/${item.id}`,
+      href: `/gadget/${item.slug || item.id}`,
       storeName: store?.name || 'Toko Resmi',
     })
     if (wasAdded) {
@@ -277,7 +277,7 @@ export default function StoreDetailClient({
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
               {topFlagship ? (
                 <Link
-                  href={`/gadget/${topFlagship.id}${content.hero.targetVariantId ? `?variant=${content.hero.targetVariantId}` : ''}`}
+                  href={`/gadget/${(topFlagship as any).slug || topFlagship.id}${content.hero.targetVariantId ? `?variant=${content.hero.targetVariantId}` : ''}`}
                   aria-label={`Beli sekarang produk unggulan ${topFlagship.name}`}
                   className="rounded-full bg-black px-8 py-3.5 text-xs font-bold text-white shadow-md transition hover:bg-neutral-800 active:scale-95 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
                 >
@@ -308,9 +308,11 @@ export default function StoreDetailClient({
 
       {/* ─────────────────────────────────────────────────────────────
           1B. MOBILE HERO VIEWPORT: LUXURY FLAGSHIP MOBILE EXPERIENCE
+          Selalu penuh 100% sampai dasar layar (100lvh / min-h-100dvh) pada semua jenis HP
+          baik saat navbar browser muncul maupun tersembunyi agar seksi di bawah tidak mengintip
       ───────────────────────────────────────────────────────────── */}
       {showMobile && (
-        <section className="relative flex h-[calc(100dvh-61px)] min-h-[520px] w-full flex-col justify-between overflow-hidden bg-gradient-to-b from-[#F5F6F8] via-[#FAFBFD] to-white pt-5 dark:from-neutral-950 dark:via-neutral-900 dark:to-neutral-950 md:hidden">
+        <section className="relative flex h-[100lvh] min-h-[100dvh] w-full flex-col justify-between overflow-hidden bg-gradient-to-b from-[#F5F6F8] via-[#FAFBFD] to-white pt-5 dark:from-neutral-950 dark:via-neutral-900 dark:to-neutral-950 md:hidden">
           {/* Top: Clean Editorial Typography */}
           <div className="z-10 shrink-0 space-y-2 px-5 text-center">
             {/* Kicker Tag */}
@@ -343,7 +345,7 @@ export default function StoreDetailClient({
             <div className="flex items-center justify-center pt-2">
               {topFlagship ? (
                 <Link
-                  href={`/gadget/${topFlagship.id}${content.hero.targetVariantId ? `?variant=${content.hero.targetVariantId}` : ''}`}
+                  href={`/gadget/${(topFlagship as any).slug || topFlagship.id}${content.hero.targetVariantId ? `?variant=${content.hero.targetVariantId}` : ''}`}
                   aria-label={`Beli sekarang produk unggulan ${topFlagship.name}`}
                   className="rounded-full bg-black px-8 py-3 text-center text-xs font-bold text-white shadow-md transition-transform active:scale-95 dark:bg-white dark:text-black"
                 >
@@ -363,7 +365,7 @@ export default function StoreDetailClient({
           </div>
 
           {/* Center/Bottom: Full-Width Edge-to-Edge Flagship Phones Image */}
-          <div className="relative w-full flex-1 overflow-hidden">
+          <div className="relative min-h-[280px] w-full flex-1 overflow-hidden">
             <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-24 bg-gradient-to-b from-[#FAFBFD] via-[#FAFBFD]/70 to-transparent dark:from-neutral-950 dark:via-neutral-950/70 sm:h-32" />
 
             <Image
@@ -500,7 +502,7 @@ export default function StoreDetailClient({
                     <div className="flex flex-wrap items-center gap-2.5 pt-1.5 sm:gap-5 sm:pt-2">
                       {content.editorial1.campaignProduct ? (
                         <Link
-                          href={`/gadget/${content.editorial1.campaignProduct.id}${content.editorial1.targetVariantId ? `?variant=${content.editorial1.targetVariantId}` : ''}`}
+                          href={`/gadget/${(content.editorial1.campaignProduct as any).slug || content.editorial1.campaignProduct.id}${content.editorial1.targetVariantId ? `?variant=${content.editorial1.targetVariantId}` : ''}`}
                           aria-label={`Beli sekarang produk ${content.editorial1.campaignProduct.name}`}
                           className="rounded-full bg-white px-5 py-2.5 text-xs font-bold text-black shadow-md transition hover:bg-neutral-200 active:scale-95 sm:px-7 sm:py-3"
                         >
@@ -560,7 +562,7 @@ export default function StoreDetailClient({
                     </Link>
                     {content.editorial1.campaignProduct ? (
                       <Link
-                        href={`/gadget/${content.editorial1.campaignProduct.id}${content.editorial1.targetVariantId ? `?variant=${content.editorial1.targetVariantId}` : ''}`}
+                        href={`/gadget/${(content.editorial1.campaignProduct as any).slug || content.editorial1.campaignProduct.id}${content.editorial1.targetVariantId ? `?variant=${content.editorial1.targetVariantId}` : ''}`}
                         aria-label={`Beli produk ${content.editorial1.campaignProduct.name}`}
                         className="rounded-full border border-black bg-transparent px-8 py-2.5 text-xs font-bold text-black transition hover:bg-black hover:text-white dark:border-white dark:text-white dark:hover:bg-white dark:hover:text-black"
                       >
@@ -677,7 +679,7 @@ export default function StoreDetailClient({
                         </button>
 
                         <Link
-                          href={`/gadget/${item.id}`}
+                          href={`/gadget/${item.slug || item.id}`}
                           aria-label={`Lihat detail produk ${item.name}`}
                           className="flex h-full flex-col justify-between focus:outline-none"
                         >

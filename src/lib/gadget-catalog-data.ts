@@ -7,6 +7,7 @@ import type { LiveBannerData } from '@/components/live/live-banner-card'
 
 export interface SlimCatalogItem {
   id: string
+  slug?: string
   name: string
   brand: string
   category?: string
@@ -58,6 +59,7 @@ export function slimCatalogItem(item: any): SlimCatalogItem {
 
   return {
     id: item.id,
+    slug: item.slug || undefined,
     name: item.name,
     brand: item.brand || '',
     category: item.category || 'Smartphone',

@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Navbar } from '@/components/layouts'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import { ChevronLeft, Loader2, MessageSquare } from 'lucide-react'
 import { toast } from 'sonner'
 import { isStoreOperational } from '@/lib/chat-status'
@@ -1742,7 +1743,7 @@ function CustomerChatContent() {
           <Navbar variant="light" />
         </div>
         <div className="flex flex-1 items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+          <BrandLottieLoader size={80} label="Memuat percakapan..." />
         </div>
       </div>
     )
@@ -2005,7 +2006,7 @@ export default function CustomerChatPage() {
             <Navbar variant="light" />
           </div>
           <div className="flex flex-1 items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+            <BrandLottieLoader size={80} label="Memuat percakapan..." />
           </div>
         </div>
       }

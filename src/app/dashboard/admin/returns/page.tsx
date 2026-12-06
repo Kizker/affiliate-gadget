@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSession } from 'next-auth/react'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import {
   RotateCcw,
   CheckCircle2,
@@ -322,7 +323,11 @@ export default function SuperAdminReturnsPage() {
   if (guardLoading || loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+        <BrandLottieLoader
+          size={80}
+          variant="ag"
+          label="Memuat data retur..."
+        />
       </div>
     )
   }

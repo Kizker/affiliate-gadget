@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { usePageGuard } from '@/hooks/use-page-guard'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import {
   Search,
   Plus,
@@ -768,7 +769,7 @@ export default function ProductsPage() {
   if (guardLoading || !isAllowed) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+        <BrandLottieLoader size={80} variant="ag" label="Memuat katalog..." />
       </div>
     )
   }
@@ -1104,7 +1105,7 @@ export default function ProductsPage() {
       {/* Loading state */}
       {loading ? (
         <div className="flex min-h-[40vh] items-center justify-center rounded-2xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900">
-          <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+          <BrandLottieLoader size={76} variant="ag" label="Memuat produk..." />
         </div>
       ) : sortedProducts.length === 0 ? (
         /* Empty State */

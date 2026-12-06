@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 270" width="320" height="270" role="img" aria-labelledby="title">
+  <title id="title">Affiliate Gadget 404 Not Found Illustration</title>
+  <ellipse cx="160" cy="242" rx="92" ry="14" fill="#E4E4E7"/>
+  <rect x="34" y="34" width="252" height="202" rx="28" fill="#FFF7ED" stroke="#FFEDD5" stroke-width="2" stroke-dasharray="10 8"/>
+  <g fill="none" stroke="#EA580C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 24 48 V 24 H 48"/>
+    <path d="M 272 24 H 296 V 48"/>
+    <path d="M 24 222 V 246 H 48"/>
+    <path d="M 272 246 H 296 V 222"/>
+  </g>
+  <g transform=" rotate(-4 156 138) translate(80,62) scale(0.59375)">
+    <!-- 3D subtle back extrusion shadow -->
+    <rect x="20" y="28" width="224" height="224" rx="48" fill="#27272A"/>
+    <!-- Outer obsidian chassis -->
+    <rect x="16" y="16" width="224" height="224" rx="48" fill="#111111"/>
+    <!-- Orange retro top band -->
+    <path fill="#EA580C" d="M 64 28 H 192 A 36 36 0 0 1 228 64 V 96 H 28 V 64 A 36 36 0 0 1 64 28 Z"/>
+    <!-- 3 retro vertical stripes flush on flat top edge -->
+    <rect x="64" y="28" width="9" height="68" fill="#FFFFFF"/>
+    <rect x="73" y="28" width="9" height="68" fill="#111111"/>
+    <rect x="82" y="28" width="9" height="68" fill="#FFFFFF"/>
+    <!-- Viewfinder -->
+    <rect x="178" y="43" width="34" height="34" rx="9" fill="#111111"/>
+    <circle cx="202" cy="53" r="5" fill="#FFFFFF"/>
+    <!-- Lower white body -->
+    <path fill="#FFFFFF" d="M 28 106 H 228 V 192 A 36 36 0 0 1 192 228 H 64 A 36 36 0 0 1 28 192 V 106 Z"/>
+    <!-- Center lens housing -->
+    <circle cx="128" cy="142" r="64" fill="#FFFFFF"/>
+    <circle cx="128" cy="142" r="54" fill="#111111"/>
+    <circle cx="128" cy="142" r="44" fill="none" stroke="#EA580C" stroke-width="8"/>
+    <!-- Crisp geometric '?' inside lens -->
+    <path fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" d="M 114 128 C 114 116 142 116 142 129 C 142 138 128 140 128 150"/>
+    <circle cx="128" cy="166" r="6" fill="#F97316"/>
+  </g>
+  <rect x="206" y="42" width="76" height="38" rx="12" fill="#111111"/>
+  <rect x="208" y="44" width="72" height="34" rx="10" fill="none" stroke="#EA580C" stroke-width="2.5"/>
+  <text x="244" y="67" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="20" font-weight="900" fill="#FFFFFF" text-anchor="middle">404</text>
+  <circle cx="56" cy="76" r="6" fill="#EA580C"/>
+  <circle cx="68" cy="196" r="4.5" fill="#111111"/>
+</svg>

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, RotateCcw, Home } from 'lucide-react'
+import { RotateCcw, Home } from 'lucide-react'
 
 export default function GlobalError({
   error,
@@ -19,9 +19,14 @@ export default function GlobalError({
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-16 text-center dark:bg-slate-950">
       <div className="w-full max-w-md space-y-6">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-red-100 text-red-600 shadow-sm dark:bg-red-950/50 dark:text-red-400">
-          <AlertTriangle className="h-10 w-10" />
-        </div>
+        <img
+          src="/brand/v4/illustrations/v4-state-error.svg"
+          alt="Terjadi Kesalahan Sistem"
+          width={180}
+          height={150}
+          decoding="async"
+          className="mx-auto h-auto w-44 object-contain"
+        />
         <div className="space-y-2">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
             Terjadi Kesalahan Sistem

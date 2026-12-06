@@ -3,16 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
-import {
-  X,
-  Copy,
-  Check,
-  Share2,
-  ShieldCheck,
-  Store,
-  Sparkles,
-  ExternalLink,
-} from 'lucide-react'
+import { X, Copy, Check, Share2, Store, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface ProductShareModalProps {
@@ -77,7 +68,7 @@ export function ProductShareModal({
   const shareUrl =
     typeof window !== 'undefined'
       ? window.location.href
-      : `https://affiliategadget.id/gadget/${product.id}`
+      : `https://affiliategadget.id/gadget/${(product as any).slug || product.id}`
 
   const displayPrice =
     currentPrice || selectedVariant?.price || product.price || 0
@@ -372,12 +363,6 @@ ${shareUrl}`
             </button>
           </div>
         )}
-
-        {/* Perks Footnote */}
-        <div className="mt-4 flex items-center justify-center gap-2 border-t border-slate-100 pt-3 text-[10.5px] font-medium text-slate-400 dark:border-slate-800">
-          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span>Garansi 30 Hari Tukar Unit • Bonus Aksesoris 3-in-1</span>
-        </div>
       </div>
     </div>,
     document.body

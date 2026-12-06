@@ -10,6 +10,7 @@ import {
   MobileTopNav,
   MobileBottomNav,
 } from '@/components/layouts'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import {
   CheckCircle2,
   Package,
@@ -109,7 +110,7 @@ export default function OrderConfirmationPage({
         </div>
 
         <div className="flex flex-1 items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+          <BrandLottieLoader size={84} label="Memuat pesanan..." />
         </div>
 
         <div className="block md:hidden">

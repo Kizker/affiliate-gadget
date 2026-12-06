@@ -377,7 +377,7 @@ export default function RekomendasiClientPage({
                   className="break-inside-avoid"
                 >
                   <Link
-                    href={`/rekomendasi/${mitra.id}`}
+                    href={`/rekomendasi/${(mitra as any).slug || mitra.id}`}
                     className="group relative block overflow-hidden rounded-2xl bg-white shadow-[0_2px_8px_-2px_rgba(0,0,0,0.08)] ring-1 ring-gray-100 transition-all duration-300 hover:shadow-[0_8px_16px_-4px_rgba(0,0,0,0.12)] hover:ring-blue-100"
                   >
                     {/* Image Section */}

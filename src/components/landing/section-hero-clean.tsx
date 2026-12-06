@@ -82,7 +82,7 @@ function buildBestsellers(products: any[]): ShowcaseItem[] {
       rating: typeof p.rating === 'number' ? p.rating : 4.9,
       reviewCount:
         typeof p.totalReview === 'number' ? p.totalReview : p.reviewCount || 25,
-      href: `/gadget/${p.id}`,
+      href: `/gadget/${p.slug || p.id}`,
       badgeType: 'bestseller',
       salesCount: sold,
     }
@@ -142,7 +142,7 @@ function buildPromos(products: any[]): ShowcaseItem[] {
       rating: typeof p.rating === 'number' ? p.rating : 4.9,
       reviewCount:
         typeof p.totalReview === 'number' ? p.totalReview : p.reviewCount || 25,
-      href: `/gadget/${p.id}`,
+      href: `/gadget/${p.slug || p.id}`,
       badge: `-${discPct}% Promo`,
       badgeType: 'promo',
       discountPct: discPct,

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" role="img" aria-labelledby="title">
+  <title id="title">Affiliate Gadget Official PT Ink Stamp (Monochrome)</title>
+    <path fill="#000000" fill-rule="evenodd" d="M 308 160 A 148 148 0 1 0 12 160 A 148 148 0 1 0 308 160 Z M 294 160 A 134 134 0 1 1 26 160 A 134 134 0 1 1 294 160 Z"/>
+    <path fill="#000000" fill-rule="evenodd" d="M 284 160 A 124 124 0 1 0 36 160 A 124 124 0 1 0 284 160 Z M 277 160 A 117 117 0 1 1 43 160 A 117 117 0 1 1 277 160 Z"/>
+    <g transform="translate(64,64) scale(0.75)">
+    <path fill="#000000" fill-rule="evenodd" d="M 72 22 H 184 A 50 50 0 0 1 234 72 V 184 A 50 50 0 0 1 184 234 H 72 A 50 50 0 0 1 22 184 V 72 A 50 50 0 0 1 72 22 Z M 74 44 H 182 A 30 30 0 0 1 212 74 V 182 A 30 30 0 0 1 182 212 H 74 A 30 30 0 0 1 44 182 V 74 A 30 30 0 0 1 74 44 Z"/>
+    <path fill="#000000" d="M 66 60 H 68 A 4 4 0 0 1 72 64 V 82 A 4 4 0 0 1 68 86 H 66 A 4 4 0 0 1 62 82 V 64 A 4 4 0 0 1 66 60 Z"/>
+    <path fill="#000000" d="M 82 60 H 84 A 4 4 0 0 1 88 64 V 82 A 4 4 0 0 1 84 86 H 82 A 4 4 0 0 1 78 82 V 64 A 4 4 0 0 1 82 60 Z"/>
+    <circle cx="186" cy="74" r="12" fill="#000000"/>
+    <path fill="#000000" fill-rule="evenodd" d="M 184 140 A 56 56 0 1 0 72 140 A 56 56 0 1 0 184 140 Z M 172 140 A 44 44 0 1 1 84 140 A 44 44 0 1 1 172 140 Z"/>
+    <g transform="translate(83.2,95.2) scale(0.35)">
+      <path fill="#000000" fill-rule="evenodd" d="M 71 70 L 93 70 L 124.08 186 L 102.08 186 L 96.99 167 L 67.01 167 L 61.92 186 L 39.92 186 Z M 82 111.05 L 91.9 148 L 72.1 148 Z"/>
+      <path fill="#000000" d="M 216.23 99 A 58 58 0 1 0 223.3 119 L 164 119 L 164 140 L 198.88 140 A 35 35 0 1 1 196.31 110.5 Z"/>
+    </g>
+    </g>
+</svg>

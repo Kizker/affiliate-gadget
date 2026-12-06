@@ -131,7 +131,7 @@ function ProductCatalogMiniCard({ item }: { item: any }) {
       price: item.price,
       originalPrice: item.originalPrice,
       image: (item.images && item.images[0]) || '',
-      href: `/gadget/${item.id}`,
+      href: `/gadget/${item.slug || item.id}`,
       rating: item.rating,
       reviewCount: item.totalReview,
       originCity: item.store?.city,
@@ -146,7 +146,11 @@ function ProductCatalogMiniCard({ item }: { item: any }) {
 
   return (
     <div className="shadow-xs relative flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-2.5 transition-all hover:border-slate-200 dark:border-slate-800/90 dark:bg-slate-900">
-      <Link href={`/gadget/${item.id}`} prefetch={false} className="block">
+      <Link
+        href={`/gadget/${item.slug || item.id}`}
+        prefetch={false}
+        className="block"
+      >
         {/* Image Box */}
         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800">
           <Image
@@ -272,7 +276,7 @@ export function ShopeeMobileProductDetail({
         selectedVariant?.image ||
         (product.images && product.images[0]) ||
         '',
-      href: `/gadget/${product.id}`,
+      href: `/gadget/${product.slug || product.id}`,
       rating: product.rating,
       reviewCount: product.totalReview,
       originCity: product.store?.city,
@@ -560,17 +564,23 @@ export function ShopeeMobileProductDetail({
     useState(false)
   const recommendationSentinelRef = useRef<HTMLDivElement | null>(null)
 
-  // Reset pagination when product id changes
+  // Reset pagination when product id changes; ONLY scroll to top on SPA switch to a DIFFERENT product
+  // (NEVER on initial mount / iOS Chrome pull-to-refresh reload, which breaks WKWebView contentInset.top)
+  const prevProductIdRef = useRef<string | undefined>(product?.id)
   useEffect(() => {
     setRecommendationsCount(INITIAL_RECOMMENDATIONS)
-    if (typeof window !== 'undefined' && !window.location.hash) {
-      window.scrollTo({
-        top: 0,
-        left: 0,
-        behavior: 'instant' as ScrollBehavior,
-      })
-      document.documentElement.scrollTop = 0
-      if (document.body) document.body.scrollTop = 0
+    const prevId = prevProductIdRef.current
+    prevProductIdRef.current = product?.id
+
+    if (
+      prevId &&
+      product?.id &&
+      prevId !== product.id &&
+      typeof window !== 'undefined' &&
+      !window.location.hash &&
+      window.scrollY > 0
+    ) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
     }
   }, [product?.id])
 
@@ -1316,60 +1326,67 @@ export function ShopeeMobileProductDetail({
         </div>
       )}
 
-      {/* Floating Scroll To Top Button */}
-      {showBackToTop && !isReviewModalOpen && !isShareModalOpen && (
-        <button
-          type="button"
-          onClick={scrollToTop}
-          className="fixed bottom-20 right-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-white/75 bg-white/80 text-slate-700 shadow-md backdrop-blur-xl transition hover:bg-white dark:border-white/10 dark:bg-slate-900/80 dark:text-slate-200"
-          aria-label="Kembali ke atas"
-        >
-          <ArrowUp className="h-4 w-4" />
-        </button>
-      )}
-
-      {/* 12. Floating Glass Bottom Action Capsule (Simple, Clean & Minimalis) */}
+      {/* 12. Floating Glass Bottom Action Capsule + Scroll To Top Button */}
       {!isReviewModalOpen && !isShareModalOpen && (
         <div className="pointer-events-none fixed bottom-0 left-0 right-0 z-50 px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-1">
-          <div className="pointer-events-auto mx-auto flex w-full max-w-md items-center gap-1.5 rounded-full border border-white/75 bg-white/75 p-1.5 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
-            {/* Chat Icon Button */}
-            <button
-              type="button"
-              onClick={handleChatStore}
-              aria-label="Chat"
-              title="Chat Toko"
-              className="flex h-10 w-11 shrink-0 items-center justify-center rounded-full text-slate-700 transition-all hover:bg-slate-900/5 hover:text-orange-600 active:scale-90 dark:text-slate-200 dark:hover:bg-white/10"
-            >
-              <MessageSquare className="h-[20px] w-[20px]" strokeWidth={1.9} />
-            </button>
+          <div className="mx-auto flex w-full max-w-md flex-col gap-3">
+            {/* Floating Scroll To Top Button — berada di flex-col yang sama di atas kapsul agar kebal perubahan safe-area toolbar Chrome/Safari iOS */}
+            {showBackToTop && (
+              <div className="flex justify-end pr-0.5">
+                <button
+                  type="button"
+                  onClick={scrollToTop}
+                  className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/75 bg-white/80 text-slate-700 shadow-md ring-1 ring-slate-900/[0.06] backdrop-blur-xl transition hover:bg-white active:scale-90 dark:border-white/10 dark:bg-slate-900/80 dark:text-slate-200 dark:ring-white/10"
+                  aria-label="Kembali ke atas"
+                >
+                  <ArrowUp className="h-4 w-4" />
+                </button>
+              </div>
+            )}
 
-            {/* Add To Cart Icon Button */}
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              disabled={isOutOfStock}
-              aria-label="Tambah ke Keranjang"
-              title="Tambah ke Keranjang"
-              className="relative flex h-10 w-11 shrink-0 items-center justify-center rounded-full text-slate-700 transition-all hover:bg-slate-900/5 hover:text-orange-600 active:scale-90 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-white/10"
-            >
-              <ShoppingBag className="h-[20px] w-[20px]" strokeWidth={1.9} />
-              {totalCartCount > 0 && (
-                <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-orange-600 px-1 text-[9px] font-bold text-white ring-2 ring-white/90 dark:ring-slate-900">
-                  {totalCartCount > 99 ? '99+' : totalCartCount}
-                </span>
-              )}
-            </button>
+            <div className="pointer-events-auto flex w-full items-center gap-1.5 rounded-full border border-white/75 bg-white/75 p-1.5 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
+              {/* Chat Icon Button */}
+              <button
+                type="button"
+                onClick={handleChatStore}
+                aria-label="Chat"
+                title="Chat Toko"
+                className="flex h-10 w-11 shrink-0 items-center justify-center rounded-full text-slate-700 transition-all hover:bg-slate-900/5 hover:text-orange-600 active:scale-90 dark:text-slate-200 dark:hover:bg-white/10"
+              >
+                <MessageSquare
+                  className="h-[20px] w-[20px]"
+                  strokeWidth={1.9}
+                />
+              </button>
 
-            {/* Buy Now Pill Button (Solid Orange) */}
-            <button
-              type="button"
-              onClick={handleBuyNow}
-              disabled={isOutOfStock}
-              aria-label="Beli Sekarang"
-              className="flex h-10 flex-1 items-center justify-center rounded-full bg-orange-500 text-sm font-bold text-white shadow-sm shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
-            >
-              {isOutOfStock ? 'Stok Habis' : 'Beli Sekarang'}
-            </button>
+              {/* Add To Cart Icon Button */}
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                disabled={isOutOfStock}
+                aria-label="Tambah ke Keranjang"
+                title="Tambah ke Keranjang"
+                className="relative flex h-10 w-11 shrink-0 items-center justify-center rounded-full text-slate-700 transition-all hover:bg-slate-900/5 hover:text-orange-600 active:scale-90 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-white/10"
+              >
+                <ShoppingBag className="h-[20px] w-[20px]" strokeWidth={1.9} />
+                {totalCartCount > 0 && (
+                  <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-orange-600 px-1 text-[9px] font-bold text-white ring-2 ring-white/90 dark:ring-slate-900">
+                    {totalCartCount > 99 ? '99+' : totalCartCount}
+                  </span>
+                )}
+              </button>
+
+              {/* Buy Now Pill Button (Solid Orange) */}
+              <button
+                type="button"
+                onClick={handleBuyNow}
+                disabled={isOutOfStock}
+                aria-label="Beli Sekarang"
+                className="flex h-10 flex-1 items-center justify-center rounded-full bg-orange-500 text-sm font-bold text-white shadow-sm shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+              >
+                {isOutOfStock ? 'Stok Habis' : 'Beli Sekarang'}
+              </button>
+            </div>
           </div>
         </div>
       )}

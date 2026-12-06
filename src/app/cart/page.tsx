@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Navbar, Footer, MobileTopNav } from '@/components/layouts'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import CartItem from '@/components/cart/cart-item'
 import CartSummary from '@/components/cart/cart-summary'
 import { useCartStore } from '@/lib/store/cart-store'
@@ -109,7 +110,7 @@ export default function CartPage() {
           <Navbar variant="light" />
         </div>
         <div className="flex flex-1 items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+          <BrandLottieLoader size={80} label="Memuat keranjang..." />
         </div>
       </div>
     )
@@ -181,10 +182,15 @@ export default function CartPage() {
             </div>
           ) : items.length === 0 ? (
             /* Empty State */
-            <div className="shadow-xs mx-auto my-8 max-w-md space-y-4 rounded-3xl border border-slate-200/80 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900 sm:p-16">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
-                <ShoppingBag className="h-8 w-8" />
-              </div>
+            <div className="shadow-xs mx-auto my-8 max-w-md space-y-4 rounded-3xl border border-slate-200/80 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900 sm:p-14">
+              <img
+                src="/brand/v4/illustrations/v4-empty-cart.svg"
+                alt="Keranjang Belanja Kosong"
+                width={156}
+                height={130}
+                decoding="async"
+                className="mx-auto h-auto w-40 object-contain"
+              />
               <div>
                 <h2 className="text-lg font-bold text-slate-950 dark:text-white">
                   Keranjang Anda Masih Kosong

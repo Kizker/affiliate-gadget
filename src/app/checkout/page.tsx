@@ -18,6 +18,7 @@ import { loadMidtransSnap } from '@/lib/snap'
 import { useCartStore } from '@/lib/store/cart-store'
 import { Navbar } from '@/components/layouts/navbar'
 import { Footer } from '@/components/layouts/footer'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import {
   AddressModal,
   UserAddressItem,
@@ -1068,7 +1069,7 @@ function CheckoutContent() {
   if (loading || status === 'loading') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+        <BrandLottieLoader size={88} label="Menyiapkan checkout..." />
       </div>
     )
   }
@@ -2245,12 +2246,7 @@ export default function CheckoutPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
-          <div className="flex items-center gap-2 text-slate-500">
-            <Loader2 className="h-6 w-6 animate-spin text-orange-500" />
-            <span className="text-sm font-medium">
-              Memuat proses checkout...
-            </span>
-          </div>
+          <BrandLottieLoader size={88} label="Memuat proses checkout..." />
         </div>
       }
     >

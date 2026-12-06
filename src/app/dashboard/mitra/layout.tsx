@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { AdminLayoutClient } from '@/components/dashboard/admin-layout-client'
-import { Loader2 } from 'lucide-react'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 
 export default function MitraLayout({
   children,
@@ -55,7 +55,7 @@ export default function MitraLayout({
   if (status === 'loading') {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <BrandLottieLoader size={84} variant="ag" label="Memuat dashboard..." />
       </div>
     )
   }
@@ -69,7 +69,7 @@ export default function MitraLayout({
     if (mitraStatus === 'PENDING') {
       return (
         <div className="flex min-h-screen items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+          <BrandLottieLoader size={84} variant="ag" label="Mengalihkan..." />
         </div>
       )
     }

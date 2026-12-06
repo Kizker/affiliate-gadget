@@ -364,6 +364,6 @@ export const config = {
      * - favicon.ico, sitemap.xml, robots.txt, site.webmanifest
      * - Static asset files (.svg, .png, .jpg, .jpeg, .webp, .avif, .ico, .woff2, .mp4, etc.)
      */
-    '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|site.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|bmp|woff|woff2|ttf|eot|mp4|webm|pdf)$).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|site.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|bmp|woff|woff2|ttf|eot|mp4|webm|pdf|json|vtt)$).*)',
   ],
 }

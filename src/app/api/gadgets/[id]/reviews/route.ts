@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
 import { getUserLikedReviewsMap } from '@/lib/review-likes-store'
+import { getEtalaseSlugIndex } from '@/lib/etalase-db'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -35,8 +36,14 @@ export async function GET(
       Math.max(1, parseInt(searchParams.get('limit') || '20'))
     )
 
-    // Deteksi apakah rawId atau etalaseIdParam adalah Etalase
-    const targetEtalaseId = etalaseIdParam || rawId
+    // Deteksi apakah rawId atau etalaseIdParam adalah Etalase (mendukung ID maupun SEO slug)
+    const slugIndex = await getEtalaseSlugIndex()
+    const normalizedRaw = decodeURIComponent(String(rawId || '')).trim()
+    const resolvedFromSlug =
+      slugIndex.slugToId.get(normalizedRaw) ||
+      slugIndex.slugToId.get(normalizedRaw.toLowerCase()) ||
+      null
+    const targetEtalaseId = etalaseIdParam || resolvedFromSlug || rawId
     let etalaseProducts: string[] = []
     let resolvedStoreId = storeIdParam
 

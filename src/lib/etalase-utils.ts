@@ -13,6 +13,7 @@ export interface EtalaseItemRecord {
 
 export interface EvaluatedEtalase {
   id: string
+  slug?: string
   isEtalase: true
   etalaseId: string
   storeId: string

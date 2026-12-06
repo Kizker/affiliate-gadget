@@ -76,13 +76,13 @@ export default function SectionPartners() {
 
             {/* Trust Badges - Compact */}
             <div className="mb-6 flex justify-center gap-2">
-              <div className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 shadow-sm border border-gray-100">
+              <div className="flex items-center gap-1.5 rounded-full border border-gray-100 bg-white px-3 py-2 shadow-sm">
                 <BadgeCheck className="h-4 w-4 text-green-500" />
                 <span className="text-xs font-medium text-gray-700">
                   Terverifikasi
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 shadow-sm border border-gray-100">
+              <div className="flex items-center gap-1.5 rounded-full border border-gray-100 bg-white px-3 py-2 shadow-sm">
                 <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
                 <span className="text-xs font-medium text-gray-700">
                   Rating 4.5+
@@ -92,7 +92,9 @@ export default function SectionPartners() {
 
             {/* Featured Image - After Content */}
             {partners[0] && (
-              <Link href={`/rekomendasi/${partners[0].id}`}>
+              <Link
+                href={`/rekomendasi/${(partners[0] as any).slug || partners[0].id}`}
+              >
                 <div className="mx-auto mb-6 max-w-sm cursor-pointer overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-xl">
                   <div className="relative h-48">
                     <Image
@@ -149,7 +151,10 @@ export default function SectionPartners() {
           >
             <div className="grid grid-cols-2 gap-4">
               {partners.slice(0, 4).map((partner, idx) => (
-                <Link key={partner.id} href={`/rekomendasi/${partner.id}`}>
+                <Link
+                  key={partner.id}
+                  href={`/rekomendasi/${(partner as any).slug || partner.id}`}
+                >
                   <motion.div
                     initial={{ opacity: 0, scale: 0.8 }}
                     whileInView={{ opacity: 1, scale: 1 }}
@@ -213,13 +218,13 @@ export default function SectionPartners() {
             </p>
 
             <div className="mb-8 flex flex-wrap gap-3">
-              <div className="flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-sm border border-gray-100">
+              <div className="flex items-center gap-2 rounded-full border border-gray-100 bg-white px-4 py-2 shadow-sm">
                 <BadgeCheck className="h-5 w-5 text-green-500" />
                 <span className="text-sm font-medium text-gray-700">
                   Terverifikasi
                 </span>
               </div>
-              <div className="flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-sm border border-gray-100">
+              <div className="flex items-center gap-2 rounded-full border border-gray-100 bg-white px-4 py-2 shadow-sm">
                 <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
                 <span className="text-sm font-medium text-gray-700">
                   Rating 4.5+

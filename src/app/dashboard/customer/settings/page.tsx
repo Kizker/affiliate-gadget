@@ -6,6 +6,7 @@ import { useSession, signOut } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Navbar } from '@/components/layouts/navbar'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import { useToast } from '@/hooks/use-toast'
 import { Toaster } from '@/components/ui/toaster'
 import {
@@ -894,12 +895,7 @@ function CustomerSettingsContent() {
       <div className="flex min-h-screen flex-col bg-slate-50/50">
         <Navbar variant="light" />
         <div className="flex flex-1 items-center justify-center pt-20">
-          <div className="flex flex-col items-center gap-3">
-            <Loader2 className="h-7 w-7 animate-spin text-slate-900" />
-            <p className="text-xs font-semibold text-slate-500">
-              Memuat data akun pembeli...
-            </p>
-          </div>
+          <BrandLottieLoader size={84} label="Memuat data akun pembeli..." />
         </div>
       </div>
     )

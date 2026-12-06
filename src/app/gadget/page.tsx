@@ -6,26 +6,60 @@ import GadgetCatalogClient from './gadget-catalog-client'
 
 export const dynamic = 'force-dynamic'
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>
+}): Promise<Metadata> {
   const baseUrl =
     process.env.NEXT_PUBLIC_APP_URL || 'https://affiliategadget.id'
+  const sp = searchParams ? await searchParams : undefined
+  const rawBrand = typeof sp?.brand === 'string' ? sp.brand.trim() : ''
+  const rawSearch = typeof sp?.search === 'string' ? sp.search.trim() : ''
+  const hasBrand = rawBrand && rawBrand.toUpperCase() !== 'ALL'
 
-  const title =
-    'Katalog Gadget Second Original Bergaransi 30 Hari | Affiliate Gadget'
-  const description =
-    'Temukan smartphone & gadget second berkualitas teruji teknisi resmi di jaringan toko fisik Affiliate Gadget. Garansi toko 30 hari tukar unit, bonus 3-in-1 gratis, dan asuransi pengiriman.'
+  const title = rawSearch
+    ? `Jual ${rawSearch} Second Bergaransi 30 Hari | Affiliate Gadget`
+    : hasBrand
+      ? `Jual HP ${rawBrand} Second Original Bergaransi 30 Hari | Affiliate Gadget`
+      : 'Katalog HP & Gadget Second Original Bergaransi 30 Hari | Affiliate Gadget'
+
+  const description = hasBrand
+    ? `Temukan HP & gadget ${rawBrand} second like new original teruji teknisi resmi di Affiliate Gadget. Garansi toko 30 hari tukar unit, bonus 3-in-1 gratis, dan asuransi pengiriman.`
+    : 'Temukan smartphone & gadget second berkualitas teruji teknisi resmi di jaringan toko fisik Affiliate Gadget. Jual iPhone, Samsung, Xiaomi, MacBook second garansi 30 hari tukar unit & bonus 3-in-1.'
+
+  const canonical = hasBrand
+    ? `${baseUrl}/gadget?brand=${encodeURIComponent(rawBrand)}`
+    : `${baseUrl}/gadget`
 
   return {
     title,
     description,
+    keywords: [
+      'katalog hp second',
+      'jual handphone second',
+      'hp bekas bergaransi 30 hari',
+      'iphone second ibox',
+      'samsung second sein',
+      'xiaomi second original',
+      ...(hasBrand
+        ? [
+            `${rawBrand} second`,
+            `jual ${rawBrand} bekas`,
+            `harga ${rawBrand} second`,
+          ]
+        : []),
+      ...(rawSearch ? [rawSearch, `jual ${rawSearch} second`] : []),
+    ],
     alternates: {
-      canonical: `${baseUrl}/gadget`,
+      canonical,
     },
     openGraph: {
       title,
       description,
-      url: `${baseUrl}/gadget`,
+      url: canonical,
       siteName: 'Affiliate Gadget',
+      locale: 'id_ID',
       type: 'website',
     },
   }

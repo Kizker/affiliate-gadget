@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 550" width="900" height="550" role="img" aria-labelledby="title">
+  <title id="title">Affiliate Gadget Official 30-Day Warranty Card</title>
+  <!-- Card Base -->
+  <rect x="0" y="0" width="900" height="550" rx="28" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="2"/>
+  <!-- Left Obsidian Brand Panel -->
+  <path fill="#111111" d="M 28 0 H 344 V 550 H 28 A 28 28 0 0 1 0 522 V 28 A 28 28 0 0 1 28 0 Z"/>
+  <!-- Top Orange Accent Bar across full width -->
+  <path fill="#EA580C" d="M 28 0 H 872 A 28 28 0 0 1 900 28 V 18 H 0 V 28 A 28 28 0 0 1 28 0 Z"/>
+  <rect x="0" y="0" width="900" height="12" fill="#EA580C"/>
+  <!-- Left Panel Content -->
+  <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 959 200" x="34" y="46" width="274" height="60" preserveAspectRatio="xMidYMid meet">
+  <title id="wcl-title">Affiliate Gadget Retro Camera Navbar Lockup (Dark)</title>
+    <g transform="translate(18,18) scale(0.64)">
+    <path fill="#FFFFFF" d="M 64 12 H 192 A 52 52 0 0 1 244 64 V 192 A 52 52 0 0 1 192 244 H 64 A 52 52 0 0 1 12 192 V 64 A 52 52 0 0 1 64 12 Z"/>
+    <path fill="#111111" d="M 64 16 H 192 A 48 48 0 0 1 240 64 V 192 A 48 48 0 0 1 192 240 H 64 A 48 48 0 0 1 16 192 V 64 A 48 48 0 0 1 64 16 Z"/>
+    <path fill="#F97316" d="M 64 28 H 192 A 36 36 0 0 1 228 64 V 96 H 28 V 64 A 36 36 0 0 1 64 28 Z"/>
+    <path fill="#FFFFFF" d="M 28 106 H 228 V 192 A 36 36 0 0 1 192 228 H 64 A 36 36 0 0 1 28 192 V 106 Z"/>
+    <rect x="64" y="28" width="9" height="68" fill="#FFFFFF"/>
+    <rect x="73" y="28" width="9" height="68" fill="#111111"/>
+    <rect x="82" y="28" width="9" height="68" fill="#FFFFFF"/>
+    <rect x="178" y="43" width="34" height="34" rx="9" fill="#111111"/>
+    <circle cx="202" cy="53" r="5.5" fill="#FFFFFF"/>
+    <circle cx="128" cy="142" r="62" fill="#FFFFFF"/>
+    <circle cx="128" cy="142" r="52" fill="#111111"/>
+    <path fill="#F97316" fill-rule="evenodd" d="M 162 142 A 34 34 0 1 0 94 142 A 34 34 0 1 0 162 142 Z M 147 142 A 19 19 0 1 1 109 142 A 19 19 0 1 1 147 142 Z"/>
+    <circle cx="139" cy="131" r="6.5" fill="#FFFFFF"/>
+    </g>
+    <g transform="translate(208,138) scale(0.9)">
+      <path transform="translate(0,0)" fill="#FFFFFF" fill-rule="evenodd" d="M 29 -100 L 45 -100 L 72 0 L 56 0 L 50 -22 L 24 -22 L 18 0 L 2 0 Z M 37 -74 L 27 -36 L 47 -36 Z"/>
+      <path transform="translate(71.5,0)" fill="#FFFFFF" d="M 10 0 L 10 -60 L 2 -60 L 2 -74 L 10 -74 L 10 -78 A 24 24 0 0 1 34 -102 L 38 -102 L 38 -88 L 34 -88 A 10 10 0 0 0 24 -78 L 24 -74 L 36 -74 L 36 -60 L 24 -60 L 24 0 Z"/>
+      <path transform="translate(113,0)" fill="#FFFFFF" d="M 10 0 L 10 -60 L 2 -60 L 2 -74 L 10 -74 L 10 -78 A 24 24 0 0 1 34 -102 L 38 -102 L 38 -88 L 34 -88 A 10 10 0 0 0 24 -78 L 24 -74 L 36 -74 L 36 -60 L 24 -60 L 24 0 Z"/>
+      <path transform="translate(154.5,0)" fill="#FFFFFF" d="M 5 0 L 5 -74 L 19 -74 L 19 0 Z M 12 -102 A 8 8 0 1 1 11.99 -102 Z"/>
+      <path transform="translate(182,0)" fill="#FFFFFF" d="M 5 0 L 5 -102 L 19 -102 L 19 0 Z"/>
+      <path transform="translate(209.5,0)" fill="#FFFFFF" d="M 5 0 L 5 -74 L 19 -74 L 19 0 Z M 12 -102 A 8 8 0 1 1 11.99 -102 Z"/>
+      <path transform="translate(237,0)" fill="#FFFFFF" fill-rule="evenodd" d="M 43 -68.2 L 43 -74 L 57 -74 L 57 0 L 43 0 L 43 -5.8 A 27 37.5 0 1 1 43 -68.2 Z M 28 -60 A 13 23 0 1 0 28.01 -60 Z"/>
+      <path transform="translate(301.5,0)" fill="#FFFFFF" d="M 10 -96 L 24 -96 L 24 -74 L 36 -74 L 36 -60 L 24 -60 L 24 -19 A 6 6 0 0 0 30 -13 L 36 -13 L 36 0 L 26 0 A 16 16 0 0 1 10 -16 L 10 -60 L 2 -60 L 2 -74 L 10 -74 Z"/>
+      <path transform="translate(342,0)" fill="#FFFFFF" fill-rule="evenodd" d="M 56.6 -31 L 15 -31 A 14 23.5 0 0 0 40 -17.5 L 51 -11 A 28 37.5 0 1 1 56.6 -31 Z M 42.3 -44 L 15.7 -44 A 14 23.5 0 0 1 42.3 -44 Z"/>
+    </g>
+    <g transform="translate(583.8,138) scale(0.9)">
+      <path transform="translate(0,0)" fill="#F97316" d="M 39 -54 L 75.9 -54 A 37 51 0 1 1 70.4 -77.0 L 57.7 -69.1 A 22 36 0 1 0 60.1 -40 L 39 -40 Z"/>
+      <path transform="translate(80.5,0)" fill="#F97316" fill-rule="evenodd" d="M 43 -68.2 L 43 -74 L 57 -74 L 57 0 L 43 0 L 43 -5.8 A 27 37.5 0 1 1 43 -68.2 Z M 28 -60 A 13 23 0 1 0 28.01 -60 Z"/>
+      <path transform="translate(145,0)" fill="#F97316" fill-rule="evenodd" d="M 43 -68.2 L 43 -102 L 57 -102 L 57 0 L 43 0 L 43 -5.8 A 27 37.5 0 1 1 43 -68.2 Z M 28 -60 A 13 23 0 1 0 28.01 -60 Z"/>
+      <path transform="translate(209.5,0)" fill="#F97316" fill-rule="evenodd" d="M 43 -68.2 L 43 -74 L 57 -74 L 57 4 A 24 24 0 0 1 12 16 L 23 9 A 10 10 0 0 0 43 4 L 43 -5.8 A 27 37.5 0 1 1 43 -68.2 Z M 28 -60 A 13 23 0 1 0 28.01 -60 Z"/>
+      <path transform="translate(275,0)" fill="#F97316" fill-rule="evenodd" d="M 56.6 -31 L 15 -31 A 14 23.5 0 0 0 40 -17.5 L 51 -11 A 28 37.5 0 1 1 56.6 -31 Z M 42.3 -44 L 15.7 -44 A 14 23.5 0 0 1 42.3 -44 Z"/>
+      <path transform="translate(336.5,0)" fill="#F97316" d="M 10 -96 L 24 -96 L 24 -74 L 36 -74 L 36 -60 L 24 -60 L 24 -19 A 6 6 0 0 0 30 -13 L 36 -13 L 36 0 L 26 0 A 16 16 0 0 1 10 -16 L 10 -60 L 2 -60 L 2 -74 L 10 -74 Z"/>
+    </g>
+</svg>
+
+  <rect x="34" y="132" width="194" height="32" rx="16" fill="#EA580C"/>
+  <text x="131" y="153" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="900" letter-spacing="1.2" fill="#FFFFFF" text-anchor="middle">KARTU GARANSI RESMI</text>
+  <text x="34" y="220" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="38" font-weight="900" fill="#FFFFFF">30 Hari</text>
+  <text x="34" y="262" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="28" font-weight="800" fill="#F97316">Tukar Unit Baru</text>
+  <text x="34" y="308" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="500" fill="#A1A1AA">Jaminan penuh unit like new lolos QC</text>
+  <text x="34" y="328" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="500" fill="#A1A1AA">teknisi resmi jaringan toko Multi-PT.</text>
+  <!-- 3 Checklist Guarantees -->
+  <circle cx="44" cy="382" r="5" fill="#F97316"/>
+  <text x="58" y="387" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Tukar Unit / Refund Transparan</text>
+  <circle cx="44" cy="412" r="5" fill="#F97316"/>
+  <text x="58" y="417" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Bonus Aksesoris Lengkap 3-in-1</text>
+  <circle cx="44" cy="442" r="5" fill="#F97316"/>
+  <text x="58" y="447" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Prioritas Servis LCD Kilat 2 Jam</text>
+  <text x="34" y="514" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#71717A">affiliategadget.com · Layanan After-Sales</text>
+
+  <!-- Right Panel: Form Fields for Store Stamp & IMEI -->
+  <text x="384" y="68" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="900" letter-spacing="1.4" fill="#EA580C">DATA UNIT &amp; VERIFIKASI TOKO</text>
+  <line x1="384" y1="84" x2="862" y2="84" stroke="#E4E4E7" stroke-width="2"/>
+
+  <text x="384" y="122" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#71717A">MODEL GADGET &amp; VARIAN</text>
+  <rect x="384" y="132" width="478" height="44" rx="10" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1.5"/>
+
+  <text x="384" y="206" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#71717A">NOMOR IMEI / SERIAL NUMBER</text>
+  <rect x="384" y="216" width="478" height="44" rx="10" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1.5"/>
+
+  <text x="384" y="290" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#71717A">NO. PESANAN</text>
+  <rect x="384" y="300" width="228" height="44" rx="10" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1.5"/>
+
+  <text x="634" y="290" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#71717A">TANGGAL PEMBELIAN</text>
+  <rect x="634" y="300" width="228" height="44" rx="10" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1.5"/>
+
+  <text x="384" y="374" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#71717A">TOKO CABANG / BADAN USAHA PT</text>
+  <rect x="384" y="384" width="320" height="58" rx="10" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1.5"/>
+
+  <!-- Official Seal Stamp Placeholder Bottom Right -->
+  <rect x="722" y="370" width="140" height="140" rx="16" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 320 320" x="740" y="382" width="104" height="104" preserveAspectRatio="xMidYMid meet">
+  <title id="wcs-title">Affiliate Gadget Circular Camera AG Seal (Color)</title>
+    <path fill="#111111" fill-rule="evenodd" d="M 308 160 A 148 148 0 1 0 12 160 A 148 148 0 1 0 308 160 Z M 294 160 A 134 134 0 1 1 26 160 A 134 134 0 1 1 294 160 Z"/>
+    <path fill="#EA580C" fill-rule="evenodd" d="M 284 160 A 124 124 0 1 0 36 160 A 124 124 0 1 0 284 160 Z M 277 160 A 117 117 0 1 1 43 160 A 117 117 0 1 1 277 160 Z"/>
+    <g transform="translate(64,64) scale(0.75)">
+    <path fill="#111111" fill-rule="evenodd" d="M 72 22 H 184 A 50 50 0 0 1 234 72 V 184 A 50 50 0 0 1 184 234 H 72 A 50 50 0 0 1 22 184 V 72 A 50 50 0 0 1 72 22 Z M 74 44 H 182 A 30 30 0 0 1 212 74 V 182 A 30 30 0 0 1 182 212 H 74 A 30 30 0 0 1 44 182 V 74 A 30 30 0 0 1 74 44 Z"/>
+    <path fill="#EA580C" d="M 66 60 H 68 A 4 4 0 0 1 72 64 V 82 A 4 4 0 0 1 68 86 H 66 A 4 4 0 0 1 62 82 V 64 A 4 4 0 0 1 66 60 Z"/>
+    <path fill="#111111" d="M 82 60 H 84 A 4 4 0 0 1 88 64 V 82 A 4 4 0 0 1 84 86 H 82 A 4 4 0 0 1 78 82 V 64 A 4 4 0 0 1 82 60 Z"/>
+    <circle cx="186" cy="74" r="12" fill="#EA580C"/>
+    <path fill="#EA580C" fill-rule="evenodd" d="M 184 140 A 56 56 0 1 0 72 140 A 56 56 0 1 0 184 140 Z M 172 140 A 44 44 0 1 1 84 140 A 44 44 0 1 1 172 140 Z"/>
+    <g transform="translate(83.2,95.2) scale(0.35)">
+      <path fill="#111111" fill-rule="evenodd" d="M 71 70 L 93 70 L 124.08 186 L 102.08 186 L 96.99 167 L 67.01 167 L 61.92 186 L 39.92 186 Z M 82 111.05 L 91.9 148 L 72.1 148 Z"/>
+      <path fill="#EA580C" d="M 216.23 99 A 58 58 0 1 0 223.3 119 L 164 119 L 164 140 L 198.88 140 A 35 35 0 1 1 196.31 110.5 Z"/>
+    </g>
+    </g>
+</svg>
+
+  <text x="792" y="502" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="10" font-weight="800" fill="#EA580C" text-anchor="middle">STEMPEL RESMI PT</text>
+
+  <text x="384" y="486" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" fill="#71717A">Simpan kartu &amp; jaga keutuhan segel boks untuk klaim</text>
+  <text x="384" y="504" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" fill="#71717A">garansi 30 hari melalui dashboard pesanan Anda.</text>
+</svg>

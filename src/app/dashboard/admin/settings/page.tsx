@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { useSession } from 'next-auth/react'
 
 import { usePageGuard } from '@/hooks/use-page-guard'
+import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import { validateAndCompressImage } from '@/lib/media-upload-client'
 import { normalizeToLocalPhone } from '@/lib/utils'
 import {
@@ -891,7 +892,11 @@ export default function AdminSettingsPage() {
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+        <BrandLottieLoader
+          size={80}
+          variant="ag"
+          label="Memuat pengaturan..."
+        />
       </div>
     )
   }
