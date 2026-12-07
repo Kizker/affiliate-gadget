@@ -396,7 +396,9 @@ export default async function MitraDetailPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(mitraSchema) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(mitraSchema).replace(/</g, '\\u003c'),
+        }}
       />
       <Suspense fallback={<MitraDetailLoading />}>
         <MitraDetailClient

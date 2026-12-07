@@ -363,6 +363,11 @@ export async function GET(request: Request) {
     // ─────────────────────────────────────────────────────────────
     // POPULATE PRODUCT DATA ROWS (Row 3+)
     // ─────────────────────────────────────────────────────────────
+    const safeExcelStr = (val: unknown): string => {
+      const s = String(val ?? '')
+      return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s
+    }
+
     products.forEach((prod) => {
       const specs = (prod.specs as any) || {}
       // Ensure Kode Produk is an authentic Shopee ID (never a raw CUID)
@@ -388,11 +393,11 @@ export async function GET(request: Request) {
 
           const row = worksheet.addRow({
             kodeProduk: shopeeId,
-            namaProduk: prod.name,
+            namaProduk: safeExcelStr(prod.name),
             kodeVariasi: varCode,
-            namaVariasi: v.name,
-            skuInduk: prodModel,
-            sku: variantSku,
+            namaVariasi: safeExcelStr(v.name),
+            skuInduk: safeExcelStr(prodModel),
+            sku: safeExcelStr(variantSku),
             harga: Number(v.price) || 0,
             costPrice: v.costPrice ?? prod.costPrice ?? '',
             gtin: '',
@@ -410,11 +415,11 @@ export async function GET(request: Request) {
         const singleSku = generateSmartSku(prod.name, '', prodModel)
         const row = worksheet.addRow({
           kodeProduk: shopeeId,
-          namaProduk: prod.name,
+          namaProduk: safeExcelStr(prod.name),
           kodeVariasi: '',
           namaVariasi: '',
-          skuInduk: prodModel,
-          sku: singleSku,
+          skuInduk: safeExcelStr(prodModel),
+          sku: safeExcelStr(singleSku),
           harga: Number(prod.price) || 0,
           costPrice: prod.costPrice ?? '',
           gtin: '',

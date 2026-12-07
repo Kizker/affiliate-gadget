@@ -115,11 +115,16 @@ export const authConfig = {
 
       try {
         const parsed = new URL(url)
+        const allowedOrigin = new URL(cleanBase).origin
         if (
           parsed.origin.includes('0.0.0.0') ||
           parsed.origin.startsWith('http://app:')
         ) {
           return `${cleanBase.replace(/\/$/, '')}${parsed.pathname}${parsed.search}`
+        }
+        // Security: Prevent Open Redirect — only allow same-origin redirect targets
+        if (parsed.origin !== allowedOrigin) {
+          return cleanBase
         }
         return url
       } catch {

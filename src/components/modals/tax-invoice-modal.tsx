@@ -92,7 +92,9 @@ export default function TaxInvoiceModal({
     year: 'numeric',
   }).format(orderDate)
 
-  const nsfp = order ? generateTaxInvoiceNumber(order.orderNumber, orderDate) : ''
+  const nsfp = order
+    ? generateTaxInvoiceNumber(order.orderNumber, orderDate)
+    : ''
 
   useEffect(() => {
     if (!nsfp) return
@@ -160,14 +162,35 @@ export default function TaxInvoiceModal({
       printableRef.current.scrollTop = 0
     }
 
+    const escapeHtml = (val: unknown): string =>
+      String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+
+    const safeOrderNumber = escapeHtml(order.orderNumber)
+    const safeNsfp = escapeHtml(nsfp)
+    const safeSellerCompany = escapeHtml(sellerCompany)
+    const safeSellerCity = escapeHtml(sellerCity)
+    const safeSellerAddress = escapeHtml(sellerAddress)
+    const safeSellerNpwp = escapeHtml(sellerNpwp)
+    const safeBuyerName = escapeHtml(buyerName)
+    const safeBuyerAddress = escapeHtml(buyerAddress)
+    const safeBuyerNpwp = escapeHtml(buyerNpwp)
+
     const itemsHtml = order.items
       .map((item, idx) => {
-        const itemName =
+        const itemName = escapeHtml(
           item.product?.name ||
-          item.service?.name ||
-          item.rentalItem?.name ||
-          'Gadget Smartphone'
-        const variantDesc = item.variantName ? ` (${item.variantName})` : ''
+            item.service?.name ||
+            item.rentalItem?.name ||
+            'Gadget Smartphone'
+        )
+        const variantDesc = item.variantName
+          ? ` (${escapeHtml(item.variantName)})`
+          : ''
         const itemTotal = item.price * (item.quantity || 1)
         return `
           <tr style="border-bottom: 1px solid #cbd5e1;">
@@ -191,7 +214,7 @@ export default function TaxInvoiceModal({
       <html lang="id">
         <head>
           <meta charset="utf-8">
-          <title>Faktur-Pajak-${order.orderNumber}</title>
+          <title>Faktur-Pajak-${safeOrderNumber}</title>
           <style>
             @page {
               size: A4 portrait;
@@ -295,7 +318,7 @@ export default function TaxInvoiceModal({
             <!-- Header Dokumen -->
             <div class="header">
               <h1>FAKTUR PAJAK</h1>
-              <p>Kode dan Nomor Seri Faktur Pajak : ${nsfp}</p>
+              <p>Kode dan Nomor Seri Faktur Pajak : ${safeNsfp}</p>
             </div>
 
             <!-- Bagian 1: Pengusaha Kena Pajak -->
@@ -306,17 +329,17 @@ export default function TaxInvoiceModal({
                   <tr>
                     <td style="width: 85px; font-weight: 500;">Nama</td>
                     <td style="width: 12px; text-align: center;">:</td>
-                    <td style="font-weight: bold;">${sellerCompany}</td>
+                    <td style="font-weight: bold;">${safeSellerCompany}</td>
                   </tr>
                   <tr>
                     <td style="width: 85px; font-weight: 500;">Alamat</td>
                     <td style="width: 12px; text-align: center;">:</td>
-                    <td>${sellerAddress}</td>
+                    <td>${safeSellerAddress}</td>
                   </tr>
                   <tr>
                     <td style="width: 85px; font-weight: 500;">NPWP</td>
                     <td style="width: 12px; text-align: center;">:</td>
-                    <td style="font-family: monospace; font-weight: 600;">${sellerNpwp}</td>
+                    <td style="font-family: monospace; font-weight: 600;">${safeSellerNpwp}</td>
                   </tr>
                 </table>
               </div>
@@ -330,17 +353,17 @@ export default function TaxInvoiceModal({
                   <tr>
                     <td style="width: 85px; font-weight: 500;">Nama</td>
                     <td style="width: 12px; text-align: center;">:</td>
-                    <td style="font-weight: bold;">${buyerName}</td>
+                    <td style="font-weight: bold;">${safeBuyerName}</td>
                   </tr>
                   <tr>
                     <td style="width: 85px; font-weight: 500;">Alamat</td>
                     <td style="width: 12px; text-align: center;">:</td>
-                    <td>${buyerAddress}</td>
+                    <td>${safeBuyerAddress}</td>
                   </tr>
                   <tr>
                     <td style="width: 85px; font-weight: 500;">NPWP / NIK</td>
                     <td style="width: 12px; text-align: center;">:</td>
-                    <td style="font-family: monospace; font-weight: 600;">${buyerNpwp}</td>
+                    <td style="font-family: monospace; font-weight: 600;">${safeBuyerNpwp}</td>
                   </tr>
                 </table>
               </div>
@@ -413,20 +436,20 @@ export default function TaxInvoiceModal({
                       <div style="font-size: 8px; font-family: monospace; line-height: 1.3;">
                         <div style="font-weight: bold; color: #000;">VALIDASI DJP</div>
                         <div style="color: #475569;">Scan QR untuk verifikasi NSFP</div>
-                        <div style="color: #64748b; font-size: 7.5px;">Ref: #${order.orderNumber}</div>
+                        <div style="color: #64748b; font-size: 7.5px;">Ref: #${safeOrderNumber}</div>
                       </div>
                     </div>
                   </td>
                   <td style="width: 42%; text-align: right; font-size: 9px; line-height: 1.35;">
-                    <div>${sellerCity}, ${formattedDate}</div>
-                    <div style="font-weight: bold; margin-top: 1px;">${sellerCompany}</div>
+                    <div>${safeSellerCity}, ${escapeHtml(formattedDate)}</div>
+                    <div style="font-weight: bold; margin-top: 1px;">${safeSellerCompany}</div>
                     <div style="margin: 5px 0;">
                       <span style="border: 1px solid #cbd5e1; background-color: #f8fafc; padding: 2px 5px; font-size: 7.5px; font-family: monospace; color: #475569;">
                         [DITANDATANGANI SECARA ELEKTRONIK]
                       </span>
                     </div>
                     <div style="font-size: 8px; font-family: monospace; color: #475569;">
-                      NPWP: ${sellerNpwp}
+                      NPWP: ${safeSellerNpwp}
                     </div>
                   </td>
                 </tr>
@@ -505,7 +528,7 @@ export default function TaxInvoiceModal({
   return createPortal(
     <div
       id="tax-invoice-portal-root"
-      className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/75 p-2 sm:p-4 backdrop-blur-xs duration-200 animate-in fade-in overflow-y-auto pointer-events-auto print:static print:inset-auto print:z-auto print:block print:p-0 print:bg-white print:overflow-visible"
+      className="backdrop-blur-xs pointer-events-auto fixed inset-0 z-[99999] flex items-center justify-center overflow-y-auto bg-slate-950/75 p-2 duration-200 animate-in fade-in sm:p-4 print:static print:inset-auto print:z-auto print:block print:overflow-visible print:bg-white print:p-0"
       onClick={onClose}
     >
       {/* Fallback Print Stylesheet jika user menekan shortcut browser Ctrl+P */}
@@ -593,12 +616,12 @@ export default function TaxInvoiceModal({
 
       <div
         onClick={(e) => e.stopPropagation()}
-        className="tax-invoice-modal-card pointer-events-auto relative my-auto flex max-h-[88vh] w-full max-w-2xl sm:max-w-[760px] flex-col overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 print:max-h-none print:w-full print:rounded-none print:border-none print:bg-white print:p-0 print:shadow-none"
+        className="tax-invoice-modal-card pointer-events-auto relative my-auto flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:max-w-[760px] print:max-h-none print:w-full print:rounded-none print:border-none print:bg-white print:p-0 print:shadow-none"
       >
         {/* Top Control Bar (Hidden on Print) */}
         <div className="print-hide flex shrink-0 items-center justify-between border-b border-slate-200 bg-slate-100/90 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/90">
           <div className="flex items-center gap-2">
-            <span className="inline-block h-2 w-2 rounded-full bg-emerald-600 animate-pulse" />
+            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-600" />
             <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
               Format Standar DJP RI (PER-03/PJ/2022)
             </span>
@@ -616,7 +639,7 @@ export default function TaxInvoiceModal({
             <button
               onClick={onClose}
               type="button"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               title="Tutup Faktur Pajak"
             >
               <X className="h-4 w-4" />
@@ -627,42 +650,78 @@ export default function TaxInvoiceModal({
         {/* Printable Paper Canvas (Format Resmi Lampiran PER-03/PJ/2022) */}
         <div
           ref={printableRef}
-          className="tax-invoice-scroll-area flex-1 overflow-y-auto p-4 sm:p-7 font-sans text-xs text-black bg-white dark:bg-white dark:text-black print:overflow-visible print:p-0"
+          className="tax-invoice-scroll-area flex-1 overflow-y-auto bg-white p-4 font-sans text-xs text-black dark:bg-white dark:text-black sm:p-7 print:overflow-visible print:p-0"
         >
           {/* Box Terluar Standar Dokumen DJP */}
           <div className="tax-invoice-box border border-black">
             {/* Header: FAKTUR PAJAK & NSFP */}
-            <div className="p-2 sm:p-2.5 text-center border-b border-black">
-              <h1 className="text-base sm:text-lg font-bold tracking-wider uppercase text-black">
+            <div className="border-b border-black p-2 text-center sm:p-2.5">
+              <h1 className="text-base font-bold uppercase tracking-wider text-black sm:text-lg">
                 FAKTUR PAJAK
               </h1>
-              <p className="mt-0.5 font-mono text-[11px] sm:text-xs font-semibold text-black">
+              <p className="mt-0.5 font-mono text-[11px] font-semibold text-black sm:text-xs">
                 Kode dan Nomor Seri Faktur Pajak : {nsfp}
               </p>
             </div>
 
             {/* Bagian 1: Pengusaha Kena Pajak (Penjual) */}
             <div className="border-b border-black">
-              <div className="bg-slate-100 px-3 py-1 font-bold text-[10px] sm:text-[11px] border-b border-black text-black">
+              <div className="border-b border-black bg-slate-100 px-3 py-1 text-[10px] font-bold text-black sm:text-[11px]">
                 Pengusaha Kena Pajak
               </div>
-              <div className="p-2.5 text-[10px] sm:text-[11px] text-black font-sans">
+              <div className="p-2.5 font-sans text-[10px] text-black sm:text-[11px]">
                 <table className="w-full border-collapse">
                   <tbody>
                     <tr>
-                      <td style={{ width: '90px' }} className="py-0.5 align-top font-medium text-slate-800">Nama</td>
-                      <td style={{ width: '15px' }} className="py-0.5 align-top text-center">:</td>
-                      <td className="py-0.5 align-top font-bold text-black">{sellerCompany}</td>
+                      <td
+                        style={{ width: '90px' }}
+                        className="py-0.5 align-top font-medium text-slate-800"
+                      >
+                        Nama
+                      </td>
+                      <td
+                        style={{ width: '15px' }}
+                        className="py-0.5 text-center align-top"
+                      >
+                        :
+                      </td>
+                      <td className="py-0.5 align-top font-bold text-black">
+                        {sellerCompany}
+                      </td>
                     </tr>
                     <tr>
-                      <td style={{ width: '90px' }} className="py-0.5 align-top font-medium text-slate-800">Alamat</td>
-                      <td style={{ width: '15px' }} className="py-0.5 align-top text-center">:</td>
-                      <td className="py-0.5 align-top text-black">{sellerAddress}</td>
+                      <td
+                        style={{ width: '90px' }}
+                        className="py-0.5 align-top font-medium text-slate-800"
+                      >
+                        Alamat
+                      </td>
+                      <td
+                        style={{ width: '15px' }}
+                        className="py-0.5 text-center align-top"
+                      >
+                        :
+                      </td>
+                      <td className="py-0.5 align-top text-black">
+                        {sellerAddress}
+                      </td>
                     </tr>
                     <tr>
-                      <td style={{ width: '90px' }} className="py-0.5 align-top font-medium text-slate-800">NPWP</td>
-                      <td style={{ width: '15px' }} className="py-0.5 align-top text-center">:</td>
-                      <td className="py-0.5 align-top font-mono font-semibold text-black">{sellerNpwp}</td>
+                      <td
+                        style={{ width: '90px' }}
+                        className="py-0.5 align-top font-medium text-slate-800"
+                      >
+                        NPWP
+                      </td>
+                      <td
+                        style={{ width: '15px' }}
+                        className="py-0.5 text-center align-top"
+                      >
+                        :
+                      </td>
+                      <td className="py-0.5 align-top font-mono font-semibold text-black">
+                        {sellerNpwp}
+                      </td>
                     </tr>
                   </tbody>
                 </table>
@@ -671,26 +730,62 @@ export default function TaxInvoiceModal({
 
             {/* Bagian 2: Pembeli Barang Kena Pajak / Penerima Jasa Kena Pajak */}
             <div className="border-b border-black">
-              <div className="bg-slate-100 px-3 py-1 font-bold text-[10px] sm:text-[11px] border-b border-black text-black">
+              <div className="border-b border-black bg-slate-100 px-3 py-1 text-[10px] font-bold text-black sm:text-[11px]">
                 Pembeli Barang Kena Pajak / Penerima Jasa Kena Pajak
               </div>
-              <div className="p-2.5 text-[10px] sm:text-[11px] text-black font-sans">
+              <div className="p-2.5 font-sans text-[10px] text-black sm:text-[11px]">
                 <table className="w-full border-collapse">
                   <tbody>
                     <tr>
-                      <td style={{ width: '90px' }} className="py-0.5 align-top font-medium text-slate-800">Nama</td>
-                      <td style={{ width: '15px' }} className="py-0.5 align-top text-center">:</td>
-                      <td className="py-0.5 align-top font-bold text-black">{buyerName}</td>
+                      <td
+                        style={{ width: '90px' }}
+                        className="py-0.5 align-top font-medium text-slate-800"
+                      >
+                        Nama
+                      </td>
+                      <td
+                        style={{ width: '15px' }}
+                        className="py-0.5 text-center align-top"
+                      >
+                        :
+                      </td>
+                      <td className="py-0.5 align-top font-bold text-black">
+                        {buyerName}
+                      </td>
                     </tr>
                     <tr>
-                      <td style={{ width: '90px' }} className="py-0.5 align-top font-medium text-slate-800">Alamat</td>
-                      <td style={{ width: '15px' }} className="py-0.5 align-top text-center">:</td>
-                      <td className="py-0.5 align-top text-black">{buyerAddress}</td>
+                      <td
+                        style={{ width: '90px' }}
+                        className="py-0.5 align-top font-medium text-slate-800"
+                      >
+                        Alamat
+                      </td>
+                      <td
+                        style={{ width: '15px' }}
+                        className="py-0.5 text-center align-top"
+                      >
+                        :
+                      </td>
+                      <td className="py-0.5 align-top text-black">
+                        {buyerAddress}
+                      </td>
                     </tr>
                     <tr>
-                      <td style={{ width: '90px' }} className="py-0.5 align-top font-medium text-slate-800">NPWP / NIK</td>
-                      <td style={{ width: '15px' }} className="py-0.5 align-top text-center">:</td>
-                      <td className="py-0.5 align-top font-mono font-semibold text-black">{buyerNpwp}</td>
+                      <td
+                        style={{ width: '90px' }}
+                        className="py-0.5 align-top font-medium text-slate-800"
+                      >
+                        NPWP / NIK
+                      </td>
+                      <td
+                        style={{ width: '15px' }}
+                        className="py-0.5 text-center align-top"
+                      >
+                        :
+                      </td>
+                      <td className="py-0.5 align-top font-mono font-semibold text-black">
+                        {buyerNpwp}
+                      </td>
                     </tr>
                   </tbody>
                 </table>
@@ -699,14 +794,22 @@ export default function TaxInvoiceModal({
 
             {/* Bagian 3: Tabel Penyerahan BKP / JKP */}
             <div className="border-b border-black">
-              <table className="w-full text-[10px] sm:text-[11px] border-collapse">
+              <table className="w-full border-collapse text-[10px] sm:text-[11px]">
                 <thead>
-                  <tr className="border-b border-black bg-slate-100 text-black text-center font-bold">
-                    <th style={{ width: '38px' }} className="py-1.5 px-2 border-r border-black">No.</th>
-                    <th className="py-1.5 px-3 border-r border-black text-left">
+                  <tr className="border-b border-black bg-slate-100 text-center font-bold text-black">
+                    <th
+                      style={{ width: '38px' }}
+                      className="border-r border-black px-2 py-1.5"
+                    >
+                      No.
+                    </th>
+                    <th className="border-r border-black px-3 py-1.5 text-left">
                       Nama Barang Kena Pajak / Jasa Kena Pajak
                     </th>
-                    <th style={{ width: '210px' }} className="py-1.5 px-3 text-right">
+                    <th
+                      style={{ width: '210px' }}
+                      className="px-3 py-1.5 text-right"
+                    >
                       Harga Jual / Penggantian / Uang Muka / Termin (Rp)
                     </th>
                   </tr>
@@ -725,20 +828,20 @@ export default function TaxInvoiceModal({
 
                     return (
                       <tr key={idx} className="border-b border-slate-200">
-                        <td className="py-1.5 px-2 border-r border-black text-center align-top font-mono">
+                        <td className="border-r border-black px-2 py-1.5 text-center align-top font-mono">
                           {idx + 1}
                         </td>
-                        <td className="py-1.5 px-3 border-r border-black align-top">
+                        <td className="border-r border-black px-3 py-1.5 align-top">
                           <p className="font-semibold text-black">
                             {itemName}
                             {variantDesc}
                           </p>
-                          <p className="text-[9.5px] text-slate-600 font-mono">
+                          <p className="font-mono text-[9.5px] text-slate-600">
                             {item.quantity || 1} Unit x Rp{' '}
                             {formatNumber(item.price)}
                           </p>
                         </td>
-                        <td className="py-1.5 px-3 text-right align-top font-mono font-medium text-black">
+                        <td className="px-3 py-1.5 text-right align-top font-mono font-medium text-black">
                           {formatNumber(itemTotal)}
                         </td>
                       </tr>
@@ -756,7 +859,10 @@ export default function TaxInvoiceModal({
                     <td className="px-3 py-1 font-medium text-black">
                       Harga Jual / Penggantian
                     </td>
-                    <td style={{ width: '210px' }} className="px-3 py-1 text-right font-mono font-medium text-black">
+                    <td
+                      style={{ width: '210px' }}
+                      className="px-3 py-1 text-right font-mono font-medium text-black"
+                    >
                       Rp {formatNumber(subtotalGross)}
                     </td>
                   </tr>
@@ -764,7 +870,10 @@ export default function TaxInvoiceModal({
                     <td className="px-3 py-1 font-medium text-black">
                       Dikurangi Potongan Harga
                     </td>
-                    <td style={{ width: '210px' }} className="px-3 py-1 text-right font-mono font-medium text-black">
+                    <td
+                      style={{ width: '210px' }}
+                      className="px-3 py-1 text-right font-mono font-medium text-black"
+                    >
                       Rp {formatNumber(discount)}
                     </td>
                   </tr>
@@ -772,7 +881,10 @@ export default function TaxInvoiceModal({
                     <td className="px-3 py-1 font-medium text-black">
                       Dikurangi Uang Muka yang telah diterima
                     </td>
-                    <td style={{ width: '210px' }} className="px-3 py-1 text-right font-mono font-medium text-black">
+                    <td
+                      style={{ width: '210px' }}
+                      className="px-3 py-1 text-right font-mono font-medium text-black"
+                    >
                       Rp 0
                     </td>
                   </tr>
@@ -780,7 +892,10 @@ export default function TaxInvoiceModal({
                     <td className="px-3 py-1 text-black">
                       Dasar Pengenaan Pajak
                     </td>
-                    <td style={{ width: '210px' }} className="px-3 py-1 text-right font-mono text-black">
+                    <td
+                      style={{ width: '210px' }}
+                      className="px-3 py-1 text-right font-mono text-black"
+                    >
                       Rp {formatNumber(dppAmount)}
                     </td>
                   </tr>
@@ -788,7 +903,10 @@ export default function TaxInvoiceModal({
                     <td className="px-3 py-1 text-black">
                       PPN = {vatRate}% × Dasar Pengenaan Pajak
                     </td>
-                    <td style={{ width: '210px' }} className="px-3 py-1 text-right font-mono text-black">
+                    <td
+                      style={{ width: '210px' }}
+                      className="px-3 py-1 text-right font-mono text-black"
+                    >
                       Rp {formatNumber(vatAmount)}
                     </td>
                   </tr>
@@ -796,7 +914,10 @@ export default function TaxInvoiceModal({
                     <td className="px-3 py-1 font-medium text-black">
                       Total PPnBM (Pajak Penjualan atas Barang Mewah)
                     </td>
-                    <td style={{ width: '210px' }} className="px-3 py-1 text-right font-mono font-medium text-black">
+                    <td
+                      style={{ width: '210px' }}
+                      className="px-3 py-1 text-right font-mono font-medium text-black"
+                    >
                       Rp 0
                     </td>
                   </tr>
@@ -809,28 +930,30 @@ export default function TaxInvoiceModal({
               <table className="w-full border-collapse">
                 <tbody>
                   <tr>
-                    <td style={{ width: '58%' }} className="align-top pr-3">
-                      <p className="text-[9px] sm:text-[9.5px] leading-relaxed text-slate-700 italic">
-                        Sesuai dengan ketentuan yang berlaku, Direktorat Jenderal Pajak
-                        mengatur bahwa Faktur Pajak ini telah ditandatangani secara
-                        elektronik sehingga tidak diperlukan tanda tangan basah pada
-                        Faktur Pajak ini.
+                    <td style={{ width: '58%' }} className="pr-3 align-top">
+                      <p className="text-[9px] italic leading-relaxed text-slate-700 sm:text-[9.5px]">
+                        Sesuai dengan ketentuan yang berlaku, Direktorat
+                        Jenderal Pajak mengatur bahwa Faktur Pajak ini telah
+                        ditandatangani secara elektronik sehingga tidak
+                        diperlukan tanda tangan basah pada Faktur Pajak ini.
                       </p>
                       <div className="flex items-center gap-2 pt-2">
                         {qrCodeDataUrl ? (
                           <img
                             src={qrCodeDataUrl}
                             alt="DJP Validation QR Code"
-                            className="h-16 w-16 sm:h-18 sm:w-18 border border-slate-300 p-0.5 object-contain"
+                            className="sm:h-18 sm:w-18 h-16 w-16 border border-slate-300 object-contain p-0.5"
                           />
                         ) : (
-                          <div className="h-16 w-16 border border-slate-300 flex items-center justify-center text-[9px] text-slate-400">
+                          <div className="flex h-16 w-16 items-center justify-center border border-slate-300 text-[9px] text-slate-400">
                             QR DJP
                           </div>
                         )}
-                        <div className="text-[9px] space-y-0.5 font-mono">
+                        <div className="space-y-0.5 font-mono text-[9px]">
                           <p className="font-bold text-black">VALIDASI DJP</p>
-                          <p className="text-slate-600">Scan QR Code untuk verifikasi</p>
+                          <p className="text-slate-600">
+                            Scan QR Code untuk verifikasi
+                          </p>
                           <p className="text-[8.5px] text-slate-500">
                             Ref: #{order.orderNumber}
                           </p>
@@ -838,17 +961,20 @@ export default function TaxInvoiceModal({
                       </div>
                     </td>
 
-                    <td style={{ width: '42%' }} className="align-top text-right text-[10px] sm:text-[11px] space-y-1">
+                    <td
+                      style={{ width: '42%' }}
+                      className="space-y-1 text-right align-top text-[10px] sm:text-[11px]"
+                    >
                       <p className="text-black">
                         {sellerCity}, {formattedDate}
                       </p>
                       <p className="font-bold text-black">{sellerCompany}</p>
-                      <div className="py-1.5 flex justify-end">
-                        <span className="border border-slate-300 bg-slate-50 px-2 py-0.5 text-[8.5px] font-mono text-slate-600">
+                      <div className="flex justify-end py-1.5">
+                        <span className="border border-slate-300 bg-slate-50 px-2 py-0.5 font-mono text-[8.5px] text-slate-600">
                           [DITANDATANGANI SECARA ELEKTRONIK]
                         </span>
                       </div>
-                      <p className="text-[9px] sm:text-[10px] text-slate-500 font-mono">
+                      <p className="font-mono text-[9px] text-slate-500 sm:text-[10px]">
                         NPWP: {sellerNpwp}
                       </p>
                     </td>
@@ -858,7 +984,7 @@ export default function TaxInvoiceModal({
             </div>
 
             {/* Bagian 6: Pemberitahuan Legal Footer Standar DJP */}
-            <div className="border-t border-black bg-slate-50 px-2 py-1.5 text-center text-[9px] sm:text-[9.5px] italic text-slate-700">
+            <div className="border-t border-black bg-slate-50 px-2 py-1.5 text-center text-[9px] italic text-slate-700 sm:text-[9.5px]">
               PEMBERITAHUAN: Faktur Pajak ini telah dilaporkan ke Direktorat
               Jenderal Pajak dan telah memperoleh persetujuan sesuai dengan
               ketentuan peraturan perpajakan yang berlaku.

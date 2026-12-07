@@ -6,12 +6,9 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth()
 
-    // Only ADMIN and SUPER_ADMIN can perform bulk actions
-    if (
-      !session?.user ||
-      (session.user.role !== 'ADMIN' && session.user.role !== 'SUPER_ADMIN')
-    ) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Strict RBAC: Only SUPER_ADMIN can perform bulk user actions
+    if (!session?.user || session.user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const body = await request.json()

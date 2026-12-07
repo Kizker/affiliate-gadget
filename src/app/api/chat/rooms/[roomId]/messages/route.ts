@@ -221,6 +221,22 @@ export async function PATCH(
 
     const { roomId } = await params
 
+    // Security: Verify caller is a participant (customer or technician) of this chat room
+    const room = await prisma.chatRoom.findUnique({
+      where: { id: roomId },
+      select: {
+        customerId: true,
+        technician: { select: { userId: true } },
+      },
+    })
+    if (
+      !room ||
+      (room.customerId !== session.user.id &&
+        room.technician?.userId !== session.user.id)
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
     // Mark all unread messages in this room (not sent by current user) as read
     await prisma.chatMessage.updateMany({
       where: {

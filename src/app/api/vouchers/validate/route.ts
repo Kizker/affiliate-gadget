@@ -94,11 +94,10 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    // Store Scoping Check
+    // Store Scoping Check (never bypass store-scoped voucher if client omits storeId!)
     if (
       (voucher as any).storeId &&
-      storeId &&
-      (voucher as any).storeId !== storeId
+      (!storeId || (voucher as any).storeId !== storeId)
     ) {
       return NextResponse.json({
         valid: false,

@@ -1,3 +1,4 @@
+import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
@@ -5,6 +6,7 @@ import { parseUserAgent } from '@/lib/user-agent-parser'
 import { extractClientIp } from '@/lib/login-security'
 import { is2FaEnabled, set2FaEnabled } from '@/lib/two-factor-store'
 import { generateDeviceToken } from '@/lib/device-fingerprint'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 interface StoredOtp {
   code: string
@@ -253,6 +255,17 @@ export async function POST(req: NextRequest) {
 
     // 1. Action: REQUEST OTP to WhatsApp
     if (action === 'request_otp') {
+      const rl = await checkRateLimit(`security-2fa-otp:${user.id}`, 5, 900)
+      if (!rl.success) {
+        return NextResponse.json(
+          {
+            error:
+              'Terlalu banyak permintaan kode OTP. Silakan tunggu beberapa menit lagi.',
+          },
+          { status: 429 }
+        )
+      }
+
       if (!user.phone || user.phone.trim().length < 8) {
         return NextResponse.json(
           {
@@ -263,10 +276,8 @@ export async function POST(req: NextRequest) {
         )
       }
 
-      // Generate random 6-digit OTP
-      const generatedOtp = Math.floor(
-        100000 + Math.random() * 900000
-      ).toString()
+      // Generate cryptographically secure 6-digit OTP
+      const generatedOtp = crypto.randomInt(100000, 1000000).toString()
       const normalizedPhone = normalizePhoneNumber(user.phone)
 
       // Store in memory with 5 minutes expiry
@@ -278,9 +289,8 @@ export async function POST(req: NextRequest) {
       })
 
       const message = `*AFFILIATE GADGET MARKETPLACE*\n\nKode Verifikasi (OTP) 2 Langkah Anda adalah: *${generatedOtp}*\n\nKode ini bersifat rahasia dan berlaku selama 5 menit. Jangan berikan kode ini kepada siapapun.`
-      const whatsappUrl = `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`
 
-      // Dispatch automated WhatsApp message via Zenziva
+      // Dispatch automated WhatsApp message via Zenziva/OpenWA
       import('@/lib/notifications/whatsapp-provider').then(
         ({ sendWhatsApp }) => {
           sendWhatsApp(normalizedPhone, message).catch((err) =>
@@ -292,11 +302,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         message: 'Kode OTP WhatsApp berhasil dikirim',
-        phone: user.phone,
         maskedPhone: user.phone.replace(/(\d{4})\d+(\d{3})/, '$1****$2'),
         otpPreview:
           process.env.NODE_ENV !== 'production' ? generatedOtp : undefined,
-        whatsappUrl,
         expiresInSeconds: 300,
       })
     }
@@ -333,7 +341,15 @@ export async function POST(req: NextRequest) {
         )
       }
 
-      if (!otp || String(otp).trim() !== stored.code) {
+      const inputOtpStr = otp ? String(otp).trim() : ''
+      const aBuf = Buffer.from(inputOtpStr, 'utf-8')
+      const bBuf = Buffer.from(stored.code || '', 'utf-8')
+      const isMatch =
+        inputOtpStr.length > 0 &&
+        aBuf.length === bBuf.length &&
+        crypto.timingSafeEqual(aBuf, bBuf)
+
+      if (!isMatch) {
         stored.attempts += 1
         return NextResponse.json(
           { error: 'Kode OTP tidak cocok. Periksa kembali WhatsApp Anda.' },

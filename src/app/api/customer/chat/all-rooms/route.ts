@@ -236,6 +236,7 @@ export async function GET(req: NextRequest) {
       if (orderIdsToFetch.size > 0 || orderNumbersToFetch.size > 0) {
         const foundOrders = await prisma.order.findMany({
           where: {
+            userId: session.user.id,
             OR: [
               ...(orderIdsToFetch.size > 0
                 ? [{ id: { in: Array.from(orderIdsToFetch) } }]

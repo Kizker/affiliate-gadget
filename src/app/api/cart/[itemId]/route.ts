@@ -17,7 +17,12 @@ export async function PATCH(
     const body = await request.json()
     const { quantity } = body
 
-    if (typeof quantity !== 'number' || quantity < 1) {
+    if (
+      typeof quantity !== 'number' ||
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > 100
+    ) {
       return NextResponse.json({ error: 'Invalid quantity' }, { status: 400 })
     }
 

@@ -54,6 +54,13 @@ export async function POST(req: NextRequest) {
         )
       }
 
+      if (targetUser.role === 'SUPER_ADMIN' || targetUser.role === 'ADMIN') {
+        return NextResponse.json(
+          { error: 'Forbidden: Tidak dapat mengubah role akun administrator.' },
+          { status: 403 }
+        )
+      }
+
       const isMitraService = targetUser.role === 'MITRA'
       const targetRole = isMitraService ? 'MITRA' : 'STORE_ADMIN'
 

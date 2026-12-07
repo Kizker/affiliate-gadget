@@ -244,8 +244,6 @@ export async function GET(req: NextRequest) {
             },
             order: {
               select: {
-                id: true,
-                orderNumber: true,
                 status: true,
                 completedAt: true,
               },

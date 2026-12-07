@@ -11,12 +11,9 @@ export async function PATCH(
   try {
     const session = await auth()
 
-    // Only ADMIN and SUPER_ADMIN can update users
-    if (
-      !session?.user ||
-      (session.user.role !== 'ADMIN' && session.user.role !== 'SUPER_ADMIN')
-    ) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Strict RBAC: Only SUPER_ADMIN can update users (aligned with ROUTE_ACCESS_MATRIX)
+    if (!session?.user || session.user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { id } = await params

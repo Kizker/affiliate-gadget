@@ -275,10 +275,12 @@ export async function PATCH(request: NextRequest) {
       }
 
       // Tentukan target nomor telepon untuk verifikasi OTP (murni ke nomor telepon saja)
-      // Jika ganti nomor telepon, kirim OTP ke nomor baru untuk memverifikasi nomor baru tersebut
-      // Jika hanya ganti email, kirim OTP ke nomor telepon pengelola saat ini
-      const targetPhone =
-        isChangingPhone && cleanPhone
+      // Security: Jika mengubah email (termasuk jika mengubah email + nomor HP bersamaan),
+      // WAJIB kirim OTP ke nomor telepon LAMA pemilik akun agar penyerang tidak bisa bypass
+      // dengan mengganti email + phone sekaligus ke nomor penyerang.
+      const targetPhone = isChangingEmail
+        ? existingNormalizedPhone || cleanPhone
+        : isChangingPhone && cleanPhone
           ? cleanPhone
           : existingNormalizedPhone || cleanPhone
 
@@ -292,7 +294,7 @@ export async function PATCH(request: NextRequest) {
         )
       }
 
-      const otpPurpose = isChangingPhone ? 'CHANGE_PHONE' : 'CHANGE_EMAIL'
+      const otpPurpose = isChangingEmail ? 'CHANGE_EMAIL' : 'CHANGE_PHONE'
 
       // Jika belum menyertakan kode OTP atau request OTP baru
       if (action === 'request-otp' || !otp || String(otp).trim() === '') {
@@ -319,7 +321,6 @@ export async function PATCH(request: NextRequest) {
           otpPurpose,
           phone: targetPhone,
           maskedPhone,
-          whatsappUrl: otpData.whatsappUrl,
           otpPreview:
             process.env.NODE_ENV !== 'production' ? otpData.code : undefined,
           expiresInSeconds: otpData.expiresInSeconds,
@@ -451,9 +452,14 @@ export async function PATCH(request: NextRequest) {
       }
 
       let updatedStore: any = null
-      if (storeData) {
+      // Security: ONLY STORE_ADMIN (or SUPER_ADMIN) may modify store profile/bank details.
+      // Block STORE_SALES, AFTER_SALES, CONTENT_EDITOR, FINANCE_ADMIN from tampering with store or creating rogue stores.
+      if (
+        storeData &&
+        (user.role === 'STORE_ADMIN' || user.role === 'SUPER_ADMIN')
+      ) {
         let targetStoreId = user.storeId
-        if (!targetStoreId) {
+        if (!targetStoreId && user.role === 'STORE_ADMIN') {
           const existingStore = await tx.store.findFirst({
             where: { email: user.email },
             select: { id: true },

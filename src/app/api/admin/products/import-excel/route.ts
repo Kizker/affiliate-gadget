@@ -223,6 +223,15 @@ export async function POST(request: Request) {
       )
     }
 
+    // Security: Prevent zip-bomb / memory exhaustion DoS on Excel uploads (max 10 MB)
+    const MAX_EXCEL_BYTES = 10 * 1024 * 1024
+    if (file.size > MAX_EXCEL_BYTES) {
+      return NextResponse.json(
+        { error: 'Ukuran berkas Excel maksimal 10 MB.' },
+        { status: 400 }
+      )
+    }
+
     const arrayBuffer = await file.arrayBuffer()
     const buffer = Buffer.from(arrayBuffer)
 
@@ -239,6 +248,16 @@ export async function POST(request: Request) {
         {
           error:
             'Lembar kerja (worksheet) tidak ditemukan di dalam berkas Excel.',
+        },
+        { status: 400 }
+      )
+    }
+
+    if (worksheet.rowCount > 5000) {
+      return NextResponse.json(
+        {
+          error:
+            'Jumlah baris Excel terlalu besar (maksimal 5.000 baris per unggahan).',
         },
         { status: 400 }
       )
@@ -1477,11 +1496,14 @@ export async function POST(request: Request) {
           }
         }
 
-        // Bersihkan etalase yang item produknya sudah terhapus
+        // Bersihkan etalase kosong HANYA milik toko dalam scope (cegah cross-tenant wipe!)
         try {
           await tx.etalase.deleteMany({
             where: {
               items: { none: {} },
+              ...(storeScope && storeScope !== 'ALL'
+                ? { storeId: storeScope }
+                : {}),
             },
           })
         } catch {}

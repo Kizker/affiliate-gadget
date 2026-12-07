@@ -83,9 +83,14 @@ export async function PATCH(
   try {
     const session = await auth()
 
-    // Only staff and admin roles can update products
-    if (!session?.user || !isAdminStaffRole(session.user.role)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Strict RBAC: Only catalog-authorized roles may update products (exclude AFTER_SALES, FINANCE_ADMIN, STORE_SALES)
+    if (
+      !session?.user ||
+      !['SUPER_ADMIN', 'ADMIN', 'STORE_ADMIN', 'CONTENT_EDITOR'].includes(
+        session.user.role
+      )
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { id } = await context.params

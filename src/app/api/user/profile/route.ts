@@ -236,7 +236,6 @@ export async function PATCH(request: NextRequest) {
                   : 'Verifikasi OTP WhatsApp diperlukan untuk mengubah alamat email',
           phone: targetPhone,
           maskedPhone: masked,
-          whatsappUrl: otpData.whatsappUrl,
           otpPreview:
             process.env.NODE_ENV !== 'production' ? otpData.code : undefined,
           expiresInSeconds: otpData.expiresInSeconds,
@@ -346,21 +345,41 @@ export async function PATCH(request: NextRequest) {
       ...(cleanBio !== undefined && { bio: cleanBio }),
     }
 
-    // Update user in DB with fallback if phoneVerified column is unavailable
+    // Update user in DB with explicit safe select (NEVER expose password hash!)
+    const safeUserSelect = {
+      id: true,
+      name: true,
+      username: true,
+      email: true,
+      emailVerified: true,
+      phone: true,
+      phoneVerified: true,
+      gender: true,
+      birthDate: true,
+      bio: true,
+      image: true,
+      role: true,
+      createdAt: true,
+      updatedAt: true,
+    }
     let updatedUser
     try {
       updatedUser = await prisma.user.update({
         where: { id: existingSelf.id },
         data: updatePayload,
+        select: safeUserSelect,
       })
     } catch (updateErr: any) {
       const errMsg = String(updateErr?.message || '')
       if (updatePayload.phoneVerified) {
         const fallbackPayload = { ...updatePayload }
         delete fallbackPayload.phoneVerified
+        const fallbackSelect = { ...safeUserSelect }
+        delete (fallbackSelect as any).phoneVerified
         updatedUser = await prisma.user.update({
           where: { id: existingSelf.id },
           data: fallbackPayload,
+          select: fallbackSelect,
         })
       } else {
         console.error('Prisma user.update failed:', errMsg)

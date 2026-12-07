@@ -13,17 +13,61 @@ const PORT = parseInt(process.env.WS_PORT || '3001', 10)
 const ALLOWED_ORIGIN =
   process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 
+function isAllowedWsOrigin(origin?: string): boolean {
+  if (!origin) {
+    return process.env.NODE_ENV !== 'production'
+  }
+  try {
+    const parsed = new URL(origin)
+    const hostname = parsed.hostname.toLowerCase()
+    const allowedHostnames = new Set([
+      'affiliategadget.id',
+      'www.affiliategadget.id',
+      'affiliategadget.tech',
+      'www.affiliategadget.tech',
+      'localhost',
+      '127.0.0.1',
+    ])
+    try {
+      allowedHostnames.add(new URL(ALLOWED_ORIGIN).hostname.toLowerCase())
+    } catch {}
+    return allowedHostnames.has(hostname)
+  } catch {
+    return false
+  }
+}
+
+async function verifyBroadcasterAuth(
+  authSession: Awaited<ReturnType<typeof parseAuthSession>>,
+  streamId?: string
+): Promise<boolean> {
+  if (!authSession?.id || !streamId) return false
+  try {
+    const dbUser = await prisma.user.findUnique({
+      where: { id: authSession.id },
+      select: { id: true, role: true, storeId: true, isActive: true },
+    })
+    if (!dbUser || dbUser.isActive === false) return false
+    if (dbUser.role === 'SUPER_ADMIN' || dbUser.role === 'ADMIN') {
+      return true
+    }
+    if (dbUser.role === 'STORE_ADMIN' && dbUser.storeId) {
+      const stream = await prisma.liveStream.findUnique({
+        where: { id: streamId },
+        select: { storeId: true },
+      })
+      return Boolean(stream && stream.storeId === dbUser.storeId)
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
 // 1. Create HTTP server for health check and WebSocket upgrade
 const server = http.createServer((req, res) => {
   const reqOrigin = req.headers.origin
-  const isAllowedOrigin =
-    !reqOrigin ||
-    reqOrigin.includes('affiliategadget.id') ||
-    reqOrigin.includes('affiliategadget.tech') ||
-    reqOrigin.includes('localhost') ||
-    reqOrigin.includes('127.0.0.1')
-
-  if (isAllowedOrigin && reqOrigin) {
+  if (reqOrigin && isAllowedWsOrigin(reqOrigin)) {
     res.setHeader('Access-Control-Allow-Origin', reqOrigin)
   }
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS')
@@ -56,30 +100,17 @@ const server = http.createServer((req, res) => {
   res.end('Not Found')
 })
 
-// 2. Initialize WebSocket Server
-const wss = new WebSocketServer({ noServer: true })
+// 2. Initialize WebSocket Server (with strict 16KB payload cap against DoS)
+const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 })
 
 server.on('upgrade', (request, socket, head) => {
   const origin = request.headers.origin
 
-  // Origin security check: allow same origin, production domain, or localhost in dev
-  if (origin) {
-    const normOrigin = origin.replace(/\/+$/, '')
-    const normAllowed = ALLOWED_ORIGIN.replace(/\/+$/, '')
-    const isAllowed =
-      !origin ||
-      normOrigin === normAllowed ||
-      normOrigin === normAllowed.replace('://', '://www.') ||
-      normOrigin.replace('://www.', '://') === normAllowed ||
-      normOrigin.includes('affiliategadget') ||
-      normOrigin.includes('localhost') ||
-      normOrigin.includes('127.0.0.1')
-
-    if (!isAllowed) {
-      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n')
-      socket.destroy()
-      return
-    }
+  // Strict hostname-based Origin check (prevents evil-affiliategadget.com bypass)
+  if (!isAllowedWsOrigin(origin)) {
+    socket.write('HTTP/1.1 403 Forbidden\r\n\r\n')
+    socket.destroy()
+    return
   }
 
   wss.handleUpgrade(request, socket, head, (ws) => {
@@ -117,10 +148,24 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
   // Attempt to authenticate from session cookie or explicit token
   const authSession = await parseAuthSession(req.headers.cookie, tokenParam)
 
+  // Security: NEVER trust ?broadcaster=true query param alone — verify against DB session & stream ownership
   const isBroadcaster = queryBroadcaster
+    ? await verifyBroadcasterAuth(authSession, initialStreamId)
+    : false
   const resolvedUserName =
     authSession?.name ||
-    (queryName && queryName !== 'Penonton' ? queryName : 'Anonymous')
+    (queryName && queryName !== 'Penonton'
+      ? sanitizeText(queryName).slice(0, 50)
+      : 'Anonymous')
+
+  const safeAvatar =
+    authSession?.image ||
+    (queryAvatar &&
+    (queryAvatar.startsWith('/uploads/') || queryAvatar.startsWith('https://'))
+      ? queryAvatar.slice(0, 500)
+      : undefined)
+
+  ;(ws as WebSocket & { isAlive?: boolean }).isAlive = true
 
   const session: WsClientSession = {
     ws,
@@ -128,7 +173,7 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
     userId: authSession?.id,
     viewerId: queryViewerId,
     userName: resolvedUserName,
-    userAvatar: authSession?.image || queryAvatar || undefined,
+    userAvatar: safeAvatar,
     isBroadcaster,
     isAlive: true,
     joinedAt: Date.now(),
@@ -144,6 +189,7 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
   // Handle heartbeats (pong reply)
   ws.on('pong', () => {
     session.isAlive = true
+    ;(ws as WebSocket & { isAlive?: boolean }).isAlive = true
   })
 
   // Handle incoming client messages
@@ -159,23 +205,40 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
 
       switch (msg.type) {
         case 'join': {
-          if (msg.payload?.viewerId) {
-            session.viewerId = msg.payload.viewerId
+          if (
+            msg.payload?.viewerId &&
+            typeof msg.payload.viewerId === 'string'
+          ) {
+            session.viewerId = msg.payload.viewerId.slice(0, 64)
           }
-          if (msg.payload?.userName) {
+          // Security: Authenticated userName/userId are authoritative from JWT session.
+          // Only allow guest display name customization if unauthenticated.
+          if (!authSession?.id && typeof msg.payload?.userName === 'string') {
+            const cleanedGuestName = sanitizeText(msg.payload.userName).slice(
+              0,
+              50
+            )
             session.userName =
-              msg.payload.userName !== 'Penonton'
-                ? msg.payload.userName
+              cleanedGuestName && cleanedGuestName !== 'Penonton'
+                ? cleanedGuestName
                 : 'Anonymous'
           }
-          if (msg.payload?.userAvatar) {
-            session.userAvatar = msg.payload.userAvatar
+          if (
+            !authSession?.id &&
+            typeof msg.payload?.userAvatar === 'string' &&
+            (msg.payload.userAvatar.startsWith('/uploads/') ||
+              msg.payload.userAvatar.startsWith('https://'))
+          ) {
+            session.userAvatar = msg.payload.userAvatar.slice(0, 500)
           }
-          if (msg.payload?.userId) {
-            session.userId = msg.payload.userId
-          }
-          if (typeof msg.payload?.isBroadcaster === 'boolean') {
-            session.isBroadcaster = msg.payload.isBroadcaster
+          // Security: Never allow client payload to spoof userId or elevate isBroadcaster without DB verification
+          if (msg.payload?.isBroadcaster === true) {
+            session.isBroadcaster = await verifyBroadcasterAuth(
+              authSession,
+              targetStreamId
+            )
+          } else if (msg.payload?.isBroadcaster === false) {
+            session.isBroadcaster = false
           }
 
           if (!session.userName || session.userName === 'Penonton') {
@@ -309,8 +372,23 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
         }
 
         case 'like': {
-          const count =
-            typeof msg.payload?.count === 'number' ? msg.payload.count : 1
+          // Security: Clamp like count (1..10) & throttle bursts
+          const rawCount =
+            typeof msg.payload?.count === 'number' &&
+            Number.isFinite(msg.payload.count)
+              ? Math.floor(msg.payload.count)
+              : 1
+          const count = Math.max(1, Math.min(10, rawCount))
+
+          const now = Date.now()
+          if (now - session.lastMessageTime < 1000) {
+            session.messageCountWindow += 1
+            if (session.messageCountWindow > 10) return
+          } else {
+            session.lastMessageTime = now
+            session.messageCountWindow = 1
+          }
+
           roomManager.recordLike(targetStreamId, count)
 
           // Broadcast like animation to all viewers
@@ -323,20 +401,16 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
         }
 
         case 'mirror': {
+          // Security: Broadcaster / Admin only
+          if (!session.isBroadcaster) return
           const isMirrored = Boolean(msg.payload?.isMirrored)
           roomManager.setMirrorState(targetStreamId, isMirrored)
           break
         }
 
         case 'pin_product': {
-          // Broadcaster / Admin check
-          const canPin =
-            session.isBroadcaster ||
-            msg.payload?.isBroadcaster === true ||
-            session.userName.toLowerCase().includes('host') ||
-            session.userName.toLowerCase().includes('admin')
-
-          if (!canPin) {
+          // Security: Strictly server-verified broadcaster only (never trust payload.isBroadcaster or userName substring)
+          if (!session.isBroadcaster) {
             roomManager.sendToClient(ws, {
               type: 'system',
               streamId: targetStreamId,
@@ -353,13 +427,8 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
         }
 
         case 'unpin_product': {
-          // Broadcaster / Admin only
-          const canUnpin =
-            session.isBroadcaster ||
-            msg.payload?.isBroadcaster === true ||
-            session.userName.toLowerCase().includes('host') ||
-            session.userName.toLowerCase().includes('admin')
-          if (!canUnpin) return
+          // Security: Strictly server-verified broadcaster only
+          if (!session.isBroadcaster) return
           roomManager.setPinnedProduct(targetStreamId, null)
           break
         }

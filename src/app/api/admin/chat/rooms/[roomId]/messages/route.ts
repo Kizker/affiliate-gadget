@@ -711,6 +711,40 @@ export async function PATCH(
     }
 
     const { roomId } = await params
+    const room = await prisma.adminChatRoom.findUnique({
+      where: { id: roomId },
+      select: { id: true, customerId: true, storeId: true, claimedById: true },
+    })
+    if (!room) {
+      return NextResponse.json({ error: 'Room not found' }, { status: 404 })
+    }
+
+    const role = session.user.role
+    const isCustomerOwner = room.customerId === session.user.id
+    const isClaimedOwner = room.claimedById === session.user.id
+    const isPlatformAdmin = role === 'SUPER_ADMIN' || role === 'ADMIN'
+    let isAuthorizedStaff = isPlatformAdmin || isClaimedOwner
+
+    if (
+      !isAuthorizedStaff &&
+      (role === 'STORE_ADMIN' || role === 'STORE_SALES')
+    ) {
+      const userStoreId = (session.user as any).storeId
+      isAuthorizedStaff = Boolean(userStoreId && room.storeId === userStoreId)
+    } else if (!isAuthorizedStaff && role === 'AFTER_SALES') {
+      const groups = await prisma.storeGroup.findMany({
+        where: { afterSalesUserId: session.user.id },
+        include: { stores: { select: { id: true } } },
+      })
+      const storeIds = groups.flatMap((g) => g.stores.map((s) => s.id))
+      isAuthorizedStaff = Boolean(
+        room.storeId && storeIds.includes(room.storeId)
+      )
+    }
+
+    if (!isCustomerOwner && !isAuthorizedStaff) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
 
     // Mark all unread messages in this room (not sent by current user) as read
     await prisma.adminChatMessage.updateMany({

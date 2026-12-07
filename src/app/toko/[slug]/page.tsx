@@ -178,7 +178,9 @@ export default async function StoreDetailPage({ params }: PageProps) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaJson) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(schemaJson).replace(/</g, '\\u003c'),
+        }}
       />
       <StoreDetailClient
         initialStore={store}

@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import { sanitizeCsvCell } from '@/lib/reports-export-format'
 
 export async function GET(request: NextRequest) {
   try {
     const session = await auth()
 
-    // Only ADMIN and SUPER_ADMIN can export
-    if (
-      !session?.user ||
-      (session.user.role !== 'ADMIN' && session.user.role !== 'SUPER_ADMIN')
-    ) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Strict RBAC: Only SUPER_ADMIN can export platform user PII
+    if (!session?.user || session.user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { searchParams } = new URL(request.url)
@@ -65,8 +63,8 @@ export async function GET(request: NextRequest) {
     ])
 
     const csv = [
-      headers.join(','),
-      ...rows.map((row) => row.map((cell) => `"${cell}"`).join(',')),
+      headers.map(sanitizeCsvCell).join(','),
+      ...rows.map((row) => row.map(sanitizeCsvCell).join(',')),
     ].join('\n')
 
     return new NextResponse(csv, {

@@ -35,14 +35,20 @@ export async function GET(
         storeId: userStoreId || 'none',
       }
     } else if (role === 'AFTER_SALES') {
-      const group = await prisma.storeGroup.findFirst({
+      const groups = await prisma.storeGroup.findMany({
         where: { afterSalesUserId: userId },
         include: { stores: { select: { id: true } } },
       })
-      const storeIds = group?.stores.map((s) => s.id) || []
+      const storeIds = Array.from(
+        new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
+      )
+      // Security: Never pass storeId: undefined (which ignores filter in Prisma!)
+      if (storeIds.length === 0) {
+        return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+      }
       whereClause = {
         id: orderId,
-        storeId: storeIds.length > 0 ? { in: storeIds } : undefined,
+        storeId: { in: storeIds },
       }
     } else {
       whereClause = {

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-// Simple in-memory cache for ultra-fast repeated queries
+// Bounded in-memory cache (max 500 entries) to prevent OOM DoS
+const MAX_REGION_CACHE_ENTRIES = 500
 const cache = new Map<string, any>()
+const REGION_ID_REGEX = /^\d{1,10}$/
 
 // Helper to convert ALL CAPS names to clean Indonesian Title Case
 function toTitleCase(str: string): string {
@@ -31,19 +33,35 @@ export async function GET(req: NextRequest) {
     let cacheKey = ''
 
     if (type === 'provinces') {
-      targetUrl = 'https://emsifa.github.io/api-wilayah-indonesia/api/provinces.json'
+      targetUrl =
+        'https://emsifa.github.io/api-wilayah-indonesia/api/provinces.json'
       cacheKey = 'provinces'
-    } else if (type === 'regencies' && provinceId) {
+    } else if (
+      type === 'regencies' &&
+      provinceId &&
+      REGION_ID_REGEX.test(provinceId)
+    ) {
       targetUrl = `https://emsifa.github.io/api-wilayah-indonesia/api/regencies/${provinceId}.json`
       cacheKey = `regencies-${provinceId}`
-    } else if (type === 'districts' && regencyId) {
+    } else if (
+      type === 'districts' &&
+      regencyId &&
+      REGION_ID_REGEX.test(regencyId)
+    ) {
       targetUrl = `https://emsifa.github.io/api-wilayah-indonesia/api/districts/${regencyId}.json`
       cacheKey = `districts-${regencyId}`
-    } else if (type === 'villages' && districtId) {
+    } else if (
+      type === 'villages' &&
+      districtId &&
+      REGION_ID_REGEX.test(districtId)
+    ) {
       targetUrl = `https://emsifa.github.io/api-wilayah-indonesia/api/villages/${districtId}.json`
       cacheKey = `villages-${districtId}`
     } else {
-      return NextResponse.json({ error: 'Parameter wilayah tidak valid' }, { status: 400 })
+      return NextResponse.json(
+        { error: 'Parameter wilayah tidak valid' },
+        { status: 400 }
+      )
     }
 
     // Return from cache if present
@@ -51,23 +69,30 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(cache.get(cacheKey))
     }
 
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 5000)
     const res = await fetch(targetUrl, {
       next: { revalidate: 86400 * 7 }, // Cache for 7 days
-    })
+      signal: controller.signal,
+    }).finally(() => clearTimeout(timeoutId))
 
     if (!res.ok) {
       throw new Error(`Failed to fetch regions from source: ${res.statusText}`)
     }
 
     const rawData = await res.json()
-    
+
     // Format names to clean Title Case
     const formattedData = rawData.map((item: any) => ({
       ...item,
       name: toTitleCase(item.name),
     }))
 
-    // Save to in-memory cache
+    // Evict oldest entry when cache reaches cap
+    if (cache.size >= MAX_REGION_CACHE_ENTRIES) {
+      const oldestKey = cache.keys().next().value
+      if (oldestKey) cache.delete(oldestKey)
+    }
     cache.set(cacheKey, formattedData)
 
     return NextResponse.json(formattedData)

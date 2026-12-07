@@ -80,7 +80,7 @@ export async function GET(
         })
       }
 
-      // Sembunyikan field rahasia HPP toko (costPrice) untuk publik
+      // Sembunyikan field rahasia HPP toko (costPrice) & data internal toko untuk publik
       if (product) {
         product.costPrice = undefined
         if (Array.isArray(product.variants)) {
@@ -88,6 +88,23 @@ export async function GET(
             ...v,
             costPrice: undefined,
           }))
+        }
+        if (product.store) {
+          product.store = {
+            id: product.store.id,
+            name: product.store.name,
+            slug: product.store.slug,
+            companyName: product.store.companyName,
+            city: product.store.city,
+            province: product.store.province,
+            address: product.store.address,
+            phone: product.store.phone,
+            whatsapp: product.store.whatsapp,
+            logo: product.store.logo,
+            banner: product.store.banner,
+            rating: product.store.rating,
+            isActive: product.store.isActive,
+          }
         }
       }
     }

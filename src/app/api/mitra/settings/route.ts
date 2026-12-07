@@ -118,8 +118,14 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
-    // If changing password, verify current password
+    // If changing password, verify current password & minimum length
     if (newPassword) {
+      if (typeof newPassword !== 'string' || newPassword.length < 8) {
+        return NextResponse.json(
+          { error: 'Password baru minimal 8 karakter' },
+          { status: 400 }
+        )
+      }
       if (!currentPassword) {
         return NextResponse.json(
           { error: 'Password saat ini diperlukan' },

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
 import { PaymentMethod, BankAccountCategory, Prisma } from '@prisma/client'
-import { checkRateLimit } from '@/lib/rate-limit'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import { getRedis } from '@/lib/redis'
 import {
   checkoutSchema,
@@ -104,11 +104,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // 3. Rate limiting (Per-User: 5 req/min, Per-IP: 10 req/10min)
-    const clientIp =
-      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-      request.headers.get('x-real-ip') ||
-      '127.0.0.1'
+    // 3. Rate limiting (Per-User: 5 req/min, Per-IP: 10 req/10min) — use trusted getClientIp (X-Real-IP first)
+    const clientIp = getClientIp(request.headers)
 
     const [userRateLimit, ipRateLimit] = await Promise.all([
       checkRateLimit(`checkout:user:${session.user.id}`, 5, 60),
@@ -396,6 +393,38 @@ export async function POST(request: NextRequest) {
                           (v: any) => v.id === item.variantId
                         )
                       : null
+
+                  // Security: Atomically verify & decrement variant stock if a specific variant is ordered
+                  if (item.variantId) {
+                    if (!matchedVariant) {
+                      throw new CheckoutError(
+                        `Varian produk untuk "${product.name}" tidak ditemukan`,
+                        CHECKOUT_ERROR_CODES.PRODUK_TIDAK_AKTIF,
+                        400
+                      )
+                    }
+                    if (typeof tx.productVariant?.updateMany === 'function') {
+                      const variantStockUpdate =
+                        await tx.productVariant.updateMany({
+                          where: {
+                            id: matchedVariant.id,
+                            productId: item.productId,
+                            stock: { gte: quantity },
+                          },
+                          data: {
+                            stock: { decrement: quantity },
+                          },
+                        })
+                      if (variantStockUpdate.count === 0) {
+                        throw new CheckoutError(
+                          `Stok varian "${matchedVariant.name}" tidak mencukupi. Sisa stok: ${matchedVariant.stock}, diminta: ${quantity}`,
+                          CHECKOUT_ERROR_CODES.STOK_HABIS,
+                          400
+                        )
+                      }
+                    }
+                  }
+
                   const itemPrice = matchedVariant
                     ? matchedVariant.price
                     : product.price
@@ -582,8 +611,9 @@ export async function POST(request: NextRequest) {
                 }
 
                 if (addressId) {
-                  const userAddr = await tx.userAddress.findUnique({
-                    where: { id: addressId },
+                  // Security: Enforce address ownership so customer cannot pass another user's local addressId for cheaper shipping
+                  const userAddr = await tx.userAddress.findFirst({
+                    where: { id: addressId, userId: session.user.id },
                     select: {
                       latitude: true,
                       longitude: true,

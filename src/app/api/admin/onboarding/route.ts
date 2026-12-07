@@ -113,6 +113,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
+    // Security: ONLY STORE_ADMIN (or SUPER_ADMIN) may complete store onboarding.
+    // Prevent CUSTOMER / MITRA / TECHNICIAN from self-promoting to STORE_ADMIN!
+    if (user.role !== 'STORE_ADMIN' && user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json(
+        {
+          error:
+            'Akses ditolak: Hanya akun Admin Toko yang disetujui yang dapat menyelesaikan pendaftaran toko.',
+        },
+        { status: 403 }
+      )
+    }
+
     if (!user.isActive) {
       return NextResponse.json(
         {

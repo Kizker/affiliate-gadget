@@ -46,10 +46,10 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url)
-    const isStoreStaff =
-      session.user.role === 'STORE_ADMIN' || session.user.role === 'STORE_SALES'
+    // Strict RBAC: Only STORE_ADMIN (own store), SUPER_ADMIN, and FINANCE_ADMIN may access finance books (not STORE_SALES)
+    const isStoreStaff = session.user.role === 'STORE_ADMIN'
 
-    // Strict multi-tenant isolation: Store staff can ONLY view their own store finances
+    // Strict multi-tenant isolation: Store Admin can ONLY view their own store finances
     let targetStoreId: string | undefined = undefined
 
     if (isStoreStaff) {
@@ -71,7 +71,10 @@ export async function GET(request: NextRequest) {
 
       // Strictly lock to user's store - NEVER allow overriding via searchParams query!
       targetStoreId = userStoreId
-    } else if (session.user.role === 'SUPER_ADMIN') {
+    } else if (
+      session.user.role === 'SUPER_ADMIN' ||
+      session.user.role === 'FINANCE_ADMIN'
+    ) {
       const qStoreId = searchParams.get('storeId')
       if (
         qStoreId === 'PLATFORM_COMMISSION' ||

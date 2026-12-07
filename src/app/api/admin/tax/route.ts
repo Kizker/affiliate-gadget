@@ -17,8 +17,13 @@ export const revalidate = 0
 export async function GET(req: NextRequest) {
   try {
     const session = await auth()
-    if (!session?.user?.id || !isAdminStaffRole(session.user.role)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (
+      !session?.user?.id ||
+      !['SUPER_ADMIN', 'STORE_ADMIN', 'FINANCE_ADMIN'].includes(
+        session.user.role
+      )
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const user = await prisma.user.findUnique({
@@ -202,8 +207,15 @@ export async function GET(req: NextRequest) {
         availableTaxBalance,
       },
       taxLedger,
-      withdrawals: configData.withdrawals || [],
-      remittances: configData.remittances || [],
+      // Security: Only SUPER_ADMIN & FINANCE_ADMIN may see global platform tax withdrawals/bank accounts
+      withdrawals:
+        user.role === 'SUPER_ADMIN' || user.role === 'FINANCE_ADMIN'
+          ? configData.withdrawals || []
+          : [],
+      remittances:
+        user.role === 'SUPER_ADMIN' || user.role === 'FINANCE_ADMIN'
+          ? configData.remittances || []
+          : [],
       updatedAt: configData.updatedAt,
     })
   } catch (error) {
@@ -233,7 +245,10 @@ export async function PATCH(req: NextRequest) {
         taxes: body.taxes.map((t: any) => ({
           id: t.id as TaxTypeId,
           isEnabled: Boolean(t.isEnabled),
-          rate: typeof t.rate === 'number' ? t.rate : undefined,
+          rate:
+            typeof t.rate === 'number' && Number.isFinite(t.rate) && t.rate >= 0
+              ? t.rate
+              : undefined,
         })),
       })
       return NextResponse.json({
@@ -264,7 +279,7 @@ export async function PATCH(req: NextRequest) {
       const { amount, bankName, accountNumber, accountName, notes } = body
       const numAmount = Math.round(Number(amount))
 
-      if (!numAmount || numAmount <= 0) {
+      if (!Number.isFinite(numAmount) || numAmount <= 0) {
         return NextResponse.json(
           { error: 'Nominal penarikan dana pajak tidak valid' },
           { status: 400 }
@@ -280,31 +295,26 @@ export async function PATCH(req: NextRequest) {
         )
       }
 
-      // Hitung live settled tax pool untuk validasi saldo
+      // Hitung live settled tax pool murni dari snapshot pajak riil order.taxDetails (NON-retroaktif!)
       const configData = getTaxConfigData()
       const completedOrders = await prisma.order.findMany({
         where: { status: 'COMPLETED' },
         select: {
-          subtotal: true,
-          discountAmount: true,
-          commissionAmount: true,
+          taxDetails: true,
         },
       })
 
       let totalSettled = 0
       for (const order of completedOrders) {
-        const subtotalAfterDiscount = Math.max(
-          0,
-          (order.subtotal || 0) - (order.discountAmount || 0)
+        const orderTaxItems = (
+          Array.isArray((order as any).taxDetails)
+            ? (order as any).taxDetails
+            : []
+        ) as OrderTaxLineItem[]
+        totalSettled += orderTaxItems.reduce(
+          (acc, t) => acc + (Number(t.amount) || 0),
+          0
         )
-        const commission =
-          order.commissionAmount || Math.round(subtotalAfterDiscount * 0.02)
-        const calc = calculateActiveTaxesForOrder({
-          subtotalAfterDiscount,
-          platformCommissionAmount: commission,
-          activeTaxes: configData.taxes,
-        })
-        totalSettled += calc.totalTaxAmount
       }
 
       const totalAlreadyWithdrawn = (configData.withdrawals || []).reduce(
@@ -345,9 +355,30 @@ export async function PATCH(req: NextRequest) {
 
     // 3. Catat penyetoran pajak ke Kas Negara (e-Billing DJP / NTPN)
     if (body.action === 'RECORD_REMITTANCE') {
+      const stepUp = await checkSuperadminStepUp(
+        req,
+        session.user.role,
+        session.user.id
+      )
+      if (!stepUp.allowed) {
+        return NextResponse.json(
+          {
+            error: stepUp.message,
+            code: stepUp.code,
+            maskedPhone: stepUp.maskedPhone,
+          },
+          { status: stepUp.status }
+        )
+      }
+
       const { periodLabel, ntpnNumber, billingCode, amount, taxTypes, notes } =
         body
-      if (!ntpnNumber || !amount || Number(amount) <= 0) {
+      const parsedRemitAmount = Math.round(Number(amount))
+      if (
+        !ntpnNumber ||
+        !Number.isFinite(parsedRemitAmount) ||
+        parsedRemitAmount <= 0
+      ) {
         return NextResponse.json(
           { error: 'Nomor NTPN dan nominal setoran pajak wajib diisi' },
           { status: 400 }

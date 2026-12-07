@@ -36,6 +36,7 @@ const failCountMemoryStore = new Map<
 
 /**
  * Extracts the real client IP from incoming request or request headers.
+ * Prioritizes Nginx-set X-Real-IP and rightmost X-Forwarded-For to prevent client IP spoofing.
  */
 export function extractClientIp(req?: unknown): string {
   try {
@@ -45,25 +46,35 @@ export function extractClientIp(req?: unknown): string {
       }
       if (maybeReq.headers) {
         if (typeof (maybeReq.headers as Headers).get === 'function') {
-          const forwarded = (maybeReq.headers as Headers).get('x-forwarded-for')
-          if (forwarded) return forwarded.split(',')[0].trim()
           const realIp = (maybeReq.headers as Headers).get('x-real-ip')
           if (realIp) return realIp.trim()
+          const forwarded = (maybeReq.headers as Headers).get('x-forwarded-for')
+          if (forwarded) {
+            const parts = forwarded
+              .split(',')
+              .map((p) => p.trim())
+              .filter(Boolean)
+            return parts[parts.length - 1] || '127.0.0.1'
+          }
         } else if (typeof maybeReq.headers === 'object') {
           const headersObj = maybeReq.headers as Record<
             string,
             string | string[] | undefined
           >
+          const realIp = headersObj['x-real-ip']
+          if (realIp) {
+            return (Array.isArray(realIp) ? realIp[0] : realIp).trim()
+          }
           const forwarded = headersObj['x-forwarded-for']
           if (forwarded) {
             const forwardedStr = Array.isArray(forwarded)
               ? forwarded[0]
               : forwarded
-            return forwardedStr.split(',')[0].trim()
-          }
-          const realIp = headersObj['x-real-ip']
-          if (realIp) {
-            return (Array.isArray(realIp) ? realIp[0] : realIp).trim()
+            const parts = forwardedStr
+              .split(',')
+              .map((p) => p.trim())
+              .filter(Boolean)
+            return parts[parts.length - 1] || '127.0.0.1'
           }
         }
       }

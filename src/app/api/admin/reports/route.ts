@@ -31,9 +31,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Only admin roles can access reports
+    // Strict RBAC: Only finance-authorized roles (exclude platform ADMIN per ROUTE_ACCESS_MATRIX)
     if (
-      !['SUPER_ADMIN', 'ADMIN', 'STORE_ADMIN', 'FINANCE_ADMIN'].includes(
+      !['SUPER_ADMIN', 'STORE_ADMIN', 'FINANCE_ADMIN'].includes(
         session.user.role
       )
     ) {

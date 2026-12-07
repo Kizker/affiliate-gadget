@@ -38,7 +38,16 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Auto-cancel if expired
+    if (
+      order.userId !== session.user.id &&
+      session.user.role !== 'SUPER_ADMIN' &&
+      session.user.role !== 'ADMIN'
+    ) {
+      return NextResponse.json(
+        { error: 'Pesanan tidak ditemukan' },
+        { status: 404 }
+      )
+    }
     const cancelCheck = await cancelExpiredOrderIfDue(order.id)
     if (cancelCheck.wasCancelled || order.status === 'CANCELLED') {
       return NextResponse.json({

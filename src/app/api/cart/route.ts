@@ -212,6 +212,14 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const parsedQty = Number(quantity)
+    if (!Number.isInteger(parsedQty) || parsedQty < 1 || parsedQty > 100) {
+      return NextResponse.json(
+        { error: 'Kuantitas harus berupa bilangan bulat antara 1 hingga 100' },
+        { status: 400 }
+      )
+    }
+
     // Find or create cart
     let cart = await prisma.cart.findFirst({
       where: { userId: session.user.id },

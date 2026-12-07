@@ -26,12 +26,17 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // 2. Client IP Extraction
+    // 2. Client IP Extraction (prefer trusted Nginx X-Real-IP, fallback rightmost X-Forwarded-For)
+    const realIp = req.headers.get('x-real-ip')?.trim()
     const forwardedFor = req.headers.get('x-forwarded-for')
-    const realIp = req.headers.get('x-real-ip')
-    const clientIp = forwardedFor
-      ? forwardedFor.split(',')[0].trim()
-      : realIp || '127.0.0.1'
+    const forwardedParts = forwardedFor
+      ? forwardedFor
+          .split(',')
+          .map((p) => p.trim())
+          .filter(Boolean)
+      : []
+    const clientIp =
+      realIp || forwardedParts[forwardedParts.length - 1] || '127.0.0.1'
 
     // 3. Rate Limit per IP: Max 5 registration attempts per 1 hour (3600 seconds)
     const ipRateLimit = await checkRateLimit(`register:ip:${clientIp}`, 5, 3600)

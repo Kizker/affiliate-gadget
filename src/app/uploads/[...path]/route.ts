@@ -10,7 +10,6 @@ const MIME_TYPES: Record<string, string> = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.gif': 'image/gif',
-  '.svg': 'image/svg+xml',
   '.avif': 'image/avif',
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
@@ -30,8 +29,15 @@ export async function GET(
     const uploadsDir = path.resolve(process.cwd(), 'public', 'uploads')
     const filePath = path.resolve(uploadsDir, relativePath)
 
-    // Directory traversal security check
-    if (!filePath.startsWith(uploadsDir)) {
+    // Strict directory traversal security check (requires trailing path.sep to block sibling prefix bypass)
+    if (!filePath.startsWith(uploadsDir + path.sep)) {
+      return new NextResponse('Forbidden', { status: 403 })
+    }
+
+    const ext = path.extname(filePath).toLowerCase()
+    const contentType = MIME_TYPES[ext]
+    // Security: Block serving active/executable files (.html, .svg, .js, .xml, etc.) from uploads
+    if (!contentType) {
       return new NextResponse('Forbidden', { status: 403 })
     }
 
@@ -44,9 +50,6 @@ export async function GET(
       return new NextResponse('Not a file', { status: 404 })
     }
 
-    const ext = path.extname(filePath).toLowerCase()
-    const contentType = MIME_TYPES[ext] || 'application/octet-stream'
-
     const buffer = fs.readFileSync(filePath)
 
     return new NextResponse(buffer, {
@@ -56,6 +59,7 @@ export async function GET(
         'Content-Length': stat.size.toString(),
         'Cache-Control': 'public, max-age=2592000, immutable',
         'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
       },
     })
   } catch (err) {

@@ -109,10 +109,46 @@ function getCmsDashboardUrl(
   return '/'
 }
 
+function isExplicitlyAllowedSubRoute(pathname: string, role: string): boolean {
+  for (const [routePrefix, allowedRoles] of Object.entries(
+    ADMIN_SUBROUTE_ACCESS
+  )) {
+    if (pathname === routePrefix || pathname.startsWith(routePrefix + '/')) {
+      return allowedRoles.includes(role)
+    }
+  }
+  return false
+}
+
+function isAllowedHost(host: string): boolean {
+  const normalized = host.toLowerCase().trim()
+  const staticAllowed = new Set([
+    'affiliategadget.id',
+    'www.affiliategadget.id',
+    'affiliategadget.tech',
+    'www.affiliategadget.tech',
+    'localhost:3000',
+    'localhost:3002',
+    '127.0.0.1:3000',
+    '127.0.0.1:3002',
+  ])
+  if (staticAllowed.has(normalized)) return true
+  const envUrls = [process.env.NEXT_PUBLIC_APP_URL, process.env.NEXTAUTH_URL]
+  for (const raw of envUrls) {
+    if (!raw) continue
+    try {
+      const u = new URL(raw)
+      if (u.host.toLowerCase() === normalized) return true
+    } catch {}
+  }
+  return false
+}
+
 function getSafeRedirectUrl(targetPath: string, req: any): URL {
   const forwardedHost =
     req.headers.get('x-forwarded-host') || req.headers.get('host')
-  const forwardedProto = req.headers.get('x-forwarded-proto') || 'https'
+  const rawProto = req.headers.get('x-forwarded-proto') || 'https'
+  const forwardedProto = rawProto === 'http' ? 'http' : 'https'
 
   if (
     forwardedHost &&
@@ -122,7 +158,9 @@ function getSafeRedirectUrl(targetPath: string, req: any): URL {
     const cleanHost = forwardedHost
       .replace(/^https?:\/\//, '')
       .replace(/\/$/, '')
-    return new URL(targetPath, `${forwardedProto}://${cleanHost}`)
+    if (isAllowedHost(cleanHost)) {
+      return new URL(targetPath, `${forwardedProto}://${cleanHost}`)
+    }
   }
 
   const base =
@@ -162,6 +200,7 @@ export default auth((req) => {
     isMitraRoute ||
     isTechnicianRoute ||
     isAfterSalesRoute ||
+    pathname.startsWith('/dashboard/customer/') ||
     pathname.startsWith('/checkout')
 
   // 1. Unauthenticated users accessing protected routes
@@ -260,12 +299,25 @@ export default auth((req) => {
         )
       }
 
-      // Izinkan MITRA mengakses sub-route yang diizinkan di ADMIN_SUBROUTE_ACCESS (seperti /dashboard/admin/chat)
+      // Izinkan MITRA HANYA pada sub-route yang EKSPLISIT terdaftar untuk MITRA (seperti /dashboard/admin/chat),
+      // TIDAK pernah ke /dashboard/admin root atau sub-route admin lainnya
       const isMitraAllowedSubRoute =
-        isMitra && userRole && isSubRouteAllowed(pathname, userRole)
+        isMitra && userRole && isExplicitlyAllowedSubRoute(pathname, userRole)
 
       if (isAdminRoute && !isAdminStaff && !isMitraAllowedSubRoute) {
         return NextResponse.redirect(getSafeRedirectUrl(destinationCms, req))
+      }
+
+      // Security: STORE_ADMIN yang belum aktif atau belum memiliki toko wajib tertahan di /dashboard/admin/onboarding
+      if (
+        userRole === 'STORE_ADMIN' &&
+        (!userStoreId || isActive === false) &&
+        isAdminRoute &&
+        !pathname.startsWith('/dashboard/admin/onboarding')
+      ) {
+        return NextResponse.redirect(
+          getSafeRedirectUrl('/dashboard/admin/onboarding', req)
+        )
       }
 
       // Proteksi rute After Sales (/dashboard/after-sales)
@@ -320,8 +372,13 @@ export default auth((req) => {
           getSafeRedirectUrl('/dashboard/customer/settings', req)
         )
       }
-      // Jika mengakses area dashboard internal admin/mitra/teknisi -> kembalikan ke beranda publik
-      if (isAdminRoute || isMitraRoute || isTechnicianRoute) {
+      // Jika mengakses area dashboard internal admin/mitra/teknisi/after-sales -> kembalikan ke beranda publik
+      if (
+        isAdminRoute ||
+        isMitraRoute ||
+        isTechnicianRoute ||
+        isAfterSalesRoute
+      ) {
         return NextResponse.redirect(getSafeRedirectUrl('/', req))
       }
       if (isAuthRoute) {

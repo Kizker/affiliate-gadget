@@ -123,9 +123,10 @@ export async function POST(req: NextRequest) {
     }
 
     // 4. Update database in atomic transaction
-    // Cari semua pesanan yang terhubung dalam transaksi ini (termasuk pesanan toko lain dalam 1 checkout keranjang)
+    // Cari semua pesanan milik USER YANG SAMA yang terhubung dalam transaksi ini
     const relatedOrders = await prisma.order.findMany({
       where: {
+        userId: order.userId,
         OR: [
           { id: order.id },
           { orderNumber: order.orderNumber },
@@ -142,15 +143,57 @@ export async function POST(req: NextRequest) {
 
     const ordersToUpdate = relatedOrders.length > 0 ? relatedOrders : [order]
 
+    // Security: Verify gross_amount matches expected total before marking PAID
+    if (orderStatus === 'PAID') {
+      const pendingOrders = ordersToUpdate.filter(
+        (o) => o.status === 'PENDING_PAYMENT'
+      )
+      const expectedTotal = Math.round(
+        (pendingOrders.length > 0 ? pendingOrders : ordersToUpdate).reduce(
+          (sum, o) => sum + (Number(o.total) || 0),
+          0
+        )
+      )
+      const webhookGrossAmount = Math.round(Number(gross_amount))
+      if (
+        !Number.isFinite(webhookGrossAmount) ||
+        webhookGrossAmount < expectedTotal
+      ) {
+        console.warn('[Midtrans Webhook] Gross amount mismatch:', {
+          order_id,
+          webhookGrossAmount,
+          expectedTotal,
+        })
+        return NextResponse.json(
+          { error: 'Gross amount mismatch' },
+          { status: 400 }
+        )
+      }
+    }
+
     await prisma.$transaction(async (tx: any) => {
       for (const ord of ordersToUpdate) {
-        // Update order status
-        await tx.order.update({
-          where: { id: ord.id },
+        // Security: Prevent state regression (e.g. an older expired attempt must NEVER revert a PAID/SHIPPED/COMPLETED order)
+        if (ord.status !== 'PENDING_PAYMENT') {
+          continue
+        }
+
+        // Ignore 'pending' notifications that do not change status
+        if (orderStatus === 'PENDING_PAYMENT') {
+          continue
+        }
+
+        // Atomic conditional status transition so concurrent webhooks cannot double-restock
+        const transition = await tx.order.updateMany({
+          where: { id: ord.id, status: 'PENDING_PAYMENT' },
           data: {
             status: orderStatus,
           },
         })
+
+        if (transition.count === 0) {
+          continue
+        }
 
         // Update or create payment record
         const paymentNotes = body.transaction_id
@@ -177,8 +220,8 @@ export async function POST(req: NextRequest) {
           })
         }
 
-        // If payment failed or expired, restore stock back to inventory
-        if (orderStatus === 'CANCELLED' && ord.status !== 'CANCELLED') {
+        // If payment failed or expired, restore stock back to inventory (guaranteed once via transition.count === 1)
+        if (orderStatus === 'CANCELLED') {
           for (const item of ord.items || []) {
             if (item.variantId) {
               await tx.productVariant

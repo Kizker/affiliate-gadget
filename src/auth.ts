@@ -243,15 +243,20 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           }
         }
 
+        // Security: Only allow benign display fields (name, image) from client session.update().
+        // NEVER trust client-supplied role, storeId, or mitraStatus (always authoritative from DB!).
         if (session) {
           const updateData = session.user || session
-          if (updateData.image !== undefined) token.image = updateData.image
-          if (updateData.name !== undefined) token.name = updateData.name
-          if (updateData.role !== undefined) token.role = updateData.role
-          if (updateData.mitraStatus !== undefined)
-            token.mitraStatus = updateData.mitraStatus
-          if (updateData.storeId !== undefined)
-            token.storeId = updateData.storeId
+          if (
+            typeof updateData.image === 'string' &&
+            !updateData.image.startsWith('data:') &&
+            updateData.image.length < 500
+          ) {
+            token.image = updateData.image
+          }
+          if (typeof updateData.name === 'string') {
+            token.name = updateData.name.slice(0, 100)
+          }
         }
       }
 
@@ -290,11 +295,27 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             },
           })
           if (dbUser) {
+            // Security: Immediately invalidate JWT if user was deactivated by admin
+            // (except pending STORE_ADMIN / MITRA applicants waiting on onboarding/pending screen)
+            const isPendingApplicant =
+              (dbUser.role === 'STORE_ADMIN' || dbUser.role === 'MITRA') &&
+              (dbUser.mitraStatus === 'PENDING' ||
+                dbUser.mitraStatus === 'NEEDS_STORE_DATA' ||
+                !dbUser.mitraStatus) &&
+              !dbUser.storeId
+
+            if (dbUser.isActive === false && !isPendingApplicant) {
+              return null
+            }
+
             token.role = dbUser.role || 'CUSTOMER'
             token.storeId = dbUser.storeId || null
             token.storeSlug = dbUser.store?.slug || null
             token.mitraStatus = dbUser.mitraStatus || null
             token.isActive = dbUser.isActive !== false
+          } else {
+            // User record was deleted from DB -> invalidate session
+            return null
           }
         } catch {
           // ignore error to avoid blocking jwt

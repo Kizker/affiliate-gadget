@@ -114,18 +114,6 @@ export async function POST(req: NextRequest) {
 
     const partnerUserId = mitra.user.id
 
-    // Self-healing: pastikan akun pemilik Mitra memiliki role 'MITRA' di database
-    // sehingga chat header dan dashboard Mitra Servis mengenalinya sebagai Mitra Servis (bukan Admin Toko)
-    if (mitra.user.role !== 'MITRA' && mitra.user.role !== 'SUPER_ADMIN') {
-      await prisma.user
-        .update({
-          where: { id: partnerUserId },
-          data: { role: 'MITRA' },
-        })
-        .catch(() => {})
-      mitra.user.role = 'MITRA' as any
-    }
-
     // 2. Find or Create Unified Chat Room between this customer & this Mitra Servis
     let room = await prisma.adminChatRoom.findFirst({
       where: {

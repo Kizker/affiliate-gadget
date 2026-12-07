@@ -44,19 +44,21 @@ export async function POST(
       return NextResponse.json({ error: 'Room not found' }, { status: 404 })
     }
 
-    // Check store scope for STORE_ADMIN
+    // Check store scope for STORE_ADMIN / STORE_SALES (never allow claiming null-storeId CS/Mitra rooms or other stores!)
     if (user.role === 'STORE_ADMIN' || user.role === 'STORE_SALES') {
       let userStoreId = user.storeId
-      if (!userStoreId) {
+      if (!userStoreId && session.user.email) {
         const s = await prisma.store.findFirst({
-          where: { email: session.user.email || undefined },
+          where: { email: session.user.email },
           select: { id: true },
         })
         userStoreId = s?.id || null
       }
-      if (room.storeId && userStoreId && room.storeId !== userStoreId) {
+      if (!userStoreId || !room.storeId || room.storeId !== userStoreId) {
         return NextResponse.json(
-          { error: 'Akses klaim chat toko lain ditolak' },
+          {
+            error: 'Akses klaim chat toko lain atau kanal CS platform ditolak',
+          },
           { status: 403 }
         )
       }

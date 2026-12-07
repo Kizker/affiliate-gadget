@@ -15,6 +15,14 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    if (
+      !['SUPER_ADMIN', 'ADMIN', 'STORE_ADMIN', 'STORE_SALES'].includes(
+        session.user.role
+      )
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
     const { id } = await params
     const ad = await prisma.internalAd.findUnique({
       where: { id },
@@ -171,18 +179,15 @@ export async function PATCH(
         updateData.isActive = false
         updateData.rejectionReason = 'Dibatalkan oleh Admin Toko'
       } else if (body.action === 'extend') {
-        // Toko memperpanjang masa tayang iklan yang sudah disetujui
-        const extendDays =
-          typeof body.days === 'number' && body.days > 0 ? body.days : 7
-        const currentEnd = existing.endDate
-          ? new Date(existing.endDate)
-          : new Date()
-        const baseDate = currentEnd > new Date() ? currentEnd : new Date()
-        const newEndDate = new Date(
-          baseDate.getTime() + extendDays * 24 * 60 * 60 * 1000
+        // Security: STORE_ADMIN cannot self-activate or extend paid ads for free
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              'Hanya Super Admin yang berhak memperpanjang masa tayang iklan.',
+          },
+          { status: 403 }
         )
-        updateData.endDate = newEndDate
-        updateData.isActive = true
       } else {
         // Admin Toko mengubah foto/video atau detail iklan:
         // Setiap perubahan oleh admin toko WAJIB disetujui ulang oleh Superadmin.
@@ -192,10 +197,26 @@ export async function PATCH(
         updateData.rejectionReason = null
 
         if (body.imageUrl || body.bannerUrl) {
-          updateData.bannerUrl = (body.imageUrl || body.bannerUrl).trim()
+          const rawBanner = String(body.imageUrl || body.bannerUrl).trim()
+          if (rawBanner.startsWith('/') || rawBanner.startsWith('https://')) {
+            updateData.bannerUrl = rawBanner
+          }
         }
-        if (body.title) updateData.title = body.title.trim()
-        if (body.targetUrl) updateData.targetUrl = body.targetUrl.trim()
+        if (body.title) updateData.title = String(body.title).trim()
+        if (body.targetUrl) {
+          const rawTarget = String(body.targetUrl).trim()
+          if (rawTarget.startsWith('/') || rawTarget.startsWith('https://')) {
+            updateData.targetUrl = rawTarget
+          } else {
+            return NextResponse.json(
+              {
+                success: false,
+                message: 'Target URL harus berupa path relatif (/) atau HTTPS.',
+              },
+              { status: 400 }
+            )
+          }
+        }
         if (body.subtitle !== undefined)
           updateData.subtitle = body.subtitle ? body.subtitle.trim() : null
         if (body.productId !== undefined)

@@ -86,7 +86,9 @@ export default async function TokoDirectoryPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaJson) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(schemaJson).replace(/</g, '\\u003c'),
+        }}
       />
       <TokoDirectoryClient
         initialStores={stores}

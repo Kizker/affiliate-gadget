@@ -8,9 +8,12 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth()
 
-    // Only staff and admin roles can access
-    if (!session?.user || !isAdminStaffRole(session.user.role)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Strict RBAC: Only SUPER_ADMIN & CONTENT_EDITOR can access blog admin
+    if (
+      !session?.user ||
+      !['SUPER_ADMIN', 'CONTENT_EDITOR'].includes(session.user.role)
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { searchParams } = new URL(request.url)
@@ -75,9 +78,12 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth()
 
-    // Only staff and admin roles can create blog posts
-    if (!session?.user || !isAdminStaffRole(session.user.role)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Strict RBAC: Only SUPER_ADMIN & CONTENT_EDITOR can create blog posts
+    if (
+      !session?.user ||
+      !['SUPER_ADMIN', 'CONTENT_EDITOR'].includes(session.user.role)
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const body = await request.json()

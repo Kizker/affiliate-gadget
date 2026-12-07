@@ -12,9 +12,36 @@ import {
 } from '@/lib/shipping/biteship-client'
 import { detectShippingException } from '@/lib/shipping/exception-detector'
 import { validateAWB } from '@/lib/shipping/awb-validator'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
+
+function maskPublicName(name?: string | null): string {
+  const clean = (name || 'Customer').trim()
+  if (clean.length <= 2) return clean[0] + '*'
+  return clean
+    .split(/\s+/)
+    .map((part) =>
+      part.length <= 2
+        ? part[0] + '*'
+        : `${part[0]}${'*'.repeat(Math.min(4, part.length - 1))}`
+    )
+    .join(' ')
+}
 
 export async function GET(request: NextRequest) {
   try {
+    // Rate limit public tracking lookup to prevent AWB/order enumeration
+    const clientIp = getClientIp(request.headers)
+    const rl = await checkRateLimit(`awb-lookup:ip:${clientIp}`, 30, 60)
+    if (!rl.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            'Terlalu banyak permintaan pelacakan. Silakan coba sebentar lagi.',
+        },
+        { status: 429 }
+      )
+    }
     const { searchParams } = new URL(request.url)
     const rawInput = searchParams.get('awb') || searchParams.get('q')
 
@@ -282,13 +309,33 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Apply dynamic timeline
+    // Apply dynamic timeline & redact customer PII (full address & phone) from public unauthenticated response
     const liveRecord = getDynamicTrackingTimeline(record)
-    const exception = detectShippingException(liveRecord.checkpoints)
+    const sanitizedRecord = {
+      ...liveRecord,
+      destinationCustomer: liveRecord.destinationCustomer
+        ? {
+            ...liveRecord.destinationCustomer,
+            name: maskPublicName(liveRecord.destinationCustomer.name),
+            address: `${liveRecord.destinationCustomer.city || 'Kota Tujuan'}, ${liveRecord.destinationCustomer.province || 'Indonesia'}`,
+            phone: '****-****-****',
+          }
+        : liveRecord.destinationCustomer,
+      originStore:
+        liveRecord.originStore?.companyName === 'Pelanggan Retur'
+          ? {
+              ...liveRecord.originStore,
+              name: `${maskPublicName(liveRecord.originStore.name)} (Pengirim Retur)`,
+              address: liveRecord.originStore.city || 'Alamat Pembeli',
+              phone: '****-****-****',
+            }
+          : liveRecord.originStore,
+    }
+    const exception = detectShippingException(sanitizedRecord.checkpoints)
 
     return NextResponse.json({
       success: true,
-      data: liveRecord,
+      data: sanitizedRecord,
       exception: exception.type !== 'NONE' ? exception : null,
     })
   } catch (error) {

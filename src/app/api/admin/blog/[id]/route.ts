@@ -11,9 +11,12 @@ export async function GET(
   try {
     const session = await auth()
 
-    // Only staff and admin roles can access
-    if (!session?.user || !isAdminStaffRole(session.user.role)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Strict RBAC: Only SUPER_ADMIN & CONTENT_EDITOR can access blog detail
+    if (
+      !session?.user ||
+      !['SUPER_ADMIN', 'CONTENT_EDITOR'].includes(session.user.role)
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { id } = await context.params
@@ -43,9 +46,12 @@ export async function PATCH(
   try {
     const session = await auth()
 
-    // Only staff and admin roles can update articles
-    if (!session?.user || !isAdminStaffRole(session.user.role)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Strict RBAC: Only SUPER_ADMIN & CONTENT_EDITOR can update articles
+    if (
+      !session?.user ||
+      !['SUPER_ADMIN', 'CONTENT_EDITOR'].includes(session.user.role)
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { id } = await context.params

@@ -11,10 +11,16 @@ import {
 import { OtpPurpose, OtpChannel } from '@prisma/client'
 import { checkRateLimit } from '@/lib/rate-limit'
 
-const STEPUP_SECRET =
-  process.env.AUTH_SECRET ||
-  process.env.NEXTAUTH_SECRET ||
-  'affiliate-gadget-stepup-signing-secret'
+function getStepUpSecret(): string {
+  const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET
+  if (secret) return secret
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'CRITICAL: AUTH_SECRET atau NEXTAUTH_SECRET wajib dikonfigurasi di production untuk Step-Up token.'
+    )
+  }
+  return 'affiliate-gadget-stepup-dev-only-secret'
+}
 
 // Durasi izin setelah verifikasi OTP berhasil: 10 menit (600 detik)
 const STEPUP_GRANT_TTL_SECONDS = 600
@@ -38,7 +44,7 @@ export function issueStepUpToken(userId: string): string {
   }
   const payloadStr = Buffer.from(JSON.stringify(payload)).toString('base64url')
   const hmac = crypto
-    .createHmac('sha256', STEPUP_SECRET)
+    .createHmac('sha256', getStepUpSecret())
     .update(payloadStr)
     .digest('base64url')
   return `${payloadStr}.${hmac}`
@@ -56,10 +62,15 @@ export function verifyStepUpToken(
   if (parts.length !== 2) return false
   const [payloadStr, signature] = parts
 
-  const expectedHmac = crypto
-    .createHmac('sha256', STEPUP_SECRET)
-    .update(payloadStr)
-    .digest('base64url')
+  let expectedHmac: string
+  try {
+    expectedHmac = crypto
+      .createHmac('sha256', getStepUpSecret())
+      .update(payloadStr)
+      .digest('base64url')
+  } catch {
+    return false
+  }
 
   // Timing safe compare
   if (

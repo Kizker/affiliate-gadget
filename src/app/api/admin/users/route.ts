@@ -11,17 +11,17 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth()
 
-    // Only ADMIN, SUPER_ADMIN, and STORE_ADMIN can access
-    if (
-      !session?.user ||
-      !['ADMIN', 'SUPER_ADMIN', 'STORE_ADMIN'].includes(session.user.role)
-    ) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Strict RBAC: Only SUPER_ADMIN can list/manage all platform users
+    if (!session?.user || session.user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { searchParams } = new URL(request.url)
-    const page = parseInt(searchParams.get('page') || '1')
-    const limit = parseInt(searchParams.get('limit') || '20')
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1') || 1)
+    const limit = Math.min(
+      100,
+      Math.max(1, parseInt(searchParams.get('limit') || '20') || 20)
+    )
     const role = searchParams.get('role') || 'ALL'
     const search = searchParams.get('search') || ''
     const mitraStatus = searchParams.get('mitraStatus') || 'ALL'
@@ -122,11 +122,9 @@ export async function POST(request: NextRequest) {
     const session = await auth()
 
     // Only ADMIN, SUPER_ADMIN, and STORE_ADMIN can create users
-    if (
-      !session?.user ||
-      !['ADMIN', 'SUPER_ADMIN', 'STORE_ADMIN'].includes(session.user.role)
-    ) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Strict RBAC: Only SUPER_ADMIN can create platform/store user accounts
+    if (!session?.user || session.user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const body = await request.json()

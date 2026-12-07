@@ -400,6 +400,17 @@ export async function PUT(
         )
       }
 
+      // Security: Never allow modifying SUPER_ADMIN or ADMIN via mitra endpoint
+      if (u.role === 'SUPER_ADMIN' || u.role === 'ADMIN') {
+        return NextResponse.json(
+          {
+            error:
+              'Forbidden: Tidak dapat memodifikasi akun administrator melalui endpoint mitra',
+          },
+          { status: 403 }
+        )
+      }
+
       if (isApproved !== false && isActive !== false) {
         await db.user.update({
           where: { id: userId },
@@ -611,6 +622,15 @@ export async function PUT(
             where: { id: body.adminUserId },
           })
           if (newAdmin) {
+            if (newAdmin.role === 'SUPER_ADMIN' || newAdmin.role === 'ADMIN') {
+              return NextResponse.json(
+                {
+                  error:
+                    'Forbidden: Tidak dapat menugaskan atau menurunkan role akun administrator',
+                },
+                { status: 403 }
+              )
+            }
             // Unlink admin toko lama yang terhubung ke toko ini
             await db.user.updateMany({
               where: { storeId: id, id: { not: newAdmin.id } },
@@ -796,6 +816,25 @@ export async function DELETE(
     // 0a. Check if it is a StoreAdmin user record without store
     if (id.startsWith('user_')) {
       const userId = id.replace('user_', '')
+      const targetUser = await db.user.findUnique({
+        where: { id: userId },
+        select: { id: true, role: true },
+      })
+      if (!targetUser) {
+        return NextResponse.json(
+          { error: 'Akun pendaftar tidak ditemukan' },
+          { status: 404 }
+        )
+      }
+      if (targetUser.role === 'SUPER_ADMIN' || targetUser.role === 'ADMIN') {
+        return NextResponse.json(
+          {
+            error:
+              'Forbidden: Tidak dapat menghapus akun administrator melalui endpoint mitra',
+          },
+          { status: 403 }
+        )
+      }
       await db.user.delete({ where: { id: userId } }).catch(() => {})
       return NextResponse.json({
         message: 'Akun pendaftar berhasil dihapus',

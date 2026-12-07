@@ -4,6 +4,15 @@ import { readFile } from 'fs/promises'
 import { existsSync } from 'fs'
 import path from 'path'
 
+function escapeXml(input: string): string {
+  return String(input || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 /**
  * GET /api/live-streams/[id]/thumbnail
  * Serves real-time snapshot image of the live stream for WhatsApp, Facebook, Telegram crawlers.
@@ -13,27 +22,36 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params
+  // Security: Strict stream ID validation to prevent path traversal
+  if (!id || !/^[a-zA-Z0-9_-]{3,64}$/.test(id)) {
+    return new NextResponse('Invalid stream ID', { status: 400 })
+  }
+
   try {
-    // 1. Check if snapshot file exists on disk
-    const snapshotPath = path.join(
+    // 1. Check if snapshot file exists on disk (with strict boundary check)
+    const snapshotsDir = path.resolve(
       process.cwd(),
       'public',
       'uploads',
-      'live-snapshots',
-      `${id}.jpg`
+      'live-snapshots'
     )
+    const snapshotPath = path.resolve(snapshotsDir, `${id}.jpg`)
 
-    if (existsSync(snapshotPath)) {
+    if (
+      snapshotPath.startsWith(snapshotsDir + path.sep) &&
+      existsSync(snapshotPath)
+    ) {
       const buffer = await readFile(snapshotPath)
       return new NextResponse(buffer, {
         headers: {
           'Content-Type': 'image/jpeg',
           'Cache-Control': 'public, max-age=10, stale-while-revalidate=30',
+          'X-Content-Type-Options': 'nosniff',
         },
       })
     }
 
-    // 2. Fallback to stream coverImage if configured
+    // 2. Fallback to stream coverImage if configured (with strict uploads boundary check)
     const stream = await prisma.liveStream.findUnique({
       where: { id },
       include: { store: true },
@@ -41,22 +59,43 @@ export async function GET(
 
     if (stream?.coverImage) {
       if (stream.coverImage.startsWith('/uploads/')) {
-        const coverPath = path.join(process.cwd(), 'public', stream.coverImage)
-        if (existsSync(coverPath)) {
+        const uploadsRoot = path.resolve(process.cwd(), 'public', 'uploads')
+        const coverPath = path.resolve(
+          process.cwd(),
+          'public',
+          stream.coverImage.replace(/^\/+/, '')
+        )
+        const coverExt = path.extname(coverPath).toLowerCase()
+        const allowedExts = new Set(['.jpg', '.jpeg', '.png', '.webp'])
+        if (
+          coverPath.startsWith(uploadsRoot + path.sep) &&
+          allowedExts.has(coverExt) &&
+          existsSync(coverPath)
+        ) {
           const buffer = await readFile(coverPath)
           return new NextResponse(buffer, {
             headers: {
-              'Content-Type': 'image/jpeg',
+              'Content-Type':
+                coverExt === '.png'
+                  ? 'image/png'
+                  : coverExt === '.webp'
+                    ? 'image/webp'
+                    : 'image/jpeg',
               'Cache-Control': 'public, max-age=60',
+              'X-Content-Type-Options': 'nosniff',
             },
           })
         }
       }
     }
 
-    // 3. Fallback: Dynamic SVG preview with stream title and store name
-    const storeName = stream?.store?.name || 'Toko Resmi Affiliate Gadget'
-    const title = stream?.title || 'Live Streaming Belanja Gadget'
+    // 3. Fallback: Dynamic SVG preview with escaped stream title and store name + sandbox CSP
+    const storeName = escapeXml(
+      stream?.store?.name || 'Toko Resmi Affiliate Gadget'
+    )
+    const title = escapeXml(
+      (stream?.title || 'Live Streaming Belanja Gadget').slice(0, 60)
+    )
 
     const svg = `
       <svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
@@ -79,11 +118,11 @@ export async function GET(
         <text x="130" y="112" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="22" fill="#ffffff" letter-spacing="2">LIVE</text>
 
         <!-- Store Name -->
-        <text x="240" y="112" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="24" fill="#f97316">${storeName.replace(/&/g, '&amp;')}</text>
+        <text x="240" y="112" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="24" fill="#f97316">${storeName}</text>
 
         <!-- Stream Title -->
         <text x="80" y="240" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="52" fill="#ffffff" width="1040">
-          ${title.slice(0, 60).replace(/&/g, '&amp;')}
+          ${title}
         </text>
 
         <!-- Guarantee Pill -->
@@ -99,6 +138,8 @@ export async function GET(
       headers: {
         'Content-Type': 'image/svg+xml',
         'Cache-Control': 'public, max-age=120',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
       },
     })
   } catch (error) {

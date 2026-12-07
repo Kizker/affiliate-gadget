@@ -52,9 +52,20 @@ export async function GET(request: NextRequest) {
       where.stock = { gt: 5 }
     }
 
-    // Store Admin (Akun Toko) strictly manages products for their own store
-    if (session.user.role === 'STORE_ADMIN') {
-      if (!session.user.storeId) {
+    // Store Admin & Store Sales strictly manage products for their own store
+    if (
+      session.user.role === 'STORE_ADMIN' ||
+      session.user.role === 'STORE_SALES'
+    ) {
+      let userStoreId = session.user.storeId
+      if (!userStoreId && session.user.id) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: session.user.id },
+          select: { storeId: true },
+        })
+        userStoreId = dbUser?.storeId || null
+      }
+      if (!userStoreId) {
         return NextResponse.json({
           products: [],
           pagination: {
@@ -71,7 +82,7 @@ export async function GET(request: NextRequest) {
           },
         })
       }
-      where.storeId = session.user.storeId
+      where.storeId = userStoreId
     } else {
       const storeIdParam = searchParams.get('storeId')
       if (storeIdParam && storeIdParam !== 'ALL') {
@@ -158,9 +169,14 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth()
 
-    // Only staff and admin roles can create products
-    if (!session?.user || !isAdminStaffRole(session.user.role)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Only authorized catalog roles can create products
+    if (
+      !session?.user ||
+      !['SUPER_ADMIN', 'ADMIN', 'STORE_ADMIN', 'CONTENT_EDITOR'].includes(
+        session.user.role
+      )
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const body = await request.json()
@@ -205,10 +221,25 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Create product
-    const storeIdToAssign =
-      body.storeId ||
-      (session.user.role === 'STORE_ADMIN' ? session.user.storeId : undefined)
+    // Security: STORE_ADMIN is STRICTLY bound to their own storeId — never allow body.storeId cross-tenant injection!
+    let storeIdToAssign: string | undefined = body.storeId || undefined
+    if (session.user.role === 'STORE_ADMIN') {
+      let userStoreId = session.user.storeId
+      if (!userStoreId && session.user.id) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: session.user.id },
+          select: { storeId: true },
+        })
+        userStoreId = dbUser?.storeId || null
+      }
+      if (!userStoreId) {
+        return NextResponse.json(
+          { error: 'Akun Admin Toko belum terhubung dengan cabang manapun' },
+          { status: 403 }
+        )
+      }
+      storeIdToAssign = userStoreId
+    }
 
     const product = await prisma.product.create({
       data: {

@@ -143,10 +143,15 @@ export function calculateNameSimilarity(str1: string, str2: string): number {
   if (norm1 === norm2) return 1.0
 
   // 1. Cek apakah satu string mengandung string lainnya secara utuh
+  // Security: Cegah bypass 1-3 karakter (mis. "A" cocok dengan "PT Gadget Jaya Sentosa")
   if (norm1.includes(norm2) || norm2.includes(norm1)) {
     const minLen = Math.min(norm1.length, norm2.length)
     const maxLen = Math.max(norm1.length, norm2.length)
-    return Math.max(0.85, minLen / maxLen)
+    const ratio = maxLen > 0 ? minLen / maxLen : 0
+    if (minLen >= 4 && ratio >= 0.5) {
+      return Math.max(0.85, ratio)
+    }
+    return ratio
   }
 
   // 2. Token overlap (Jaccard similarity)

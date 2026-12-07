@@ -71,6 +71,17 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Security: Prevent booking courier pickup for unpaid, cancelled, or completed orders
+    if (order.status !== 'PAID' && order.status !== 'IN_PROGRESS') {
+      return NextResponse.json(
+        {
+          error:
+            'Pickup kurir hanya dapat diajukan untuk pesanan yang sudah dibayar (PAID / IN_PROGRESS).',
+        },
+        { status: 400 }
+      )
+    }
+
     // Prepare origin store details
     const originStore = {
       name: order.store?.name || 'Toko Gadget Pusat',

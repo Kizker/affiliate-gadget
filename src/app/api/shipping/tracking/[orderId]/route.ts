@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { auth } from '@/auth'
 import prisma from '@/lib/db'
 import {
   getShippingBooking,
@@ -13,6 +14,11 @@ export async function GET(
   { params }: { params: Promise<{ orderId: string }> }
 ) {
   try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
     const { orderId } = await params
     const { searchParams } = new URL(request.url)
     const awbParam = searchParams.get('awb')
@@ -24,8 +30,56 @@ export async function GET(
       )
     }
 
-    // 0. Try AWB-based lookup first (query ?awb=JNExxxxxxxx)
-    if (awbParam) {
+    // Fetch order first and enforce ownership / store / admin RBAC before returning any PII
+    const dbOrder = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        store: true,
+        user: true,
+        items: {
+          include: { product: true, rentalItem: true, service: true },
+        },
+      },
+    })
+
+    if (!dbOrder) {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    }
+
+    const role = session.user.role
+    const isAdmin = role === 'SUPER_ADMIN' || role === 'ADMIN'
+    const isCustomerOwner = dbOrder.userId === session.user.id
+    let isAuthorizedStaff = false
+
+    if (role === 'STORE_ADMIN' || role === 'STORE_SALES') {
+      let userStoreId = (session.user as any).storeId
+      if (!userStoreId) {
+        const u = await prisma.user.findUnique({
+          where: { id: session.user.id },
+          select: { storeId: true },
+        })
+        userStoreId = u?.storeId || null
+      }
+      isAuthorizedStaff = Boolean(
+        userStoreId && dbOrder.storeId === userStoreId
+      )
+    } else if (role === 'AFTER_SALES') {
+      const groups = await prisma.storeGroup.findMany({
+        where: { afterSalesUserId: session.user.id },
+        include: { stores: { select: { id: true } } },
+      })
+      const storeIds = groups.flatMap((g) => g.stores.map((s) => s.id))
+      isAuthorizedStaff = Boolean(
+        dbOrder.storeId && storeIds.includes(dbOrder.storeId)
+      )
+    }
+
+    if (!isAdmin && !isCustomerOwner && !isAuthorizedStaff) {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    }
+
+    // 0. Try AWB-based lookup only if AWB matches this authorized order
+    if (awbParam && dbOrder.trackingNumber === awbParam) {
       const awbRecord = getTrackingByAWB(awbParam)
       if (awbRecord) {
         const liveRecord = getDynamicTrackingTimeline(awbRecord)
@@ -40,22 +94,7 @@ export async function GET(
 
     // 1. Check if booking exists in shipping store (created when admin clicks "Request Pick Up")
     let record = getShippingBooking(orderId)
-    let orderStatusFromDb: string | undefined
-
-    // Fetch actual order status to ensure tracking timeline matches database confirmation state
-    const dbOrder = await prisma.order.findUnique({
-      where: { id: orderId },
-      include: {
-        store: true,
-        user: true,
-        items: {
-          include: { product: true, rentalItem: true, service: true },
-        },
-      },
-    })
-    if (dbOrder) {
-      orderStatusFromDb = dbOrder.status
-    }
+    const orderStatusFromDb: string | undefined = dbOrder.status
 
     // 2. If not found in store, fetch from database to construct dynamic record
     if (!record) {

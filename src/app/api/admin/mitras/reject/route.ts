@@ -61,6 +61,13 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') {
+      return NextResponse.json(
+        { error: 'Forbidden: Tidak dapat menolak akun administrator.' },
+        { status: 403 }
+      )
+    }
+
     await prisma.$transaction([
       prisma.user.update({
         where: { id: targetUserId },

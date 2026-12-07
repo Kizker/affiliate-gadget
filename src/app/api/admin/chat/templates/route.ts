@@ -75,6 +75,9 @@ export async function GET() {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+    if (!isAdminStaffRole(session.user.role) && session.user.role !== 'MITRA') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
 
     const userId = session.user.id
     let customTemplates: any[] = []
@@ -104,6 +107,9 @@ export async function POST(req: NextRequest) {
     const session = await auth()
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+    if (!isAdminStaffRole(session.user.role) && session.user.role !== 'MITRA') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const body = await req.json()
@@ -151,6 +157,9 @@ export async function PUT(req: NextRequest) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+    if (!isAdminStaffRole(session.user.role) && session.user.role !== 'MITRA') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
 
     const body = await req.json()
     const { id, content } = body
@@ -194,6 +203,9 @@ export async function DELETE(req: NextRequest) {
     const session = await auth()
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+    if (!isAdminStaffRole(session.user.role) && session.user.role !== 'MITRA') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { searchParams } = new URL(req.url)

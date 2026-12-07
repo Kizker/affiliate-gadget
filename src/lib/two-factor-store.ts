@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import os from 'os'
+import crypto from 'crypto'
 
 export type OtpPurpose =
   | 'LOGIN'
@@ -201,8 +202,7 @@ export function createWhatsAppOtp(
   expiresInSeconds: number
   message: string
 } {
-  const code =
-    customCode || Math.floor(100000 + Math.random() * 900000).toString()
+  const code = customCode || crypto.randomInt(100000, 1000000).toString()
   const data = loadData()
   if (!data.otps) data.otps = {}
   const cleanId = identifier.toLowerCase()
@@ -377,7 +377,15 @@ export function verifyWhatsAppOtp(
     }
   }
 
-  if (!inputOtp || String(inputOtp).trim() !== stored.code) {
+  const inputStr = inputOtp ? String(inputOtp).trim() : ''
+  const aBuf = Buffer.from(inputStr, 'utf-8')
+  const bBuf = Buffer.from(stored.code || '', 'utf-8')
+  const isCodeMatch =
+    inputStr.length > 0 &&
+    aBuf.length === bBuf.length &&
+    crypto.timingSafeEqual(aBuf, bBuf)
+
+  if (!isCodeMatch) {
     stored.attempts += 1
     saveData(data)
     const isEmail =

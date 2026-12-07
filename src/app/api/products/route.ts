@@ -129,7 +129,7 @@ export async function GET(request: NextRequest) {
         reviewData.count > 0 ? reviewData.totalRating / reviewData.count : 0
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { orderItems, ...productWithoutItems } = product
+      const { orderItems, costPrice, ...productWithoutItems } = product
       return {
         ...productWithoutItems,
         totalSold,

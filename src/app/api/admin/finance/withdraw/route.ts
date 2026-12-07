@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import { getRedis } from '@/lib/redis'
 import { isAdminStaffRole } from '@/lib/dashboard-utils'
+
+// In-process per-store mutex fallback (complementing Redis NX distributed lock)
+const activeWithdrawalLocks = new Set<string>()
 import {
   createStoreWithdrawal,
   getTotalWithdrawn,
@@ -58,10 +62,14 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { amount, storeId: requestStoreId, otpCode, identifier } = body
+    const { amount, storeId: requestStoreId, otpCode } = body
 
     const numericAmount = Number(amount)
-    if (!numericAmount || isNaN(numericAmount) || numericAmount < 100000) {
+    if (
+      !Number.isFinite(numericAmount) ||
+      isNaN(numericAmount) ||
+      numericAmount < 100000
+    ) {
       return NextResponse.json(
         { error: 'Nominal penarikan minimal Rp 100.000' },
         { status: 400 }
@@ -139,379 +147,442 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Hitung saldo siap cair saat ini
-    const completedOrders = await prisma.order.findMany({
-      where: {
-        status: 'COMPLETED',
-        OR: [
-          { storeId: store.id },
-          { items: { some: { product: { storeId: store.id } } } },
-        ],
-      },
-      select: {
-        subtotal: true,
-        discountAmount: true,
-        commissionAmount: true,
-        taxDetails: true,
-      },
-    })
-
-    const completedNetRevenue = completedOrders.reduce((sum, ord) => {
-      const subtotalAfterDiscount = Math.max(
-        0,
-        (ord.subtotal || 0) - (ord.discountAmount || 0)
-      )
-      const commission = ord.commissionAmount || 0
-      const orderTaxItems = (
-        Array.isArray((ord as any).taxDetails) ? (ord as any).taxDetails : []
-      ) as OrderTaxLineItem[]
-      const orderTaxAmount = orderTaxItems.reduce(
-        (acc, t) => acc + (t.amount || 0),
-        0
-      )
-      const net = Math.max(
-        0,
-        subtotalAfterDiscount - commission - orderTaxAmount
-      )
-      return sum + net
-    }, 0)
-
-    const totalWithdrawn = await getTotalWithdrawn(store.id)
-    const totalGatewayFee = completedOrders.length * GATEWAY_FEE_PER_TRANSACTION
-    const availableBalance = Math.max(
-      0,
-      completedNetRevenue - totalWithdrawn - totalGatewayFee
-    )
-
-    if (numericAmount > availableBalance) {
-      return NextResponse.json(
-        {
-          error: `Saldo siap cair tidak mencukupi (Tersedia: Rp ${availableBalance.toLocaleString('id-ID')})`,
-          code: 'INSUFFICIENT_BALANCE',
-        },
-        { status: 400 }
-      )
-    }
-
-    // GATE 1: Cooling-down Period 24 Jam setelah perubahan rekening bank (Task 2.2)
-    const storeBankAccountUpdatedAt = (store as any).bankAccountUpdatedAt as
-      | Date
-      | null
-      | undefined
-    const cooldownStatus = checkBankAccountCooldown(storeBankAccountUpdatedAt)
-    if (cooldownStatus.isLocked) {
-      await safeCreateAuditLog({
-        userId: session.user.id,
-        action: 'WITHDRAWAL_BLOCKED_COOLDOWN',
-        entityType: 'StoreWithdrawal',
-        entityId: store.id,
-        details: {
-          storeId: store.id,
-          amount: numericAmount,
-          bankAccountUpdatedAt: storeBankAccountUpdatedAt
-            ? new Date(storeBankAccountUpdatedAt).toISOString()
-            : null,
-          cooldownStatus: { ...cooldownStatus },
-        } as any,
-      })
-
-      return NextResponse.json(
-        {
-          error: `Penarikan saldo dikunci sementara demi keamanan karena terdeteksi perubahan rekening bank dalam kurun waktu 24 jam terakhir. Sisa waktu penguncian: ${cooldownStatus.remainingHours} jam ${cooldownStatus.remainingMinutes} menit.`,
-          code: 'COOLING_DOWN',
-          cooldownStatus,
-        },
-        { status: 403 }
-      )
-    }
-
-    const primaryBank = store.bankAccounts.find((b) => b.isPrimary) ||
-      store.bankAccounts[0] || {
-        bankName: 'Bank Mandiri',
-        accountNumber: '1180019283741',
-        accountName: store.companyName,
-      }
-
-    // GATE 2: Validasi Kesesuaian Nama Pemilik Rekening vs Badan Hukum PT (Task 3.1 & 3.2)
-    const nameValidation = validateAccountNameMatch(
-      primaryBank.accountName,
-      store.companyName
-    )
-
-    if (!nameValidation.isValid) {
-      await safeCreateAuditLog({
-        userId: session.user.id,
-        action: 'WITHDRAWAL_BLOCKED_NAME_MISMATCH',
-        entityType: 'StoreWithdrawal',
-        entityId: store.id,
-        details: {
-          storeId: store.id,
-          amount: numericAmount,
-          bankName: primaryBank.bankName,
-          accountNumber: primaryBank.accountNumber,
-          accountName: primaryBank.accountName,
-          companyName: store.companyName,
-          similarityScore: nameValidation.similarityScore,
-          reason: nameValidation.reason,
-        },
-      })
-
-      return NextResponse.json(
-        {
-          error: nameValidation.reason,
-          code: 'ACCOUNT_NAME_MISMATCH',
-          similarityScore: nameValidation.similarityScore,
-        },
-        { status: 400 }
-      )
-    }
-
-    // GATE 3: Tantangan Verifikasi OTP / 2FA (Task 4.2)
-    if (
-      !otpCode ||
-      typeof otpCode !== 'string' ||
-      otpCode.trim().length !== 6
-    ) {
+    // Acquire per-store distributed lock (Redis NX + in-process mutex) to prevent TOCTOU double-withdrawal
+    const lockKey = `lock:withdraw:${store.id}`
+    if (activeWithdrawalLocks.has(lockKey)) {
       return NextResponse.json(
         {
           error:
-            'Kode OTP 6 digit wajib disertakan untuk verifikasi penarikan dana.',
-          code: 'OTP_REQUIRED',
+            'Penarikan saldo untuk toko ini sedang diproses. Mohon tunggu beberapa detik.',
+          code: 'WITHDRAWAL_IN_PROGRESS',
         },
-        { status: 400 }
+        { status: 409 }
       )
     }
+    activeWithdrawalLocks.add(lockKey)
 
-    // Dapatkan target identifier yang digunakan untuk verifikasi OTP penarikan WhatsApp
-    const candidates: string[] = []
-    if (identifier && typeof identifier === 'string') {
-      const clean = identifier.trim()
-      candidates.push(
-        clean.includes('@') ? clean.toLowerCase() : normalizePhone(clean)
-      )
-      candidates.push(clean)
-    }
-    if (store.whatsapp) {
-      candidates.push(normalizePhone(store.whatsapp))
-      candidates.push(store.whatsapp)
-    }
-    if (store.phone) {
-      candidates.push(normalizePhone(store.phone))
-      candidates.push(store.phone)
-    }
-    const userPhone = (session.user as { phone?: string }).phone
-    if (userPhone) {
-      candidates.push(normalizePhone(userPhone))
-      candidates.push(userPhone)
-    }
-    if (session.user.email) {
-      candidates.push(session.user.email.toLowerCase())
-    }
-
-    const uniqueCandidates = Array.from(new Set(candidates))
-
-    if (uniqueCandidates.length === 0) {
-      return NextResponse.json(
-        {
-          error:
-            'Kontak pengguna (nomor WhatsApp/telepon/email) tidak ditemukan untuk validasi OTP.',
-          code: 'IDENTIFIER_NOT_FOUND',
-        },
-        { status: 400 }
-      )
-    }
-
-    // Cek validasi OTP di database untuk kandidat identifier
-    let otpValidation: Awaited<ReturnType<typeof validateOtpRecord>> = {
-      valid: false,
-      error: 'NOT_FOUND',
-      attemptsLeft: 0,
-      otpToken: undefined,
-    }
-
-    for (const cand of uniqueCandidates) {
-      const val = await validateOtpRecord({
-        identifier: cand,
-        code: otpCode.trim(),
-        purpose: 'WITHDRAWAL' as any,
-      })
-      if (val.valid) {
-        otpValidation = val
-        break
-      } else {
-        otpValidation = val
+    let redisLockAcquired = false
+    let redisClient: Awaited<ReturnType<typeof getRedis>> = null
+    try {
+      redisClient = await getRedis()
+      if (redisClient && redisClient.isOpen) {
+        const setRes = await redisClient.set(lockKey, session.user.id, {
+          NX: true,
+          PX: 30000,
+        })
+        if (!setRes) {
+          activeWithdrawalLocks.delete(lockKey)
+          return NextResponse.json(
+            {
+              error:
+                'Penarikan saldo untuk toko ini sedang diproses oleh permintaan lain. Mohon tunggu.',
+              code: 'WITHDRAWAL_IN_PROGRESS',
+            },
+            { status: 409 }
+          )
+        }
+        redisLockAcquired = true
       }
+    } catch {
+      // Fallback safely to in-process mutex if Redis unavailable
     }
 
-    if (!otpValidation.valid) {
-      await safeCreateAuditLog({
-        userId: session.user.id,
-        action: 'WITHDRAWAL_FAILED_OTP',
-        entityType: 'StoreWithdrawal',
-        entityId: store.id,
-        details: {
-          storeId: store.id,
-          amount: numericAmount,
-          error: otpValidation.error,
-          attemptsLeft: otpValidation.attemptsLeft,
+    try {
+      // Hitung saldo siap cair saat ini (kecualikan dispute retur aktif & potong refund selesai)
+      const completedOrders = await prisma.order.findMany({
+        where: {
+          status: 'COMPLETED',
+          OR: [
+            { storeId: store.id },
+            { items: { some: { product: { storeId: store.id } } } },
+          ],
+        },
+        select: {
+          subtotal: true,
+          discountAmount: true,
+          commissionAmount: true,
+          taxDetails: true,
+          returnRequests: {
+            select: {
+              status: true,
+              type: true,
+              refundAmount: true,
+            },
+          },
         },
       })
 
-      if (otpValidation.error === 'MAX_ATTEMPTS_EXCEEDED') {
-        // Task 7.4: Kirim email peringatan keamanan jika OTP salah 3 kali
-        if (session.user.email) {
-          sendEmail(
-            session.user.email,
-            `⚠️ Peringatan Keamanan: Percobaan Penarikan Saldo Diblokir — ${store.name}`,
-            withdrawalSecurityAlertEmailTemplate({
-              storeName: store.name,
-              userName: session.user.name || session.user.email,
-              reason:
-                'Batas percobaan salah kode OTP penarikan terlampaui (3 kali berturut-turut). Akun dikunci dari pengajuan penarikan dana.',
-              attempts: 3,
-              time: new Date().toLocaleString('id-ID'),
-            })
-          ).catch((err) =>
-            console.error('[WITHDRAWAL_ALERT_EMAIL_ERROR]:', err)
+      let eligibleOrderCount = 0
+      const completedNetRevenue = completedOrders.reduce((sum, ord) => {
+        const returns = Array.isArray((ord as any).returnRequests)
+          ? ((ord as any).returnRequests as Array<{
+              status: string
+              type: string
+              refundAmount?: number | null
+            }>)
+          : []
+        const hasActiveReturn = returns.some((r) =>
+          ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(r.status)
+        )
+        if (hasActiveReturn) return sum
+
+        eligibleOrderCount += 1
+        const subtotalAfterDiscount = Math.max(
+          0,
+          (ord.subtotal || 0) - (ord.discountAmount || 0)
+        )
+        const commission = ord.commissionAmount || 0
+        const orderTaxItems = (
+          Array.isArray((ord as any).taxDetails) ? (ord as any).taxDetails : []
+        ) as OrderTaxLineItem[]
+        const orderTaxAmount = orderTaxItems.reduce(
+          (acc, t) => acc + (t.amount || 0),
+          0
+        )
+        const completedRefunds = returns
+          .filter((r) => r.status === 'COMPLETED' && r.type === 'REFUND')
+          .reduce((acc, r) => acc + (Number(r.refundAmount) || 0), 0)
+
+        const net = Math.max(
+          0,
+          subtotalAfterDiscount - commission - orderTaxAmount - completedRefunds
+        )
+        return sum + net
+      }, 0)
+
+      const totalWithdrawn = await getTotalWithdrawn(store.id)
+      const totalGatewayFee = eligibleOrderCount * GATEWAY_FEE_PER_TRANSACTION
+      const availableBalance = Math.max(
+        0,
+        completedNetRevenue - totalWithdrawn - totalGatewayFee
+      )
+
+      if (numericAmount > availableBalance) {
+        return NextResponse.json(
+          {
+            error: `Saldo siap cair tidak mencukupi (Tersedia: Rp ${availableBalance.toLocaleString('id-ID')})`,
+            code: 'INSUFFICIENT_BALANCE',
+          },
+          { status: 400 }
+        )
+      }
+
+      // GATE 1: Cooling-down Period 24 Jam setelah perubahan rekening bank (Task 2.2)
+      const storeBankAccountUpdatedAt = (store as any).bankAccountUpdatedAt as
+        | Date
+        | null
+        | undefined
+      const cooldownStatus = checkBankAccountCooldown(storeBankAccountUpdatedAt)
+      if (cooldownStatus.isLocked) {
+        await safeCreateAuditLog({
+          userId: session.user.id,
+          action: 'WITHDRAWAL_BLOCKED_COOLDOWN',
+          entityType: 'StoreWithdrawal',
+          entityId: store.id,
+          details: {
+            storeId: store.id,
+            amount: numericAmount,
+            bankAccountUpdatedAt: storeBankAccountUpdatedAt
+              ? new Date(storeBankAccountUpdatedAt).toISOString()
+              : null,
+            cooldownStatus: { ...cooldownStatus },
+          } as any,
+        })
+
+        return NextResponse.json(
+          {
+            error: `Penarikan saldo dikunci sementara demi keamanan karena terdeteksi perubahan rekening bank dalam kurun waktu 24 jam terakhir. Sisa waktu penguncian: ${cooldownStatus.remainingHours} jam ${cooldownStatus.remainingMinutes} menit.`,
+            code: 'COOLING_DOWN',
+            cooldownStatus,
+          },
+          { status: 403 }
+        )
+      }
+
+      const primaryBank =
+        store.bankAccounts.find((b) => b.isPrimary) || store.bankAccounts[0]
+
+      if (!primaryBank || !primaryBank.accountNumber) {
+        return NextResponse.json(
+          {
+            error:
+              'Rekening bank penampungan PT belum didaftarkan pada profil cabang.',
+            code: 'NO_BANK_ACCOUNT',
+          },
+          { status: 400 }
+        )
+      }
+
+      // GATE 2: Validasi Kesesuaian Nama Pemilik Rekening vs Badan Hukum PT (Task 3.1 & 3.2)
+      const nameValidation = validateAccountNameMatch(
+        primaryBank.accountName,
+        store.companyName
+      )
+
+      if (!nameValidation.isValid) {
+        await safeCreateAuditLog({
+          userId: session.user.id,
+          action: 'WITHDRAWAL_BLOCKED_NAME_MISMATCH',
+          entityType: 'StoreWithdrawal',
+          entityId: store.id,
+          details: {
+            storeId: store.id,
+            amount: numericAmount,
+            bankName: primaryBank.bankName,
+            accountNumber: primaryBank.accountNumber,
+            accountName: primaryBank.accountName,
+            companyName: store.companyName,
+            similarityScore: nameValidation.similarityScore,
+            reason: nameValidation.reason,
+          },
+        })
+
+        return NextResponse.json(
+          {
+            error: nameValidation.reason,
+            code: 'ACCOUNT_NAME_MISMATCH',
+            similarityScore: nameValidation.similarityScore,
+          },
+          { status: 400 }
+        )
+      }
+
+      // GATE 3: Tantangan Verifikasi OTP / 2FA (Task 4.2)
+      if (
+        !otpCode ||
+        typeof otpCode !== 'string' ||
+        otpCode.trim().length !== 6
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              'Kode OTP 6 digit wajib disertakan untuk verifikasi penarikan dana.',
+            code: 'OTP_REQUIRED',
+          },
+          { status: 400 }
+        )
+      }
+
+      // Security: NEVER accept client-supplied identifier for OTP verification.
+      // Only check authoritative store/user contacts from database/session.
+      const candidates: string[] = []
+      if (store.whatsapp) {
+        candidates.push(normalizePhone(store.whatsapp))
+        candidates.push(store.whatsapp)
+      }
+      if (store.phone) {
+        candidates.push(normalizePhone(store.phone))
+        candidates.push(store.phone)
+      }
+      const userPhone = (session.user as { phone?: string }).phone
+      if (userPhone) {
+        candidates.push(normalizePhone(userPhone))
+        candidates.push(userPhone)
+      }
+      if (session.user.email) {
+        candidates.push(session.user.email.toLowerCase())
+      }
+
+      const uniqueCandidates = Array.from(new Set(candidates))
+
+      if (uniqueCandidates.length === 0) {
+        return NextResponse.json(
+          {
+            error:
+              'Kontak pengguna (nomor WhatsApp/telepon/email) tidak ditemukan untuk validasi OTP.',
+            code: 'IDENTIFIER_NOT_FOUND',
+          },
+          { status: 400 }
+        )
+      }
+
+      // Cek validasi OTP di database untuk kandidat identifier
+      let otpValidation: Awaited<ReturnType<typeof validateOtpRecord>> = {
+        valid: false,
+        error: 'NOT_FOUND',
+        attemptsLeft: 0,
+        otpToken: undefined,
+      }
+
+      for (const cand of uniqueCandidates) {
+        const val = await validateOtpRecord({
+          identifier: cand,
+          code: otpCode.trim(),
+          purpose: 'WITHDRAWAL' as any,
+        })
+        if (val.valid) {
+          otpValidation = val
+          break
+        } else {
+          otpValidation = val
+        }
+      }
+
+      if (!otpValidation.valid) {
+        await safeCreateAuditLog({
+          userId: session.user.id,
+          action: 'WITHDRAWAL_FAILED_OTP',
+          entityType: 'StoreWithdrawal',
+          entityId: store.id,
+          details: {
+            storeId: store.id,
+            amount: numericAmount,
+            error: otpValidation.error,
+            attemptsLeft: otpValidation.attemptsLeft,
+          },
+        })
+
+        if (otpValidation.error === 'MAX_ATTEMPTS_EXCEEDED') {
+          // Task 7.4: Kirim email peringatan keamanan jika OTP salah 3 kali
+          if (session.user.email) {
+            sendEmail(
+              session.user.email,
+              `⚠️ Peringatan Keamanan: Percobaan Penarikan Saldo Diblokir — ${store.name}`,
+              withdrawalSecurityAlertEmailTemplate({
+                storeName: store.name,
+                userName: session.user.name || session.user.email,
+                reason:
+                  'Batas percobaan salah kode OTP penarikan terlampaui (3 kali berturut-turut). Akun dikunci dari pengajuan penarikan dana.',
+                attempts: 3,
+                time: new Date().toLocaleString('id-ID'),
+              })
+            ).catch((err) =>
+              console.error('[WITHDRAWAL_ALERT_EMAIL_ERROR]:', err)
+            )
+          }
+
+          return NextResponse.json(
+            {
+              error:
+                'Kode OTP diblokir karena melebihi 3 kali batas kesalahan. Silakan minta kode OTP baru.',
+              code: 'OTP_BLOCKED',
+            },
+            { status: 429 }
+          )
+        }
+
+        if (otpValidation.error === 'EXPIRED') {
+          return NextResponse.json(
+            {
+              error:
+                'Kode OTP telah kedaluwarsa (berlaku 5 menit). Silakan minta kode OTP baru.',
+              code: 'OTP_EXPIRED',
+            },
+            { status: 400 }
+          )
+        }
+
+        if (otpValidation.error === 'NOT_FOUND') {
+          return NextResponse.json(
+            {
+              error:
+                'Kode OTP tidak ditemukan atau sudah digunakan. Silakan minta kode OTP baru.',
+              code: 'OTP_NOT_FOUND',
+            },
+            { status: 400 }
           )
         }
 
         return NextResponse.json(
           {
-            error:
-              'Kode OTP diblokir karena melebihi 3 kali batas kesalahan. Silakan minta kode OTP baru.',
-            code: 'OTP_BLOCKED',
-          },
-          { status: 429 }
-        )
-      }
-
-      if (otpValidation.error === 'EXPIRED') {
-        return NextResponse.json(
-          {
-            error:
-              'Kode OTP telah kedaluwarsa (berlaku 5 menit). Silakan minta kode OTP baru.',
-            code: 'OTP_EXPIRED',
+            error: `Kode OTP salah. Sisa kesempatan percobaan: ${otpValidation.attemptsLeft ?? 0} kali.`,
+            code: 'OTP_INVALID',
+            attemptsLeft: otpValidation.attemptsLeft,
           },
           { status: 400 }
         )
       }
 
-      if (otpValidation.error === 'NOT_FOUND') {
-        return NextResponse.json(
-          {
-            error:
-              'Kode OTP tidak ditemukan atau sudah digunakan. Silakan minta kode OTP baru.',
-            code: 'OTP_NOT_FOUND',
-          },
-          { status: 400 }
-        )
+      // Tandai OTP telah digunakan
+      if (otpValidation.otpToken) {
+        await consumeOtpRecord(otpValidation.otpToken.id)
       }
 
-      return NextResponse.json(
-        {
-          error: `Kode OTP salah. Sisa kesempatan percobaan: ${otpValidation.attemptsLeft ?? 0} kali.`,
-          code: 'OTP_INVALID',
-          attemptsLeft: otpValidation.attemptsLeft,
-        },
-        { status: 400 }
-      )
-    }
-
-    // Tandai OTP telah digunakan
-    if (otpValidation.otpToken) {
-      await consumeOtpRecord(otpValidation.otpToken.id)
-    }
-
-    // Buat record withdrawal setelah semua gerbang keamanan lolos
-    const withdrawal = await createStoreWithdrawal({
-      storeId: store.id,
-      storeName: store.name,
-      companyName: store.companyName,
-      bankName: primaryBank.bankName,
-      accountNumber: primaryBank.accountNumber,
-      accountName: primaryBank.accountName,
-      amount: numericAmount,
-      status: 'SUCCESS',
-      requestedBy: session.user.name || session.user.email || 'Admin Toko',
-    })
-
-    // Eksekusi Payout ke Midtrans Iris (Disbursement API)
-    const irisPayout = await createIrisPayout({
-      referenceNo: withdrawal.refNumber,
-      beneficiaryName: primaryBank.accountName || store.companyName,
-      beneficiaryAccount: primaryBank.accountNumber,
-      beneficiaryBank: primaryBank.bankName,
-      beneficiaryEmail: session.user.email || 'finance@affiliategadget.id',
-      amount: numericAmount,
-      notes: `Pencairan Saldo ${store.name} - Ref #${withdrawal.refNumber}`,
-    })
-
-    // Audit log sukses (Task 7.2)
-    await safeCreateAuditLog({
-      userId: session.user.id,
-      action: 'WITHDRAWAL_SUCCESS',
-      entityType: 'StoreWithdrawal',
-      entityId: withdrawal.id,
-      details: {
+      // Buat record withdrawal setelah semua gerbang keamanan lolos
+      const withdrawal = await createStoreWithdrawal({
         storeId: store.id,
-        amount: numericAmount,
+        storeName: store.name,
+        companyName: store.companyName,
         bankName: primaryBank.bankName,
         accountNumber: primaryBank.accountNumber,
         accountName: primaryBank.accountName,
-        refNumber: withdrawal.refNumber,
-        irisMode: irisPayout.mode,
-        irisStatus: irisPayout.status,
-      },
-    })
+        amount: numericAmount,
+        status: 'SUCCESS',
+        requestedBy: session.user.name || session.user.email || 'Admin Toko',
+      })
 
-    // Task 7.3: Kirim email konfirmasi pencairan dana non-blocking
-    if (session.user.email) {
-      sendEmail(
-        session.user.email,
-        `Bukti Penarikan Saldo — Ref #${withdrawal.refNumber}`,
-        withdrawalConfirmationEmailTemplate({
-          storeName: store.name,
-          companyName: store.companyName,
+      // Eksekusi Payout ke Midtrans Iris (Disbursement API)
+      const irisPayout = await createIrisPayout({
+        referenceNo: withdrawal.refNumber,
+        beneficiaryName: primaryBank.accountName || store.companyName,
+        beneficiaryAccount: primaryBank.accountNumber,
+        beneficiaryBank: primaryBank.bankName,
+        beneficiaryEmail: session.user.email || 'finance@affiliategadget.id',
+        amount: numericAmount,
+        notes: `Pencairan Saldo ${store.name} - Ref #${withdrawal.refNumber}`,
+      })
+
+      // Audit log sukses (Task 7.2)
+      await safeCreateAuditLog({
+        userId: session.user.id,
+        action: 'WITHDRAWAL_SUCCESS',
+        entityType: 'StoreWithdrawal',
+        entityId: withdrawal.id,
+        details: {
+          storeId: store.id,
           amount: numericAmount,
           bankName: primaryBank.bankName,
           accountNumber: primaryBank.accountNumber,
           accountName: primaryBank.accountName,
           refNumber: withdrawal.refNumber,
-          date: new Date().toLocaleString('id-ID'),
-        })
-      ).catch((err) => console.error('[WITHDRAWAL_CONFIRM_EMAIL_ERROR]:', err))
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: {
-        ...withdrawal,
-        iris: {
-          mode: irisPayout.mode,
-          status: irisPayout.status,
-          message: irisPayout.message,
+          irisMode: irisPayout.mode,
+          irisStatus: irisPayout.status,
         },
-      },
-      message: `Pencairan dana sebesar Rp ${numericAmount.toLocaleString('id-ID')} berhasil diproses ke ${primaryBank.bankName} ${primaryBank.accountNumber}.`,
-    })
+      })
+
+      // Task 7.3: Kirim email konfirmasi pencairan dana non-blocking
+      if (session.user.email) {
+        sendEmail(
+          session.user.email,
+          `Bukti Penarikan Saldo — Ref #${withdrawal.refNumber}`,
+          withdrawalConfirmationEmailTemplate({
+            storeName: store.name,
+            companyName: store.companyName,
+            amount: numericAmount,
+            bankName: primaryBank.bankName,
+            accountNumber: primaryBank.accountNumber,
+            accountName: primaryBank.accountName,
+            refNumber: withdrawal.refNumber,
+            date: new Date().toLocaleString('id-ID'),
+          })
+        ).catch((err) =>
+          console.error('[WITHDRAWAL_CONFIRM_EMAIL_ERROR]:', err)
+        )
+      }
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          ...withdrawal,
+          iris: {
+            mode: irisPayout.mode,
+            status: irisPayout.status,
+            message: irisPayout.message,
+          },
+        },
+        message: `Pencairan dana sebesar Rp ${numericAmount.toLocaleString('id-ID')} berhasil diproses ke ${primaryBank.bankName} ${primaryBank.accountNumber}.`,
+      })
+    } finally {
+      activeWithdrawalLocks.delete(lockKey)
+      if (redisLockAcquired && redisClient && redisClient.isOpen) {
+        await redisClient.del(lockKey).catch(() => {})
+      }
+    }
   } catch (error: any) {
     console.error('[WITHDRAWAL_FATAL_ERROR]:', error)
-    try {
-      const fs = await import('fs')
-      const path = await import('path')
-      fs.appendFileSync(
-        path.join(process.cwd(), '.data', 'withdraw-error.log'),
-        `[${new Date().toISOString()}] ${error?.stack || error?.message || String(error)}\n`
-      )
-    } catch (logErr) {
-      console.error('Failed writing error log:', logErr)
-    }
-
     return NextResponse.json(
       {
-        error:
-          error?.message || 'Internal server error while processing withdrawal',
+        error: 'Internal server error while processing withdrawal',
         code: 'INTERNAL_ERROR',
       },
       { status: 500 }

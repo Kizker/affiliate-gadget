@@ -57,36 +57,51 @@ export function ThermalShippingLabel({
         return
       }
 
+      const escapeHtml = (val: unknown): string =>
+        String(val ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;')
+
       const isGojek = data.courierCode === 'GOJEK'
       const courierBg = isGojek ? '#059669' : '#1e40af'
       const courierBadge = isGojek ? 'GK' : 'JNE'
       const courierTitle = isGojek ? 'Gojek Instant' : 'JNE Express'
-      const courierService =
+      const courierService = escapeHtml(
         data.courierService || (isGojek ? 'INSTANT' : 'REG')
+      )
       const serviceType = isGojek ? 'LAYANAN KILAT' : 'NON-COD'
+      const safeOrderNumber = escapeHtml(data.orderNumber)
+      const safeTrackingNumber = escapeHtml(data.trackingNumber)
 
-      const destName = data.destinationCustomer?.name || 'Customer'
-      const destPhone = data.destinationCustomer?.phone || '-'
-      const destAddress = data.destinationCustomer?.address || '-'
-      const destCity = [
-        data.destinationCustomer?.city,
-        data.destinationCustomer?.province,
-        data.destinationCustomer?.postalCode,
-      ]
-        .filter(Boolean)
-        .join(', ')
+      const destName = escapeHtml(data.destinationCustomer?.name || 'Customer')
+      const destPhone = escapeHtml(data.destinationCustomer?.phone || '-')
+      const destAddress = escapeHtml(data.destinationCustomer?.address || '-')
+      const destCity = escapeHtml(
+        [
+          data.destinationCustomer?.city,
+          data.destinationCustomer?.province,
+          data.destinationCustomer?.postalCode,
+        ]
+          .filter(Boolean)
+          .join(', ')
+      )
 
-      const originName = data.originStore?.name || 'Toko Cabang'
-      const originCompany = data.originStore?.companyName || 'PT Pengirim'
-      const originPhone = data.originStore?.phone || '-'
-      const originAddress = data.originStore?.address || '-'
-      const originCity = data.originStore?.city || ''
+      const originName = escapeHtml(data.originStore?.name || 'Toko Cabang')
+      const originCompany = escapeHtml(
+        data.originStore?.companyName || 'PT Pengirim'
+      )
+      const originPhone = escapeHtml(data.originStore?.phone || '-')
+      const originAddress = escapeHtml(data.originStore?.address || '-')
+      const originCity = escapeHtml(data.originStore?.city || '')
 
       const firstItem = data.items?.[0]
       // Sensor nama produk spesifik demi alasan keamanan pengiriman e-commerce barang bernilai tinggi
       const packageLabel = 'Paket Segel Elektronik & Aksesoris'
-      const itemQty = firstItem?.quantity || 1
-      const itemWeight = firstItem?.weightGram || 500
+      const itemQty = Number(firstItem?.quantity) || 1
+      const itemWeight = Number(firstItem?.weightGram) || 500
 
       // 42 Barcode bars
       const barcodeBars = Array.from({ length: 42 })
@@ -100,7 +115,7 @@ export function ThermalShippingLabel({
 <html lang="id">
   <head>
     <meta charset="utf-8" />
-    <title>Label Pengiriman - ${data.orderNumber}</title>
+    <title>Label Pengiriman - ${safeOrderNumber}</title>
     <style>
       @page {
         size: 100mm 150mm;
@@ -159,7 +174,7 @@ export function ThermalShippingLabel({
             ${serviceType}
           </span>
           <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; font-weight: 900; color: #0f172a;">
-            ${data.orderNumber}
+            ${safeOrderNumber}
           </div>
         </div>
       </div>
@@ -170,7 +185,7 @@ export function ThermalShippingLabel({
           ${barcodeBars}
         </div>
         <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 16px; font-weight: 900; letter-spacing: 2px; color: #0f172a; margin-top: 4px;">
-          ${data.trackingNumber}
+          ${safeTrackingNumber}
         </div>
         <div style="font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #64748b; margin-top: 2px;">
           No. Resi / AWB Elektronik

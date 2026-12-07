@@ -119,7 +119,8 @@ export async function POST(req: NextRequest) {
       const isStaffOrExempt =
         exemptRoles.includes(user.role) ||
         cleanEmail.endsWith('@affiliategadget.com') ||
-        cleanEmail.endsWith('@test.com')
+        (process.env.NODE_ENV !== 'production' &&
+          cleanEmail.endsWith('@test.com'))
 
       if (isStaffOrExempt && !user.twoFactorEnabled) {
         return NextResponse.json({
@@ -172,20 +173,63 @@ export async function POST(req: NextRequest) {
         )
       }
 
-      const targetIdentifier = identifierUsed
+      // Security: Verify user exists and bind targetIdentifier STRICTLY to this user's own email or phone.
+      // Prevents cross-account 2FA bypass where attacker supplies their own identifierUsed for a victim's cleanEmail.
+      const targetUser = await prisma.user.findUnique({
+        where: { email: cleanEmail },
+        select: { id: true, email: true, phone: true, role: true },
+      })
+
+      if (!targetUser) {
+        return NextResponse.json(
+          { error: 'Kode OTP tidak cocok atau sesi verifikasi tidak valid.' },
+          { status: 400 }
+        )
+      }
+
+      const { validateOtpRecord, consumeOtpRecord, normalizePhone } =
+        await import('@/lib/notifications')
+
+      const allowedIdentifiers = new Set<string>([
+        targetUser.email.toLowerCase(),
+      ])
+      if (targetUser.phone) {
+        allowedIdentifiers.add(targetUser.phone.trim())
+        allowedIdentifiers.add(normalizePhone(targetUser.phone))
+      }
+
+      const rawCandidate = identifierUsed
         ? String(identifierUsed).trim()
         : cleanEmail
+      const normalizedCandidate = rawCandidate.includes('@')
+        ? rawCandidate.toLowerCase()
+        : normalizePhone(rawCandidate)
+
+      if (
+        !allowedIdentifiers.has(rawCandidate) &&
+        !allowedIdentifiers.has(normalizedCandidate)
+      ) {
+        return NextResponse.json(
+          { error: 'Identifier verifikasi tidak cocok dengan akun ini.' },
+          { status: 403 }
+        )
+      }
+
+      const targetIdentifier = normalizedCandidate
 
       // 1. Cek validasi OTP di database via validateOtpRecord
-      const { validateOtpRecord, consumeOtpRecord } =
-        await import('@/lib/notifications')
       const validation = await validateOtpRecord({
         identifier: targetIdentifier,
         code: String(otp).trim(),
         purpose: 'LOGIN',
       })
 
-      if (validation.valid && validation.otpToken) {
+      if (
+        validation.valid &&
+        validation.otpToken &&
+        (!validation.otpToken.userId ||
+          validation.otpToken.userId === targetUser.id)
+      ) {
         await consumeOtpRecord(validation.otpToken.id)
         try {
           const { clearOtp, record2FaLoginClearance } =
@@ -197,13 +241,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           success: true,
           message: 'Verifikasi OTP berhasil',
-          role:
-            (
-              await prisma.user.findUnique({
-                where: { email: cleanEmail },
-                select: { role: true },
-              })
-            )?.role || null,
+          role: targetUser.role || null,
         })
       }
 
@@ -218,13 +256,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           success: true,
           message: 'Verifikasi OTP berhasil',
-          role:
-            (
-              await prisma.user.findUnique({
-                where: { email: cleanEmail },
-                select: { role: true },
-              })
-            )?.role || null,
+          role: targetUser.role || null,
         })
       }
 
@@ -303,8 +335,6 @@ export async function POST(req: NextRequest) {
           success: true,
           channel: 'WHATSAPP',
           maskedPhone: masked,
-          phone: user.phone,
-          whatsappUrl: otpData.whatsappUrl,
           otpPreview:
             process.env.NODE_ENV !== 'production' ? otpData.code : undefined,
           expiresInSeconds: 300,
@@ -335,7 +365,6 @@ export async function POST(req: NextRequest) {
           success: true,
           channel: 'SMS',
           maskedPhone: masked,
-          phone: user.phone,
           expiresInSeconds: 300,
         })
       }

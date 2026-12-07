@@ -256,9 +256,9 @@ export async function POST(request: NextRequest) {
           },
         })
 
-        // Get order details
-        const order = await tx.order.findUnique({
-          where: { id: orderId },
+        // Security: Only allow referencing orders owned by this customer (prevents cross-user Order IDOR)
+        const order = await tx.order.findFirst({
+          where: { id: orderId, userId: customerId },
           include: {
             items: {
               include: {

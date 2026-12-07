@@ -37,6 +37,19 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Security: Restrict admin etalase detail (contains store bankAccounts & costPrice) to catalog staff only
+    if (
+      ![
+        'SUPER_ADMIN',
+        'ADMIN',
+        'STORE_ADMIN',
+        'STORE_SALES',
+        'CONTENT_EDITOR',
+      ].includes(session.user.role)
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
     const { id } = await params
     const storeScope = await resolveStoreScope(session)
     const etalase = await getEtalaseByIdOrProductId(id)

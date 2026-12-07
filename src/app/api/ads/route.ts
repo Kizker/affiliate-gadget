@@ -4,14 +4,29 @@ import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 const adsCache = new Map<string, { data: any; timestamp: number }>()
 const ADS_CACHE_TTL = 30 * 1000 // 30s
+const MAX_ADS_CACHE_ENTRIES = 50
+const ALLOWED_PLACEMENTS = new Set([
+  'HOMEPAGE_HERO',
+  'PROMOTED_LIST',
+  'SIDEBAR_BANNER',
+  'FOOTER_BANNER',
+])
 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url)
-    const placement = searchParams.get('placement')
-    const limit = parseInt(searchParams.get('limit') || '10', 10)
+    const rawPlacement = searchParams.get('placement')
+    const placement =
+      rawPlacement && ALLOWED_PLACEMENTS.has(rawPlacement) ? rawPlacement : null
+    const limit = Math.min(
+      50,
+      Math.max(1, parseInt(searchParams.get('limit') || '10', 10) || 10)
+    )
 
     const cacheKey = `${placement || 'ALL'}_${limit}`
+    if (adsCache.size > MAX_ADS_CACHE_ENTRIES) {
+      adsCache.clear()
+    }
     const cached = adsCache.get(cacheKey)
     if (cached && Date.now() - cached.timestamp < ADS_CACHE_TTL) {
       return NextResponse.json(

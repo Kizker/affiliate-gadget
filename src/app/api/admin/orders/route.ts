@@ -30,7 +30,14 @@ export async function GET(request: Request) {
       where: { email: session.user.email },
     })
 
-    if (!user || (!isAdminStaffRole(user.role) && user.role !== 'TECHNICIAN')) {
+    const allowedOrderRoles = [
+      'SUPER_ADMIN',
+      'STORE_ADMIN',
+      'STORE_SALES',
+      'AFTER_SALES',
+      'TECHNICIAN',
+    ]
+    if (!user || !allowedOrderRoles.includes(user.role)) {
       return NextResponse.json(
         { error: 'Forbidden' },
         { status: 403, headers: NO_CACHE_HEADERS }
@@ -46,10 +53,13 @@ export async function GET(request: Request) {
       )
     })
 
-    // Parse query parameters
+    // Parse query parameters (clamped against DoS)
     const { searchParams } = new URL(request.url)
-    const page = parseInt(searchParams.get('page') || '1')
-    const limit = parseInt(searchParams.get('limit') || '10')
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1') || 1)
+    const limit = Math.min(
+      100,
+      Math.max(1, parseInt(searchParams.get('limit') || '10') || 10)
+    )
     const search = searchParams.get('search') || ''
     const type = searchParams.get('type') || ''
     const status = searchParams.get('status') || ''
@@ -60,29 +70,27 @@ export async function GET(request: Request) {
     // Build where clause using structured AND array
     const andConditions: import('@prisma/client').Prisma.OrderWhereInput[] = []
 
-    // 1. Store Admin scoping (Akun Toko Mandiri)
+    const emptyResponse = () =>
+      NextResponse.json(
+        {
+          orders: [],
+          pagination: { total: 0, page, limit, totalPages: 0 },
+          stats: {
+            total: 0,
+            pendingPayment: 0,
+            paid: 0,
+            inProgress: 0,
+            completed: 0,
+            cancelled: 0,
+          },
+        },
+        { headers: NO_CACHE_HEADERS }
+      )
+
+    // 1. Strict multi-tenant scoping per role
     if (user.role === 'STORE_ADMIN' || user.role === 'STORE_SALES') {
       if (!user.storeId) {
-        return NextResponse.json(
-          {
-            orders: [],
-            pagination: {
-              total: 0,
-              page,
-              limit,
-              totalPages: 0,
-            },
-            stats: {
-              total: 0,
-              pendingPayment: 0,
-              paid: 0,
-              inProgress: 0,
-              completed: 0,
-              cancelled: 0,
-            },
-          },
-          { headers: NO_CACHE_HEADERS }
-        )
+        return emptyResponse()
       }
       andConditions.push({
         OR: [
@@ -90,13 +98,31 @@ export async function GET(request: Request) {
           { items: { some: { product: { storeId: user.storeId } } } },
         ],
       })
+    } else if (user.role === 'AFTER_SALES') {
+      const groups = await prisma.storeGroup.findMany({
+        where: { afterSalesUserId: user.id },
+        include: { stores: { select: { id: true } } },
+      })
+      const storeIds = Array.from(
+        new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
+      )
+      if (storeIds.length === 0) {
+        return emptyResponse()
+      }
+      andConditions.push({
+        OR: [
+          { storeId: { in: storeIds } },
+          { items: { some: { product: { storeId: { in: storeIds } } } } },
+        ],
+      })
     } else if (user.role === 'TECHNICIAN') {
       const technician = await prisma.technician.findUnique({
         where: { userId: user.id },
       })
-      if (technician) {
-        andConditions.push({ technicianId: technician.id })
+      if (!technician) {
+        return emptyResponse()
       }
+      andConditions.push({ technicianId: technician.id })
       andConditions.push({ items: { some: { serviceId: { not: null } } } })
     }
 

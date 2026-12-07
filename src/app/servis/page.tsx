@@ -111,7 +111,9 @@ export default async function ServisPage() {
       )}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaJson) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(schemaJson).replace(/</g, '\\u003c'),
+        }}
       />
       <IntegratedServiceView
         initialMitras={mitras}

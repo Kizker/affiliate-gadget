@@ -60,6 +60,21 @@ export async function POST(
       )
     }
 
+    const userRole = (session.user as any)?.role
+    const isSuperAdmin = userRole === 'SUPER_ADMIN' || userRole === 'ADMIN'
+    const isStoreAdmin = userRole === 'STORE_ADMIN'
+
+    if (!isSuperAdmin && !isStoreAdmin) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            'Forbidden: Hanya Admin Toko atau Superadmin yang dapat membuat diskon live',
+        },
+        { status: 403 }
+      )
+    }
+
     const body = await req.json()
     const {
       productId,
@@ -76,22 +91,11 @@ export async function POST(
 
     if (
       !productId ||
-      typeof originalPrice !== 'number' ||
-      typeof discountPrice !== 'number'
+      typeof discountPrice !== 'number' ||
+      !Number.isFinite(discountPrice)
     ) {
       return NextResponse.json(
         { success: false, error: 'Data diskon produk live tidak lengkap' },
-        { status: 400 }
-      )
-    }
-
-    if (discountPrice <= 0 || discountPrice >= originalPrice) {
-      return NextResponse.json(
-        {
-          success: false,
-          error:
-            'Harga diskon live harus lebih kecil dari harga normal dan lebih besar dari 0',
-        },
         { status: 400 }
       )
     }
@@ -109,9 +113,36 @@ export async function POST(
       )
     }
 
+    // STORE_ADMIN hanya boleh membuat deal pada siaran milik tokonya sendiri
+    if (isStoreAdmin) {
+      let actorStoreId = (session.user as any)?.storeId || null
+      if (!actorStoreId) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: session.user.id },
+          select: { storeId: true },
+        })
+        actorStoreId = dbUser?.storeId || null
+      }
+      if (!actorStoreId || !stream.storeId || stream.storeId !== actorStoreId) {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              'Forbidden: Anda tidak berwenang mengelola siaran toko lain.',
+          },
+          { status: 403 }
+        )
+      }
+    }
+
     const product = await prisma.product.findUnique({
       where: { id: productId },
-      select: { id: true, storeId: true },
+      select: {
+        id: true,
+        storeId: true,
+        price: true,
+        variants: { select: { id: true, price: true, name: true } },
+      },
     })
 
     if (!product) {
@@ -120,9 +151,6 @@ export async function POST(
         { status: 404 }
       )
     }
-
-    const userRole = (session.user as any)?.role
-    const isSuperAdmin = userRole === 'SUPER_ADMIN' || userRole === 'ADMIN'
 
     if (
       !isSuperAdmin &&
@@ -140,16 +168,38 @@ export async function POST(
       )
     }
 
+    // Gunakan harga resmi dari database sebagai originalPrice (cegah manipulasi client)
+    const matchedVariant = variantId
+      ? product.variants?.find((v) => v.id === variantId)
+      : null
+    const authoritativeOriginalPrice =
+      matchedVariant?.price ?? product.price ?? originalPrice
+
+    if (
+      typeof authoritativeOriginalPrice !== 'number' ||
+      discountPrice <= 0 ||
+      discountPrice >= authoritativeOriginalPrice
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            'Harga diskon live harus lebih kecil dari harga normal dan lebih besar dari 0',
+        },
+        { status: 400 }
+      )
+    }
+
     const newDeal = createLiveDeal({
       streamId,
       productId,
       variantId: variantId || null,
-      variantName: variantName || null,
+      variantName: matchedVariant?.name || variantName || null,
       productTitle,
       productImage,
       productSlug,
-      originalPrice,
-      discountPrice,
+      originalPrice: authoritativeOriginalPrice,
+      discountPrice: Math.round(discountPrice),
       dealType: dealType || 'PINNED_DEAL',
       badgeLabel,
     })
@@ -175,7 +225,47 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const session = await auth()
+  if (!session?.user?.id) {
+    return NextResponse.json(
+      { success: false, error: 'Unauthorized' },
+      { status: 401 }
+    )
+  }
+
+  const userRole = (session.user as any)?.role
+  const isSuperAdmin = userRole === 'SUPER_ADMIN' || userRole === 'ADMIN'
+  const isStoreAdmin = userRole === 'STORE_ADMIN'
+  if (!isSuperAdmin && !isStoreAdmin) {
+    return NextResponse.json(
+      { success: false, error: 'Forbidden' },
+      { status: 403 }
+    )
+  }
+
   const { id: streamId } = await params
+
+  if (isStoreAdmin) {
+    const stream = await prisma.liveStream.findUnique({
+      where: { id: streamId },
+      select: { storeId: true },
+    })
+    let actorStoreId = (session.user as any)?.storeId || null
+    if (!actorStoreId) {
+      const dbUser = await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { storeId: true },
+      })
+      actorStoreId = dbUser?.storeId || null
+    }
+    if (!stream || !actorStoreId || stream.storeId !== actorStoreId) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden' },
+        { status: 403 }
+      )
+    }
+  }
+
   const { searchParams } = new URL(req.url)
   const productId = searchParams.get('productId') || undefined
   const dealType = (searchParams.get('dealType') as any) || 'PINNED_DEAL'

@@ -94,20 +94,30 @@ export async function POST(req: NextRequest) {
         purpose === 'CHANGE_EMAIL' ||
         purpose === 'CHANGE_PHONE'
       ) {
-        await db.user.updateMany({
-          where: {
-            OR: [
-              { email: isEmail ? normalizedTarget : undefined },
-              { phone: !isEmail ? normalizedTarget : undefined },
-              { id: validation.otpToken.userId || undefined },
-            ],
-          },
-          data: {
-            ...(isEmail
-              ? { emailVerified: new Date() }
-              : { phoneVerified: new Date() }),
-          },
-        })
+        // Security: Build OR conditions without undefined keys (undefined in Prisma OR matches ALL rows!)
+        const orConditions: Array<Record<string, string>> = []
+        if (isEmail && normalizedTarget) {
+          orConditions.push({ email: normalizedTarget })
+        }
+        if (!isEmail && normalizedTarget) {
+          orConditions.push({ phone: normalizedTarget })
+        }
+        if (validation.otpToken.userId) {
+          orConditions.push({ id: validation.otpToken.userId })
+        }
+
+        if (orConditions.length > 0) {
+          await db.user.updateMany({
+            where: {
+              OR: orConditions,
+            },
+            data: {
+              ...(isEmail
+                ? { emailVerified: new Date() }
+                : { phoneVerified: new Date() }),
+            },
+          })
+        }
       }
     }
 

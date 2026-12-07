@@ -218,9 +218,11 @@ export async function POST(req: NextRequest) {
         )
       }
 
-      // Hash password if provided, otherwise generate a random one
-      const finalPassword = password || Math.random().toString(36).slice(-8)
-      const hashedPassword = await bcrypt.hash(finalPassword, 10)
+      // Hash password if provided, otherwise generate a cryptographically secure random one
+      const cryptoMod = await import('crypto')
+      const finalPassword =
+        password || cryptoMod.randomBytes(12).toString('base64url')
+      const hashedPassword = await bcrypt.hash(finalPassword, 12)
 
       // Create user and technician in a transaction
       const result = await db.$transaction(async (tx) => {

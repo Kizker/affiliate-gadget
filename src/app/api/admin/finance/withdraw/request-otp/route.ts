@@ -26,8 +26,12 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth()
 
-    if (!session?.user || !isAdminStaffRole(session.user.role)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (
+      !session?.user ||
+      (session.user.role !== 'STORE_ADMIN' &&
+        session.user.role !== 'SUPER_ADMIN')
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     // 1. Rate Limiting Permintaan Penarikan
@@ -44,10 +48,14 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { amount, storeId: requestStoreId, identifier } = body
+    const { amount, storeId: requestStoreId } = body
 
     const numericAmount = Number(amount)
-    if (!numericAmount || isNaN(numericAmount) || numericAmount < 100000) {
+    if (
+      !Number.isFinite(numericAmount) ||
+      isNaN(numericAmount) ||
+      numericAmount < 100000
+    ) {
       return NextResponse.json(
         {
           error: 'Nominal penarikan minimal Rp 100.000',
@@ -58,15 +66,35 @@ export async function POST(request: NextRequest) {
     }
 
     const isStoreAdmin = session.user.role === 'STORE_ADMIN'
-    let storeId = isStoreAdmin
-      ? (session.user as { storeId?: string }).storeId
-      : requestStoreId || undefined
+    let storeId: string | undefined = undefined
 
-    if (!storeId) {
-      const firstStore = await prisma.store.findFirst({
-        where: { isActive: true },
-      })
-      storeId = firstStore?.id
+    if (isStoreAdmin) {
+      let userStoreId = (session.user as { storeId?: string }).storeId
+      if (!userStoreId && session.user.id) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: session.user.id },
+          select: { storeId: true },
+        })
+        userStoreId = dbUser?.storeId || undefined
+      }
+      if (!userStoreId) {
+        return NextResponse.json(
+          {
+            error: 'Akun Admin Toko belum terikat dengan cabang manapun',
+            code: 'STORE_NOT_FOUND',
+          },
+          { status: 403 }
+        )
+      }
+      storeId = userStoreId
+    } else {
+      storeId = requestStoreId || undefined
+      if (!storeId) {
+        const firstStore = await prisma.store.findFirst({
+          where: { isActive: true },
+        })
+        storeId = firstStore?.id
+      }
     }
 
     if (!storeId) {
@@ -136,7 +164,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Pengecekan Kecukupan Saldo Siap Cair
+    // Pengecekan Kecukupan Saldo Siap Cair (kecualikan dispute retur aktif & potong refund selesai)
     const completedOrders = await prisma.order.findMany({
       where: {
         status: 'COMPLETED',
@@ -150,10 +178,31 @@ export async function POST(request: NextRequest) {
         discountAmount: true,
         commissionAmount: true,
         taxDetails: true,
+        returnRequests: {
+          select: {
+            status: true,
+            type: true,
+            refundAmount: true,
+          },
+        },
       },
     })
 
+    let eligibleOrderCount = 0
     const completedNetRevenue = completedOrders.reduce((sum, ord) => {
+      const returns = Array.isArray((ord as any).returnRequests)
+        ? ((ord as any).returnRequests as Array<{
+            status: string
+            type: string
+            refundAmount?: number | null
+          }>)
+        : []
+      const hasActiveReturn = returns.some((r) =>
+        ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(r.status)
+      )
+      if (hasActiveReturn) return sum
+
+      eligibleOrderCount += 1
       const subtotalAfterDiscount = Math.max(
         0,
         (ord.subtotal || 0) - (ord.discountAmount || 0)
@@ -166,14 +215,18 @@ export async function POST(request: NextRequest) {
         (acc, t) => acc + (t.amount || 0),
         0
       )
+      const completedRefunds = returns
+        .filter((r) => r.status === 'COMPLETED' && r.type === 'REFUND')
+        .reduce((acc, r) => acc + (Number(r.refundAmount) || 0), 0)
+
       const net = Math.max(
         0,
-        subtotalAfterDiscount - commission - orderTaxAmount
+        subtotalAfterDiscount - commission - orderTaxAmount - completedRefunds
       )
       return sum + net
     }, 0)
 
-    const totalGatewayFee = completedOrders.length * GATEWAY_FEE_PER_TRANSACTION
+    const totalGatewayFee = eligibleOrderCount * GATEWAY_FEE_PER_TRANSACTION
     const totalWithdrawn = await getTotalWithdrawn(store.id)
     const availableBalance = Math.max(
       0,
@@ -191,11 +244,18 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Resolusi Target Pengiriman OTP
-    let targetPhone = identifier ? String(identifier).trim() : ''
-    if (!targetPhone) {
-      targetPhone = (session.user as any).phone || store.phone || ''
-    }
+    // Security: NEVER accept client-supplied identifier for withdrawal OTP.
+    // Always resolve authoritative contact from DB (user/store record).
+    const actorUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { phone: true, email: true },
+    })
+    const targetPhone =
+      store.whatsapp ||
+      store.phone ||
+      actorUser?.phone ||
+      (session.user as any).phone ||
+      ''
 
     let normalizedTarget = ''
     let chosenChannel: OtpChannel = 'WHATSAPP'

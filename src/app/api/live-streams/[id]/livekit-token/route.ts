@@ -75,9 +75,21 @@ export async function GET(
         )
       }
 
-      // If STORE_ADMIN, ensure ownership of the store
-      if (isStoreAdmin && stream.storeId && (user as any).storeId) {
-        if (stream.storeId !== (user as any).storeId) {
+      // If STORE_ADMIN, strictly verify storeId ownership (never bypass if session storeId is null)
+      if (isStoreAdmin) {
+        let actorStoreId = (user as any).storeId || null
+        if (!actorStoreId && user.id) {
+          const dbUser = await prisma.user.findUnique({
+            where: { id: user.id },
+            select: { storeId: true },
+          })
+          actorStoreId = dbUser?.storeId || null
+        }
+        if (
+          !actorStoreId ||
+          !stream.storeId ||
+          stream.storeId !== actorStoreId
+        ) {
           return NextResponse.json(
             {
               success: false,

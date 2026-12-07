@@ -56,6 +56,22 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    // Security: Ownership / RBAC check (prevent cross-user IDOR)
+    const isAdminViewer =
+      session.user.role === 'SUPER_ADMIN' || session.user.role === 'ADMIN'
+    const isStoreOwner =
+      (session.user.role === 'STORE_ADMIN' ||
+        session.user.role === 'STORE_SALES') &&
+      Boolean(session.user.storeId) &&
+      order.storeId === session.user.storeId
+
+    if (order.userId !== session.user.id && !isAdminViewer && !isStoreOwner) {
+      return NextResponse.json(
+        { error: 'Pesanan tidak ditemukan' },
+        { status: 404 }
+      )
+    }
+
     // Jika pesanan sudah kedaluwarsa (> 24 jam) atau dibatalkan, eksekusi pembatalan otomatis
     if (order.status === 'CANCELLED' || order.payment?.status === 'REJECTED') {
       return NextResponse.json({
@@ -99,6 +115,8 @@ export async function GET(request: NextRequest) {
     }
 
     // Query live transaction status from Midtrans Core API
+    // Security: NEVER trust arbitrary client-supplied midtransOrderId to settle a different order.
+    // Only use the Midtrans attempt ID recorded on this order's own payment.notes or its own orderNumber.
     let midtransStatus: any = null
     const parsedJsonMidtransId = order.payment?.notes?.match(
       /"midtransOrderId"\s*:\s*"([^"]+)"/
@@ -106,7 +124,14 @@ export async function GET(request: NextRequest) {
     const parsedMidtransId =
       parsedJsonMidtransId ||
       order.payment?.notes?.match(/Midtrans Transaction ID:\s*([^\s]+)/)?.[1]
-    const idToCheck = midtransOrderId || parsedMidtransId || order.orderNumber
+
+    const allowedMidtransIds = new Set(
+      [parsedMidtransId, order.orderNumber].filter(Boolean) as string[]
+    )
+    const idToCheck =
+      midtransOrderId && allowedMidtransIds.has(midtransOrderId)
+        ? midtransOrderId
+        : parsedMidtransId || order.orderNumber
 
     try {
       midtransStatus = await checkMidtransTransactionStatus(idToCheck)
@@ -137,22 +162,25 @@ export async function GET(request: NextRequest) {
       txStatus === 'settlement' ||
       (txStatus === 'capture' && fraudStatus === 'accept')
 
-    if (isSuccess) {
-      // Cari seluruh pesanan yang terhubung dengan transaksi ini (baik single order maupun multi-order)
-      const lookupIds = [order.id, order.orderNumber]
-      if (idToCheck) lookupIds.push(idToCheck)
-      if (midtransStatus?.order_id) lookupIds.push(midtransStatus.order_id)
+    // Security: Verify Midtrans response order_id belongs to this order (or its recorded attempt)
+    const returnedOrderId = String(midtransStatus?.order_id || '')
+    const matchesOrder =
+      returnedOrderId !== '' &&
+      (returnedOrderId === order.orderNumber ||
+        returnedOrderId === parsedMidtransId ||
+        returnedOrderId.startsWith(`${order.orderNumber}-`))
 
+    if (isSuccess && matchesOrder) {
+      // Cari seluruh pesanan milik USER YANG SAMA yang terhubung dengan transaksi ini
       const relatedOrders = await prisma.order.findMany({
         where: {
+          userId: order.userId,
+          status: 'PENDING_PAYMENT',
           OR: [
             { id: order.id },
             { orderNumber: order.orderNumber },
-            ...(idToCheck
-              ? [{ payment: { notes: { contains: idToCheck } } }]
-              : []),
-            ...(midtransStatus?.order_id
-              ? [{ payment: { notes: { contains: midtransStatus.order_id } } }]
+            ...(parsedMidtransId
+              ? [{ payment: { notes: { contains: parsedMidtransId } } }]
               : []),
           ],
         },
@@ -162,18 +190,42 @@ export async function GET(request: NextRequest) {
       const targetOrdersToUpdate =
         relatedOrders.length > 0 ? relatedOrders : [order]
 
-      // Atomically update DB orders and payments
+      // Security: Verify gross_amount paid at Midtrans covers expected total of target orders
+      const expectedTotal = Math.round(
+        targetOrdersToUpdate.reduce((sum, o) => sum + (Number(o.total) || 0), 0)
+      )
+      const paidGrossAmount = Math.round(
+        Number(midtransStatus?.gross_amount || 0)
+      )
+
+      if (paidGrossAmount <= 0 || paidGrossAmount < expectedTotal) {
+        console.warn('[Payment Status] Gross amount mismatch:', {
+          orderId: order.id,
+          returnedOrderId,
+          paidGrossAmount,
+          expectedTotal,
+        })
+        return NextResponse.json(
+          {
+            isPaid: false,
+            error: 'Nominal pembayaran tidak sesuai dengan total pesanan',
+          },
+          { status: 400 }
+        )
+      }
+
+      // Atomically update DB orders and payments (only PENDING_PAYMENT orders)
       await prisma.$transaction(async (tx: any) => {
         for (const ord of targetOrdersToUpdate) {
-          await tx.order.update({
-            where: { id: ord.id },
+          const updated = await tx.order.updateMany({
+            where: { id: ord.id, status: 'PENDING_PAYMENT' },
             data: {
               status: 'PAID',
               updatedAt: new Date(),
             },
           })
 
-          if (ord.payment) {
+          if (updated.count > 0 && ord.payment) {
             await tx.payment.update({
               where: { id: ord.payment.id },
               data: {

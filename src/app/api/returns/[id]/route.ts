@@ -51,21 +51,18 @@ export async function GET(
       )
     }
 
-    // Access & IDOR check: Customer can only view own, Store Admin can view store's, After Sales can view group's
-    if (
-      session.user.role === 'CUSTOMER' &&
-      returnRequest.userId !== session.user.id
-    ) {
-      return NextResponse.json(
-        { error: 'Pengajuan pengembalian tidak ditemukan' },
-        { status: 404 }
-      )
-    }
-
-    if (
-      session.user.role === 'STORE_ADMIN' ||
-      session.user.role === 'STORE_SALES'
-    ) {
+    // Strict allowlist authorization & IDOR check (deny MITRA, TECHNICIAN, CONTENT_EDITOR, FINANCE_ADMIN by default!)
+    const role = session.user.role
+    if (role === 'SUPER_ADMIN' || role === 'ADMIN') {
+      // Allowed
+    } else if (role === 'CUSTOMER') {
+      if (returnRequest.userId !== session.user.id) {
+        return NextResponse.json(
+          { error: 'Pengajuan pengembalian tidak ditemukan' },
+          { status: 404 }
+        )
+      }
+    } else if (role === 'STORE_ADMIN' || role === 'STORE_SALES') {
       let storeId = (session.user as any).storeId
       if (!storeId && session.user.id) {
         const u = await prisma.user.findUnique({
@@ -97,9 +94,7 @@ export async function GET(
           { status: 404 }
         )
       }
-    }
-
-    if (session.user.role === 'AFTER_SALES') {
+    } else if (role === 'AFTER_SALES') {
       const groups = await prisma.storeGroup.findMany({
         where: { afterSalesUserId: session.user.id },
         include: { stores: { select: { id: true } } },
@@ -118,6 +113,11 @@ export async function GET(
           { status: 404 }
         )
       }
+    } else {
+      return NextResponse.json(
+        { error: 'Pengajuan pengembalian tidak ditemukan' },
+        { status: 404 }
+      )
     }
 
     return NextResponse.json({ success: true, data: returnRequest })

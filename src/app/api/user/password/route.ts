@@ -3,6 +3,7 @@ import { auth } from '@/auth'
 import prisma from '@/lib/db'
 import bcrypt from 'bcryptjs'
 import { createWhatsAppOtp, verifyWhatsAppOtp } from '@/lib/two-factor-store'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 export async function POST(request: NextRequest) {
   try {
@@ -34,12 +35,33 @@ export async function POST(request: NextRequest) {
     }
 
     const targetPhone =
-      user.phone && user.phone.trim().length >= 8 ? user.phone : '081289001122'
+      user.phone && user.phone.trim().length >= 8 ? user.phone.trim() : null
+
+    if (!targetPhone) {
+      return NextResponse.json(
+        {
+          error:
+            'Nomor WhatsApp belum terdaftar pada profil akun Anda. Silakan lengkapi nomor telepon terlebih dahulu.',
+        },
+        { status: 400 }
+      )
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // 1. Action: REQUEST OTP to WhatsApp for Change Password
     // ─────────────────────────────────────────────────────────────────────────
     if (action === 'request-otp') {
+      const rl = await checkRateLimit(`user-pw-otp:${user.id}`, 5, 900)
+      if (!rl.success) {
+        return NextResponse.json(
+          {
+            error:
+              'Terlalu banyak permintaan kode OTP. Silakan coba lagi beberapa menit lagi.',
+          },
+          { status: 429 }
+        )
+      }
+
       const otpData = createWhatsAppOtp(user.id, targetPhone, 'CHANGE_PASSWORD')
       const masked = targetPhone.replace(/(\d{4})\d+(\d{3})/, '$1****$2')
 
@@ -58,9 +80,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         success: true,
         message: 'Kode OTP WhatsApp berhasil dikirim',
-        phone: targetPhone,
         maskedPhone: masked,
-        whatsappUrl: otpData.whatsappUrl,
         otpPreview:
           process.env.NODE_ENV !== 'production' ? otpData.code : undefined,
         expiresInSeconds: otpData.expiresInSeconds,
@@ -114,9 +134,7 @@ export async function POST(request: NextRequest) {
         requiresOtp: true,
         message:
           'Verifikasi OTP WhatsApp diperlukan untuk mengganti kata sandi',
-        phone: targetPhone,
         maskedPhone: masked,
-        whatsappUrl: otpData.whatsappUrl,
         otpPreview:
           process.env.NODE_ENV !== 'production' ? otpData.code : undefined,
         expiresInSeconds: otpData.expiresInSeconds,
@@ -141,7 +159,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Hash new password
-    const hashedPassword = await bcrypt.hash(newPassword, 10)
+    const hashedPassword = await bcrypt.hash(newPassword, 12)
 
     // Update password in DB
     await prisma.user.update({

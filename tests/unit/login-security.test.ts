@@ -98,13 +98,13 @@ describe('Login Security & Validation (Tahap 2)', () => {
   })
 
   describe('extractClientIp Helper', () => {
-    it('should extract IP from x-forwarded-for header string (first IP in chain)', () => {
+    it('should extract rightmost proxy IP from x-forwarded-for chain to prevent client IP spoofing', () => {
       const req = {
         headers: {
           'x-forwarded-for': '203.0.113.195, 70.41.3.18, 150.172.238.178',
         },
       }
-      expect(extractClientIp(req)).toBe('203.0.113.195')
+      expect(extractClientIp(req)).toBe('150.172.238.178')
     })
 
     it('should extract IP from x-real-ip header when x-forwarded-for is missing', () => {

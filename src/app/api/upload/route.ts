@@ -9,6 +9,7 @@ import {
   compressVideoToUnderLimit,
   CHAT_VIDEO_HARD_MAX_BYTES,
 } from '@/lib/video-compress-server'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
 export const maxDuration = 300
@@ -22,12 +23,56 @@ const ALLOWED_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png']
 const ALLOWED_IMAGE_MIMES = ['image/jpeg', 'image/png']
 const ALLOWED_CHAT_VIDEO_EXTENSIONS = ['mp4', 'mov', 'm4v']
 
+const CUSTOMER_ALLOWED_FOLDERS = new Set([
+  'reviews',
+  'chat',
+  'complaints',
+  'returns',
+  'avatars',
+])
+const ADMIN_ALLOWED_FOLDERS = new Set([
+  'reviews',
+  'chat',
+  'complaints',
+  'returns',
+  'avatars',
+  'ads',
+  'products',
+  'stores',
+  'banners',
+  'etalase',
+  'blog',
+  'mitra',
+  'mitras',
+  'live-snapshots',
+])
+const ADMIN_UPLOAD_ROLES = new Set([
+  'SUPER_ADMIN',
+  'ADMIN',
+  'STORE_ADMIN',
+  'STORE_SALES',
+  'CONTENT_EDITOR',
+  'AFTER_SALES',
+  'MITRA',
+])
+
 // POST - Upload file
 export async function POST(req: NextRequest) {
   try {
     const session = await auth()
     if (!session?.user?.id && !session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const actorId = session.user.id || session.user.email || 'anon'
+    const uploadRl = await checkRateLimit(`upload:user:${actorId}`, 20, 60)
+    if (!uploadRl.success) {
+      return NextResponse.json(
+        {
+          error: 'Terlalu banyak permintaan unggah. Silakan tunggu sebentar.',
+        },
+        { status: 429 }
+      )
     }
 
     const formData = await req.formData()
@@ -45,9 +90,21 @@ export async function POST(req: NextRequest) {
       ? folderParam.split('/').filter(Boolean).pop()
       : null
     const sanitizedFolder = folderSegment
-      ? folderSegment.replace(/[^a-zA-Z0-9_-]/g, '_')
+      ? folderSegment.replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase()
       : ''
-    const folder = sanitizedFolder || 'reviews'
+    const requestedFolder = sanitizedFolder || 'reviews'
+    const userRole = String((session.user as any)?.role || 'CUSTOMER')
+    const allowedFolders = ADMIN_UPLOAD_ROLES.has(userRole)
+      ? ADMIN_ALLOWED_FOLDERS
+      : CUSTOMER_ALLOWED_FOLDERS
+
+    if (!allowedFolders.has(requestedFolder)) {
+      return NextResponse.json(
+        { error: 'Folder tujuan unggahan tidak diizinkan.' },
+        { status: 403 }
+      )
+    }
+    const folder = requestedFolder
     const isChatUpload = folder === 'chat'
 
     const rawExtension = file.name.split('.').pop()?.toLowerCase() || ''
@@ -75,12 +132,12 @@ export async function POST(req: NextRequest) {
     let originalSize = file.size
 
     if (isImage) {
-      // 1. Validasi Format Foto: JPG, JPEG, atau PNG
+      // 1. Validasi Ketat Format Foto: WAJIB ekstensi DAN MIME valid (mencegah upload .html/.svg dengan MIME image/jpeg)
       const isExtValid = ALLOWED_IMAGE_EXTENSIONS.includes(rawExtension)
       const isMimeValid =
         ALLOWED_IMAGE_MIMES.includes(file.type) || file.type === 'image/*'
 
-      if (!isExtValid && !isMimeValid) {
+      if (!isExtValid || !isMimeValid) {
         return NextResponse.json(
           {
             error:
@@ -121,7 +178,10 @@ export async function POST(req: NextRequest) {
         )
       }
 
-      // 3. Otomatis kompres jika ukuran file > 2 MB
+      // Security: Tentukan ekstensi akhir murni dari magic bytes asli (bukan nama file klien)
+      finalExtension = isPngMagic ? 'png' : 'jpg'
+
+      // 3. Selalu re-encode gambar melalui Sharp untuk mensterilkan polyglot payload & metadata EXIF/GPS
       if (file.size > IMAGE_MAX_SIZE) {
         try {
           // Tahap 1: Resize dan kompresi JPEG quality 80 (flatten transparansi ke putih)
@@ -154,6 +214,7 @@ export async function POST(req: NextRequest) {
           }
 
           finalExtension = 'jpg'
+          wasCompressed = true
 
           // Jika masih melebihi 2MB setelah kompresi
           if (buffer.length > IMAGE_MAX_SIZE) {
@@ -166,6 +227,24 @@ export async function POST(req: NextRequest) {
           console.error('Sharp auto-compression error:', compressErr)
           return NextResponse.json(
             { error: 'Ukuran file terlalu besar. Maksimal 2 MB per foto.' },
+            { status: 400 }
+          )
+        }
+      } else {
+        try {
+          const sanitized = isPngMagic
+            ? await sharp(buffer)
+                .rotate()
+                .png({ compressionLevel: 6 })
+                .toBuffer()
+            : await sharp(buffer)
+                .rotate()
+                .jpeg({ quality: 88, progressive: true })
+                .toBuffer()
+          buffer = Buffer.from(sanitized)
+        } catch {
+          return NextResponse.json(
+            { error: 'File gambar rusak atau tidak valid.' },
             { status: 400 }
           )
         }
@@ -221,6 +300,20 @@ export async function POST(req: NextRequest) {
         }
 
         if (buffer.length > VIDEO_MAX_SIZE || rawExtension !== 'mp4') {
+          const videoRl = await checkRateLimit(
+            `upload:ffmpeg:${actorId}`,
+            3,
+            300
+          )
+          if (!videoRl.success) {
+            return NextResponse.json(
+              {
+                error:
+                  'Terlalu banyak kompresi video dalam waktu singkat. Silakan tunggu beberapa menit.',
+              },
+              { status: 429 }
+            )
+          }
           try {
             const compressedResult = await compressVideoToUnderLimit(
               buffer,

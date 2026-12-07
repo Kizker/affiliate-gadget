@@ -8,9 +8,9 @@ export async function GET(
   try {
     const { id } = await params
 
-    // Try to find by ID first (CUID format)
-    let rentalItem = await prisma.rentalItem.findUnique({
-      where: { id },
+    // Try to find active rental item by ID first (CUID format)
+    let rentalItem = await prisma.rentalItem.findFirst({
+      where: { id, isActive: true },
     })
 
     // If not found by ID, try finding by name pattern

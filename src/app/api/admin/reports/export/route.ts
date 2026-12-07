@@ -81,11 +81,11 @@ export async function GET(request: NextRequest) {
 
     if (
       !session?.user ||
-      !['ADMIN', 'SUPER_ADMIN', 'STORE_ADMIN', 'FINANCE_ADMIN'].includes(
+      !['SUPER_ADMIN', 'STORE_ADMIN', 'FINANCE_ADMIN'].includes(
         session.user.role
       )
     ) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const searchParams = request.nextUrl.searchParams
@@ -1197,6 +1197,20 @@ export async function GET(request: NextRequest) {
       summarySheet.getColumn(3).width = 65
       summarySheet.getColumn(4).width = 25
     }
+
+    // Security: Neutralize Excel/CSV Formula Injection (CWE-1236) on all string cells before writing
+    workbook.eachSheet((sheet) => {
+      sheet.eachRow((row) => {
+        row.eachCell((cell) => {
+          if (
+            typeof cell.value === 'string' &&
+            /^[=+\-@\t\r]/.test(cell.value)
+          ) {
+            cell.value = `'${cell.value}`
+          }
+        })
+      })
+    })
 
     // Generate buffer
     let buffer: Buffer

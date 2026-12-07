@@ -172,6 +172,7 @@ export async function GET(req: NextRequest) {
           if (parsed.orderId || parsed.orderNumber) {
             resolvedOrder = await prisma.order.findFirst({
               where: {
+                userId: session.user.id,
                 OR: [
                   ...(parsed.orderId ? [{ id: parsed.orderId }] : []),
                   ...(parsed.orderNumber

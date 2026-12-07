@@ -12,6 +12,26 @@ export const CURRENCY_FORMAT = '"Rp "#,##0;[Red]("-Rp "#,##0);"Rp 0"'
 export const PERCENT_FORMAT = '0.00"%"'
 export const QUANTITY_FORMAT = '#,##0'
 
+/**
+ * Neutralizes Spreadsheet / CSV Formula Injection (CWE-1236) on text cells.
+ * Prefixes cells starting with =, +, -, @, \t, or \r with a single quote.
+ */
+export function sanitizeSpreadsheetCell(value: unknown): string {
+  const str = String(value ?? '')
+  if (/^[=+\-@\t\r]/.test(str)) {
+    return `'${str}`
+  }
+  return str
+}
+
+/**
+ * Escapes and neutralizes a cell for safe RFC 4180 CSV output.
+ */
+export function sanitizeCsvCell(value: unknown): string {
+  const safe = sanitizeSpreadsheetCell(value).replace(/"/g, '""')
+  return `"${safe}"`
+}
+
 export function getColumnFormatAndAlignment(
   header: string
 ): ColumnFormatConfig {

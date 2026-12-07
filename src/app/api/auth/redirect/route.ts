@@ -2,11 +2,36 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
 
+function isAllowedPublicHost(host: string): boolean {
+  const normalized = host.toLowerCase().trim()
+  const staticAllowed = new Set([
+    'affiliategadget.id',
+    'www.affiliategadget.id',
+    'affiliategadget.tech',
+    'www.affiliategadget.tech',
+    'localhost:3000',
+    'localhost:3002',
+    '127.0.0.1:3000',
+    '127.0.0.1:3002',
+  ])
+  if (staticAllowed.has(normalized)) return true
+  const envUrls = [process.env.NEXT_PUBLIC_APP_URL, process.env.NEXTAUTH_URL]
+  for (const raw of envUrls) {
+    if (!raw) continue
+    try {
+      const u = new URL(raw)
+      if (u.host.toLowerCase() === normalized) return true
+    } catch {}
+  }
+  return false
+}
+
 function resolvePublicOrigin(req: NextRequest): string {
-  // 1. Check X-Forwarded-Host and Host headers
+  // 1. Check X-Forwarded-Host and Host headers against strict allowlist (prevents Open Redirect / Host Header Injection)
   const forwardedHost =
     req.headers.get('x-forwarded-host') || req.headers.get('host')
-  const forwardedProto = req.headers.get('x-forwarded-proto') || 'https'
+  const rawProto = req.headers.get('x-forwarded-proto') || 'https'
+  const forwardedProto = rawProto === 'http' ? 'http' : 'https'
 
   if (
     forwardedHost &&
@@ -16,7 +41,9 @@ function resolvePublicOrigin(req: NextRequest): string {
     const cleanHost = forwardedHost
       .replace(/^https?:\/\//, '')
       .replace(/\/$/, '')
-    return `${forwardedProto}://${cleanHost}`
+    if (isAllowedPublicHost(cleanHost)) {
+      return `${forwardedProto}://${cleanHost}`
+    }
   }
 
   // 2. Check environment variables

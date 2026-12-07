@@ -8,19 +8,20 @@ export async function POST(req: NextRequest) {
     const session = await auth()
     const body = await req.json().catch(() => ({}))
 
-    const targetUserId = session?.user?.id || body.userId
+    // Security: Always require authenticated session; never trust client-supplied body.userId (prevents IDOR)
+    const targetUserId = session?.user?.id
 
     if (!targetUserId) {
       return NextResponse.json(
-        { error: 'Sesi tidak valid atau User ID tidak ditemukan.' },
+        { error: 'Sesi tidak valid. Silakan login terlebih dahulu.' },
         { status: 401 }
       )
     }
 
-    // Verify user exists and has role MITRA
+    // Verify user exists and has role MITRA / STORE_ADMIN
     const user = await prisma.user.findUnique({
       where: { id: targetUserId },
-      select: { id: true, role: true, mitraStatus: true },
+      select: { id: true, role: true, mitraStatus: true, storeId: true },
     })
 
     if (!user) {
@@ -34,6 +35,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: 'Hanya pendaftar mitra toko yang dapat mengisi data toko.' },
         { status: 403 }
+      )
+    }
+
+    if (user.mitraStatus === 'APPROVED' || user.storeId) {
+      return NextResponse.json(
+        { error: 'Pendaftaran toko Anda sudah disetujui dan aktif.' },
+        { status: 409 }
       )
     }
 

@@ -70,6 +70,12 @@ export async function PATCH(
 
     // Handle setting final price on service items
     if (finalPrice !== undefined && typeof finalPrice === 'number') {
+      if (!Number.isFinite(finalPrice) || finalPrice < 0) {
+        return NextResponse.json(
+          { error: 'Harga final harus berupa angka positif yang valid' },
+          { status: 400 }
+        )
+      }
       // Find the service item
       const serviceItem = order.items.find((item) => item.serviceId !== null)
 
@@ -114,6 +120,52 @@ export async function PATCH(
 
     // Handle status update
     if (status) {
+      const validStatuses = [
+        'PENDING_PAYMENT',
+        'PAID',
+        'IN_PROGRESS',
+        'SHIPPED',
+        'COMPLETED',
+        'CANCELLED',
+        'COMPLAINED',
+        'RETURNED',
+      ]
+      if (!validStatuses.includes(status)) {
+        return NextResponse.json(
+          { error: 'Status pesanan tidak valid' },
+          { status: 400 }
+        )
+      }
+
+      // Security: Prevent unpaid orders from jumping straight to IN_PROGRESS/SHIPPED/COMPLETED by non-Superadmin
+      if (
+        order.status === 'PENDING_PAYMENT' &&
+        ['PAID', 'IN_PROGRESS', 'SHIPPED', 'COMPLETED'].includes(status) &&
+        user.role !== 'SUPER_ADMIN'
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              'Pesanan yang belum dibayar hanya dapat dikonfirmasi oleh Superadmin',
+          },
+          { status: 403 }
+        )
+      }
+
+      // Security: Prevent STORE_ADMIN / STORE_SALES from self-completing orders to prematurely release escrow balance
+      if (
+        status === 'COMPLETED' &&
+        (user.role === 'STORE_ADMIN' || user.role === 'STORE_SALES')
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              'Penyelesaian pesanan & pencairan dana escrow hanya dapat dikonfirmasi oleh pembeli atau Superadmin',
+          },
+          { status: 403 }
+        )
+      }
+
       // ONLY SUPER_ADMIN can confirm payment (PENDING_PAYMENT -> PAID)
       if (status === 'PAID' && order.status === 'PENDING_PAYMENT') {
         if (user.role !== 'SUPER_ADMIN') {
