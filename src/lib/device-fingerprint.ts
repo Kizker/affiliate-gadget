@@ -16,11 +16,17 @@ export interface ClientDeviceInfo {
 
 export function extractClientDeviceInfo(headers: Headers): ClientDeviceInfo {
   const ua = headers.get('user-agent') || 'Unknown Device'
+  // Security: Prefer Nginx-set X-Real-IP and rightmost X-Forwarded-For to prevent client spoofing
+  const realIp = headers.get('x-real-ip')?.trim()
   const forwarded = headers.get('x-forwarded-for')
-  const realIp = headers.get('x-real-ip')
-  const ipAddress = forwarded
-    ? forwarded.split(',')[0].trim()
-    : realIp || '127.0.0.1'
+  const forwardedParts = forwarded
+    ? forwarded
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean)
+    : []
+  const ipAddress =
+    realIp || forwardedParts[forwardedParts.length - 1] || '127.0.0.1'
 
   const parsed = parseUserAgent(ua)
 

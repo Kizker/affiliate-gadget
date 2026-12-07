@@ -5,9 +5,14 @@ import path from 'path'
 import midtransClient from 'midtrans-client'
 
 export function getMidtransConfig() {
-  try {
-    dotenv.config({ path: path.resolve(process.cwd(), '.env'), override: true })
-  } catch {}
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    !process.env.MIDTRANS_SERVER_KEY
+  ) {
+    try {
+      dotenv.config({ path: path.resolve(process.cwd(), '.env') })
+    } catch {}
+  }
 
   const isProduction =
     process.env.MIDTRANS_IS_PRODUCTION === 'true' ||
@@ -261,14 +266,21 @@ export async function refundMidtransTransaction(
     }
     return await core.transaction.refund(orderNumber, parameter)
   } catch (err: any) {
-    console.warn(
-      '[MIDTRANS_REFUND] Direct core refund warning/fallback:',
+    const { isProduction } = getMidtransConfig()
+    console.error(
+      '[MIDTRANS_REFUND] Direct core refund error:',
       err?.message || err
     )
+    // Security: NEVER silently simulate refund success when MIDTRANS_IS_PRODUCTION=true!
+    if (isProduction) {
+      throw new Error(
+        `Midtrans live refund failed: ${err?.message || 'Unknown error'}`
+      )
+    }
     return {
       status_code: '200',
       status_message:
-        'Midtrans refund request initiated or simulated for escrow reversal',
+        'Midtrans refund request initiated or simulated for sandbox escrow reversal',
       simulated: true,
       error: err?.message,
     }

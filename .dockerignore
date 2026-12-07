@@ -17,8 +17,11 @@ playwright-report
 test-results
 *.md
 !README.md
+.env
+.env.*
 .env*.local
 .env.development
+.env.production
 .prettierrc
 .eslintrc.json
 eslint.config.js

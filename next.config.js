@@ -143,7 +143,7 @@ const nextConfig = {
           {
             key: 'Permissions-Policy',
             value:
-              'camera=(self), microphone=(self), display-capture=(self), geolocation=*',
+              'camera=(self), microphone=(self), display-capture=(self), geolocation=(self)',
           },
           {
             key: 'X-DNS-Prefetch-Control',
@@ -157,10 +157,6 @@ const nextConfig = {
           {
             key: 'X-Frame-Options',
             value: 'SAMEORIGIN',
-          },
-          {
-            key: 'X-XSS-Protection',
-            value: '1; mode=block',
           },
           {
             key: 'Referrer-Policy',

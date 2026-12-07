@@ -90,7 +90,8 @@ export async function POST(req: NextRequest) {
           },
           select: { userId: true },
         })
-        const partnerUserId = mitraRecord?.userId || serviceMitraId
+        // Security: Only assign claimedById when a real Mitra record exists in DB (never trust raw client serviceMitraId!)
+        const partnerUserId = mitraRecord?.userId || null
         if (partnerUserId) {
           room = await prisma.adminChatRoom.findFirst({
             where: {
@@ -313,6 +314,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Security: Validate mediaUrl protocol (allow only local /uploads/ or https://)
+    const safeMediaUrl =
+      typeof mediaUrl === 'string' &&
+      (mediaUrl.startsWith('/uploads/') || mediaUrl.startsWith('https://'))
+        ? mediaUrl.trim()
+        : null
+
     // Create message
     const message = await prisma.adminChatMessage.create({
       data: {
@@ -320,7 +328,7 @@ export async function POST(req: NextRequest) {
         senderId: session.user.id,
         content: content?.trim() || '',
         messageType,
-        mediaUrl: mediaUrl || null,
+        mediaUrl: safeMediaUrl,
       },
       select: {
         id: true,
@@ -340,17 +348,23 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    // Update room's lastMessageAt and optionally orderId if order_reference sent
+    // Update room's lastMessageAt and optionally orderId if order_reference sent (STRICTLY verify order belongs to caller!)
     let orderIdToLink: string | null = null
     if (messageType === 'order_reference' && !room.orderId) {
       try {
         const parsed = JSON.parse(content?.trim() || '{}')
         if (parsed.orderId) {
-          const existingClaim = await prisma.adminChatRoom.findFirst({
-            where: { orderId: parsed.orderId },
+          const ownedOrder = await prisma.order.findFirst({
+            where: { id: String(parsed.orderId), userId: session.user.id },
+            select: { id: true },
           })
-          if (!existingClaim) {
-            orderIdToLink = parsed.orderId
+          if (ownedOrder) {
+            const existingClaim = await prisma.adminChatRoom.findFirst({
+              where: { orderId: ownedOrder.id },
+            })
+            if (!existingClaim) {
+              orderIdToLink = ownedOrder.id
+            }
           }
         }
       } catch {}

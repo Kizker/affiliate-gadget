@@ -189,6 +189,36 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    // Security: Validate bannerUrl & targetUrl protocol (prevent javascript: Stored XSS)
+    if (
+      !finalBannerUrl.startsWith('/') &&
+      !finalBannerUrl.startsWith('https://')
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            'URL gambar/video banner harus berupa path relatif (/) atau HTTPS.',
+        },
+        { status: 400 }
+      )
+    }
+    if (
+      targetUrl &&
+      typeof targetUrl === 'string' &&
+      targetUrl.trim() !== '' &&
+      !targetUrl.trim().startsWith('/') &&
+      !targetUrl.trim().startsWith('https://')
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Target URL iklan harus berupa path relatif (/) atau HTTPS.',
+        },
+        { status: 400 }
+      )
+    }
+
     let finalStoreId: string | null = null
 
     if (role === 'STORE_ADMIN') {

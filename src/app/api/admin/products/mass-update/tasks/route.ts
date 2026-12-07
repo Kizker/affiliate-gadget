@@ -36,7 +36,13 @@ export async function GET(request: NextRequest) {
     }
 
     const whereClause: any = {}
-    if (role === 'STORE_ADMIN' && userStoreId) {
+    if (role === 'STORE_ADMIN') {
+      if (!userStoreId) {
+        return NextResponse.json(
+          { success: true, data: [] },
+          { headers: NO_CACHE_HEADERS }
+        )
+      }
       whereClause.storeId = userStoreId
     }
     if (type && (type === 'DOWNLOAD' || type === 'UPLOAD')) {

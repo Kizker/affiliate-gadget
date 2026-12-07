@@ -18,14 +18,23 @@ export async function GET(request: NextRequest) {
       select: { role: true, storeId: true },
     })
 
-    if (!user || !isAdminStaffRole(user.role)) {
+    const allowedOrderChatRoles = [
+      'SUPER_ADMIN',
+      'STORE_ADMIN',
+      'STORE_SALES',
+      'AFTER_SALES',
+    ]
+    if (!user || !allowedOrderChatRoles.includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { searchParams } = new URL(request.url)
     const search = searchParams.get('search') || ''
     const customerId = searchParams.get('customerId')
-    const limit = parseInt(searchParams.get('limit') || '10')
+    const limit = Math.min(
+      100,
+      Math.max(1, parseInt(searchParams.get('limit') || '10') || 10)
+    )
 
     const isStoreStaff =
       user.role === 'STORE_ADMIN' || user.role === 'STORE_SALES'
@@ -46,6 +55,19 @@ export async function GET(request: NextRequest) {
       where.OR = [
         { storeId: userStoreId },
         { items: { some: { product: { storeId: userStoreId } } } },
+      ]
+    } else if (user.role === 'AFTER_SALES') {
+      const groups = await prisma.storeGroup.findMany({
+        where: { afterSalesUserId: session.user.id },
+        include: { stores: { select: { id: true } } },
+      })
+      const allowedStoreIds = groups.flatMap((g) => g.stores.map((s) => s.id))
+      if (allowedStoreIds.length === 0) {
+        return NextResponse.json({ orders: [] })
+      }
+      where.OR = [
+        { storeId: { in: allowedStoreIds } },
+        { items: { some: { product: { storeId: { in: allowedStoreIds } } } } },
       ]
     }
 

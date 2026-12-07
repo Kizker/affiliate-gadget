@@ -167,10 +167,13 @@ export async function getMitraServiceListData(): Promise<MitraData[]> {
         latitude: mitra.latitude,
         longitude: mitra.longitude,
         googleMapsUrl:
-          (mitra as any).mapsUrl ||
-          (mitra.latitude && mitra.longitude
-            ? `https://maps.google.com/?q=${mitra.latitude},${mitra.longitude}`
-            : `https://maps.google.com/?q=${encodeURIComponent(mitra.address + ', ' + mitra.city)}`),
+          typeof (mitra as any).mapsUrl === 'string' &&
+          ((mitra as any).mapsUrl.startsWith('https://') ||
+            (mitra as any).mapsUrl.startsWith('http://'))
+            ? (mitra as any).mapsUrl
+            : mitra.latitude && mitra.longitude
+              ? `https://maps.google.com/?q=${mitra.latitude},${mitra.longitude}`
+              : `https://maps.google.com/?q=${encodeURIComponent(mitra.address + ', ' + mitra.city)}`,
       }))
       cachedMitras = { data: result, timestamp: now }
       return result

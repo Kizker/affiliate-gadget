@@ -48,13 +48,30 @@ export async function PUT(req: NextRequest) {
 
     const user = await prisma.user.findFirst({
       where: userId ? { id: userId } : { email: userEmail! },
-      select: { id: true, role: true, mitraStatus: true },
+      select: { id: true, role: true, mitraStatus: true, storeId: true },
     })
 
     if (!user) {
       return NextResponse.json(
         { error: 'Pengguna tidak ditemukan.' },
         { status: 404 }
+      )
+    }
+
+    // Security: Only pending MITRA or STORE_ADMIN applicants may update their store application
+    if (user.role !== 'MITRA' && user.role !== 'STORE_ADMIN') {
+      return NextResponse.json(
+        {
+          error:
+            'Forbidden: Hanya pendaftar mitra/toko yang dapat mengubah pengajuan.',
+        },
+        { status: 403 }
+      )
+    }
+    if (user.mitraStatus === 'APPROVED' || user.storeId) {
+      return NextResponse.json(
+        { error: 'Pendaftaran Anda sudah disetujui dan aktif.' },
+        { status: 409 }
       )
     }
 

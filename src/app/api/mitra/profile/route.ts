@@ -145,11 +145,27 @@ export async function POST(request: NextRequest) {
 
     let mitra
 
+    const sanitizeSafeUrl = (
+      val: unknown,
+      allowRelative = false
+    ): string | null => {
+      if (typeof val !== 'string') return null
+      const trimmed = val.trim()
+      if (!trimmed) return null
+      if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
+        return trimmed
+      }
+      if (allowRelative && trimmed.startsWith('/')) {
+        return trimmed
+      }
+      return null
+    }
+
     const baseData = {
       businessName: body.businessName,
       tagline: body.tagline || null,
       description: body.description || null,
-      banner: body.banner || null,
+      banner: sanitizeSafeUrl(body.banner, true),
       address: body.address,
       city: body.city,
       province: body.province || 'DKI Jakarta',
@@ -157,7 +173,7 @@ export async function POST(request: NextRequest) {
       whatsapp:
         normalizeToLocalPhone(body.whatsapp || body.phone || '') || null,
       email: body.email || null,
-      website: body.website || null,
+      website: sanitizeSafeUrl(body.website, false),
       features: Array.isArray(body.features) ? body.features.slice(0, 10) : [],
       weekdayHours: body.weekdayHours || null,
       weekendHours: body.weekendHours || null,
@@ -177,9 +193,9 @@ export async function POST(request: NextRequest) {
         },
       })
 
-      // Sync mapsUrl directly to database column
+      // Sync mapsUrl directly to database column (strict http/https validation)
       if (body.mapsUrl !== undefined) {
-        const cleanMapsUrl = body.mapsUrl ? String(body.mapsUrl).trim() : null
+        const cleanMapsUrl = sanitizeSafeUrl(body.mapsUrl, false)
         try {
           await prisma.$executeRawUnsafe(
             'UPDATE "mitras" SET "mapsUrl" = $1 WHERE "userId" = $2',

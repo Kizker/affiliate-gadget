@@ -627,7 +627,18 @@ async function fetchEtalasesUncached(options?: {
   ])
 
   const productsMap = new Map<string, any>()
-  products.forEach((p) => productsMap.set(p.id, p))
+  products.forEach((p) => {
+    const safeProd: any = { ...p }
+    delete safeProd.costPrice
+    if (Array.isArray(safeProd.variants)) {
+      safeProd.variants = safeProd.variants.map((v: any) => {
+        const safeVar = { ...v }
+        delete safeVar.costPrice
+        return safeVar
+      })
+    }
+    productsMap.set(p.id, safeProd)
+  })
 
   const storesMap = new Map<string, any>()
   stores.forEach((s) => storesMap.set(s.id, s))
@@ -813,9 +824,39 @@ export async function getEtalaseByIdOrProductId(
       : Promise.resolve([]),
     prisma.store.findUnique({
       where: { id: rawEtalase.storeId },
-      include: {
-        bankAccounts: true,
-        schedules: true,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        companyName: true,
+        tagline: true,
+        description: true,
+        logo: true,
+        banner: true,
+        address: true,
+        city: true,
+        province: true,
+        postalCode: true,
+        latitude: true,
+        longitude: true,
+        phone: true,
+        whatsapp: true,
+        rating: true,
+        totalReview: true,
+        totalSales: true,
+        isActive: true,
+        isPkp: true,
+        vatRate: true,
+        taxType: true,
+        schedules: {
+          select: {
+            id: true,
+            day: true,
+            openTime: true,
+            closeTime: true,
+            isClosed: true,
+          },
+        },
         _count: { select: { products: true } },
       },
     }),
@@ -832,7 +873,18 @@ export async function getEtalaseByIdOrProductId(
   ])
 
   const productsMap = new Map<string, any>()
-  products.forEach((p) => productsMap.set(p.id, { ...p, store }))
+  products.forEach((p) => {
+    const safeProd: any = { ...p, store }
+    delete safeProd.costPrice
+    if (Array.isArray(safeProd.variants)) {
+      safeProd.variants = safeProd.variants.map((v: any) => {
+        const safeVar = { ...v }
+        delete safeVar.costPrice
+        return safeVar
+      })
+    }
+    productsMap.set(p.id, safeProd)
+  })
 
   const salesMap = new Map<string, number>()
   salesGroup.forEach((s) => {

@@ -1,4 +1,4 @@
-const apiKey = 'biteship_test.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiQWZmaWxpYXRlIEdhZGdldCBEZXYiLCJ1c2VySWQiOiI2YWIzNGNkNjU2MDI0YmY5N2RiY2IwODIiLCJpYXQiOjE3OTAxMzU5NDB9.faLMD6XxRuDUSJ17LuhMVA54vfkifIyp03DGzGR5VEk'
+const apiKey = process.env.BITESHIP_API_KEY || ''
 
 async function testReal() {
   const payload = {

@@ -2,7 +2,7 @@ const { Client } = require('ssh2')
 
 const conn = new Client()
 const config = {
-  host: process.env.VPS_HOST || '187.77.112.3',
+  host: process.env.VPS_HOST,
   port: 22,
   username: 'root',
   password: process.env.VPS_PASSWORD,
@@ -45,14 +45,14 @@ async function main() {
       // 1. Pull latest code
       await runRemoteCommand('cd /opt/affiliate-gadget && git fetch origin main && git reset --hard origin/main')
 
-      // 2. Sync Prisma schema
+      // 2. Sync Prisma schema (loads DATABASE_URL from VPS .env)
       await runRemoteCommand(`docker run --rm \\
         --network affiliate_gadget_network \\
         -v /opt/affiliate-gadget:/app \\
         -w /app \\
-        -e DATABASE_URL="postgresql://agadget:AgProd2026Secure@postgres:5432/affiliate_gadget?schema=public" \\
+        --env-file /opt/affiliate-gadget/.env \\
         node:22-alpine \\
-        sh -c "apk add --no-cache openssl && npx prisma@6.19.1 db push --schema=./prisma/schema.prisma --accept-data-loss"`)
+        sh -c "apk add --no-cache openssl && npx prisma@6.19.1 db push --schema=./prisma/schema.prisma"`)
 
       // 3. Build & recreate app + ws-server
       await runRemoteCommand('cd /opt/affiliate-gadget && docker compose build app ws-server')

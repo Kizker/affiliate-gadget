@@ -310,16 +310,17 @@ export async function POST(req: NextRequest) {
     // Chat masuk ke After Sales jika pesanan COMPLETED/RETURNED atau ada klaim retur/komplain.
     // Tapi BUBBLE 'return_reference' HANYA BOLEH TERBUAT JIKA CUSTOMER BENAR-BENAR MENGAJUKAN RETUR (ada returnId/latestReturn nyata)!
     // Jika customer hanya chat biasa setelah pesanan selesai, JANGAN kirim bubble kartu retur!
+    // Security: NEVER trust client-supplied returnId to forge a return_reference when no DB ReturnRequest exists!
     const isOrderCompletedOrReturned =
       resolvedOrder?.status === 'COMPLETED' ||
       resolvedOrder?.status === 'RETURNED'
-    const hasActiveReturnClaim = Boolean(latestReturn?.id || returnId)
+    const hasActiveReturnClaim = Boolean(latestReturn?.id)
 
     const isAfterSalesRoute = resolvedOrder
       ? Boolean(isOrderCompletedOrReturned || hasActiveReturnClaim)
-      : Boolean(reqType === 'after_sales' || effectiveReturnId)
+      : Boolean(reqType === 'after_sales')
     const isReturnInquiry = hasActiveReturnClaim
-    const isOrderInquiry = Boolean(orderId || effectiveOrderNumber)
+    const isOrderInquiry = Boolean(resolvedOrder?.id)
 
     // Cari item yang sesuai dengan orderItemId, variantId, variantName, atau productName
     const targetItem =
@@ -561,10 +562,8 @@ export async function POST(req: NextRequest) {
     let effectiveClaimedBy = assignedAdmin
 
     if (!room) {
-      // Create new direct room
-      const targetOrderId = isReturnInquiry
-        ? resolvedOrder?.id || orderId || null
-        : orderId || null
+      // Security: ONLY attach verified order owned by this customer (resolvedOrder?.id), never raw unverified orderId!
+      const targetOrderId = resolvedOrder?.id || null
 
       room = await prisma.adminChatRoom.create({
         data: {
@@ -579,8 +578,12 @@ export async function POST(req: NextRequest) {
     } else {
       // Room sudah ada
       const updates: any = {}
-      if (!isReturnInquiry && orderId && room.orderId !== orderId) {
-        updates.orderId = orderId
+      if (
+        !isReturnInquiry &&
+        resolvedOrder?.id &&
+        room.orderId !== resolvedOrder.id
+      ) {
+        updates.orderId = resolvedOrder.id
         updates.lastMessageAt = new Date()
       }
 

@@ -4,7 +4,7 @@ import { PrismaClient } from '@prisma/client'
 const prismaLocal = new PrismaClient({
   datasources: {
     db: {
-      url: 'postgresql://postgres:postgres@localhost:5432/affiliate_gadget',
+      url: process.env.LOCAL_DATABASE_URL || process.env.DATABASE_URL,
     },
   },
 })
@@ -13,7 +13,7 @@ const prismaLocal = new PrismaClient({
 const prismaNeon = new PrismaClient({
   datasources: {
     db: {
-      url: 'postgresql://neondb_owner:npg_A1RSuEpmTU2q@ep-autumn-frost-a1cu3c3n-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require',
+      url: process.env.NEON_DATABASE_URL,
     },
   },
 })

@@ -23,12 +23,23 @@ export async function GET(
       select: { role: true, storeId: true },
     })
 
-    if (!user || (!isAdminStaffRole(user.role) && user.role !== 'MITRA')) {
+    const allowedChatRoles = [
+      'SUPER_ADMIN',
+      'ADMIN',
+      'STORE_ADMIN',
+      'STORE_SALES',
+      'AFTER_SALES',
+      'MITRA',
+    ]
+    if (!user || !allowedChatRoles.includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { searchParams } = new URL(request.url)
-    const limit = parseInt(searchParams.get('limit') || '50')
+    const limit = Math.min(
+      100,
+      Math.max(1, parseInt(searchParams.get('limit') || '50') || 50)
+    )
     const before = searchParams.get('before')
 
     // Check room exists
@@ -150,40 +161,17 @@ export async function GET(
             select: { id: true, businessName: true },
           })
           .catch(() => null)
-        if (myMitraProfile) {
+        // Security: Never match Mitra rooms by mutable businessName & never overwrite another Mitra's claimedById!
+        if (myMitraProfile && !room.claimedById) {
           const matchingMsg = await prisma.adminChatMessage.findFirst({
             where: {
               roomId,
-              OR: [
-                { content: { contains: myMitraProfile.id } },
-                ...(myMitraProfile.businessName
-                  ? [
-                      {
-                        content: {
-                          contains: `"mitraName":"${myMitraProfile.businessName}"`,
-                        },
-                      },
-                    ]
-                  : []),
-              ],
+              content: { contains: `"mitraId":"${myMitraProfile.id}"` },
             },
             select: { id: true },
           })
           if (matchingMsg) {
             isMyMitraConsultation = true
-            // Self-heal: klaim room ini ke Mitra Servis agar Mitra dapat membalas pesan
-            if (room.claimedById !== session.user.id) {
-              await prisma.adminChatRoom
-                .update({
-                  where: { id: roomId },
-                  data: {
-                    claimedById: session.user.id,
-                    claimedAt: new Date(),
-                  },
-                })
-                .catch(() => {})
-              room.claimedById = session.user.id
-            }
           }
         }
       }
@@ -562,40 +550,17 @@ export async function POST(
             select: { id: true, businessName: true },
           })
           .catch(() => null)
-        if (myMitraProfile) {
+        // Security: Never match Mitra rooms by mutable businessName & never overwrite another Mitra's claimedById!
+        if (myMitraProfile && !room.claimedById) {
           const matchingMsg = await prisma.adminChatMessage.findFirst({
             where: {
               roomId,
-              OR: [
-                { content: { contains: myMitraProfile.id } },
-                ...(myMitraProfile.businessName
-                  ? [
-                      {
-                        content: {
-                          contains: `"mitraName":"${myMitraProfile.businessName}"`,
-                        },
-                      },
-                    ]
-                  : []),
-              ],
+              content: { contains: `"mitraId":"${myMitraProfile.id}"` },
             },
             select: { id: true },
           })
           if (matchingMsg) {
             isMyMitraConsultation = true
-            // Self-heal: klaim room ini ke Mitra Servis agar Mitra dapat membalas pesan
-            if (room.claimedById !== session.user.id) {
-              await prisma.adminChatRoom
-                .update({
-                  where: { id: roomId },
-                  data: {
-                    claimedById: session.user.id,
-                    claimedAt: new Date(),
-                  },
-                })
-                .catch(() => {})
-              room.claimedById = session.user.id
-            }
           }
         }
       }

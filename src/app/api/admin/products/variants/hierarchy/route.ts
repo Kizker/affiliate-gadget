@@ -31,9 +31,30 @@ export async function GET(request: Request) {
       whereClause.isActive = false
     }
 
-    // Role-based store isolation
-    if (role === 'STORE_ADMIN' && session?.user?.storeId) {
-      whereClause.storeId = session.user.storeId
+    // Role-based strict store isolation (never bypass if session storeId is null!)
+    if (role === 'STORE_ADMIN') {
+      let userStoreId = session?.user?.storeId || null
+      if (!userStoreId && session?.user?.id) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: session.user.id },
+          select: { storeId: true },
+        })
+        userStoreId = dbUser?.storeId || null
+      }
+      if (!userStoreId) {
+        return NextResponse.json({
+          success: true,
+          hierarchy: [],
+          summary: {
+            totalBrands: 0,
+            totalSeries: 0,
+            totalProducts: 0,
+            totalVariants: 0,
+            totalStock: 0,
+          },
+        })
+      }
+      whereClause.storeId = userStoreId
     }
 
     if (brand && brand !== 'ALL') {

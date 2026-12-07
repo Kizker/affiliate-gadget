@@ -15,11 +15,11 @@ export async function GET(
 
     const role = session.user.role
     const isSuperAdmin = role === 'SUPER_ADMIN'
-    const isStoreAdmin = role === 'STORE_ADMIN' || role === 'STORE_SALES'
+    const isStoreAdmin = role === 'STORE_ADMIN'
 
     if (!isSuperAdmin && !isStoreAdmin) {
       return NextResponse.json(
-        { error: 'Akses ditolak. Khusus Admin.' },
+        { error: 'Akses ditolak. Khusus Superadmin atau Admin Toko.' },
         { status: 403 }
       )
     }
@@ -77,7 +77,12 @@ export async function GET(
       userStoreId = u?.storeId || null
     }
 
-    if (isStoreAdmin && (voucher as any).storeId !== userStoreId) {
+    if (
+      isStoreAdmin &&
+      (!userStoreId ||
+        !(voucher as any).storeId ||
+        (voucher as any).storeId !== userStoreId)
+    ) {
       return NextResponse.json(
         { error: 'Voucher tidak ditemukan' },
         { status: 404 }
@@ -112,11 +117,11 @@ export async function PATCH(
 
     const role = session.user.role
     const isSuperAdmin = role === 'SUPER_ADMIN'
-    const isStoreAdmin = role === 'STORE_ADMIN' || role === 'STORE_SALES'
+    const isStoreAdmin = role === 'STORE_ADMIN'
 
     if (!isSuperAdmin && !isStoreAdmin) {
       return NextResponse.json(
-        { error: 'Akses ditolak. Khusus Admin.' },
+        { error: 'Akses ditolak. Khusus Superadmin atau Admin Toko.' },
         { status: 403 }
       )
     }
@@ -143,7 +148,12 @@ export async function PATCH(
       userStoreId = u?.storeId || null
     }
 
-    if (isStoreAdmin && (existing as any).storeId !== userStoreId) {
+    if (
+      isStoreAdmin &&
+      (!userStoreId ||
+        !(existing as any).storeId ||
+        (existing as any).storeId !== userStoreId)
+    ) {
       return NextResponse.json(
         { error: 'Voucher tidak ditemukan' },
         { status: 404 }
@@ -340,11 +350,11 @@ export async function DELETE(
 
     const role = session.user.role
     const isSuperAdmin = role === 'SUPER_ADMIN'
-    const isStoreAdmin = role === 'STORE_ADMIN' || role === 'STORE_SALES'
+    const isStoreAdmin = role === 'STORE_ADMIN'
 
     if (!isSuperAdmin && !isStoreAdmin) {
       return NextResponse.json(
-        { error: 'Akses ditolak. Khusus Admin.' },
+        { error: 'Akses ditolak. Khusus Superadmin atau Admin Toko.' },
         { status: 403 }
       )
     }
@@ -371,7 +381,12 @@ export async function DELETE(
       userStoreId = u?.storeId || null
     }
 
-    if (isStoreAdmin && (voucher as any).storeId !== userStoreId) {
+    if (
+      isStoreAdmin &&
+      (!userStoreId ||
+        !(voucher as any).storeId ||
+        (voucher as any).storeId !== userStoreId)
+    ) {
       return NextResponse.json(
         { error: 'Voucher tidak ditemukan' },
         { status: 404 }

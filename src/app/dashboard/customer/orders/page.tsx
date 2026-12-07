@@ -82,7 +82,7 @@ export default async function CustomerOrdersPage() {
           rejectionNote: true,
           createdAt: true,
           resolvedAt: true,
-          assignedTo: { select: { name: true, email: true } },
+          assignedTo: { select: { name: true } },
         },
         orderBy: { createdAt: 'desc' },
         take: 1,
@@ -192,7 +192,7 @@ export default async function CustomerOrdersPage() {
       createdAt: c.createdAt.toISOString(),
       resolvedAt: c.resolvedAt?.toISOString() ?? null,
       assignedTo: c.assignedTo
-        ? { name: c.assignedTo.name || 'Admin', email: c.assignedTo.email }
+        ? { name: c.assignedTo.name || 'Admin', email: '' }
         : null,
     })),
     returnRequests: order.returnRequests.map((r) => ({

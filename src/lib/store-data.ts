@@ -57,9 +57,37 @@ export const getStoresDirectoryData = cache(
         where: {
           isActive: true,
         },
-        include: {
-          bankAccounts: true,
-          schedules: true,
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          companyName: true,
+          tagline: true,
+          description: true,
+          logo: true,
+          banner: true,
+          address: true,
+          city: true,
+          province: true,
+          postalCode: true,
+          latitude: true,
+          longitude: true,
+          phone: true,
+          whatsapp: true,
+          rating: true,
+          totalReview: true,
+          totalSales: true,
+          isActive: true,
+          isOwnerStore: true,
+          schedules: {
+            select: {
+              id: true,
+              day: true,
+              openTime: true,
+              closeTime: true,
+              isClosed: true,
+            },
+          },
           _count: {
             select: {
               products: true,
@@ -259,17 +287,43 @@ async function fetchStoreDetailUncached(
       ? [...store.products]
       : []
 
-    // Halaman publik /toko/[slug] HANYA menampilkan Etalase Aktif toko!
+    // Halaman publik /toko/[slug] HANYA menampilkan Etalase Aktif toko (strip costPrice & data sensitif)!
+    const stripCostFromItem = (item: any): any => {
+      if (!item || typeof item !== 'object') return item
+      const copy = { ...item }
+      delete copy.costPrice
+      if (Array.isArray(copy.variants)) {
+        copy.variants = copy.variants.map((v: any) => {
+          const vc = { ...v }
+          delete vc.costPrice
+          return vc
+        })
+      }
+      if (Array.isArray(copy.etalaseItems)) {
+        copy.etalaseItems = copy.etalaseItems.map((ei: any) => ({
+          ...ei,
+          product: ei.product ? stripCostFromItem(ei.product) : ei.product,
+        }))
+      }
+      return copy
+    }
+
     try {
       const storeEtalases = await getEtalases({
         storeId: String((store as any).id),
         onlyActive: true,
       })
-      ;(store as any).products = storeEtalases || []
+      ;(store as any).products = (storeEtalases || []).map(stripCostFromItem)
     } catch (etaErr) {
       console.warn('Store etalase load warning:', etaErr)
       ;(store as any).products = []
     }
+
+    // Also strip sensitive fields on store object for public RSC payload
+    delete (store as any).bankAccounts
+    delete (store as any).commissionRate
+    delete (store as any).bankAccountUpdatedAt
+    delete (store as any).defaultPackingFee
 
     return JSON.parse(JSON.stringify(store))
   } catch (error) {

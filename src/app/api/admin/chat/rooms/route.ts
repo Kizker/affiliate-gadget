@@ -262,24 +262,14 @@ export async function GET() {
           },
           // Percakapan konsultasi servis yang diklaim oleh mitra ini
           { claimedById: session.user.id },
-          // Fallback self-healing: percakapan yang mengandung kartu service_reference untuk mitra ini
+          // Fallback aman: HANYA cocokkan mitraId unik (TIDAK PERNAH cocokkan businessName yang bisa diganti!)
           ...(myMitraProfile
             ? [
                 {
+                  claimedById: null,
                   messages: {
                     some: {
-                      OR: [
-                        { content: { contains: myMitraProfile.id } },
-                        ...(myMitraProfile.businessName
-                          ? [
-                              {
-                                content: {
-                                  contains: `"mitraName":"${myMitraProfile.businessName}"`,
-                                },
-                              },
-                            ]
-                          : []),
-                      ],
+                      content: { contains: `"mitraId":"${myMitraProfile.id}"` },
                     },
                   },
                 },
@@ -477,7 +467,15 @@ export async function POST(request: Request) {
       select: { role: true, storeId: true },
     })
 
-    if (!user || (!isAdminStaffRole(user.role) && user.role !== 'MITRA')) {
+    const allowedChatPostRoles = [
+      'SUPER_ADMIN',
+      'ADMIN',
+      'STORE_ADMIN',
+      'STORE_SALES',
+      'AFTER_SALES',
+      'MITRA',
+    ]
+    if (!user || !allowedChatPostRoles.includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -495,11 +493,15 @@ export async function POST(request: Request) {
     let fullOrder: any = null
 
     let userStoreId = user.storeId
-    if (!userStoreId && user.role === 'STORE_ADMIN') {
+    if (
+      !userStoreId &&
+      (user.role === 'STORE_ADMIN' || user.role === 'STORE_SALES') &&
+      session.user.email
+    ) {
       const storeByUser = await prisma.store.findFirst({
         where: {
           OR: [
-            { email: session.user.email || undefined },
+            { email: session.user.email },
             { users: { some: { id: session.user.id } } },
           ],
         },
@@ -553,18 +555,39 @@ export async function POST(request: Request) {
             ?.storeId ||
           null
 
-        // STORE_ADMIN: validasi bahwa order yang di-chat adalah milik tokonya
-        if (user.role === 'STORE_ADMIN' && userStoreId) {
+        // Strict tenant ownership check for STORE_ADMIN, STORE_SALES, AFTER_SALES, and MITRA
+        if (user.role === 'STORE_ADMIN' || user.role === 'STORE_SALES') {
           const belongsToThisStore =
-            fullOrder.storeId === userStoreId ||
-            fullOrder.items.some((i: any) => i.product?.storeId === userStoreId)
-
+            Boolean(userStoreId) &&
+            (fullOrder.storeId === userStoreId ||
+              fullOrder.items.some(
+                (i: any) => i.product?.storeId === userStoreId
+              ))
           if (!belongsToThisStore) {
             return NextResponse.json(
               { error: 'Pesanan ini bukan milik toko Anda' },
               { status: 403 }
             )
           }
+        } else if (user.role === 'AFTER_SALES') {
+          const groups = await prisma.storeGroup.findMany({
+            where: { afterSalesUserId: session.user.id },
+            include: { stores: { select: { id: true } } },
+          })
+          const allowedStoreIds = groups.flatMap((g) =>
+            g.stores.map((s) => s.id)
+          )
+          if (!orderStoreId || !allowedStoreIds.includes(orderStoreId)) {
+            return NextResponse.json(
+              { error: 'Pesanan ini tidak termasuk grup cabang binaan Anda' },
+              { status: 403 }
+            )
+          }
+        } else if (user.role === 'MITRA') {
+          return NextResponse.json(
+            { error: 'Mitra servis tidak berwenang membuka room pesanan toko' },
+            { status: 403 }
+          )
         }
       }
     }

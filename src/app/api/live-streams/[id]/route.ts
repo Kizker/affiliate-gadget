@@ -244,14 +244,46 @@ export async function DELETE(
 ) {
   const { id } = await params
   const session = await auth()
-  if (!session?.user) {
+  if (!session?.user?.id) {
     return NextResponse.json(
       { success: false, error: 'Unauthorized' },
       { status: 401 }
     )
   }
 
+  const role = (session.user as any).role
+  if (!['STORE_ADMIN', 'ADMIN', 'SUPER_ADMIN'].includes(role)) {
+    return NextResponse.json(
+      { success: false, error: 'Forbidden' },
+      { status: 403 }
+    )
+  }
+
   try {
+    const stream = await prisma.liveStream.findUnique({
+      where: { id },
+      select: { id: true, storeId: true },
+    })
+    if (!stream) {
+      return NextResponse.json(
+        { success: false, error: 'Stream tidak ditemukan' },
+        { status: 404 }
+      )
+    }
+
+    if (role === 'STORE_ADMIN') {
+      const user = await prisma.user.findUnique({
+        where: { id: (session.user as any).id },
+        select: { storeId: true },
+      })
+      if (!user?.storeId || stream.storeId !== user.storeId) {
+        return NextResponse.json(
+          { success: false, error: 'Forbidden' },
+          { status: 403 }
+        )
+      }
+    }
+
     await prisma.liveStream.delete({ where: { id } })
     return NextResponse.json({ success: true })
   } catch (error) {

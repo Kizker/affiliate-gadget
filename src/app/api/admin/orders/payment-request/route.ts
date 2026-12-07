@@ -128,6 +128,15 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (action === 'approve') {
+      if (order.status !== 'PENDING_PAYMENT') {
+        return NextResponse.json(
+          {
+            error:
+              'Hanya pesanan berstatus PENDING_PAYMENT yang dapat dikonfirmasi pembayarannya.',
+          },
+          { status: 400 }
+        )
+      }
       // Approve payment - change status to PAID
       const updatedOrder = await prisma.order.update({
         where: { id: orderId },

@@ -92,20 +92,12 @@ export async function GET() {
               ...(myMitraProfile
                 ? [
                     {
+                      claimedById: null,
                       messages: {
                         some: {
-                          OR: [
-                            { content: { contains: myMitraProfile.id } },
-                            ...(myMitraProfile.businessName
-                              ? [
-                                  {
-                                    content: {
-                                      contains: `"mitraName":"${myMitraProfile.businessName}"`,
-                                    },
-                                  },
-                                ]
-                              : []),
-                          ],
+                          content: {
+                            contains: `"mitraId":"${myMitraProfile.id}"`,
+                          },
                         },
                       },
                     },
@@ -300,16 +292,34 @@ export async function GET() {
       user.role === 'STORE_ADMIN' || user.role === 'STORE_SALES'
     let storeId = isStoreAdmin ? user.storeId : undefined
     if (isStoreAdmin && !storeId) {
+      const orConds: any[] = [{ users: { some: { id: user.id } } }]
+      if (user.email) orConds.push({ email: user.email })
       const storeByEmail = await prisma.store.findFirst({
-        where: {
-          OR: [
-            { email: user.email || undefined },
-            { users: { some: { id: user.id } } },
-          ],
-        },
+        where: { OR: orConds },
         select: { id: true },
       })
       storeId = storeByEmail?.id || undefined
+    }
+
+    // Security: Unassigned STORE_ADMIN / STORE_SALES or non-ops roles (CONTENT_EDITOR) must NEVER fall through to global platform counts!
+    if ((isStoreAdmin && !storeId) || user.role === 'CONTENT_EDITOR') {
+      return NextResponse.json({
+        success: true,
+        counts: {
+          orders: 0,
+          ordersPendingPayment: 0,
+          chat: 0,
+          finance: 0,
+          complaints: 0,
+          returns: 0,
+          ads: 0,
+          live: 0,
+          mitras: 0,
+          users: 0,
+          total: 0,
+        },
+        activeIds: {},
+      })
     }
 
     let hasExternalAfterSales = false

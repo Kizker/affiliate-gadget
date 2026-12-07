@@ -18,11 +18,20 @@ export async function GET() {
   try {
     const session = await auth()
 
-    // Only staff and admin roles can access
-    if (!session?.user || !isAdminStaffRole(session.user.role)) {
+    // Only authorized dashboard roles can access (exclude CONTENT_EDITOR & AFTER_SALES from platform revenue metrics)
+    if (
+      !session?.user ||
+      ![
+        'SUPER_ADMIN',
+        'ADMIN',
+        'STORE_ADMIN',
+        'STORE_SALES',
+        'FINANCE_ADMIN',
+      ].includes(session.user.role)
+    ) {
       return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401, headers: NO_CACHE_HEADERS }
+        { error: 'Forbidden' },
+        { status: 403, headers: NO_CACHE_HEADERS }
       )
     }
 

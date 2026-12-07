@@ -44,14 +44,14 @@ async function main() {
       // 1. Pull latest code from GitHub
       await runRemoteCommand('cd /opt/affiliate-gadget && git fetch origin main && git reset --hard origin/main')
 
-      // 1.5. Synchronize Prisma Database Schema
+      // 1.5. Synchronize Prisma Database Schema (loads DATABASE_URL from VPS .env, never hardcoded)
       await runRemoteCommand(`docker run --rm \\
         --network affiliate_gadget_network \\
         -v /opt/affiliate-gadget:/app \\
         -w /app \\
-        -e DATABASE_URL="postgresql://agadget:AgProd2026Secure@postgres:5432/affiliate_gadget?schema=public" \\
+        --env-file /opt/affiliate-gadget/.env \\
         node:22-alpine \\
-        sh -c "apk add --no-cache openssl && npx prisma@6.19.1 db push --schema=./prisma/schema.prisma --accept-data-loss"`)
+        sh -c "apk add --no-cache openssl && npx prisma@6.19.1 db push --schema=./prisma/schema.prisma"`)
 
       // 2. Build app container and ws-server
       await runRemoteCommand('cd /opt/affiliate-gadget && docker compose build app ws-server')

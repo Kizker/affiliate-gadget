@@ -213,33 +213,65 @@ async function fetchGadgetDetailInternal(
         })
       )
     }
-    let product = await prisma.product.findUnique({
+    const publicStoreSelect = {
+      id: true,
+      name: true,
+      slug: true,
+      companyName: true,
+      tagline: true,
+      description: true,
+      logo: true,
+      banner: true,
+      address: true,
+      city: true,
+      province: true,
+      postalCode: true,
+      latitude: true,
+      longitude: true,
+      phone: true,
+      whatsapp: true,
+      rating: true,
+      totalReview: true,
+      totalSales: true,
+      isActive: true,
+      isPkp: true,
+      vatRate: true,
+      taxType: true,
+      schedules: {
+        select: {
+          id: true,
+          day: true,
+          openTime: true,
+          closeTime: true,
+          isClosed: true,
+        },
+      },
+      products: {
+        where: { isActive: true, id: { not: id } },
+        take: 6,
+        select: {
+          id: true,
+          name: true,
+          price: true,
+          originalPrice: true,
+          images: true,
+          rating: true,
+          totalReview: true,
+          stock: true,
+        },
+      },
+      _count: {
+        select: {
+          products: true,
+        },
+      },
+    }
+
+    let product: any = await prisma.product.findUnique({
       where: { id },
       include: {
         store: {
-          include: {
-            bankAccounts: true,
-            schedules: true,
-            products: {
-              where: { isActive: true, id: { not: id } },
-              take: 6,
-              select: {
-                id: true,
-                name: true,
-                price: true,
-                originalPrice: true,
-                images: true,
-                rating: true,
-                totalReview: true,
-                stock: true,
-              },
-            },
-            _count: {
-              select: {
-                products: true,
-              },
-            },
-          },
+          select: publicStoreSelect,
         },
         variants: true,
       },
@@ -254,9 +286,8 @@ async function fetchGadgetDetailInternal(
         },
         include: {
           store: {
-            include: {
-              bankAccounts: true,
-              schedules: true,
+            select: {
+              ...publicStoreSelect,
               products: {
                 where: { isActive: true },
                 take: 6,
@@ -271,16 +302,22 @@ async function fetchGadgetDetailInternal(
                   stock: true,
                 },
               },
-              _count: {
-                select: {
-                  products: true,
-                },
-              },
             },
           },
           variants: true,
         },
       })
+    }
+
+    if (product) {
+      delete product.costPrice
+      if (Array.isArray(product.variants)) {
+        product.variants = product.variants.map((v: any) => {
+          const safeV = { ...v }
+          delete safeV.costPrice
+          return safeV
+        })
+      }
     }
 
     if (!product) {

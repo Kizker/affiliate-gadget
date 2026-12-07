@@ -100,11 +100,11 @@ export async function cancelExpiredOrderIfDue(
     return { wasCancelled: false, order }
   }
 
-  // Eksekusi pembatalan dan pengembalian inventori secara transaksi atomik
-  const updatedOrder = await prisma.$transaction(async (tx) => {
-    // 1. Ubah status pesanan menjadi CANCELLED
-    const cancelled = await tx.order.update({
-      where: { id: order.id },
+  // Eksekusi pembatalan dan pengembalian inventori secara transaksi atomik (anti TOCTOU double-restock & race vs PAID)
+  const txResult = await prisma.$transaction(async (tx) => {
+    // 1. Atomic conditional update: HANYA ubah jika status saat ini masih PENDING_PAYMENT
+    const transition = await tx.order.updateMany({
+      where: { id: order.id, status: 'PENDING_PAYMENT' },
       data: {
         status: 'CANCELLED',
         notes: order.notes
@@ -112,11 +112,11 @@ export async function cancelExpiredOrderIfDue(
           : '[Batal Otomatis Sistem]: Batas waktu pembayaran 24 jam telah habis.',
         updatedAt: new Date(),
       },
-      include: {
-        items: true,
-        payment: true,
-      },
     })
+
+    if (transition.count === 0) {
+      return { didCancel: false, order }
+    }
 
     // 2. Ubah status pembayaran menjadi REJECTED
     if (order.payment) {
@@ -142,26 +142,38 @@ export async function cancelExpiredOrderIfDue(
       })
     }
 
-    // 3. Kembalikan stok unit fisik produk dan varian
+    // 3. Kembalikan stok unit fisik produk dan varian (dijamin hanya 1x via transition.count === 1)
     for (const item of order.items) {
       if (item.variantId) {
-        await tx.productVariant.update({
-          where: { id: item.variantId },
-          data: { stock: { increment: item.quantity } },
-        })
+        await tx.productVariant
+          .update({
+            where: { id: item.variantId },
+            data: { stock: { increment: item.quantity } },
+          })
+          .catch(() => {})
       }
       if (item.productId) {
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stock: { increment: item.quantity } },
-        })
+        await tx.product
+          .update({
+            where: { id: item.productId },
+            data: { stock: { increment: item.quantity } },
+          })
+          .catch(() => {})
       }
     }
 
-    return cancelled
+    const cancelled = await tx.order.findUnique({
+      where: { id: order.id },
+      include: {
+        items: true,
+        payment: true,
+      },
+    })
+
+    return { didCancel: true, order: cancelled }
   })
 
-  return { wasCancelled: true, order: updatedOrder }
+  return { wasCancelled: txResult.didCancel, order: txResult.order }
 }
 
 /**

@@ -180,7 +180,20 @@ export async function createIrisPayout(
     }
   }
 
-  // Fallback Simulator Ledger Sandbox (Realistis)
+  const { isProduction } = getIrisConfig()
+  // Security: NEVER silently fake payout success when MIDTRANS_IS_PRODUCTION=true!
+  if (isProduction) {
+    return {
+      success: false,
+      mode: 'LIVE_IRIS_SANDBOX',
+      referenceNo: param.referenceNo,
+      status: 'failed',
+      message:
+        'Midtrans Iris live payout gagal diproses. Dana tidak dicairkan — harap cek konfigurasi MIDTRANS_IRIS_KEY dan saldo Iris.',
+    }
+  }
+
+  // Fallback Simulator Ledger Sandbox (khusus non-production)
   return {
     success: true,
     mode: 'SIMULATION',

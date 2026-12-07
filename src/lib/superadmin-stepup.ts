@@ -72,11 +72,17 @@ export function verifyStepUpToken(
     return false
   }
 
-  // Timing safe compare
-  if (
-    signature.length !== expectedHmac.length ||
-    !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedHmac))
-  ) {
+  // Timing safe compare using UTF-8 byte lengths (prevents RangeError on multi-byte UTF-8 input)
+  try {
+    const sigBuf = Buffer.from(signature, 'utf-8')
+    const expBuf = Buffer.from(expectedHmac, 'utf-8')
+    if (
+      sigBuf.length !== expBuf.length ||
+      !crypto.timingSafeEqual(sigBuf, expBuf)
+    ) {
+      return false
+    }
+  } catch {
     return false
   }
 

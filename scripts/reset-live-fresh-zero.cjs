@@ -54,7 +54,7 @@ async function main() {
         --network affiliate_gadget_network \\
         -v /opt/affiliate-gadget:/app \\
         -w /app \\
-        -e DATABASE_URL="postgresql://agadget:AgProd2026Secure@postgres:5432/affiliate_gadget?schema=public" \\
+        --env-file /opt/affiliate-gadget/.env \\
         node:22-alpine \\
         sh -c "apk add --no-cache openssl && npx prisma@6.19.1 db push --schema=./prisma/schema.prisma --accept-data-loss"`)
 
@@ -64,7 +64,7 @@ async function main() {
         --network affiliate_gadget_network \\
         -v /opt/affiliate-gadget:/app \\
         -w /app \\
-        -e DATABASE_URL="postgresql://agadget:AgProd2026Secure@postgres:5432/affiliate_gadget?schema=public" \\
+        --env-file /opt/affiliate-gadget/.env \\
         node:22-alpine \\
         sh -c "npx tsx scripts/seed-only-superadmin.ts"`)
 
@@ -90,7 +90,7 @@ async function main() {
         --network affiliate_gadget_network \\
         -v /opt/affiliate-gadget:/app \\
         -w /app \\
-        -e DATABASE_URL="postgresql://agadget:AgProd2026Secure@postgres:5432/affiliate_gadget?schema=public" \\
+        --env-file /opt/affiliate-gadget/.env \\
         node:22-alpine \\
         sh -c "npx tsx prisma/check-counts.ts"`)
 
