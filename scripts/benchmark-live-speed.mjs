@@ -90,7 +90,13 @@ async function run() {
     publicResults.push(res)
   }
 
-  // 2. Login as Store Admin & Audit Admin Pages
+  // 2. Login as Store Admin & Audit Admin Pages (requires BENCH_ADMIN_EMAIL & BENCH_ADMIN_PASSWORD)
+  const adminResults = []
+  const benchEmail = process.env.BENCH_ADMIN_EMAIL
+  const benchPassword = process.env.BENCH_ADMIN_PASSWORD
+  if (!benchEmail || !benchPassword) {
+    console.log('\n--- 2. Halaman Admin (Dilewati: set BENCH_ADMIN_EMAIL & BENCH_ADMIN_PASSWORD) ---')
+  } else {
   console.log('\n--- 2. Halaman Admin (Store Admin) ---')
   const adminAuthFile = 'ux-audit-out/live-admin-auth.json'
   const loginCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
@@ -110,8 +116,8 @@ async function run() {
   })
 
   await loginPage.goto(`${TARGET_HOST}/login`, { waitUntil: 'load' })
-  await loginPage.fill('input[type="email"]', 'admin.roxy@affiliategadget.com')
-  await loginPage.fill('input[type="password"]', 'admin123')
+  await loginPage.fill('input[type="email"]', benchEmail)
+  await loginPage.fill('input[type="password"]', benchPassword)
   await loginPage.click('button[type="submit"]')
   await loginPage.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 30000 })
   await loginCtx.storageState({ path: adminAuthFile })
@@ -128,12 +134,12 @@ async function run() {
     { name: 'Admin Chat', path: '/dashboard/admin/chat' },
   ]
 
-  const adminResults = []
   for (const r of ADMIN_ROUTES) {
     const res = await measurePage(browser, r, adminAuthFile)
     const flag = res.loadTime > 2500 ? '⚠️ LAMBAT' : res.loadTime > 1500 ? '🟡 SEDANG' : '🟢 CEPAT'
     console.log(`[${res.status}] ${r.name.padEnd(25)} | TTFB: ${String(res.ttfb).padStart(4)}ms | DCL: ${String(res.domContentLoaded).padStart(4)}ms | Total: ${String(res.loadTime).padStart(5)}ms | ${flag}`)
     adminResults.push(res)
+  }
   }
 
   await browser.close()

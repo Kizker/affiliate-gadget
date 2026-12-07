@@ -152,7 +152,8 @@ export async function POST(req: NextRequest) {
         phone: formattedPhone,
         role: role as 'CUSTOMER' | 'STORE_ADMIN' | 'MITRA',
         isActive: isApplicantNonActive ? false : true,
-        emailVerified: new Date(),
+        // Security: Never pre-verify email before OTP verification (prevents OAuth pre-hijacking)
+        emailVerified: null,
         mitraStatus:
           role === 'STORE_ADMIN'
             ? 'PENDING'

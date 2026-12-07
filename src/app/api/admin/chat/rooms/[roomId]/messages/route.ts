@@ -112,7 +112,9 @@ export async function GET(
 
     if (user.role === 'AFTER_SALES') {
       const isSuperAdminHelp =
-        room.customerId === session.user.id && room.storeId === null
+        room.customerId === session.user.id &&
+        room.storeId === null &&
+        (room.claimedById === null || room.claimedBy?.role === 'SUPER_ADMIN')
 
       if (!isSuperAdminHelp) {
         const groups = await prisma.storeGroup.findMany({
@@ -151,7 +153,9 @@ export async function GET(
 
     if (user.role === 'MITRA') {
       const isSuperAdminHelp =
-        room.customerId === session.user.id && room.storeId === null
+        room.customerId === session.user.id &&
+        room.storeId === null &&
+        (room.claimedById === null || room.claimedBy?.role === 'SUPER_ADMIN')
 
       let isMyMitraConsultation = room.claimedById === session.user.id
       if (!isSuperAdminHelp && !isMyMitraConsultation) {
@@ -420,6 +424,25 @@ export async function POST(
       }
     }
 
+    // Security & CS Exclusivity: CS Platform room (storeId === null & bukan Mitra)
+    // HANYA boleh dijawab oleh SUPER_ADMIN (kecuali pemohon bantuan sendiri mengirim pesan di room miliknya)
+    if (user.role === 'ADMIN') {
+      const isCsPlatformRoomForAdminCheck =
+        room.storeId === null &&
+        room.customerId !== session.user.id &&
+        room.claimedBy?.role !== 'MITRA' &&
+        (room.claimedById === null || room.claimedBy?.role === 'SUPER_ADMIN')
+      if (isCsPlatformRoomForAdminCheck) {
+        return NextResponse.json(
+          {
+            error:
+              'Chat Customer Service Platform ditangani secara eksklusif oleh Superadmin.',
+          },
+          { status: 403 }
+        )
+      }
+    }
+
     // Cek Handover & Isolasi: Jika pesanan COMPLETED atau dalam proses retur/klaim garansi, Admin Toko tidak bisa membalas chat HANYA jika toko sudah memiliki Group After Sales
     if (user.role === 'STORE_ADMIN' || user.role === 'STORE_SALES') {
       const targetStoreId = user.storeId || room.storeId || room.order?.storeId
@@ -487,7 +510,9 @@ export async function POST(
 
     if (user.role === 'AFTER_SALES') {
       const isSuperAdminHelp =
-        room.customerId === session.user.id && room.storeId === null
+        room.customerId === session.user.id &&
+        room.storeId === null &&
+        (room.claimedById === null || room.claimedBy?.role === 'SUPER_ADMIN')
 
       if (!isSuperAdminHelp) {
         const groups = await prisma.storeGroup.findMany({
@@ -540,7 +565,9 @@ export async function POST(
 
     if (user.role === 'MITRA') {
       const isSuperAdminHelp =
-        room.customerId === session.user.id && room.storeId === null
+        room.customerId === session.user.id &&
+        room.storeId === null &&
+        (room.claimedById === null || room.claimedBy?.role === 'SUPER_ADMIN')
 
       let isMyMitraConsultation = room.claimedById === session.user.id
       if (!isSuperAdminHelp && !isMyMitraConsultation) {

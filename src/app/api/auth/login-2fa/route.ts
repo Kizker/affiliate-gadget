@@ -65,7 +65,25 @@ export async function POST(req: NextRequest) {
         },
       })
 
+      // Anti-enumeration timing parity: always run bcrypt.compare before checking isActive
+      const DUMMY_HASH =
+        '$2a$10$wT8K8J5p8z9V6d.2k4xO/.ySGe7fF7KkW2Qj5m1nI0t4eQx0fJtKy'
       if (!user || !user.password) {
+        await bcrypt.compare(String(password), DUMMY_HASH)
+        return NextResponse.json(
+          {
+            error:
+              'Email atau kata sandi tidak cocok. Silakan periksa kembali.',
+          },
+          { status: 401 }
+        )
+      }
+
+      const passwordsMatch = await bcrypt.compare(
+        String(password),
+        user.password
+      )
+      if (!passwordsMatch) {
         return NextResponse.json(
           {
             error:
@@ -86,17 +104,6 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           { error: 'Akun Anda sedang dinonaktifkan oleh administrator.' },
           { status: 403 }
-        )
-      }
-
-      const passwordsMatch = await bcrypt.compare(password, user.password)
-      if (!passwordsMatch) {
-        return NextResponse.json(
-          {
-            error:
-              'Email atau kata sandi tidak cocok. Silakan periksa kembali.',
-          },
-          { status: 401 }
         )
       }
 

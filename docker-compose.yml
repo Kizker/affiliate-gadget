@@ -9,6 +9,19 @@ services:
     image: postgis/postgis:16-3.4
     container_name: affiliate-gadget-postgres
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+          cpus: "1.5"
+          pids: 256
     expose:
       - "5432"
     environment:
@@ -28,9 +41,22 @@ services:
 
   # ── 2. Redis (Cache, Sessions & Rate Limiter) ─────────────────
   redis:
-    image: redis:7-alpine
+    image: redis:7.4-alpine
     container_name: affiliate-gadget-redis
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+          pids: 128
     expose:
       - "6379"
     command: >
@@ -116,10 +142,24 @@ services:
       - OPENWA_API_KEY=${OPENWA_API_KEY:?OPENWA_API_KEY wajib diisi di .env}
       - OPENWA_SESSION_ID=${OPENWA_SESSION_ID:-}
     volumes:
-      # Persistent uploads directory & runtime data store
+      # Persistent uploads directory & runtime data store (NEVER bind-mount .env into container)
       - ./public/uploads:/app/public/uploads
       - ./.data:/app/.data
-      - ./.env:/app/.env:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+          cpus: "1.5"
+          pids: 256
     depends_on:
       postgres:
         condition: service_healthy
@@ -145,8 +185,21 @@ services:
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:?NEXTAUTH_SECRET wajib diisi di .env}
       - AUTH_SECRET=${AUTH_SECRET:?AUTH_SECRET wajib diisi di .env}
       - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
-    volumes:
-      - ./.env:/app/.env:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.75"
+          pids: 128
     depends_on:
       postgres:
         condition: service_healthy
@@ -155,11 +208,24 @@ services:
 
   # ── 4. Nginx Reverse Proxy (SSL/TLS for Hosting VPS) ──────────
   nginx:
-    image: nginx:alpine
+    image: nginx:1.27-alpine
     container_name: affiliate-gadget-nginx
     restart: unless-stopped
     profiles:
       - production
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+          pids: 128
     ports:
       - "80:80"
       - "443:443"
@@ -180,6 +246,19 @@ services:
     image: ghcr.io/rmyndharis/openwa:latest
     container_name: affiliate-gadget-openwa
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+          cpus: "1.0"
+          pids: 256
     expose:
       - "2785"
     volumes:
@@ -187,6 +266,8 @@ services:
     environment:
       - PORT=2785
       - NODE_ENV=production
+      - API_KEY=${OPENWA_API_KEY:?OPENWA_API_KEY wajib diisi di .env}
+      - OPENWA_API_KEY=${OPENWA_API_KEY:?OPENWA_API_KEY wajib diisi di .env}
       - CSP_UPGRADE_INSECURE_REQUESTS=false
       - ENGINE_TYPE=baileys
       - WWEBJS_ONBOARDING_CONTINUE_LABELS=Continue,Lanjutkan,Oke,OK,Mengerti,Selanjutnya,Tutup

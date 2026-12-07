@@ -35,13 +35,17 @@ export async function GET(req: NextRequest) {
       return NextResponse.redirect(`${appUrl}/login?error=token_expired`)
     }
 
-    // Activate user and mark email as verified
+    // Security: Only activate unverified CUSTOMER accounts; NEVER allow verify-email to bypass admin approval/ban for STORE_ADMIN/MITRA or disabled users
+    const canActivateOnVerify =
+      verificationRecord.user.role === 'CUSTOMER' &&
+      verificationRecord.user.emailVerified === null
+
     await prisma.$transaction([
       prisma.user.update({
         where: { id: verificationRecord.userId },
         data: {
           emailVerified: new Date(),
-          isActive: true,
+          ...(canActivateOnVerify ? { isActive: true } : {}),
         },
       }),
       // Delete token once consumed (one-time use)

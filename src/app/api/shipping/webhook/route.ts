@@ -5,13 +5,15 @@ import { updateShippingStatus } from '@/lib/shipping/biteship-client'
 
 export async function POST(request: NextRequest) {
   try {
-    // 1. Signature / Token verification
+    // 1. Signature / Token verification (fail-closed outside unit tests)
     const webhookToken = request.headers.get('x-webhook-token') || ''
     const expectedToken = process.env.BITESHIP_WEBHOOK_TOKEN || ''
+    const isTestEnv =
+      process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST)
 
-    if (process.env.NODE_ENV === 'production' && !expectedToken) {
+    if (!isTestEnv && !expectedToken) {
       console.error(
-        '[Biteship Webhook] BITESHIP_WEBHOOK_TOKEN belum dikonfigurasi di production.'
+        '[Biteship Webhook] BITESHIP_WEBHOOK_TOKEN belum dikonfigurasi.'
       )
       return NextResponse.json(
         { error: 'Webhook token not configured' },

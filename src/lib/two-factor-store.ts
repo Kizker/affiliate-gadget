@@ -10,11 +10,28 @@ export type OtpPurpose =
   | 'CHANGE_PHONE'
 
 interface StoredLoginOtp {
-  code: string
+  code?: string // Legacy only; never persisted on new writes
+  codeHash?: string // HMAC-SHA256 hex digest of salted OTP
+  salt?: string
   phone: string
   expiresAt: number
   attempts: number
   purpose?: OtpPurpose
+}
+
+function getOtpHashSecret(): string {
+  return (
+    process.env.AUTH_SECRET ||
+    process.env.NEXTAUTH_SECRET ||
+    'affiliate-gadget-otp-hmac-dev-key'
+  )
+}
+
+function hashOtpCode(code: string, salt: string): string {
+  return crypto
+    .createHmac('sha256', getOtpHashSecret())
+    .update(`${salt}:${code}`)
+    .digest('hex')
 }
 
 interface TwoFactorData {
@@ -208,8 +225,10 @@ export function createWhatsAppOtp(
   const cleanId = identifier.toLowerCase()
   const scopedKey = `${cleanId}:${purpose}`
 
+  const salt = crypto.randomBytes(16).toString('hex')
   const otpRecord: StoredLoginOtp = {
-    code,
+    codeHash: hashOtpCode(code, salt),
+    salt,
     phone,
     expiresAt: Date.now() + 5 * 60 * 1000, // 5 mins
     attempts: 0,
@@ -378,12 +397,21 @@ export function verifyWhatsAppOtp(
   }
 
   const inputStr = inputOtp ? String(inputOtp).trim() : ''
-  const aBuf = Buffer.from(inputStr, 'utf-8')
-  const bBuf = Buffer.from(stored.code || '', 'utf-8')
-  const isCodeMatch =
-    inputStr.length > 0 &&
-    aBuf.length === bBuf.length &&
-    crypto.timingSafeEqual(aBuf, bBuf)
+  let isCodeMatch = false
+  if (inputStr.length > 0) {
+    if (stored.codeHash && stored.salt) {
+      const candidateHash = hashOtpCode(inputStr, stored.salt)
+      const aBuf = Buffer.from(candidateHash, 'utf-8')
+      const bBuf = Buffer.from(stored.codeHash, 'utf-8')
+      isCodeMatch =
+        aBuf.length === bBuf.length && crypto.timingSafeEqual(aBuf, bBuf)
+    } else if (stored.code) {
+      const aBuf = Buffer.from(inputStr, 'utf-8')
+      const bBuf = Buffer.from(stored.code, 'utf-8')
+      isCodeMatch =
+        aBuf.length === bBuf.length && crypto.timingSafeEqual(aBuf, bBuf)
+    }
+  }
 
   if (!isCodeMatch) {
     stored.attempts += 1

@@ -41,7 +41,7 @@ mkdir -p "$UPLOADS_DIR/avatars"
 mkdir -p "$UPLOADS_DIR/reviews"
 mkdir -p "$UPLOADS_DIR/products"
 chmod -R 755 "$UPLOADS_DIR"
-chown -R www-data:www-data "$UPLOADS_DIR" 2>/dev/null || chown -R root:root "$UPLOADS_DIR"
+chown -R www-data:www-data "$UPLOADS_DIR" 2>/dev/null || echo "Warning: www-data user not found; keeping existing ownership"
 echo "Uploads dir ready: $UPLOADS_DIR"
 ls -la "$UPLOADS_DIR"
 

@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import { getRedis } from '@/lib/redis'
 import { calculateNetRefundAmount } from '@/lib/returns/refund-calculator'
 import {
   doesReturnMatchOrderItem,
   extractReturnedQuantityFromDescription,
   getRemainingReturnableQuantityForItem,
 } from '@/lib/order-return-utils'
+
+// In-process per-order mutex complementing Redis NX lock to prevent TOCTOU duplicate return/refund requests
+const activeReturnLocks = new Set<string>()
 
 // GET - List return requests
 export async function GET(request: NextRequest) {
@@ -417,238 +421,286 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Check existing returns for this order
-    const existingReturns = await prisma.returnRequest.findMany({
-      where: {
-        orderId,
-      },
-    })
+    // Security: Acquire per-order distributed lock (Redis NX + in-process mutex) to prevent parallel duplicate return/refund requests
+    const returnLockKey = `lock:return:${orderId}`
+    if (activeReturnLocks.has(returnLockKey)) {
+      return NextResponse.json(
+        {
+          error:
+            'Pengajuan pengembalian untuk pesanan ini sedang diproses. Mohon tunggu sebentar.',
+        },
+        { status: 409 }
+      )
+    }
+    activeReturnLocks.add(returnLockKey)
 
-    const targetOrderItem = orderItemId
-      ? order.items.find((it) => it.id === orderItemId)
-      : order.items.find((it) =>
-          doesReturnMatchOrderItem({ description }, it, order.items.length)
-        ) || order.items[0]
+    let redisReturnLockAcquired = false
+    let redisClient: Awaited<ReturnType<typeof getRedis>> = null
+    try {
+      redisClient = await getRedis()
+      if (redisClient && redisClient.isOpen) {
+        const setRes = await redisClient.set(returnLockKey, session.user.id, {
+          NX: true,
+          PX: 15000,
+        })
+        if (!setRes) {
+          activeReturnLocks.delete(returnLockKey)
+          return NextResponse.json(
+            {
+              error:
+                'Pengajuan pengembalian untuk pesanan ini sedang diproses. Mohon tunggu sebentar.',
+            },
+            { status: 409 }
+          )
+        }
+        redisReturnLockAcquired = true
+      }
+    } catch {
+      // Fallback safely to in-process mutex if Redis unavailable
+    }
 
-    if (targetOrderItem) {
-      const remainingQty = getRemainingReturnableQuantityForItem(
-        targetOrderItem,
-        existingReturns,
-        order
+    try {
+      // Check existing returns for this order
+      const existingReturns = await prisma.returnRequest.findMany({
+        where: {
+          orderId,
+        },
+      })
+
+      const targetOrderItem = orderItemId
+        ? order.items.find((it) => it.id === orderItemId)
+        : order.items.find((it) =>
+            doesReturnMatchOrderItem({ description }, it, order.items.length)
+          ) || order.items[0]
+
+      if (targetOrderItem) {
+        const remainingQty = getRemainingReturnableQuantityForItem(
+          targetOrderItem,
+          existingReturns,
+          order
+        )
+
+        if (remainingQty <= 0) {
+          const isRefunded = existingReturns.some(
+            (r) =>
+              r.type === 'REFUND' &&
+              ['COMPLETED', 'APPROVED', 'IN_REVIEW', 'PENDING'].includes(
+                r.status
+              ) &&
+              doesReturnMatchOrderItem(r, targetOrderItem, order.items.length)
+          )
+          if (isRefunded) {
+            return NextResponse.json(
+              {
+                error:
+                  'Produk ini sudah diajukan/diselesaikan pengembalian dananya (Refund) dan tidak dapat diajukan pengembalian lagi.',
+              },
+              { status: 400 }
+            )
+          }
+
+          const isRejected = existingReturns.some(
+            (r) =>
+              r.status === 'REJECTED' &&
+              doesReturnMatchOrderItem(r, targetOrderItem, order.items.length)
+          )
+          if (isRejected) {
+            return NextResponse.json(
+              {
+                error:
+                  'Pengajuan retur untuk produk ini telah ditolak sebelumnya dan tidak dapat diajukan kembali.',
+              },
+              { status: 400 }
+            )
+          }
+
+          const isActive = existingReturns.some(
+            (r) =>
+              ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(r.status) &&
+              doesReturnMatchOrderItem(r, targetOrderItem, order.items.length)
+          )
+          if (isActive) {
+            return NextResponse.json(
+              {
+                error:
+                  'Sudah ada pengajuan pengembalian aktif untuk produk ini. Harap tunggu verifikasi terlebih dahulu.',
+              },
+              { status: 400 }
+            )
+          }
+
+          return NextResponse.json(
+            {
+              error: 'Semua unit untuk produk ini sudah diajukan pengembalian.',
+            },
+            { status: 400 }
+          )
+        }
+
+        if (returnQuantity && Number(returnQuantity) > remainingQty) {
+          return NextResponse.json(
+            {
+              error: `Jumlah unit yang diajukan (${returnQuantity}) melebihi sisa unit yang dapat diretur (${remainingQty} unit).`,
+            },
+            { status: 400 }
+          )
+        }
+      }
+
+      // Security: Strip any client-forged metadata markers so server-verified Unit/ItemID/Qty header is authoritative
+      const sanitizedClientDesc = String(description || '')
+        .replace(/\[Unit yang Diretur:[^\]]*\]/gi, '')
+        .replace(/ItemID\s*:\s*[^\s\]|]+/gi, '')
+        .replace(/Qty\s*:\s*\d+/gi, '')
+        .trim()
+
+      let finalDescription = sanitizedClientDesc
+      const safeReturnQty = targetOrderItem
+        ? Math.max(
+            1,
+            Math.min(
+              Math.floor(Number(returnQuantity)) ||
+                targetOrderItem.quantity ||
+                1,
+              targetOrderItem.quantity || 1
+            )
+          )
+        : 1
+
+      if (targetOrderItem) {
+        const itemName =
+          targetOrderItem.product?.name ||
+          targetOrderItem.rentalItem?.name ||
+          targetOrderItem.service?.name ||
+          'Gadget'
+        const variantPart = targetOrderItem.variantName
+          ? ` - Varian: ${targetOrderItem.variantName}`
+          : ''
+        finalDescription = `[Unit yang Diretur: ${itemName}${variantPart} - ${safeReturnQty} unit @ Rp ${targetOrderItem.price.toLocaleString('id-ID')} | ItemID:${targetOrderItem.id} | Qty:${safeReturnQty}]\n\n${sanitizedClientDesc}`
+      }
+
+      const effectiveReturnQty = safeReturnQty
+
+      // Security: NEVER trust client-supplied itemTotalAmount! Always compute server-side from verified OrderItem price * qty, capped by order.total
+      const computedItemTotal = targetOrderItem
+        ? Number(targetOrderItem.price) * Math.max(1, effectiveReturnQty)
+        : order.total
+      const effectiveItemTotal = Math.min(
+        Math.max(0, computedItemTotal),
+        Number(order.total) || 0
       )
 
-      if (remainingQty <= 0) {
-        const isRefunded = existingReturns.some(
-          (r) =>
-            r.type === 'REFUND' &&
-            ['COMPLETED', 'APPROVED', 'IN_REVIEW', 'PENDING'].includes(
-              r.status
-            ) &&
-            doesReturnMatchOrderItem(r, targetOrderItem, order.items.length)
-        )
-        if (isRefunded) {
-          return NextResponse.json(
-            {
-              error:
-                'Produk ini sudah diajukan/diselesaikan pengembalian dananya (Refund) dan tidak dapat diajukan pengembalian lagi.',
-            },
-            { status: 400 }
-          )
-        }
+      // Hitung nominal pengembalian dana berdasarkan unit yang diretur
+      const isPartialOrder =
+        order.items.length > 1 ||
+        (targetOrderItem &&
+          effectiveReturnQty < (targetOrderItem.quantity || 1))
 
-        const isRejected = existingReturns.some(
-          (r) =>
-            r.status === 'REJECTED' &&
-            doesReturnMatchOrderItem(r, targetOrderItem, order.items.length)
-        )
-        if (isRejected) {
-          return NextResponse.json(
-            {
-              error:
-                'Pengajuan retur untuk produk ini telah ditolak sebelumnya dan tidak dapat diajukan kembali.',
-            },
-            { status: 400 }
-          )
-        }
-
-        const isActive = existingReturns.some(
-          (r) =>
-            ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(r.status) &&
-            doesReturnMatchOrderItem(r, targetOrderItem, order.items.length)
-        )
-        if (isActive) {
-          return NextResponse.json(
-            {
-              error:
-                'Sudah ada pengajuan pengembalian aktif untuk produk ini. Harap tunggu verifikasi terlebih dahulu.',
-            },
-            { status: 400 }
-          )
-        }
-
-        return NextResponse.json(
-          {
-            error: 'Semua unit untuk produk ini sudah diajukan pengembalian.',
-          },
-          { status: 400 }
-        )
-      }
-
-      if (returnQuantity && Number(returnQuantity) > remainingQty) {
-        return NextResponse.json(
-          {
-            error: `Jumlah unit yang diajukan (${returnQuantity}) melebihi sisa unit yang dapat diretur (${remainingQty} unit).`,
-          },
-          { status: 400 }
-        )
-      }
-    }
-
-    // Security: Strip any client-forged metadata markers so server-verified Unit/ItemID/Qty header is authoritative
-    const sanitizedClientDesc = String(description || '')
-      .replace(/\[Unit yang Diretur:[^\]]*\]/gi, '')
-      .replace(/ItemID\s*:\s*[^\s\]|]+/gi, '')
-      .replace(/Qty\s*:\s*\d+/gi, '')
-      .trim()
-
-    let finalDescription = sanitizedClientDesc
-    const safeReturnQty = targetOrderItem
-      ? Math.max(
-          1,
-          Math.min(
-            Math.floor(Number(returnQuantity)) || targetOrderItem.quantity || 1,
-            targetOrderItem.quantity || 1
-          )
-        )
-      : 1
-
-    if (targetOrderItem) {
-      const itemName =
-        targetOrderItem.product?.name ||
-        targetOrderItem.rentalItem?.name ||
-        targetOrderItem.service?.name ||
-        'Gadget'
-      const variantPart = targetOrderItem.variantName
-        ? ` - Varian: ${targetOrderItem.variantName}`
-        : ''
-      finalDescription = `[Unit yang Diretur: ${itemName}${variantPart} - ${safeReturnQty} unit @ Rp ${targetOrderItem.price.toLocaleString('id-ID')} | ItemID:${targetOrderItem.id} | Qty:${safeReturnQty}]\n\n${sanitizedClientDesc}`
-    }
-
-    const effectiveReturnQty = safeReturnQty
-
-    // Security: NEVER trust client-supplied itemTotalAmount! Always compute server-side from verified OrderItem price * qty, capped by order.total
-    const computedItemTotal = targetOrderItem
-      ? Number(targetOrderItem.price) * Math.max(1, effectiveReturnQty)
-      : order.total
-    const effectiveItemTotal = Math.min(
-      Math.max(0, computedItemTotal),
-      Number(order.total) || 0
-    )
-
-    // Hitung nominal pengembalian dana berdasarkan unit yang diretur
-    const isPartialOrder =
-      order.items.length > 1 ||
-      (targetOrderItem && effectiveReturnQty < (targetOrderItem.quantity || 1))
-
-    const refundCalc =
-      type === 'REFUND'
-        ? isPartialOrder
-          ? {
-              originalTotal: effectiveItemTotal,
-              subtotal: effectiveItemTotal,
-              shippingCost: 0,
-              taxDeduction: 0,
-              insuranceFee: 0,
-              operationalFee: 0,
-              totalDeductions: 0,
-              netRefundAmount: effectiveItemTotal,
-              deductionBreakdown: {
+      const refundCalc =
+        type === 'REFUND'
+          ? isPartialOrder
+            ? {
+                originalTotal: effectiveItemTotal,
+                subtotal: effectiveItemTotal,
                 shippingCost: 0,
-                tax: 0,
-                insurance: 0,
-                operational: 0,
+                taxDeduction: 0,
+                insuranceFee: 0,
+                operationalFee: 0,
+                totalDeductions: 0,
+                netRefundAmount: effectiveItemTotal,
+                deductionBreakdown: {
+                  shippingCost: 0,
+                  tax: 0,
+                  insurance: 0,
+                  operational: 0,
+                },
+              }
+            : calculateNetRefundAmount({
+                total: order.total,
+                subtotal: order.subtotal,
+                shippingCost: order.shippingCost,
+                tax: order.tax,
+                insuranceFee: order.insuranceFee,
+              })
+          : null
+
+      const initialStoreResponse = refundCalc
+        ? isPartialOrder
+          ? `[ESTIMASI_REFUND_PARSIAL] Total Nilai Unit Diretur: Rp ${effectiveItemTotal.toLocaleString('id-ID')} (${effectiveReturnQty} unit @ Rp ${(targetOrderItem?.price || 0).toLocaleString('id-ID')}). Pengembalian Bersih: Rp ${effectiveItemTotal.toLocaleString('id-ID')}.`
+          : `[ESTIMASI_REFUND] Total: Rp ${refundCalc.originalTotal.toLocaleString('id-ID')}. Potongan: Ongkir Rp ${refundCalc.shippingCost.toLocaleString('id-ID')} + Pajak Rp ${refundCalc.taxDeduction.toLocaleString('id-ID')} + Asuransi Rp ${refundCalc.insuranceFee.toLocaleString('id-ID')} + Operasional & QC Rp ${refundCalc.operationalFee.toLocaleString('id-ID')}. Pengembalian Bersih: Rp ${refundCalc.netRefundAmount.toLocaleString('id-ID')}.`
+        : null
+
+      // Sanitize media URLs (only local /uploads/ or https://, capped at 10 images)
+      const safeImages = Array.isArray(images)
+        ? images
+            .filter(
+              (u): u is string =>
+                typeof u === 'string' &&
+                (u.startsWith('/uploads/') || u.startsWith('https://'))
+            )
+            .slice(0, 10)
+        : []
+      const safeVideoUrl =
+        typeof videoUrl === 'string' &&
+        (videoUrl.startsWith('/uploads/') || videoUrl.startsWith('https://'))
+          ? videoUrl
+          : null
+
+      // Create the ReturnRequest in a transaction
+      const [returnRequest] = await prisma.$transaction([
+        prisma.returnRequest.create({
+          data: {
+            orderId,
+            userId: session.user.id,
+            storeId: order.storeId,
+            type: type === 'REPLACEMENT' ? 'REPLACEMENT' : 'REFUND',
+            reason,
+            reasonLabel: reasonLabel || reason,
+            description: finalDescription,
+            images: safeImages,
+            videoUrl: safeVideoUrl,
+            bankName: type === 'REFUND' ? bankName : null,
+            bankAccountNumber: type === 'REFUND' ? bankAccountNumber : null,
+            bankAccountName: type === 'REFUND' ? bankAccountName : null,
+            refundAmount: refundCalc?.netRefundAmount ?? null,
+            storeResponse: initialStoreResponse,
+            status: 'PENDING',
+          },
+          include: {
+            order: {
+              select: {
+                orderNumber: true,
+                total: true,
               },
-            }
-          : calculateNetRefundAmount({
-              total: order.total,
-              subtotal: order.subtotal,
-              shippingCost: order.shippingCost,
-              tax: order.tax,
-              insuranceFee: order.insuranceFee,
-            })
-        : null
-
-    const initialStoreResponse = refundCalc
-      ? isPartialOrder
-        ? `[ESTIMASI_REFUND_PARSIAL] Total Nilai Unit Diretur: Rp ${effectiveItemTotal.toLocaleString('id-ID')} (${effectiveReturnQty} unit @ Rp ${(targetOrderItem?.price || 0).toLocaleString('id-ID')}). Pengembalian Bersih: Rp ${effectiveItemTotal.toLocaleString('id-ID')}.`
-        : `[ESTIMASI_REFUND] Total: Rp ${refundCalc.originalTotal.toLocaleString('id-ID')}. Potongan: Ongkir Rp ${refundCalc.shippingCost.toLocaleString('id-ID')} + Pajak Rp ${refundCalc.taxDeduction.toLocaleString('id-ID')} + Asuransi Rp ${refundCalc.insuranceFee.toLocaleString('id-ID')} + Operasional & QC Rp ${refundCalc.operationalFee.toLocaleString('id-ID')}. Pengembalian Bersih: Rp ${refundCalc.netRefundAmount.toLocaleString('id-ID')}.`
-      : null
-
-    // Sanitize media URLs (only local /uploads/ or https://, capped at 10 images)
-    const safeImages = Array.isArray(images)
-      ? images
-          .filter(
-            (u): u is string =>
-              typeof u === 'string' &&
-              (u.startsWith('/uploads/') || u.startsWith('https://'))
-          )
-          .slice(0, 10)
-      : []
-    const safeVideoUrl =
-      typeof videoUrl === 'string' &&
-      (videoUrl.startsWith('/uploads/') || videoUrl.startsWith('https://'))
-        ? videoUrl
-        : null
-
-    // Create the ReturnRequest in a transaction
-    const [returnRequest] = await prisma.$transaction([
-      prisma.returnRequest.create({
-        data: {
-          orderId,
-          userId: session.user.id,
-          storeId: order.storeId,
-          type: type === 'REPLACEMENT' ? 'REPLACEMENT' : 'REFUND',
-          reason,
-          reasonLabel: reasonLabel || reason,
-          description: finalDescription,
-          images: safeImages,
-          videoUrl: safeVideoUrl,
-          bankName: type === 'REFUND' ? bankName : null,
-          bankAccountNumber: type === 'REFUND' ? bankAccountNumber : null,
-          bankAccountName: type === 'REFUND' ? bankAccountName : null,
-          refundAmount: refundCalc?.netRefundAmount ?? null,
-          storeResponse: initialStoreResponse,
-          status: 'PENDING',
-        },
-        include: {
-          order: {
-            select: {
-              orderNumber: true,
-              total: true,
             },
           },
-        },
-      }),
-      // Create notification for customer
-      prisma.notification.create({
-        data: {
-          userId: session.user.id,
-          type: 'NEW_COMPLAINT',
-          title: 'Pengajuan Pengembalian Berhasil Dikirim',
-          message: `Pengajuan pengembalian untuk pesanan #${order.orderNumber} berhasil dikirim dan sedang menunggu verifikasi cabang toko.`,
-          link: `/dashboard/customer/orders/${order.id}`,
-        },
-      }),
-    ])
+        }),
+        // Create notification for customer
+        prisma.notification.create({
+          data: {
+            userId: session.user.id,
+            type: 'NEW_COMPLAINT',
+            title: 'Pengajuan Pengembalian Berhasil Dikirim',
+            message: `Pengajuan pengembalian untuk pesanan #${order.orderNumber} berhasil dikirim dan sedang menunggu verifikasi cabang toko.`,
+            link: `/dashboard/customer/orders/${order.id}`,
+          },
+        }),
+      ])
 
-    return NextResponse.json(
-      {
-        success: true,
-        message: 'Pengajuan pengembalian berhasil dikirim.',
-        data: returnRequest,
-      },
-      { status: 201 }
-    )
+      return NextResponse.json(
+        {
+          success: true,
+          message: 'Pengajuan pengembalian berhasil dikirim.',
+          data: returnRequest,
+        },
+        { status: 201 }
+      )
+    } finally {
+      activeReturnLocks.delete(returnLockKey)
+      if (redisReturnLockAcquired && redisClient && redisClient.isOpen) {
+        await redisClient.del(returnLockKey).catch(() => {})
+      }
+    }
   } catch (error: any) {
     console.error('Error creating return request:', error)
     return NextResponse.json(

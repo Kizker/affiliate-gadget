@@ -33,6 +33,45 @@ export async function GET() {
       })
       .catch(() => {})
 
+    // Strict filter untuk room bantuan CS Superadmin milik user yang sedang login.
+    // WAJIB mengecualikan room Mitra Servis (storeId: null & claimedBy.role === 'MITRA')
+    // agar chat bantuan CS dari Store Admin / After Sales / Mitra tidak pernah tercampur dengan Mitra Servis.
+    const superAdminCsHelpWhere = {
+      customerId: session.user.id,
+      storeId: null,
+      OR: [
+        { claimedById: null },
+        { claimedBy: { role: 'SUPER_ADMIN' as const } },
+      ],
+      NOT: [
+        {
+          claimedBy: {
+            role: {
+              in: [
+                'MITRA' as const,
+                'STORE_ADMIN' as const,
+                'STORE_SALES' as const,
+                'AFTER_SALES' as const,
+                'TECHNICIAN' as const,
+                'ADMIN' as const,
+              ],
+            },
+          },
+        },
+        { messages: { some: { messageType: 'service_reference' } } },
+        {
+          messages: {
+            some: { content: { contains: '"service_reference"' } },
+          },
+        },
+        {
+          messages: {
+            some: { content: { contains: '"mitraName"' } },
+          },
+        },
+      ],
+    }
+
     // Build where clause
     // Only return rooms that actually have messages (non-empty rooms)
     let whereClause: Record<string, unknown>
@@ -89,8 +128,8 @@ export async function GET() {
             },
             // Rooms yang di-claim admin ini untuk tokonya
             { claimedById: session.user.id, storeId: effectiveStoreId },
-            // Rooms bantuan admin toko ini langsung ke Superadmin
-            { customerId: session.user.id, storeId: null },
+            // Rooms bantuan admin toko ini langsung ke Superadmin (strictly SUPER_ADMIN CS, bukan Mitra)
+            superAdminCsHelpWhere,
           ],
           ...(hasExternalAfterSales
             ? {
@@ -133,27 +172,7 @@ export async function GET() {
         // Toko admin belum terhubung ke cabang fisik: HANYA lihat bantuan langsung ke Superadmin
         whereClause = {
           messages: { some: {} },
-          customerId: session.user.id,
-          storeId: null,
-          NOT: [
-            {
-              order: {
-                returnRequests: {
-                  some: {
-                    status: { in: ['PENDING', 'IN_REVIEW', 'APPROVED'] },
-                  },
-                },
-              },
-            },
-            {
-              order: {
-                complaints: {
-                  some: { status: { in: ['OPEN', 'IN_PROGRESS'] } },
-                },
-              },
-            },
-            { messages: { some: { messageType: 'return_reference' } } },
-          ],
+          ...superAdminCsHelpWhere,
         }
       }
     } else if (user.role === 'AFTER_SALES') {
@@ -166,8 +185,8 @@ export async function GET() {
         new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
       )
 
-      // Bantuan langsung After Sales ke Superadmin
-      const helpClause = { customerId: session.user.id, storeId: null }
+      // Bantuan langsung After Sales ke Superadmin (strictly SUPER_ADMIN CS, bukan Mitra)
+      const helpClause = superAdminCsHelpWhere
 
       if (storeIds.length === 0) {
         whereClause = {
@@ -236,10 +255,20 @@ export async function GET() {
           ],
         }
       }
-    } else if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') {
-      // Superadmin / Platform Admin dapat melihat seluruh chat platform termasuk CS { storeId: null }
+    } else if (user.role === 'SUPER_ADMIN') {
+      // HANYA Superadmin yang menjadi CS Platform resmi dan dapat memantau seluruh chat platform termasuk CS { storeId: null }
       whereClause = {
         messages: { some: {} },
+      }
+    } else if (user.role === 'ADMIN') {
+      // Admin non-Superadmin TIDAK menangani CS Platform (CS eksklusif milik satu-satunya SUPER_ADMIN)
+      whereClause = {
+        messages: { some: {} },
+        OR: [
+          superAdminCsHelpWhere,
+          { storeId: { not: null } },
+          { claimedById: session.user.id },
+        ],
       }
     } else if (user.role === 'MITRA') {
       const myMitraProfile = await prisma.mitra
@@ -251,15 +280,8 @@ export async function GET() {
 
       whereClause = {
         OR: [
-          // Bantuan langsung Mitra ke Superadmin
-          {
-            customerId: session.user.id,
-            storeId: null,
-            OR: [
-              { claimedById: null },
-              { claimedById: { not: session.user.id } },
-            ],
-          },
+          // Bantuan langsung Mitra ke Superadmin (strictly SUPER_ADMIN CS, bukan Mitra lain)
+          superAdminCsHelpWhere,
           // Percakapan konsultasi servis yang diklaim oleh mitra ini
           { claimedById: session.user.id },
           // Fallback aman: HANYA cocokkan mitraId unik (TIDAK PERNAH cocokkan businessName yang bisa diganti!)
@@ -388,10 +410,20 @@ export async function GET() {
     })
 
     const enrichedRooms = rooms.map((room) => {
+      const hasMitraMarker =
+        room.claimedBy?.role === 'MITRA' ||
+        room.messages?.some(
+          (m) =>
+            m.messageType === 'service_reference' ||
+            m.content?.includes('"service_reference"') ||
+            m.content?.includes('"mitraName"')
+        )
       const isStoreHelpToSuperAdmin =
         room.customerId === session.user.id &&
         room.storeId === null &&
-        room.claimedById !== session.user.id
+        room.claimedById !== session.user.id &&
+        !hasMitraMarker &&
+        (room.claimedById === null || room.claimedBy?.role === 'SUPER_ADMIN')
 
       const isCompletedHandover = room.order?.status === 'COMPLETED'
       const isStoreAdminUser =
@@ -406,7 +438,7 @@ export async function GET() {
     })
 
     // Deduplikasi defensif:
-    // 1. After Sales: 1 Room per pesanan selesai (5 pesanan selesai = 5 room After Sales)
+    // 1. After Sales: 1 Room per pesanan selesai (5 pesanan selesai = 5 room After Sales) + 1 CS Help room
     // 2. Admin Toko / CS: 1 Pelanggan + 1 Toko/CS = 1 Unified Chat Room
     const seenRoomKeys = new Set<string>()
     const deduplicatedRooms: typeof enrichedRooms = []
@@ -420,7 +452,9 @@ export async function GET() {
         !room.storeId &&
         room.claimedBy?.role === 'MITRA'
       const key = isAfterSalesRole
-        ? `${room.customerId}_aftersales_order_${room.orderId || room.id}`
+        ? room.isStoreHelpToSuperAdmin
+          ? `${room.customerId}_CS_HELP`
+          : `${room.customerId}_aftersales_order_${room.orderId || room.id}`
         : isMitraRole
           ? `${room.customerId}_${room.isStoreHelpToSuperAdmin ? 'CS_HELP' : room.claimedById || 'MITRA'}`
           : isMitraRoomForAdmin

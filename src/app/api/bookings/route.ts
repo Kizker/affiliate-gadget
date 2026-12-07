@@ -1,12 +1,29 @@
+import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 export async function POST(request: NextRequest) {
   try {
     const session = await auth()
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    if (session.user.role && session.user.role !== 'CUSTOMER') {
+      return NextResponse.json(
+        { error: 'Hanya akun customer yang dapat membuat booking servis' },
+        { status: 403 }
+      )
+    }
+
+    const rl = await checkRateLimit(`booking:user:${session.user.id}`, 10, 600)
+    if (!rl.success) {
+      return NextResponse.json(
+        { error: 'Terlalu banyak permintaan booking. Coba lagi nanti.' },
+        { status: 429 }
+      )
     }
 
     const body = await request.json()
@@ -53,8 +70,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Service not found' }, { status: 404 })
     }
 
-    // Generate order number
-    const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`
+    // Generate collision-resistant order number via CSPRNG
+    const orderNumber = `ORD-${Date.now()}-${crypto.randomBytes(5).toString('hex').toUpperCase()}`
 
     // Calculate pricing - use minPrice if available, otherwise use price
     const servicePrice =

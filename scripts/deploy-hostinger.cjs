@@ -1,12 +1,17 @@
+const fs = require('fs')
 const { Client } = require('ssh2')
 
 const conn = new Client()
 
 const config = {
   host: process.env.VPS_HOST,
-  port: 22,
-  username: 'root',
-  password: process.env.VPS_PASSWORD,
+  port: parseInt(process.env.VPS_PORT || '22', 10),
+  username: process.env.VPS_USER || 'deploy',
+  ...(process.env.VPS_SSH_KEY_PATH
+    ? { privateKey: fs.readFileSync(process.env.VPS_SSH_KEY_PATH) }
+    : process.env.VPS_SSH_KEY
+      ? { privateKey: process.env.VPS_SSH_KEY }
+      : { password: process.env.VPS_PASSWORD }),
   keepaliveInterval: 10000,
   keepaliveCountMax: 30,
   readyTimeout: 300000,
@@ -63,8 +68,8 @@ async function main() {
       // 4. Inspect container status
       await runRemoteCommand('cd /opt/affiliate-gadget && docker compose ps')
 
-      // 5. Test HTTP response
-      const httpCode = await runRemoteCommand('sleep 3 && curl -s -k -o /dev/null -w "%{http_code}" https://affiliategadget.id || true')
+      // 5. Test HTTP response (with full TLS verification)
+      const httpCode = await runRemoteCommand('sleep 3 && curl -s -o /dev/null -w "%{http_code}" https://affiliategadget.id || true')
       console.log(`\nLive HTTPS Response Code: ${httpCode.trim()}`)
 
       console.log('\nDeployment completed successfully!')

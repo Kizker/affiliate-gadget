@@ -155,7 +155,13 @@
       "tmp": "^0.2.6",
       "yaml@>=2": "^2.8.3",
       "socket.io-parser": "^4.2.7",
-      "engine.io-client>ws": "^8.23.1"
+      "engine.io-client>ws": "^8.23.1",
+      "flatted": "^3.4.2",
+      "js-yaml": "^4.3.2",
+      "fast-uri": "^3.1.7",
+      "browserslist": "^4.28.7",
+      "shell-quote": "^1.11.0",
+      "cross-spawn": "^7.1.1"
     }
   }
 }

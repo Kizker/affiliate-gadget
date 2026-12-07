@@ -236,10 +236,12 @@
     }
   }
 
-  /* iOS dynamic viewport fix: prevents 100vh overshoot (>100dvh) that hides sticky top headers after pull-to-refresh */
+  /* iOS dynamic viewport & scroll-anchoring fix: prevents pull-to-refresh scroll jump & sticky offset lock */
   @media screen and (max-width: 768px) {
-    html {
+    html,
+    body {
       scroll-behavior: auto !important;
+      overflow-anchor: none;
     }
     .min-h-screen {
       min-height: -webkit-fill-available;

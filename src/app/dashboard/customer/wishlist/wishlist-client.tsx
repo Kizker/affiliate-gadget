@@ -32,8 +32,8 @@ export default function WishlistClient() {
     <div className="min-h-[100dvh] bg-slate-50/50 text-slate-900 selection:bg-orange-500 selection:text-white dark:bg-slate-950 dark:text-slate-100 md:min-h-screen">
       {/* 1. Mobile Layout */}
       <div className="block md:hidden">
-        {/* Floating Glass Top Header */}
-        <header className="pointer-events-none sticky top-1.5 z-40 px-3 pb-2 pt-1.5 [transform:translate3d(0,0,0)]">
+        {/* Floating Glass Top Header (Fixed + static spacer to prevent iOS pull-to-refresh sticky offset bug) */}
+        <header className="pointer-events-none fixed left-0 right-0 top-1.5 z-40 px-3 pb-2 pt-1.5 md:hidden">
           <div className="pointer-events-auto mx-auto flex h-12 max-w-md items-center justify-between rounded-full border border-white/75 bg-white/75 px-2.5 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
             <button
               type="button"
@@ -49,6 +49,7 @@ export default function WishlistClient() {
             <div className="w-8" />
           </div>
         </header>
+        <div aria-hidden="true" className="h-[66px] w-full shrink-0" />
 
         <main className="p-4">
           <CustomerWishlistView

@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
   } catch (error: any) {
     console.error('[GET /api/admin/stepup Error]:', error)
     return NextResponse.json(
-      { error: error?.message || 'Internal Server Error' },
+      { error: 'Internal Server Error' },
       { status: 500 }
     )
   }
@@ -124,7 +124,7 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     console.error('[POST /api/admin/stepup Error]:', error)
     return NextResponse.json(
-      { error: error?.message || 'Internal Server Error' },
+      { error: 'Internal Server Error' },
       { status: 500 }
     )
   }

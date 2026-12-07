@@ -19,10 +19,15 @@ import {
   Truck,
   Clock,
   AlertTriangle,
+  QrCode,
 } from 'lucide-react'
 import { UserAddressItem } from '@/components/customer/address-modal'
 import { ShippingOption } from '@/lib/shipping/shipping-engine'
 import { StoreVoucherSelector } from '@/components/checkout/store-voucher-selector'
+import {
+  MIDTRANS_PAYMENT_CHANNELS,
+  MidtransPaymentChannel,
+} from '@/lib/constants/payment-channels'
 import { toast } from 'sonner'
 
 export interface CheckoutStorePackage {
@@ -99,6 +104,8 @@ interface MobileShopeeCheckoutViewProps {
   setSelectedVoucherStoreId?: (storeId: string) => void
   paymentMethod?: 'GATEWAY' | 'MANUAL_TRANSFER'
   setPaymentMethod?: (m: 'GATEWAY' | 'MANUAL_TRANSFER') => void
+  selectedPaymentChannel?: MidtransPaymentChannel
+  setSelectedPaymentChannel?: (channel: MidtransPaymentChannel) => void
   termsAccepted: boolean
   setTermsAccepted: (accepted: boolean) => void
   subtotal: number
@@ -152,6 +159,8 @@ export function MobileShopeeCheckoutView({
   setSelectedVoucherStoreId,
   paymentMethod,
   setPaymentMethod,
+  selectedPaymentChannel = 'qris',
+  setSelectedPaymentChannel,
   termsAccepted,
   setTermsAccepted,
   subtotal,
@@ -256,8 +265,8 @@ export function MobileShopeeCheckoutView({
 
   return (
     <div className="min-h-screen select-none bg-[#F6F6F9] font-sans text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* 1. Floating Glass Top Header Checkout */}
-      <header className="pointer-events-none sticky top-1.5 z-30 px-3 pb-2 pt-1.5 [transform:translate3d(0,0,0)]">
+      {/* 1. Floating Glass Top Header Checkout (Fixed + static spacer to prevent iOS pull-to-refresh sticky offset bug) */}
+      <header className="pointer-events-none fixed left-0 right-0 top-1.5 z-30 px-3 pb-2 pt-1.5 md:hidden">
         <div className="pointer-events-auto mx-auto flex h-12 max-w-md items-center justify-between rounded-full border border-white/75 bg-white/75 px-3 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
           <div className="flex items-center gap-2">
             <button
@@ -278,6 +287,7 @@ export function MobileShopeeCheckoutView({
           </div>
         </div>
       </header>
+      <div aria-hidden="true" className="h-[66px] w-full shrink-0 md:hidden" />
 
       {/* Main Form Cards Container */}
       <main className="mx-auto max-w-md space-y-2.5 px-3 pb-20 pt-2.5">
@@ -988,38 +998,91 @@ export function MobileShopeeCheckoutView({
           )}
         </div>
 
-        {/* 5. Metode Pembayaran Card */}
+        {/* 5. Metode Pembayaran Card (Pilih Kanal Midtrans Sebelum Buat Pesanan) */}
         <div className="shadow-2xs space-y-2.5 rounded-2xl border border-slate-200/70 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2 dark:border-slate-800">
-            <CreditCard className="h-4 w-4 text-orange-500" />
-            <span className="text-xs font-bold text-slate-950 dark:text-white">
-              Metode Pembayaran
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 dark:border-slate-800">
+            <div className="flex items-center gap-2">
+              <CreditCard className="h-4 w-4 text-orange-500" />
+              <span className="text-xs font-bold text-slate-950 dark:text-white">
+                Metode Pembayaran
+              </span>
+            </div>
+            <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[9.5px] font-bold text-orange-600 dark:bg-orange-950/40 dark:text-orange-400">
+              {MIDTRANS_PAYMENT_CHANNELS.find(
+                (c) => c.id === selectedPaymentChannel
+              )?.shortName || 'QRIS'}
             </span>
           </div>
 
-          <div className="space-y-2">
-            {/* Payment Gateway Otomatis */}
-            <div className="rounded-xl border border-orange-300/80 bg-orange-50/20 p-2.5 ring-1 ring-orange-200/50 transition-all dark:border-orange-800/60 dark:bg-orange-950/20">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-orange-400 bg-orange-400 text-white">
-                    <Check className="h-2.5 w-2.5" />
+          <div
+            role="radiogroup"
+            aria-label="Pilih Metode Pembayaran"
+            className="space-y-1.5"
+          >
+            {MIDTRANS_PAYMENT_CHANNELS.map((channel) => {
+              const isSelected = selectedPaymentChannel === channel.id
+              return (
+                <button
+                  key={channel.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => {
+                    setPaymentMethod?.('GATEWAY')
+                    setSelectedPaymentChannel?.(channel.id)
+                  }}
+                  className={`flex w-full items-center justify-between gap-2.5 rounded-xl border p-2.5 text-left transition-all active:scale-[0.99] ${
+                    isSelected
+                      ? 'border-orange-400 bg-orange-50/35 ring-1 ring-orange-200/60 dark:border-orange-700 dark:bg-orange-950/25'
+                      : 'border-slate-200/80 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
+                        isSelected
+                          ? 'border-orange-200 bg-white dark:border-orange-800/60 dark:bg-slate-900'
+                          : 'border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/60'
+                      }`}
+                    >
+                      {channel.iconType === 'qris' ? (
+                        <QrCode
+                          className={`h-4 w-4 ${channel.iconColorClass}`}
+                        />
+                      ) : (
+                        <Building2
+                          className={`h-4 w-4 ${channel.iconColorClass}`}
+                        />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white">
+                          {channel.name}
+                        </span>
+                        {channel.badge && (
+                          <span className="rounded bg-emerald-500 px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-wide text-white">
+                            {channel.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                        {channel.desc}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">
-                      Payment Gateway Otomatis
-                    </span>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                      QRIS Nasional, BCA VA, Mandiri, BRI, BNI (Verifikasi
-                      Instan)
-                    </p>
+                  <div
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                      isSelected
+                        ? 'border-orange-500 bg-orange-500 text-white'
+                        : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'
+                    }`}
+                  >
+                    {isSelected && <Check className="h-2.5 w-2.5" />}
                   </div>
-                </div>
-                <span className="rounded bg-orange-50 px-1.5 py-0.5 text-[9px] font-bold text-orange-600 dark:bg-orange-950/40 dark:text-orange-400">
-                  Otomatis
-                </span>
-              </div>
-            </div>
+                </button>
+              )
+            })}
           </div>
         </div>
 

@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import { getRedis } from '@/lib/redis'
 import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
 import { isAdminStaffRole } from '@/lib/dashboard-utils'
+
+// In-process mutex fallback complementing Redis NX lock for tax withdrawals
+const activeTaxWithdrawalLocks = new Set<string>()
 import {
   getTaxConfigData,
   saveTaxConfigData,
@@ -295,62 +299,110 @@ export async function PATCH(req: NextRequest) {
         )
       }
 
-      // Hitung live settled tax pool murni dari snapshot pajak riil order.taxDetails (NON-retroaktif!)
-      const configData = getTaxConfigData()
-      const completedOrders = await prisma.order.findMany({
-        where: { status: 'COMPLETED' },
-        select: {
-          taxDetails: true,
-        },
-      })
-
-      let totalSettled = 0
-      for (const order of completedOrders) {
-        const orderTaxItems = (
-          Array.isArray((order as any).taxDetails)
-            ? (order as any).taxDetails
-            : []
-        ) as OrderTaxLineItem[]
-        totalSettled += orderTaxItems.reduce(
-          (acc, t) => acc + (Number(t.amount) || 0),
-          0
-        )
-      }
-
-      const totalAlreadyWithdrawn = (configData.withdrawals || []).reduce(
-        (acc, w) => acc + (Number(w.amount) || 0),
-        0
-      )
-      const currentAvailable = Math.max(0, totalSettled - totalAlreadyWithdrawn)
-
-      if (numAmount > currentAvailable) {
+      // Security: Acquire distributed Redis NX lock + in-process mutex to prevent TOCTOU double-withdrawal of tax pool
+      const taxLockKey = 'lock:tax-withdraw:global'
+      if (activeTaxWithdrawalLocks.has(taxLockKey)) {
         return NextResponse.json(
           {
-            error: `Saldo kas pajak tidak mencukupi. Saldo siap tarik: Rp ${currentAvailable.toLocaleString('id-ID')}`,
+            error:
+              'Penarikan kas pajak sedang diproses oleh permintaan lain. Mohon tunggu sebentar.',
           },
-          { status: 400 }
+          { status: 409 }
         )
       }
+      activeTaxWithdrawalLocks.add(taxLockKey)
 
-      const updated = saveTaxConfigData({
-        newWithdrawal: {
-          amount: numAmount,
-          bankName: String(bankName).trim(),
-          accountNumber: String(accountNumber).trim(),
-          accountName: String(accountName).trim(),
-          requestedBy: session.user.name || 'Super Admin',
-          notes: notes
-            ? String(notes).trim()
-            : 'Pencairan Kas Penampungan Pajak',
-        },
-      })
+      let redisTaxLockAcquired = false
+      let redisClient: Awaited<ReturnType<typeof getRedis>> = null
+      try {
+        redisClient = await getRedis()
+        if (redisClient && redisClient.isOpen) {
+          const setRes = await redisClient.set(taxLockKey, session.user.id, {
+            NX: true,
+            PX: 30000,
+          })
+          if (!setRes) {
+            activeTaxWithdrawalLocks.delete(taxLockKey)
+            return NextResponse.json(
+              {
+                error:
+                  'Penarikan kas pajak sedang diproses oleh permintaan lain. Mohon tunggu sebentar.',
+              },
+              { status: 409 }
+            )
+          }
+          redisTaxLockAcquired = true
+        }
+      } catch {
+        // Fallback safely to in-process mutex if Redis unavailable
+      }
 
-      return NextResponse.json({
-        success: true,
-        message: 'Penarikan dana kas pajak berhasil diproses!',
-        withdrawals: updated.withdrawals,
-        newWithdrawal: updated.withdrawals[0],
-      })
+      try {
+        // Hitung live settled tax pool murni dari snapshot pajak riil order.taxDetails (NON-retroaktif!)
+        const configData = getTaxConfigData()
+        const completedOrders = await prisma.order.findMany({
+          where: { status: 'COMPLETED' },
+          select: {
+            taxDetails: true,
+          },
+        })
+
+        let totalSettled = 0
+        for (const order of completedOrders) {
+          const orderTaxItems = (
+            Array.isArray((order as any).taxDetails)
+              ? (order as any).taxDetails
+              : []
+          ) as OrderTaxLineItem[]
+          totalSettled += orderTaxItems.reduce(
+            (acc, t) => acc + (Number(t.amount) || 0),
+            0
+          )
+        }
+
+        const totalAlreadyWithdrawn = (configData.withdrawals || []).reduce(
+          (acc, w) => acc + (Number(w.amount) || 0),
+          0
+        )
+        const currentAvailable = Math.max(
+          0,
+          totalSettled - totalAlreadyWithdrawn
+        )
+
+        if (numAmount > currentAvailable) {
+          return NextResponse.json(
+            {
+              error: `Saldo kas pajak tidak mencukupi. Saldo siap tarik: Rp ${currentAvailable.toLocaleString('id-ID')}`,
+            },
+            { status: 400 }
+          )
+        }
+
+        const updated = saveTaxConfigData({
+          newWithdrawal: {
+            amount: numAmount,
+            bankName: String(bankName).trim(),
+            accountNumber: String(accountNumber).trim(),
+            accountName: String(accountName).trim(),
+            requestedBy: session.user.name || 'Super Admin',
+            notes: notes
+              ? String(notes).trim()
+              : 'Pencairan Kas Penampungan Pajak',
+          },
+        })
+
+        return NextResponse.json({
+          success: true,
+          message: 'Penarikan dana kas pajak berhasil diproses!',
+          withdrawals: updated.withdrawals,
+          newWithdrawal: updated.withdrawals[0],
+        })
+      } finally {
+        activeTaxWithdrawalLocks.delete(taxLockKey)
+        if (redisTaxLockAcquired && redisClient && redisClient.isOpen) {
+          await redisClient.del(taxLockKey).catch(() => {})
+        }
+      }
     }
 
     // 3. Catat penyetoran pajak ke Kas Negara (e-Billing DJP / NTPN)

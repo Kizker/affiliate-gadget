@@ -917,9 +917,10 @@ function CustomerChatContent() {
           const targetRoom: ChatRoom = {
             id: data.roomId,
             customerId: session?.user?.id,
-            storeId: isMitraRoom
-              ? null
-              : data.store?.id || paramStoreId || null,
+            storeId:
+              isMitraRoom || isCsParam
+                ? null
+                : data.store?.id || paramStoreId || null,
             claimedById: data.claimedBy?.id || null,
             claimedBy: data.claimedBy || null,
             orderId: paramOrderId ? data.orderId || null : null,
@@ -1660,20 +1661,27 @@ function CustomerChatContent() {
 
   const activeStore = selectedRoom?.store || selectedRoom?.order?.store
 
+  const isExplicitSuperAdminCs =
+    !selectedRoom?.storeId &&
+    ((selectedRoom?.claimedBy as any)?.role === 'SUPER_ADMIN' ||
+      Boolean((activeStore as any)?.isCs))
+
   const isMitraActive =
-    (selectedRoom?.claimedBy as any)?.role === 'MITRA' ||
-    Boolean((selectedRoom?.claimedBy as any)?.mitra) ||
-    Boolean((selectedRoom as any)?.mitra) ||
-    Boolean((activeStore as any)?.isMitra) ||
-    Boolean(activeServiceContext)
+    !isExplicitSuperAdminCs &&
+    ((selectedRoom?.claimedBy as any)?.role === 'MITRA' ||
+      Boolean((selectedRoom?.claimedBy as any)?.mitra) ||
+      Boolean((selectedRoom as any)?.mitra) ||
+      Boolean((activeStore as any)?.isMitra) ||
+      Boolean(activeServiceContext))
 
   // Support CS Superadmin chat mode (Hanya jika bukan mitra servis)
   const isCsActive =
-    !isMitraActive &&
-    ((activeStore as any)?.isCs ||
-      (selectedRoom?.type === 'admin' &&
-        !selectedRoom?.storeId &&
-        !selectedRoom?.technician))
+    isExplicitSuperAdminCs ||
+    (!isMitraActive &&
+      ((activeStore as any)?.isCs ||
+        (selectedRoom?.type === 'admin' &&
+          !selectedRoom?.storeId &&
+          !selectedRoom?.technician)))
 
   const isAfterSalesActive =
     !isMitraActive &&

@@ -15,8 +15,11 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url)
-    const page = parseInt(searchParams.get('page') || '1')
-    const limit = parseInt(searchParams.get('limit') || '25')
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1)
+    const limit = Math.min(
+      100,
+      Math.max(1, parseInt(searchParams.get('limit') || '25', 10) || 25)
+    )
     const search = searchParams.get('search') || ''
     const city = searchParams.get('city') || ''
     const approved = searchParams.get('approved')

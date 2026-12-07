@@ -33,20 +33,62 @@ export async function POST(req: NextRequest) {
       body.isCs === true ||
       body.type === 'cs'
 
-    // Verify room belongs to this customer
-    let room = await prisma.adminChatRoom.findFirst({
+    // Verify room belongs to this customer (include claimedBy role to prevent CS messages ever leaking into Mitra rooms)
+    const foundById = await prisma.adminChatRoom.findFirst({
       where: {
         id: roomId,
         customerId: session.user.id,
       },
+      include: {
+        claimedBy: { select: { role: true } },
+      },
     })
 
-    // Jika belum ketemu dan ini adalah CS inquiry, cari room CS yang sudah ada
+    let room: any = foundById
+    if (
+      room &&
+      isCs &&
+      (room.storeId !== null ||
+        (room.claimedBy?.role && room.claimedBy.role !== 'SUPER_ADMIN'))
+    ) {
+      // Jangan pernah kirim pesan CS Superadmin ke room milik Mitra Servis / Toko / After Sales
+      room = null
+    }
+
+    // Jika belum ketemu dan ini adalah CS inquiry, cari HANYA room CS Superadmin murni (bukan room Mitra Servis)
     if (!room && isCs) {
       room = await prisma.adminChatRoom.findFirst({
         where: {
           customerId: session.user.id,
           storeId: null,
+          OR: [{ claimedById: null }, { claimedBy: { role: 'SUPER_ADMIN' } }],
+          NOT: [
+            {
+              claimedBy: {
+                role: {
+                  in: [
+                    'MITRA',
+                    'STORE_ADMIN',
+                    'STORE_SALES',
+                    'AFTER_SALES',
+                    'TECHNICIAN',
+                    'ADMIN',
+                  ],
+                },
+              },
+            },
+            { messages: { some: { messageType: 'service_reference' } } },
+            {
+              messages: {
+                some: { content: { contains: '"service_reference"' } },
+              },
+            },
+            {
+              messages: {
+                some: { content: { contains: '"mitraName"' } },
+              },
+            },
+          ],
         },
         orderBy: { lastMessageAt: 'desc' },
       })

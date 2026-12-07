@@ -117,7 +117,7 @@ export async function GET() {
   } catch (error: any) {
     console.error('Error WhatsApp status:', error)
     return NextResponse.json(
-      { error: error?.message || 'Internal server error' },
+      { error: 'Terjadi kesalahan internal pada layanan WhatsApp Gateway' },
       { status: 500 }
     )
   }
@@ -158,8 +158,9 @@ export async function POST(request: NextRequest) {
           data: startData,
         })
       } catch (err: any) {
+        console.error('[OpenWA Restart Error]:', err)
         return NextResponse.json(
-          { error: err?.message || 'Gagal restart sesi OpenWA' },
+          { error: 'Gagal memuat ulang sesi WhatsApp Gateway' },
           { status: 500 }
         )
       }
@@ -187,7 +188,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error('Error send test WhatsApp:', error)
     return NextResponse.json(
-      { error: error?.message || 'Internal server error' },
+      { error: 'Terjadi kesalahan internal saat mengirim pesan uji WhatsApp' },
       { status: 500 }
     )
   }

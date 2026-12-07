@@ -97,15 +97,33 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    if (newPassword.length < 6) {
+    if (
+      typeof newPassword !== 'string' ||
+      newPassword.length < 8 ||
+      newPassword.length > 128
+    ) {
       return NextResponse.json(
-        { error: 'Kata sandi baru minimal 6 karakter' },
+        { error: 'Kata sandi baru harus terdiri dari 8 hingga 128 karakter' },
+        { status: 400 }
+      )
+    }
+
+    if (
+      !/[a-z]/.test(newPassword) ||
+      !/[A-Z]/.test(newPassword) ||
+      !/[0-9]/.test(newPassword)
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            'Kata sandi baru harus mengandung huruf besar, huruf kecil, dan angka',
+        },
         { status: 400 }
       )
     }
 
     // Verify current password first
-    const isValid = await bcrypt.compare(currentPassword, user.password)
+    const isValid = await bcrypt.compare(String(currentPassword), user.password)
     if (!isValid) {
       return NextResponse.json(
         { error: 'Kata sandi saat ini tidak cocok' },
@@ -113,8 +131,19 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // If OTP is not provided, trigger OTP request and prompt client
+    // If OTP is not provided, enforce rate limit before triggering OTP dispatch
     if (!otp || String(otp).trim() === '') {
+      const rl = await checkRateLimit(`user-pw-otp:${user.id}`, 5, 900)
+      if (!rl.success) {
+        return NextResponse.json(
+          {
+            error:
+              'Terlalu banyak permintaan kode OTP. Silakan coba lagi beberapa menit lagi.',
+          },
+          { status: 429 }
+        )
+      }
+
       const otpData = createWhatsAppOtp(user.id, targetPhone, 'CHANGE_PASSWORD')
       const masked = targetPhone.replace(/(\d{4})\d+(\d{3})/, '$1****$2')
 

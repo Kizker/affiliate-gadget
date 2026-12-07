@@ -94,30 +94,62 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Direct CS Chat to Superadmin (Platform Level Support)
+    // Direct CS Chat to Superadmin (Platform Level Support — SATU-SATUNYA SUPER_ADMIN, tidak boleh pernah teralih ke Mitra/Toko/AfterSales)
     if (isCs) {
       const superAdmin = await prisma.user.findFirst({
         where: {
           role: 'SUPER_ADMIN',
           isActive: true,
         },
+        orderBy: { createdAt: 'asc' },
         select: {
           id: true,
           name: true,
           email: true,
           image: true,
+          role: true,
         },
       })
 
-      // Penting: jika pemohon adalah Mitra Servis, pastikan room CS ke Superadmin tidak tertukar
-      // dengan room konsultasi pelanggan yang mana claimedById-nya adalah Mitra itu sendiri
+      // Security & Routing Integrity:
+      // Cari HANYA room CS Superadmin murni (storeId: null AND claimedBy adalah SUPER_ADMIN atau null).
+      // WAJIB kecualikan room Mitra Servis / Store Admin / After Sales / Teknisi agar chat CS
+      // dari Customer, Admin Toko, After Sales, maupun Mitra TIDAK PERNAH nyasar ke Mitra Servis!
       let room = await prisma.adminChatRoom.findFirst({
         where: {
           customerId: session.user.id,
           storeId: null,
           OR: [
             { claimedById: null },
-            { claimedById: { not: session.user.id } },
+            ...(superAdmin ? [{ claimedById: superAdmin.id }] : []),
+            { claimedBy: { role: 'SUPER_ADMIN' } },
+          ],
+          NOT: [
+            {
+              claimedBy: {
+                role: {
+                  in: [
+                    'MITRA',
+                    'STORE_ADMIN',
+                    'STORE_SALES',
+                    'AFTER_SALES',
+                    'TECHNICIAN',
+                    'ADMIN',
+                  ],
+                },
+              },
+            },
+            { messages: { some: { messageType: 'service_reference' } } },
+            {
+              messages: {
+                some: { content: { contains: '"service_reference"' } },
+              },
+            },
+            {
+              messages: {
+                some: { content: { contains: '"mitraName"' } },
+              },
+            },
           ],
         },
         orderBy: { lastMessageAt: 'desc' },
@@ -136,17 +168,25 @@ export async function POST(req: NextRequest) {
             lastMessageAt: new Date(),
           } as any,
         })
-      } else if (orderId && room.orderId !== orderId) {
-        try {
-          room = await prisma.adminChatRoom.update({
-            where: { id: room.id },
-            data: {
-              orderId,
-              lastMessageAt: new Date(),
-            },
-          })
-        } catch (updateErr) {
-          console.warn('Non-fatal error updating CS room context:', updateErr)
+      } else {
+        const updatePayload: Record<string, any> = {}
+        if (!room.claimedById && superAdmin?.id) {
+          updatePayload.claimedById = superAdmin.id
+          updatePayload.claimedAt = new Date()
+        }
+        if (orderId && room.orderId !== orderId) {
+          updatePayload.orderId = orderId
+          updatePayload.lastMessageAt = new Date()
+        }
+        if (Object.keys(updatePayload).length > 0) {
+          try {
+            room = await prisma.adminChatRoom.update({
+              where: { id: room.id },
+              data: updatePayload,
+            })
+          } catch (updateErr) {
+            console.warn('Non-fatal error updating CS room context:', updateErr)
+          }
         }
       }
 
@@ -200,6 +240,7 @@ export async function POST(req: NextRequest) {
               name: superAdmin.name,
               email: superAdmin.email,
               image: superAdmin.image,
+              role: 'SUPER_ADMIN',
             }
           : null,
         orderId: room.orderId || (resolvedOrder ? resolvedOrder.id : null),

@@ -8,6 +8,16 @@ vi.mock('@/lib/notifications', () => ({
   dispatchOtp: vi.fn(),
 }))
 
+vi.mock('@/lib/rate-limit', () => ({
+  checkRateLimit: vi.fn().mockResolvedValue({
+    success: true,
+    limit: 10,
+    remaining: 9,
+    resetInSeconds: 3600,
+  }),
+  getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
+}))
+
 vi.mock('@/lib/notifications/otp-generator', () => ({
   validateOtpRecord: vi.fn(),
   consumeOtpRecord: vi.fn(),
@@ -35,7 +45,8 @@ describe('Forgot Password Flow (Resend Email OTP)', () => {
       expect(data.error).toBeDefined()
     })
 
-    it('harus menolak jika email tidak terdaftar di database (404)', async () => {
+    it('harus mengembalikan respon generik 200 tanpa memanggil dispatchOtp jika email tidak terdaftar (anti-enumeration)', async () => {
+      const { dispatchOtp } = await import('@/lib/notifications')
       vi.spyOn(prisma.user, 'findUnique').mockResolvedValue(null)
 
       const req = new NextRequest(
@@ -49,11 +60,14 @@ describe('Forgot Password Flow (Resend Email OTP)', () => {
       const res = await forgotPasswordHandler(req)
       const data = await res.json()
 
-      expect(res.status).toBe(404)
-      expect(data.error).toContain('tidak terdaftar')
+      expect(res.status).toBe(200)
+      expect(data.success).toBe(true)
+      expect(data.maskedEmail).toBe('un****n@user.com')
+      expect(dispatchOtp).not.toHaveBeenCalled()
     })
 
-    it('harus menolak jika akun dinonaktifkan (403)', async () => {
+    it('harus mengembalikan respon generik 200 tanpa memanggil dispatchOtp jika akun dinonaktifkan (anti-enumeration)', async () => {
+      const { dispatchOtp } = await import('@/lib/notifications')
       vi.spyOn(prisma.user, 'findUnique').mockResolvedValue({
         id: 'u-123',
         email: 'blocked@user.com',
@@ -72,8 +86,10 @@ describe('Forgot Password Flow (Resend Email OTP)', () => {
       const res = await forgotPasswordHandler(req)
       const data = await res.json()
 
-      expect(res.status).toBe(403)
-      expect(data.error).toContain('dinonaktifkan')
+      expect(res.status).toBe(200)
+      expect(data.success).toBe(true)
+      expect(data.maskedEmail).toBe('bl****d@user.com')
+      expect(dispatchOtp).not.toHaveBeenCalled()
     })
 
     it('harus berhasil memanggil dispatchOtp via EMAIL dan mengembalikan email tersensor', async () => {

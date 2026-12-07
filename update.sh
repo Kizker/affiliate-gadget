@@ -30,13 +30,18 @@ if [ -z "$DOCKER_NETWORK" ]; then
     DOCKER_NETWORK="affiliate_gadget_network"
 fi
 
+if [ ! -f "$APP_DIR/.env" ]; then
+    echo "❌ ERROR: $APP_DIR/.env tidak ditemukan. Batal menjalankan migrasi DB."
+    exit 1
+fi
+
 docker run --rm \
     --network "$DOCKER_NETWORK" \
     -v "$APP_DIR":/app \
     -w /app \
-    -e DATABASE_URL="postgresql://agadget:AgProd2026Secure@postgres:5432/affiliate_gadget?schema=public" \
+    --env-file "$APP_DIR/.env" \
     node:22-alpine \
-    sh -c "apk add --no-cache openssl && npm install -g tsx@4.19.2 && npx prisma@6 db push --schema=./prisma/schema.prisma --skip-generate" 2>&1 || true
+    sh -c "apk add --no-cache openssl && npx prisma@6.19.1 db push --schema=./prisma/schema.prisma --skip-generate" 2>&1 || true
 
 # 3. Rebuild container Next.js app & ws-server dengan kode baru
 echo ""

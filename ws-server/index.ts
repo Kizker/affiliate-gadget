@@ -103,12 +103,60 @@ const server = http.createServer((req, res) => {
 // 2. Initialize WebSocket Server (with strict 16KB payload cap against DoS)
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 })
 
+// Per-IP concurrent connection cap against connection & DB flood DoS
+const MAX_WS_CONNS_PER_IP = 15
+const activeConnectionsByIp = new Map<string, number>()
+
+function extractWsClientIp(req: http.IncomingMessage): string {
+  const realIp = req.headers['x-real-ip']
+  if (typeof realIp === 'string' && realIp.trim()) return realIp.trim()
+  const xff = req.headers['x-forwarded-for']
+  if (typeof xff === 'string' && xff.trim()) {
+    const parts = xff.split(',').map((s) => s.trim())
+    return parts[parts.length - 1] || '127.0.0.1'
+  }
+  return req.socket.remoteAddress || '127.0.0.1'
+}
+
+// Short TTL cache (15s) of valid LIVE stream IDs to prevent arbitrary streamId DB write flooding
+const liveStreamValidityCache = new Map<
+  string,
+  { valid: boolean; expiresAt: number }
+>()
+
+async function isValidLiveStreamId(streamId: string): Promise<boolean> {
+  if (!/^[a-zA-Z0-9_-]{3,64}$/.test(streamId)) return false
+  const now = Date.now()
+  const cached = liveStreamValidityCache.get(streamId)
+  if (cached && cached.expiresAt > now) return cached.valid
+  try {
+    const stream = await prisma.liveStream.findUnique({
+      where: { id: streamId },
+      select: { id: true, status: true },
+    })
+    const valid = Boolean(stream && stream.status !== 'ENDED')
+    liveStreamValidityCache.set(streamId, { valid, expiresAt: now + 15_000 })
+    return valid
+  } catch {
+    return false
+  }
+}
+
 server.on('upgrade', (request, socket, head) => {
   const origin = request.headers.origin
 
   // Strict hostname-based Origin check (prevents evil-affiliategadget.com bypass)
   if (!isAllowedWsOrigin(origin)) {
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n')
+    socket.destroy()
+    return
+  }
+
+  // Per-IP concurrent socket cap
+  const clientIp = extractWsClientIp(request)
+  const currentIpCount = activeConnectionsByIp.get(clientIp) || 0
+  if (currentIpCount >= MAX_WS_CONNS_PER_IP) {
+    socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n')
     socket.destroy()
     return
   }
@@ -130,6 +178,24 @@ function sanitizeText(input: string): string {
 
 // 3. Handle incoming WebSocket connections
 wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
+  const clientIp = extractWsClientIp(req)
+  activeConnectionsByIp.set(
+    clientIp,
+    (activeConnectionsByIp.get(clientIp) || 0) + 1
+  )
+  let ipReleased = false
+  const releaseIpSlot = () => {
+    if (ipReleased) return
+    ipReleased = true
+    const count = (activeConnectionsByIp.get(clientIp) || 1) - 1
+    if (count <= 0) {
+      activeConnectionsByIp.delete(clientIp)
+    } else {
+      activeConnectionsByIp.set(clientIp, count)
+    }
+  }
+  let hasRecordedJoin = false
+
   const parsed = parseUrl(req.url || '', true)
   const query = parsed.query
 
@@ -199,7 +265,7 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
       const msg: WsMessage = JSON.parse(rawText)
 
       const targetStreamId = msg.streamId || session.streamId
-      if (!targetStreamId) {
+      if (!targetStreamId || !/^[a-zA-Z0-9_-]{3,64}$/.test(targetStreamId)) {
         return
       }
 
@@ -247,46 +313,50 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
 
           roomManager.joinRoom(targetStreamId, session)
 
-          // Catat history penonton bergabung & broadcast ke room (khusus penonton)
-          if (!session.isBroadcaster) {
-            const joinName = session.userName || 'Anonymous'
-            try {
-              prisma.liveStreamComment
-                .create({
-                  data: {
-                    streamId: targetStreamId,
-                    userName: joinName,
-                    userAvatar: session.userAvatar || null,
-                    message: 'bergabung ke siaran',
-                    type: 'JOIN',
-                    ...(session.userId ? { userId: session.userId } : {}),
-                  },
+          // Security: Record join comment & DB update at most ONCE per socket and ONLY for valid live streams (prevents DB flood DoS)
+          if (!session.isBroadcaster && !hasRecordedJoin) {
+            hasRecordedJoin = true
+            const validStream = await isValidLiveStreamId(targetStreamId)
+            if (validStream) {
+              const joinName = session.userName || 'Anonymous'
+              try {
+                prisma.liveStreamComment
+                  .create({
+                    data: {
+                      streamId: targetStreamId,
+                      userName: joinName,
+                      userAvatar: session.userAvatar || null,
+                      message: 'bergabung ke siaran',
+                      type: 'JOIN',
+                      ...(session.userId ? { userId: session.userId } : {}),
+                    },
+                  })
+                  .catch(() => {})
+              } catch {}
+
+              roomManager.broadcastToRoom(targetStreamId, {
+                type: 'chat',
+                streamId: targetStreamId,
+                payload: {
+                  id: `join-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+                  userId: session.userId,
+                  userName: joinName,
+                  userAvatar: session.userAvatar,
+                  message: 'bergabung ke siaran',
+                  type: 'JOIN',
+                  createdAt: new Date().toISOString(),
+                },
+              })
+
+              // Segera sinkronkan viewerCount ke PostgreSQL
+              const liveViewerCount = roomManager.getViewerCount(targetStreamId)
+              prisma.liveStream
+                .update({
+                  where: { id: targetStreamId },
+                  data: { viewerCount: liveViewerCount },
                 })
                 .catch(() => {})
-            } catch {}
-
-            roomManager.broadcastToRoom(targetStreamId, {
-              type: 'chat',
-              streamId: targetStreamId,
-              payload: {
-                id: `join-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-                userId: session.userId,
-                userName: joinName,
-                userAvatar: session.userAvatar,
-                message: 'bergabung ke siaran',
-                type: 'JOIN',
-                createdAt: new Date().toISOString(),
-              },
-            })
-
-            // Segera sinkronkan viewerCount ke PostgreSQL
-            const liveViewerCount = roomManager.getViewerCount(targetStreamId)
-            prisma.liveStream
-              .update({
-                where: { id: targetStreamId },
-                data: { viewerCount: liveViewerCount },
-              })
-              .catch(() => {})
+            }
           }
           break
         }
@@ -474,10 +544,12 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
 
   // Handle client disconnect
   ws.on('close', () => {
+    releaseIpSlot()
     roomManager.leaveRoom(session)
   })
 
   ws.on('error', () => {
+    releaseIpSlot()
     roomManager.leaveRoom(session)
   })
 })

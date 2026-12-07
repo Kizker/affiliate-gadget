@@ -12,6 +12,10 @@ import {
   MobileBottomNav,
 } from '@/components/layouts'
 import { CustomPaymentModal } from '@/components/payment/custom-payment-modal'
+import {
+  isValidPaymentChannel,
+  MidtransPaymentChannel,
+} from '@/lib/constants/payment-channels'
 import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import { loadMidtransSnap } from '@/lib/snap'
 import {
@@ -92,6 +96,11 @@ function MultipleOrderConfirmationContent() {
   const [activePaymentOrder, setActivePaymentOrder] = useState<Order | null>(
     null
   )
+  const [initialPaymentChannel, setInitialPaymentChannel] =
+    useState<MidtransPaymentChannel | null>(() => {
+      const ch = searchParams.get('paymentChannel')
+      return isValidPaymentChannel(ch) ? ch : null
+    })
 
   const pendingOrders = orders.filter((o) => o.status === 'PENDING_PAYMENT')
   const allPendingIds = pendingOrders.map((o) => o.id)
@@ -184,14 +193,19 @@ function MultipleOrderConfirmationContent() {
         activePending.length > 0 &&
         activePending[0]?.payment?.method === 'MIDTRANS'
       ) {
+        const rawChannel = searchParams.get('paymentChannel')
+        if (isValidPaymentChannel(rawChannel)) {
+          setInitialPaymentChannel(rawChannel)
+        }
         autoPayHandledRef.current = true
         setActivePaymentOrder(activePending[0])
         setPaymentModalOpen(true)
 
-        // Clean autoPay query parameter from URL so it doesn't re-trigger on subsequent updates
+        // Clean autoPay & paymentChannel query parameters from URL so it doesn't re-trigger on subsequent updates
         if (typeof window !== 'undefined') {
           const url = new URL(window.location.href)
           url.searchParams.delete('autoPay')
+          url.searchParams.delete('paymentChannel')
           window.history.replaceState({}, '', url.toString())
         }
       }
@@ -686,6 +700,7 @@ function MultipleOrderConfirmationContent() {
             isMultiPending ? totalAllPending : activePaymentOrder.total
           }
           orderCreatedAt={activePaymentOrder.createdAt}
+          initialPaymentMethod={initialPaymentChannel}
           onPaymentSuccess={() => {
             fetchOrders()
             toast.success('Semua pesanan berhasil dibayar lunas!')

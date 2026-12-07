@@ -27,7 +27,7 @@ export function IosScrollGuard() {
     const prevPathname = prevPathnameRef.current
     prevPathnameRef.current = pathname
 
-    // Abaikan initial mount & hard reload (pull-to-refresh) agar contentInset iOS tetap presisi
+    // Abaikan initial mount & hard reload (pull-to-refresh) pada jalur SPA agar contentInset iOS tetap presisi
     if (prevPathname === null || prevPathname === pathname) {
       return
     }
@@ -38,6 +38,51 @@ export function IosScrollGuard() {
       window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
     }
   }, [pathname])
+
+  // Post-reload settle guard: jika iOS Chrome/Safari pull-to-refresh selesai animasi (~450ms)
+  // namun scroll restoration browser meninggalkan halaman ter-scroll ke bawah (scrollY > 4)
+  // padahal user belum menyentuh layar, kembalikan ke atas secara halus satu kali.
+  // Tidak pernah memanggil scrollTo saat scrollY <= 0 agar tidak bentrok dengan contentInset.top iOS.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (window.location.hash) return
+
+    let isReload = false
+    try {
+      const navEntry = performance.getEntriesByType('navigation')[0] as
+        | PerformanceNavigationTiming
+        | undefined
+      isReload = navEntry?.type === 'reload'
+    } catch {}
+
+    if (!isReload) return
+
+    let userTouched = false
+    const markTouched = () => {
+      userTouched = true
+    }
+
+    window.addEventListener('touchstart', markTouched, {
+      once: true,
+      passive: true,
+    })
+    window.addEventListener('wheel', markTouched, {
+      once: true,
+      passive: true,
+    })
+
+    const settleTimer = window.setTimeout(() => {
+      if (!userTouched && window.scrollY > 4) {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+      }
+    }, 450)
+
+    return () => {
+      window.clearTimeout(settleTimer)
+      window.removeEventListener('touchstart', markTouched)
+      window.removeEventListener('wheel', markTouched)
+    }
+  }, [])
 
   return null
 }

@@ -42,6 +42,10 @@ import {
 } from '@/lib/constants/shipping'
 import { ShippingOption } from '@/lib/shipping/shipping-engine'
 import {
+  MIDTRANS_PAYMENT_CHANNELS,
+  MidtransPaymentChannel,
+} from '@/lib/constants/payment-channels'
+import {
   ShoppingCart,
   ArrowLeft,
   Copy,
@@ -51,6 +55,7 @@ import {
   ShieldCheck,
   Gift,
   CreditCard,
+  QrCode,
   MapPin,
   Lock,
   ArrowRight,
@@ -181,6 +186,8 @@ function CheckoutContent() {
   const [paymentMethod, setPaymentMethod] = useState<
     'GATEWAY' | 'MANUAL_TRANSFER'
   >('GATEWAY')
+  const [selectedPaymentChannel, setSelectedPaymentChannel] =
+    useState<MidtransPaymentChannel>('qris')
   const [termsAccepted, setTermsAccepted] = useState(true)
   const [desktopTermsWarning, setDesktopTermsWarning] = useState(false)
   const desktopTermsRef = useRef<HTMLDivElement>(null)
@@ -1045,9 +1052,11 @@ function CheckoutContent() {
         .filter(Boolean)
         .join(',')
 
-      // Trigger Custom In-House Payment Flow if payment method is GATEWAY
+      // Trigger Custom In-House Payment Flow directly with the pre-selected Midtrans payment channel
       if (paymentMethod === 'GATEWAY') {
-        router.push(`/order-confirmation/multiple?orders=${orderIds}&autoPay=1`)
+        router.push(
+          `/order-confirmation/multiple?orders=${orderIds}&autoPay=1&paymentChannel=${encodeURIComponent(selectedPaymentChannel)}`
+        )
         toast.success('Pesanan berhasil dibuat! Silakan selesaikan pembayaran.')
         return
       }
@@ -1143,6 +1152,8 @@ function CheckoutContent() {
           setSelectedVoucherStoreId={setSelectedVoucherStoreId}
           paymentMethod={paymentMethod}
           setPaymentMethod={setPaymentMethod}
+          selectedPaymentChannel={selectedPaymentChannel}
+          setSelectedPaymentChannel={setSelectedPaymentChannel}
           termsAccepted={termsAccepted}
           setTermsAccepted={setTermsAccepted}
           subtotal={subtotal}
@@ -1732,58 +1743,89 @@ function CheckoutContent() {
                   </div>
                 </div>
 
-                {/* 2. Payment Method */}
+                {/* 2. Payment Method (Pilih Kanal Midtrans Sebelum Buat Pesanan) */}
                 <div className="shadow-xs space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
                     <h2 className="flex items-center gap-2 text-sm font-bold text-slate-950 dark:text-white">
                       <CreditCard className="h-4 w-4 text-orange-400" /> Metode
                       Pembayaran
                     </h2>
-                    <span className="text-[11px] font-semibold text-slate-400">
-                      Langkah 2 dari 2
+                    <span className="rounded-full border border-orange-200/80 bg-orange-50 px-2.5 py-0.5 text-[10px] font-semibold text-orange-600 dark:border-orange-800/60 dark:bg-orange-950/40 dark:text-orange-300">
+                      Verifikasi Otomatis
                     </span>
                   </div>
 
-                  <div className="space-y-2.5">
-                    {/* Payment Gateway Otomatis (QRIS, VA, E-Wallet) */}
-                    <div className="flex items-start justify-between rounded-2xl border border-orange-300/80 bg-orange-50/20 p-4 ring-1 ring-orange-200/50 dark:border-orange-800/60 dark:bg-orange-950/20">
-                      <div className="flex items-start gap-3">
-                        <div className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-orange-400 bg-orange-400 text-white">
-                          <Check className="h-2.5 w-2.5" />
-                        </div>
-                        <div>
-                          <span className="block text-xs font-bold text-slate-950 dark:text-white">
-                            Payment Gateway Otomatis (QRIS, BCA VA, Mandiri,
-                            BNI, BRI)
-                          </span>
-                          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                            Konfirmasi instan otomatis tanpa perlu upload bukti
-                            transfer. Bayar mudah via scan QRIS atau Virtual
-                            Account bank resmi.
-                          </p>
-                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                            <span className="shadow-2xs rounded-md border border-slate-200/80 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                              QRIS
-                            </span>
-                            <span className="shadow-2xs rounded-md border border-slate-200/80 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                              BCA VA
-                            </span>
-                            <span className="shadow-2xs rounded-md border border-slate-200/80 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                              Mandiri Bill
-                            </span>
-                            <span className="shadow-2xs rounded-md border border-slate-200/80 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                              BNI VA
-                            </span>
-                            <span className="shadow-2xs rounded-md border border-slate-200/80 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                              BRI VA
-                            </span>
+                  <div
+                    role="radiogroup"
+                    aria-label="Pilih Metode Pembayaran"
+                    className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+                  >
+                    {MIDTRANS_PAYMENT_CHANNELS.map((channel) => {
+                      const isSelected = selectedPaymentChannel === channel.id
+                      return (
+                        <button
+                          key={channel.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={isSelected}
+                          onClick={() => {
+                            setPaymentMethod('GATEWAY')
+                            setSelectedPaymentChannel(channel.id)
+                          }}
+                          className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all ${
+                            channel.id === 'qris' ? 'sm:col-span-2' : ''
+                          } ${
+                            isSelected
+                              ? 'border-orange-400 bg-orange-50/35 ring-1 ring-orange-200/60 dark:border-orange-700 dark:bg-orange-950/25'
+                              : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/60 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div
+                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                                isSelected
+                                  ? 'border-orange-200 bg-white dark:border-orange-800/60 dark:bg-slate-900'
+                                  : 'border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/60'
+                              }`}
+                            >
+                              {channel.iconType === 'qris' ? (
+                                <QrCode
+                                  className={`h-5 w-5 ${channel.iconColorClass}`}
+                                />
+                              ) : (
+                                <Building2
+                                  className={`h-5 w-5 ${channel.iconColorClass}`}
+                                />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-xs font-bold text-slate-950 dark:text-white">
+                                  {channel.name}
+                                </span>
+                                {channel.badge && (
+                                  <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[9px] font-bold text-white">
+                                    {channel.badge}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                                {channel.desc}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                      <span className="shrink-0 rounded-full border border-orange-200/80 bg-orange-50 px-2.5 py-0.5 text-[10px] font-semibold text-orange-600 dark:border-orange-800/60 dark:bg-orange-950/40 dark:text-orange-300">
-                        Otomatis & Terverifikasi
-                      </span>
-                    </div>
+                          <div
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                              isSelected
+                                ? 'border-orange-500 bg-orange-500 text-white'
+                                : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'
+                            }`}
+                          >
+                            {isSelected && <Check className="h-2.5 w-2.5" />}
+                          </div>
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
               </div>

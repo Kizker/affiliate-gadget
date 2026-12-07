@@ -266,7 +266,8 @@ export function MobileCatalogView({
   }, [gadgets.length])
 
   // Proactive lazy loading jauh sebelum dasar dokumen (rootMargin 1400px + passive scroll lookahead)
-  // agar momentum scroll iOS/Android tidak pernah mentok dasar & tidak memicu browser toolbar muncul kembali.
+  // Hanya aktif setelah user benar-benar mulai scroll (scrollY > 40) agar initial mount / pull-to-refresh iOS
+  // tidak memicu mutasi tinggi DOM & lompatan scroll-anchoring saat halaman baru dimuat.
   useEffect(() => {
     if (!hasMore || loading) return
     const el = sentinelRef.current
@@ -274,7 +275,7 @@ export function MobileCatalogView({
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) {
+        if (entries[0].isIntersecting && window.scrollY > 40) {
           loadMore()
         }
       },
@@ -284,6 +285,7 @@ export function MobileCatalogView({
     observer.observe(el)
 
     const handleScrollLookahead = () => {
+      if (window.scrollY <= 40) return
       const remaining =
         document.documentElement.scrollHeight -
         (window.scrollY + window.innerHeight)

@@ -31,7 +31,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID || '',
       clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
-      allowDangerousEmailAccountLinking: true,
+      // Security: Disable automatic email linking to prevent pre-hijacking of unverified password accounts
+      allowDangerousEmailAccountLinking: false,
     }) as any,
 
     Credentials({
@@ -100,12 +101,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           throw new Error(LOGIN_ERROR_CODES.INVALID_CREDENTIALS)
         }
 
-        // 6. Check Email Verification status (temporarily bypassed for development mode)
-        // if (!user.emailVerified) {
-        //   throw new Error(LOGIN_ERROR_CODES.EMAIL_NOT_VERIFIED)
-        // }
+        // 7. Verify Password BEFORE checking isActive to prevent pre-password account-status enumeration
+        const passwordsMatch = await bcrypt.compare(password, user.password)
+        if (!passwordsMatch) {
+          await incrementLoginFailCounter(email)
+          throw new Error(LOGIN_ERROR_CODES.INVALID_CREDENTIALS)
+        }
 
-        // 7. Check Active status (admin disable check; allow pending store/mitra applicants to enter waiting page)
+        // 8. Check Active status (admin disable check; allow pending store/mitra applicants to enter waiting page)
         const isPendingStoreApplicant =
           (user.role === 'STORE_ADMIN' || user.role === 'MITRA') &&
           (user.mitraStatus === 'PENDING' ||
@@ -117,15 +120,25 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           throw new Error(LOGIN_ERROR_CODES.ACCOUNT_DISABLED)
         }
 
-        // 8. Verify Password
-        const passwordsMatch = await bcrypt.compare(password, user.password)
-        if (!passwordsMatch) {
-          await incrementLoginFailCounter(email)
-          throw new Error(LOGIN_ERROR_CODES.INVALID_CREDENTIALS)
-        }
+        // 8b. Server-Side 2FA Enforcement: Align with /api/auth/login-2fa policy
+        // Customer accounts (non-exempt) AND any account with twoFactorEnabled MUST hold a verified 2FA clearance ticket.
+        const exempt2FaRoles = [
+          'SUPER_ADMIN',
+          'ADMIN',
+          'STORE_ADMIN',
+          'STORE_SALES',
+          'FINANCE_ADMIN',
+          'CONTENT_EDITOR',
+          'AFTER_SALES',
+          'MITRA',
+          'TECHNICIAN',
+        ]
+        const isStaffOrExempt =
+          exempt2FaRoles.includes(user.role) ||
+          email.endsWith('@affiliategadget.com') ||
+          (process.env.NODE_ENV !== 'production' && email.endsWith('@test.com'))
 
-        // 8b. Server-Side 2FA Enforcement: If 2FA is active, verify clearance ticket
-        if (user.twoFactorEnabled) {
+        if (user.twoFactorEnabled || !isStaffOrExempt) {
           const { consume2FaLoginClearance } =
             await import('@/lib/two-factor-store')
           const isCleared = consume2FaLoginClearance(email)

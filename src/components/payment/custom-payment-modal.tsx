@@ -30,6 +30,7 @@ export interface CustomPaymentModalProps {
   orderNumber: string
   totalAmount: number
   orderCreatedAt?: string | Date
+  initialPaymentMethod?: CustomPaymentMethod | null
   onPaymentSuccess?: () => void
   onPaymentExpired?: () => void
 }
@@ -57,6 +58,7 @@ export function CustomPaymentModal({
   orderNumber,
   totalAmount,
   orderCreatedAt,
+  initialPaymentMethod,
   onPaymentSuccess,
   onPaymentExpired,
 }: CustomPaymentModalProps) {
@@ -74,6 +76,7 @@ export function CustomPaymentModal({
 
   const pollTimerRef = useRef<NodeJS.Timeout | null>(null)
   const userWantsToChangeRef = useRef<boolean>(false)
+  const autoChargedOrderRef = useRef<string | null>(null)
 
   const getFallbackRemainingSeconds = useCallback(() => {
     if (!orderCreatedAt) return 15 * 60
@@ -241,7 +244,68 @@ export function CustomPaymentModal({
     }
   }
 
-  // Restore active charge from server on modal open so timer and payment channel do not reset
+  const handleSelectPayment = useCallback(
+    async (method: CustomPaymentMethod) => {
+      userWantsToChangeRef.current = false
+      const remaining = calculateRemainingSeconds()
+      if (remaining <= 0) {
+        setIsExpired(true)
+        toast.error(
+          'Batas waktu pembayaran 24 jam telah berakhir. Pesanan dibatalkan.'
+        )
+        if (onPaymentExpired) onPaymentExpired()
+        return
+      }
+
+      setSelectedMethod(method)
+      setLoading(true)
+      try {
+        const res = await fetch('/api/payment/charge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId: orderId || orderNumber,
+            orderIds:
+              Array.isArray(orderIds) && orderIds.length > 0
+                ? orderIds
+                : undefined,
+            paymentType: method,
+          }),
+        })
+
+        const json = await res.json()
+        if (!res.ok || !json.data) {
+          throw new Error(json.error || 'Gagal membuat tagihan pembayaran')
+        }
+
+        setChargeData(json.data)
+        if (json.data.expiryTime) {
+          const expTime = new Date(json.data.expiryTime).getTime()
+          const rem = Math.max(0, Math.floor((expTime - Date.now()) / 1000))
+          setTimeLeft(rem)
+        } else {
+          setTimeLeft(remaining)
+        }
+      } catch (err: any) {
+        console.error('Charge error:', err)
+        toast.error(err.message || 'Gagal memproses pembayaran')
+        setSelectedMethod(null)
+      } finally {
+        setLoading(false)
+      }
+    },
+    [
+      calculateRemainingSeconds,
+      onPaymentExpired,
+      orderId,
+      orderIds,
+      orderNumber,
+    ]
+  )
+
+  // Restore active charge from server on modal open so timer and payment channel do not reset.
+  // If no active charge exists yet and user already selected a payment channel on /checkout
+  // (initialPaymentMethod), immediately charge that channel without showing the method picker again.
   useEffect(() => {
     if (!isOpen) {
       userWantsToChangeRef.current = false
@@ -289,6 +353,13 @@ export function CustomPaymentModal({
             setIsExpired(true)
           } else {
             setIsExpired(false)
+            if (
+              initialPaymentMethod &&
+              autoChargedOrderRef.current !== idToCheck
+            ) {
+              autoChargedOrderRef.current = idToCheck
+              await handleSelectPayment(initialPaymentMethod)
+            }
           }
         }
       } catch (err) {
@@ -303,7 +374,14 @@ export function CustomPaymentModal({
     return () => {
       isMounted = false
     }
-  }, [isOpen, orderId, orderNumber, getFallbackRemainingSeconds])
+  }, [
+    isOpen,
+    orderId,
+    orderNumber,
+    initialPaymentMethod,
+    getFallbackRemainingSeconds,
+    handleSelectPayment,
+  ])
 
   // Lock body scroll when modal is open
   useEffect(() => {
@@ -321,56 +399,6 @@ export function CustomPaymentModal({
   }, [isOpen])
 
   if (!isOpen) return null
-
-  const handleSelectPayment = async (method: CustomPaymentMethod) => {
-    userWantsToChangeRef.current = false
-    const remaining = calculateRemainingSeconds()
-    if (remaining <= 0) {
-      setIsExpired(true)
-      toast.error(
-        'Batas waktu pembayaran 24 jam telah berakhir. Pesanan dibatalkan.'
-      )
-      if (onPaymentExpired) onPaymentExpired()
-      return
-    }
-
-    setSelectedMethod(method)
-    setLoading(true)
-    try {
-      const res = await fetch('/api/payment/charge', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          orderId: orderId || orderNumber,
-          orderIds:
-            Array.isArray(orderIds) && orderIds.length > 0
-              ? orderIds
-              : undefined,
-          paymentType: method,
-        }),
-      })
-
-      const json = await res.json()
-      if (!res.ok || !json.data) {
-        throw new Error(json.error || 'Gagal membuat tagihan pembayaran')
-      }
-
-      setChargeData(json.data)
-      if (json.data.expiryTime) {
-        const expTime = new Date(json.data.expiryTime).getTime()
-        const rem = Math.max(0, Math.floor((expTime - Date.now()) / 1000))
-        setTimeLeft(rem)
-      } else {
-        setTimeLeft(remaining)
-      }
-    } catch (err: any) {
-      console.error('Charge error:', err)
-      toast.error(err.message || 'Gagal memproses pembayaran')
-      setSelectedMethod(null)
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const handleCopy = (text: string, label: string) => {
     navigator.clipboard.writeText(text)

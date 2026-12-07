@@ -43,30 +43,33 @@ export async function POST(request: NextRequest) {
 
       const email = parsed.data.email.toLowerCase().trim()
 
+      // Mask email deterministically for all responses (anti-enumeration)
+      const atIndex = email.indexOf('@')
+      const namePart = atIndex > 0 ? email.slice(0, atIndex) : email
+      const domainPart = atIndex > 0 ? email.slice(atIndex) : ''
+      const maskedName =
+        namePart.length <= 2
+          ? namePart + '***'
+          : `${namePart.slice(0, 2)}${'*'.repeat(Math.max(1, namePart.length - 3))}${namePart.slice(-1)}`
+      const maskedEmail = `${maskedName}${domainPart}`
+
+      const genericSuccessMessage =
+        'Jika alamat email terdaftar dan aktif, kode OTP 6-digit telah dikirimkan ke email Anda.'
+
       const user = await db.user.findUnique({
         where: { email },
         select: { id: true, email: true, name: true, isActive: true },
       })
 
-      if (!user) {
-        // Anti-Enumeration: Jangan bocorkan keberadaan email ke publik
+      if (!user || !user.isActive) {
+        // Anti-Enumeration: Return identical 200 status, maskedEmail, and message for nonexistent or inactive accounts
         return NextResponse.json({
           success: true,
-          message:
-            'Jika alamat email terdaftar, kode OTP verifikasi telah dikirimkan ke email Anda.',
-          maskedEmail: email,
+          message: genericSuccessMessage,
+          maskedEmail,
           expiresInSeconds: 300,
           cooldownSeconds: 60,
         })
-      }
-
-      if (!user.isActive) {
-        return NextResponse.json(
-          {
-            error: 'Akun Anda dinonaktifkan. Silakan hubungi layanan bantuan.',
-          },
-          { status: 403 }
-        )
       }
 
       const dispatchResult = await dispatchOtp({
@@ -80,27 +83,15 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             error:
-              dispatchResult.errorMessage ||
-              'Gagal mengirim kode OTP ke email Anda via Resend. Silakan coba lagi.',
+              'Gagal memproses permintaan pengiriman kode OTP. Silakan coba lagi.',
           },
           { status: 500 }
         )
       }
 
-      // Mask email for privacy display (e.g., cu****r@test.com)
-      const atIndex = user.email.indexOf('@')
-      const namePart = user.email.slice(0, atIndex)
-      const domainPart = user.email.slice(atIndex)
-      const maskedName =
-        namePart.length <= 2
-          ? namePart + '***'
-          : `${namePart.slice(0, 2)}${'*'.repeat(Math.max(1, namePart.length - 3))}${namePart.slice(-1)}`
-      const maskedEmail = `${maskedName}${domainPart}`
-
       return NextResponse.json({
         success: true,
-        message:
-          'Kode OTP 6-digit berhasil dikirimkan ke email Anda melalui Resend.',
+        message: genericSuccessMessage,
         maskedEmail,
         expiresInSeconds: 300,
         cooldownSeconds: 60,

@@ -38,8 +38,10 @@ describe('Chat Bantuan CS Superadmin & Bantuan Store Admin', () => {
   it('memvalidasi admin chat rooms route menyertakan room CS untuk Superadmin dan Store Admin', () => {
     const content = fs.readFileSync(adminRoomsRoutePath, 'utf-8')
     expect(content).toContain('isStoreHelpToSuperAdmin')
-    expect(content).toContain('{ customerId: session.user.id, storeId: null }')
-    expect(content).toContain('{ storeId: null }')
+    expect(content).toContain('superAdminCsHelpWhere')
+    expect(content).toContain('customerId: session.user.id')
+    expect(content).toContain('storeId: null')
+    expect(content).toContain("role: 'SUPER_ADMIN'")
   })
 
   it('memvalidasi pengiriman pesan chat admin mengizinkan Superadmin dan pemohon bantuan', () => {

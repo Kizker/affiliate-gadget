@@ -483,7 +483,9 @@ function AdminChatContent() {
           curr?.isStoreHelpToSuperAdmin ||
           (curr?.customerId === currentUserId &&
             curr?.storeId === null &&
-            curr?.claimedById !== currentUserId)
+            curr?.claimedById !== currentUserId &&
+            (curr?.claimedById === null ||
+              curr?.claimedBy?.role === 'SUPER_ADMIN'))
         if (!isCurrentHelp) return curr
 
         const firstCustomerRoom = rooms.find(
@@ -492,7 +494,8 @@ function AdminChatContent() {
             !(
               r.customerId === currentUserId &&
               r.storeId === null &&
-              r.claimedById !== currentUserId
+              r.claimedById !== currentUserId &&
+              (r.claimedById === null || r.claimedBy?.role === 'SUPER_ADMIN')
             )
         )
         return firstCustomerRoom || null

@@ -5,6 +5,7 @@ import ExcelJS from 'exceljs'
 import {
   getColumnFormatAndAlignment,
   CURRENCY_FORMAT,
+  sanitizeSpreadsheetCell,
 } from '@/lib/reports-export-format'
 import { getStoreWithdrawals } from '@/lib/store-withdrawal-store'
 import { resolveOrderItemCostPrice } from '@/lib/order-return-utils'
@@ -806,9 +807,13 @@ export async function GET(request: NextRequest) {
     }
     headerRow.height = 28
 
-    // Add data rows
+    // Add data rows (neutralize spreadsheet formula injection on string cells while preserving numbers)
     rows.forEach((row) => {
-      worksheet.addRow(row)
+      worksheet.addRow(
+        row.map((cell) =>
+          typeof cell === 'number' ? cell : sanitizeSpreadsheetCell(cell)
+        )
+      )
     })
 
     // Style each data row & cell with custom currency/number formats
