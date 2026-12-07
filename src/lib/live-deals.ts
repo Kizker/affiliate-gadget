@@ -65,7 +65,11 @@ function saveDeals() {
   try {
     ensureDataDirectory()
     const arr = Array.from(dealsCache.values())
-    fs.writeFileSync(DEALS_FILE, JSON.stringify(arr, null, 2), 'utf-8')
+    const payload = JSON.stringify(arr, null, 2)
+    // Atomic write-temp-and-rename prevents corrupted JSON during concurrent writes
+    const tmpFile = `${DEALS_FILE}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`
+    fs.writeFileSync(tmpFile, payload, 'utf-8')
+    fs.renameSync(tmpFile, DEALS_FILE)
   } catch (err) {
     console.error('[LiveDeals] Error saving deals to file:', err)
   }

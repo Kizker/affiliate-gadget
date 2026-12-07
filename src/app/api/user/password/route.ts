@@ -161,10 +161,13 @@ export async function POST(request: NextRequest) {
     // Hash new password
     const hashedPassword = await bcrypt.hash(newPassword, 12)
 
-    // Update password in DB
+    // Update password in DB & increment tokenVersion to revoke all existing JWT sessions immediately
     await prisma.user.update({
       where: { id: session.user.id },
-      data: { password: hashedPassword },
+      data: {
+        password: hashedPassword,
+        tokenVersion: { increment: 1 },
+      },
     })
 
     return NextResponse.json({

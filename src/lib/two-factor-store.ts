@@ -113,7 +113,7 @@ function saveData(data: TwoFactorData) {
   cachedData = data
   const dataFile = getStorageFile()
   try {
-    const tempFile = `${dataFile}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`
+    const tempFile = `${dataFile}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`
     fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), 'utf-8')
     fs.renameSync(tempFile, dataFile)
   } catch {

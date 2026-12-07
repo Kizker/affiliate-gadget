@@ -1,8 +1,7 @@
 import { db } from '@/lib/db'
 import SparepartClientPage from './sparepart-client'
 
-// Enable ISR - revalidate every 60 seconds for fresh data
-export const revalidate = 60
+export const dynamic = 'force-dynamic'
 
 // Fetch initial data on the server
 async function getInitialProducts() {

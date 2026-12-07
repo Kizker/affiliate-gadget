@@ -26,6 +26,7 @@ model User {
   province                         String?
   postalCode                       String?
   isActive                         Boolean                  @default(true)
+  tokenVersion                     Int                      @default(0)
   mitraStatus                      MitraStatus?
   storeId                          String?
   createdAt                        DateTime                 @default(now())

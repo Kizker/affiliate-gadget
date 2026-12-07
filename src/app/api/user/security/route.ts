@@ -462,6 +462,14 @@ export async function DELETE(req: NextRequest) {
       })
       .catch(() => {})
 
+    // Increment tokenVersion so revoked device JWTs are immediately invalidated
+    await prisma.user
+      .update({
+        where: { id: user.id },
+        data: { tokenVersion: { increment: 1 } },
+      })
+      .catch(() => {})
+
     return NextResponse.json({
       success: true,
       message: 'Semua perangkat lain telah berhasil dikeluarkan dari akun',

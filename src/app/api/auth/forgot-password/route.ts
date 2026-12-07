@@ -196,14 +196,15 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      // Hash password baru dengan Bcrypt (salt round 10)
-      const hashedPassword = await bcrypt.hash(newPassword, 10)
+      // Hash password baru dengan Bcrypt (cost 12)
+      const hashedPassword = await bcrypt.hash(newPassword, 12)
 
-      // Update password pengguna
+      // Update password pengguna & increment tokenVersion untuk memutus semua sesi JWT lama
       await db.user.update({
         where: { email },
         data: {
           password: hashedPassword,
+          tokenVersion: { increment: 1 },
         },
       })
 

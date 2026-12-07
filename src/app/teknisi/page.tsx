@@ -3,8 +3,7 @@ import TeknisiClientPage from './teknisi-client'
 import { Suspense } from 'react'
 import { Loader2 } from 'lucide-react'
 
-// Enable ISR - revalidate every 60 seconds for fresh data
-export const revalidate = 60
+export const dynamic = 'force-dynamic'
 
 // Fetch initial data on the server
 async function getInitialTechnicians() {

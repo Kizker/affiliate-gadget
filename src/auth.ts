@@ -174,6 +174,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           storeSlug: (user as any).store?.slug || null,
           mitraStatus: user.mitraStatus,
           isTechnician: !!user.technician,
+          tokenVersion: (user as any).tokenVersion ?? 0,
         }
       },
     }),
@@ -279,9 +280,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.isTechnician = (user as any).isTechnician || false
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         token.mitraStatus = (user as any).mitraStatus || null
+        token.tokenVersion =
+          typeof (user as any).tokenVersion === 'number'
+            ? (user as any).tokenVersion
+            : 0
       }
 
-      // Always sync role, storeId, and mitraStatus from database so Superadmin role/status updates apply immediately
+      // Always sync role, storeId, mitraStatus, and tokenVersion from database so Superadmin role/status updates and password/session revocations apply immediately
       if (token.id) {
         try {
           const dbUser = await prisma.user.findUnique({
@@ -291,6 +296,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               storeId: true,
               mitraStatus: true,
               isActive: true,
+              tokenVersion: true,
               store: { select: { slug: true } },
             },
           })
@@ -305,6 +311,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               !dbUser.storeId
 
             if (dbUser.isActive === false && !isPendingApplicant) {
+              return null
+            }
+
+            // Security: Immediately invalidate JWT if password changed or sessions revoked (tokenVersion incremented)
+            const dbTokenVersion = dbUser.tokenVersion ?? 0
+            if (typeof token.tokenVersion !== 'number') {
+              token.tokenVersion = dbTokenVersion
+            } else if (token.tokenVersion !== dbTokenVersion) {
               return null
             }
 

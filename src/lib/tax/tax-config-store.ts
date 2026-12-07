@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import crypto from 'crypto'
 
 export type TaxTypeId =
   | 'PPH22_ECOMMERCE'
@@ -266,7 +267,7 @@ export function saveTaxConfigData(
   const updatedWithdrawals = [...current.withdrawals]
   if (updates.newWithdrawal) {
     const timestamp = Date.now()
-    const randomHex = Math.random().toString(36).substring(2, 6).toUpperCase()
+    const randomHex = crypto.randomBytes(3).toString('hex').toUpperCase()
     const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '')
     const refNumber = `TAX-WD-${dateStr}-${randomHex}`
 
@@ -301,7 +302,11 @@ export function saveTaxConfigData(
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true })
     }
-    fs.writeFileSync(TAX_STORE_FILE, JSON.stringify(nextData, null, 2), 'utf-8')
+    const payload = JSON.stringify(nextData, null, 2)
+    // Atomic write-temp-and-rename prevents corrupted JSON during concurrent writes
+    const tmpFile = `${TAX_STORE_FILE}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`
+    fs.writeFileSync(tmpFile, payload, 'utf-8')
+    fs.renameSync(tmpFile, TAX_STORE_FILE)
   } catch (err) {
     console.warn('[TaxConfigStore] Warning writing tax config file:', err)
   }

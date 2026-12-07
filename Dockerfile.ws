@@ -13,9 +13,17 @@ ENV PATH="$PNPM_HOME:$PATH"
 RUN apk add --no-cache libc6-compat openssl curl
 RUN corepack enable && corepack prepare pnpm@10.16.0 --activate
 
-# Copy dependency manifests and prisma schema
-COPY package.json pnpm-lock.yaml* ./
-COPY prisma ./prisma/
+# Create non-root user BEFORE copying/installing to avoid slow overlayfs `chown -R` over node_modules
+RUN addgroup --system --gid 1001 nodejs && \
+    adduser --system --uid 1001 wsuser && \
+    mkdir -p /app /pnpm && \
+    chown -R wsuser:nodejs /app /pnpm
+
+USER wsuser
+
+# Copy dependency manifests and prisma schema with ownership
+COPY --chown=wsuser:nodejs package.json pnpm-lock.yaml* ./
+COPY --chown=wsuser:nodejs prisma ./prisma/
 
 # Install dependencies needed by ws-server (including tsx and @prisma/client)
 RUN pnpm install --frozen-lockfile
@@ -24,15 +32,8 @@ RUN pnpm install --frozen-lockfile
 RUN pnpm db:generate
 
 # Copy TypeScript config and ws-server source code
-COPY tsconfig.json ./
-COPY ws-server ./ws-server
-
-# Create non-root user for container security
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 wsuser
-RUN chown -R wsuser:nodejs /app
-
-USER wsuser
+COPY --chown=wsuser:nodejs tsconfig.json ./
+COPY --chown=wsuser:nodejs ws-server ./ws-server
 
 ENV NODE_ENV=production
 ENV WS_PORT=3001

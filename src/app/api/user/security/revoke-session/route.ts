@@ -22,11 +22,15 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    // Invalidate sessions di database (jika Session model digunakan)
+    // Invalidate sessions di database & increment tokenVersion untuk memutus semua JWT aktif seketika
     await db.session.deleteMany({
       where: {
         userId: targetUserId,
       },
+    })
+    await db.user.update({
+      where: { id: targetUserId },
+      data: { tokenVersion: { increment: 1 } },
     })
 
     return NextResponse.json({
