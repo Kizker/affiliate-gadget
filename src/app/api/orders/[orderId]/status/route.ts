@@ -68,9 +68,19 @@ export async function PATCH(
       }
     }
 
-    // Handle setting final price on service items
+    // Handle setting final price on service items (Security: ONLY allowed while PENDING_PAYMENT!)
     if (finalPrice !== undefined && typeof finalPrice === 'number') {
-      if (!Number.isFinite(finalPrice) || finalPrice < 0) {
+      if (order.status !== 'PENDING_PAYMENT') {
+        return NextResponse.json(
+          { error: 'Harga final hanya dapat diubah sebelum pesanan dibayar' },
+          { status: 400 }
+        )
+      }
+      if (
+        !Number.isFinite(finalPrice) ||
+        finalPrice < 0 ||
+        finalPrice > 1_000_000_000
+      ) {
         return NextResponse.json(
           { error: 'Harga final harus berupa angka positif yang valid' },
           { status: 400 }
@@ -152,10 +162,38 @@ export async function PATCH(
         )
       }
 
-      // Security: Prevent STORE_ADMIN / STORE_SALES from self-completing orders to prematurely release escrow balance
+      // Security: Prevent non-Superadmin from resurrecting CANCELLED/RETURNED orders or downgrading COMPLETED orders
+      if (
+        (order.status === 'CANCELLED' || order.status === 'RETURNED') &&
+        status !== order.status &&
+        user.role !== 'SUPER_ADMIN'
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              'Pesanan yang sudah dibatalkan atau diretur tidak dapat diubah statusnya lagi',
+          },
+          { status: 400 }
+        )
+      }
+
+      if (
+        order.status === 'COMPLETED' &&
+        status === 'PENDING_PAYMENT' &&
+        user.role !== 'SUPER_ADMIN'
+      ) {
+        return NextResponse.json(
+          { error: 'Pesanan selesai tidak dapat dikembalikan ke belum bayar' },
+          { status: 400 }
+        )
+      }
+
+      // Security: Prevent STORE_ADMIN / STORE_SALES / TECHNICIAN from self-completing orders to prematurely release escrow balance
       if (
         status === 'COMPLETED' &&
-        (user.role === 'STORE_ADMIN' || user.role === 'STORE_SALES')
+        (user.role === 'STORE_ADMIN' ||
+          user.role === 'STORE_SALES' ||
+          user.role === 'TECHNICIAN')
       ) {
         return NextResponse.json(
           {

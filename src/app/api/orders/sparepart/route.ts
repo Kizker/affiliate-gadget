@@ -21,9 +21,10 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    if (quantity < 1) {
+    const parsedQty = Number(quantity)
+    if (!Number.isInteger(parsedQty) || parsedQty < 1 || parsedQty > 100) {
       return NextResponse.json(
-        { error: 'Quantity must be at least 1' },
+        { error: 'Quantity must be an integer between 1 and 100' },
         { status: 400 }
       )
     }
@@ -47,7 +48,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Check stock
-    if (product.stock < quantity) {
+    if (product.stock < parsedQty) {
       return NextResponse.json(
         { error: `Insufficient stock. Available: ${product.stock}` },
         { status: 400 }
@@ -55,18 +56,25 @@ export async function POST(req: NextRequest) {
     }
 
     // Calculate total
-    const totalPrice = product.price * quantity
+    const totalPrice = product.price * parsedQty
 
-    // Generate order number (SP-YYYYMMDD-XXXX)
+    // Generate high-entropy order number (SP-YYYYMMDD-XXXXXXXX)
     const now = new Date()
     const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '')
-    const randomNum = Math.floor(Math.random() * 10000)
-      .toString()
-      .padStart(4, '0')
-    const orderNumber = `SP-${dateStr}-${randomNum}`
+    const cryptoMod = await import('crypto')
+    const randomHex = cryptoMod.randomBytes(4).toString('hex').toUpperCase()
+    const orderNumber = `SP-${dateStr}-${randomHex}`
 
-    // Create order with transaction
+    // Create order with atomic stock guard
     const order = await prisma.$transaction(async (tx) => {
+      const stockUpdate = await tx.product.updateMany({
+        where: { id: productId, isActive: true, stock: { gte: parsedQty } },
+        data: { stock: { decrement: parsedQty } },
+      })
+      if (stockUpdate.count === 0) {
+        throw new Error('INSUFFICIENT_STOCK')
+      }
+
       // Create order
       const newOrder = await tx.order.create({
         data: {
@@ -82,9 +90,16 @@ export async function POST(req: NextRequest) {
             create: {
               type: 'PRODUCT',
               productId: product.id,
-              quantity,
+              quantity: parsedQty,
               price: product.price,
-              subtotal: product.price * quantity,
+              subtotal: product.price * parsedQty,
+            },
+          },
+          payment: {
+            create: {
+              method: 'MIDTRANS',
+              amount: totalPrice,
+              status: 'PENDING',
             },
           },
         },
@@ -97,20 +112,11 @@ export async function POST(req: NextRequest) {
         },
       })
 
-      // Reduce product stock
-      await tx.product.update({
-        where: { id: productId },
-        data: {
-          stock: {
-            decrement: quantity,
-          },
-        },
-      })
-
       // Create admin chat room for this order
       await tx.adminChatRoom.create({
         data: {
           customerId: user.id,
+          storeId: product.storeId || null,
           orderId: newOrder.id,
         },
       })

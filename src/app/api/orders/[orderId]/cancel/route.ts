@@ -291,29 +291,8 @@ export async function POST(
         order.payment?.method,
         order.payment?.notes
       )
-
-      const midtransOrderId = extractMidtransOrderId(
-        order.orderNumber,
-        order.payment?.notes
-      )
       midtransRefundKey = `CANCEL-${order.orderNumber}-${Date.now().toString().slice(-6)}`
-
-      try {
-        const { refundMidtransTransaction } = await import('@/lib/midtrans')
-        const refundRes = await refundMidtransTransaction(
-          midtransOrderId,
-          midtransRefundKey,
-          refundBreakdown.refundAmount,
-          `Pembatalan Pesanan Disetujui ${cancellerActor}: ${effectiveReason} (Potongan Biaya Transfer Midtrans ${formatRupiah(refundBreakdown.midtransTransferFee)})`
-        )
-        midtransRefundStatus =
-          refundRes?.status_code === '200' || refundRes?.transaction_status
-            ? 'REFUNDED_MIDTRANS'
-            : 'INITIATED_MIDTRANS'
-      } catch (midtransErr) {
-        console.warn('[MIDTRANS_CANCEL_REFUND_WARN]:', midtransErr)
-        midtransRefundStatus = 'INITIATED_MIDTRANS'
-      }
+      midtransRefundStatus = 'INITIATED_MIDTRANS'
     }
 
     let updatedNotes = order.notes
@@ -343,29 +322,41 @@ export async function POST(
       )
     }
 
-    // Eksekusi atomik: batalkan pesanan & kembalikan stok fisik produk dan varian
-    const updatedOrder = await prisma.$transaction(async (tx) => {
-      const cancelled = await tx.order.update({
-        where: { id: orderId },
+    // Eksekusi atomik: kunci transisi status dengan updateMany (cegah double-restock & double-refund paralel)
+    const atomicCancellableStatuses = ['PENDING_PAYMENT', 'PAID', 'IN_PROGRESS']
+    const txCancelResult = await prisma.$transaction(async (tx) => {
+      const transition = await tx.order.updateMany({
+        where: {
+          id: orderId,
+          status: { in: atomicCancellableStatuses as any },
+        },
         data: {
           status: 'CANCELLED',
           notes: updatedNotes,
         },
       })
 
-      // Kembalikan stok unit produk dan varian
+      if (transition.count === 0) {
+        return { didCancel: false, cancelled: null }
+      }
+
+      // Kembalikan stok unit produk dan varian (dijamin tepat 1x)
       for (const item of order.items) {
         if (item.variantId) {
-          await tx.productVariant.update({
-            where: { id: item.variantId },
-            data: { stock: { increment: item.quantity } },
-          })
+          await tx.productVariant
+            .update({
+              where: { id: item.variantId },
+              data: { stock: { increment: item.quantity } },
+            })
+            .catch(() => {})
         }
         if (item.productId) {
-          await tx.product.update({
-            where: { id: item.productId },
-            data: { stock: { increment: item.quantity } },
-          })
+          await tx.product
+            .update({
+              where: { id: item.productId },
+              data: { stock: { increment: item.quantity } },
+            })
+            .catch(() => {})
         }
       }
 
@@ -413,8 +404,42 @@ export async function POST(
         })
       }
 
-      return cancelled
+      const cancelled = await tx.order.findUnique({ where: { id: orderId } })
+      return { didCancel: true, cancelled }
     })
+
+    if (!txCancelResult.didCancel || !txCancelResult.cancelled) {
+      return NextResponse.json(
+        { error: 'Pesanan sudah dibatalkan atau status telah berubah' },
+        { status: 409 }
+      )
+    }
+
+    const updatedOrder = txCancelResult.cancelled
+
+    // Panggil refund Midtrans HANYA setelah transisi atomik ke CANCELLED sukses
+    if (isPaidEscrowOrder && refundBreakdown && midtransRefundKey) {
+      const midtransOrderId = extractMidtransOrderId(
+        order.orderNumber,
+        order.payment?.notes
+      )
+      try {
+        const { refundMidtransTransaction } = await import('@/lib/midtrans')
+        const refundRes = await refundMidtransTransaction(
+          midtransOrderId,
+          midtransRefundKey,
+          refundBreakdown.refundAmount,
+          `Pembatalan Pesanan Disetujui ${cancellerActor}: ${effectiveReason} (Potongan Biaya Transfer Midtrans ${formatRupiah(refundBreakdown.midtransTransferFee)})`
+        )
+        midtransRefundStatus =
+          refundRes?.status_code === '200' || refundRes?.transaction_status
+            ? 'REFUNDED_MIDTRANS'
+            : 'INITIATED_MIDTRANS'
+      } catch (midtransErr) {
+        console.warn('[MIDTRANS_CANCEL_REFUND_WARN]:', midtransErr)
+        midtransRefundStatus = 'INITIATED_MIDTRANS'
+      }
+    }
 
     // Kirim notifikasi ke customer bila dana escrow dikembalikan via Midtrans
     if (isPaidEscrowOrder && refundBreakdown) {

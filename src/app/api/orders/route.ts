@@ -44,30 +44,41 @@ export async function GET() {
               if (isPaid) {
                 const siblings = await prisma.order.findMany({
                   where: {
+                    userId: session.user.id,
                     payment: { notes: { contains: parsedId } },
                     status: 'PENDING_PAYMENT',
                   },
                   include: { payment: true },
                 })
                 const listToUpdate = siblings.length > 0 ? siblings : [ord]
-                await prisma.$transaction(async (dbTx) => {
-                  for (const s of listToUpdate) {
-                    await dbTx.order.update({
-                      where: { id: s.id },
-                      data: { status: 'PAID', updatedAt: new Date() },
-                    })
-                    if (s.payment) {
-                      await dbTx.payment.update({
-                        where: { id: s.payment.id },
-                        data: {
-                          status: 'VERIFIED',
-                          notes: `Midtrans Settlement - TxID: ${tx.transaction_id}`,
-                          updatedAt: new Date(),
-                        },
+                const expectedTotal = listToUpdate.reduce(
+                  (sum, s) => sum + Math.round(Number(s.total) || 0),
+                  0
+                )
+                const paidGrossAmount = Math.round(
+                  Number(tx?.gross_amount) || 0
+                )
+                // Security: Verify gross_amount matches expected total before marking PAID
+                if (paidGrossAmount >= expectedTotal && expectedTotal > 0) {
+                  await prisma.$transaction(async (dbTx) => {
+                    for (const s of listToUpdate) {
+                      const upd = await dbTx.order.updateMany({
+                        where: { id: s.id, status: 'PENDING_PAYMENT' },
+                        data: { status: 'PAID', updatedAt: new Date() },
                       })
+                      if (upd.count > 0 && s.payment) {
+                        await dbTx.payment.update({
+                          where: { id: s.payment.id },
+                          data: {
+                            status: 'VERIFIED',
+                            notes: `Midtrans Settlement - TxID: ${tx.transaction_id}`,
+                            updatedAt: new Date(),
+                          },
+                        })
+                      }
                     }
-                  }
-                })
+                  })
+                }
               }
             } catch (_) {}
           }

@@ -37,13 +37,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ received: true })
     }
 
+    const trackingLookup = courier?.waybill_id || courier?.tracking_id
+    const orderWhereOr: any[] = [{ id: order_id }, { orderNumber: order_id }]
+    if (typeof trackingLookup === 'string' && trackingLookup.trim()) {
+      orderWhereOr.push({ trackingNumber: trackingLookup.trim() })
+    }
+
     const order = await prisma.order.findFirst({
       where: {
-        OR: [
-          { id: order_id },
-          { orderNumber: order_id },
-          { trackingNumber: courier?.waybill_id || courier?.tracking_id },
-        ],
+        OR: orderWhereOr,
       },
       include: {
         user: true,
@@ -51,10 +53,21 @@ export async function POST(request: NextRequest) {
     })
 
     if (order) {
+      // Security: Never allow shipping webhook to mutate unpaid (PENDING_PAYMENT) or terminal (CANCELLED, RETURNED, COMPLETED) orders!
+      const shippableStatuses = ['PAID', 'IN_PROGRESS', 'SHIPPED', 'COMPLAINED']
+      if (!shippableStatuses.includes(order.status)) {
+        return NextResponse.json({
+          received: true,
+          ignored: true,
+          reason: 'Order status is not eligible for shipping webhook updates',
+        })
+      }
+
       let nextStatus = order.status
       let statusLabel = ''
 
       if (status === 'delivered') {
+        // Security: Only transition to COMPLETED if order was already PAID/IN_PROGRESS/SHIPPED
         nextStatus = 'COMPLETED'
         statusLabel = 'Paket telah diterima oleh customer'
 

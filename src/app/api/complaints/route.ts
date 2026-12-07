@@ -49,10 +49,28 @@ export async function GET(request: NextRequest) {
           userId: session.user.id,
         },
       }
-    } else if (session.user.role === 'ADMIN') {
-      // Platform Admin sees platform complaints
+    } else if (session.user.role === 'AFTER_SALES') {
+      const groups = await prisma.storeGroup.findMany({
+        where: { afterSalesUserId: session.user.id },
+        include: { stores: { select: { id: true } } },
+      })
+      const storeIds = Array.from(
+        new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
+      )
+      if (storeIds.length === 0) {
+        where.id = '__NO_STORES_ASSIGNED__'
+      } else {
+        where.order = { storeId: { in: storeIds } }
+      }
+    } else if (
+      session.user.role === 'ADMIN' ||
+      session.user.role === 'SUPER_ADMIN'
+    ) {
+      // Platform Admin and Superadmin see all complaints
+    } else {
+      // Deny by default (blocks MITRA, FINANCE_ADMIN, CONTENT_EDITOR, etc.)
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
-    // SUPER_ADMIN sees all complaints (no filter)
 
     if (status) {
       where.status = status

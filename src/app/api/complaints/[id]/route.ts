@@ -189,6 +189,13 @@ export async function PATCH(
     const updateData: any = {}
 
     if (status) {
+      const allowedStatuses = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'REJECTED']
+      if (!allowedStatuses.includes(String(status))) {
+        return NextResponse.json(
+          { error: 'Status komplain tidak valid' },
+          { status: 400 }
+        )
+      }
       updateData.status = status
 
       // Auto-assign if taking over
@@ -220,10 +227,10 @@ export async function PATCH(
       },
     })
 
-    // If complaint is resolved/rejected, update order status back to COMPLETED
+    // Security: Only revert order status back to COMPLETED if it is currently COMPLAINED (never overwrite CANCELLED/RETURNED/PENDING_PAYMENT!)
     if (status === 'RESOLVED' || status === 'REJECTED') {
-      await prisma.order.update({
-        where: { id: complaint.orderId },
+      await prisma.order.updateMany({
+        where: { id: complaint.orderId, status: 'COMPLAINED' },
         data: { status: 'COMPLETED' },
       })
 

@@ -278,7 +278,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error: 'Internal server error processing webhook',
-        details: error.message,
       },
       { status: 500 }
     )

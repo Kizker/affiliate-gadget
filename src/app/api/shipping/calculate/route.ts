@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { auth } from '@/auth'
 import prisma from '@/lib/db'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import {
@@ -138,32 +139,35 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2. Resolve Customer Destination Location
+    // 2. Resolve Customer Destination Location (Security: Enforce auth + ownership on addressId to prevent address IDOR)
     if (addressId) {
-      const address = await prisma.userAddress.findUnique({
-        where: { id: addressId },
-        select: {
-          id: true,
-          recipientName: true,
-          city: true,
-          province: true,
-          district: true,
-          postalCode: true,
-          fullAddress: true,
-          latitude: true,
-          longitude: true,
-        },
-      })
+      const session = await auth()
+      if (session?.user?.id) {
+        const address = await prisma.userAddress.findFirst({
+          where: { id: addressId, userId: session.user.id },
+          select: {
+            id: true,
+            recipientName: true,
+            city: true,
+            province: true,
+            district: true,
+            postalCode: true,
+            fullAddress: true,
+            latitude: true,
+            longitude: true,
+          },
+        })
 
-      if (address) {
-        destLocation = {
-          latitude: address.latitude,
-          longitude: address.longitude,
-          city: address.city,
-          province: address.province,
-          district: address.district,
-          postalCode: address.postalCode,
-          fullAddress: address.fullAddress,
+        if (address) {
+          destLocation = {
+            latitude: address.latitude,
+            longitude: address.longitude,
+            city: address.city,
+            province: address.province,
+            district: address.district,
+            postalCode: address.postalCode,
+            fullAddress: address.fullAddress,
+          }
         }
       }
     }

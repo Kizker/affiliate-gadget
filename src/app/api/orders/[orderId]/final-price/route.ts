@@ -29,9 +29,14 @@ export async function PATCH(
     const { orderId } = await params
     const { finalPrice } = await request.json()
 
-    if (typeof finalPrice !== 'number' || finalPrice < 0) {
+    if (
+      typeof finalPrice !== 'number' ||
+      !Number.isFinite(finalPrice) ||
+      finalPrice < 0 ||
+      finalPrice > 1_000_000_000
+    ) {
       return NextResponse.json(
-        { error: 'Final price must be a valid positive number' },
+        { error: 'Final price must be a valid positive finite number' },
         { status: 400 }
       )
     }

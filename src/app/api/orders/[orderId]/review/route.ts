@@ -56,11 +56,20 @@ export async function POST(
     const productId = firstProductItem?.productId || null
     const variantName = firstProductItem?.variantName || null
 
+    const isSafeMediaUrl = (u: unknown): u is string =>
+      typeof u === 'string' &&
+      (u.trim().startsWith('/uploads/') || u.trim().startsWith('https://'))
     const sanitizedImages = Array.isArray(images)
-      ? images.filter((img) => typeof img === 'string')
+      ? images
+          .filter(isSafeMediaUrl)
+          .map((u) => u.trim())
+          .slice(0, 10)
       : []
     const sanitizedVideos = Array.isArray(videos)
-      ? videos.filter((vid) => typeof vid === 'string')
+      ? videos
+          .filter(isSafeMediaUrl)
+          .map((u) => u.trim())
+          .slice(0, 3)
       : []
 
     // Check if review already exists

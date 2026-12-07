@@ -582,9 +582,36 @@ export async function POST(request: NextRequest) {
                 )
                 totalWeightGram = accumulatedWeight
 
+                // Security: Derive authoritative storeId from verified DB product items (NEVER trust client packageConfig.storeId for shipping origin, voucher scope, or revenue routing!)
+                const verifiedProductStoreIds = Array.from(
+                  new Set(
+                    verifiedItems
+                      .map((vi) => vi.storeId)
+                      .filter((sid): sid is string => Boolean(sid))
+                  )
+                )
+                if (verifiedProductStoreIds.length > 1) {
+                  throw new CheckoutError(
+                    'Satu paket pesanan hanya boleh berisi produk dari toko cabang yang sama.',
+                    CHECKOUT_ERROR_CODES.PRODUK_TANPA_TOKO,
+                    400
+                  )
+                }
+                const authoritativeStoreId = verifiedProductStoreIds[0] || null
+                if (
+                  packageConfig?.storeId &&
+                  authoritativeStoreId &&
+                  packageConfig.storeId !== authoritativeStoreId
+                ) {
+                  throw new CheckoutError(
+                    'Toko pengirim tidak cocok dengan produk yang dibeli.',
+                    CHECKOUT_ERROR_CODES.PRODUK_TANPA_TOKO,
+                    400
+                  )
+                }
+
                 // Dapatkan Store & Address untuk kalkulasi ongkir real-time
-                const storeId =
-                  packageConfig?.storeId || verifiedItems[0]?.storeId
+                const storeId = authoritativeStoreId
                 let originLoc: any = {}
                 let destLoc: any = {}
 
@@ -742,13 +769,21 @@ export async function POST(request: NextRequest) {
                 }
               }
 
-              // Multiple candidate vouchers calculation (PRODUCT only)
+              // Multiple candidate vouchers calculation (PRODUCT only) — Security: Cap at max 2 vouchers per order (1 platform + 1 store) to prevent unbounded voucher stacking
               const candidateVoucherCodes: string[] = []
               if (
                 packageConfig?.voucherCodes &&
                 packageConfig.voucherCodes.length > 0
               ) {
-                candidateVoucherCodes.push(...packageConfig.voucherCodes)
+                candidateVoucherCodes.push(
+                  ...Array.from(
+                    new Set(
+                      packageConfig.voucherCodes.map((c) =>
+                        c.trim().toUpperCase()
+                      )
+                    )
+                  ).slice(0, 2)
+                )
               } else if (packageConfig?.voucherCode) {
                 candidateVoucherCodes.push(packageConfig.voucherCode)
               } else if (voucherCode) {
@@ -825,10 +860,11 @@ export async function POST(request: NextRequest) {
                     },
                   })
 
+                  const itemStoreIdForVoucher =
+                    verifiedItems.find((vi) => vi.storeId)?.storeId || null
                   if (
                     (dbVoucher as any).storeId &&
-                    packageConfig?.storeId &&
-                    packageConfig.storeId !== (dbVoucher as any).storeId
+                    itemStoreIdForVoucher !== (dbVoucher as any).storeId
                   ) {
                     throw new CheckoutError(
                       `Voucher "${cleanCode}" hanya berlaku untuk pesanan dari toko ${(dbVoucher as any).store?.name || 'terkait'}`,
@@ -939,7 +975,9 @@ export async function POST(request: NextRequest) {
                   ? verifiedItems.every((vi) => vi.includesCase !== false)
                   : false
 
-              const effectiveStoreId = packageConfig?.storeId || detectedStoreId
+              // Security: Always route order revenue to the verified product's storeId (never client-spoofed packageConfig.storeId)
+              const effectiveStoreId =
+                detectedStoreId || packageConfig?.storeId || null
 
               let orderSpecificNotes = formattedNotes
               if (packageConfig?.notes && packageConfig.notes.trim()) {

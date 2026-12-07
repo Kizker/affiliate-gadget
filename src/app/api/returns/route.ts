@@ -81,6 +81,9 @@ export async function GET(request: NextRequest) {
       session.user.role === 'SUPER_ADMIN'
     ) {
       // Platform Admin and Superadmin see all requests
+    } else {
+      // Deny by default for MITRA, TECHNICIAN, FINANCE_ADMIN, CONTENT_EDITOR, etc.
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     if (status) {
@@ -501,13 +504,25 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Pastikan description menyertakan informasi unit jika diajukan pada multi-item
-    let finalDescription = description
-    if (
-      targetOrderItem &&
-      !finalDescription.includes('[Unit yang Diretur:') &&
-      !finalDescription.includes('ItemID:')
-    ) {
+    // Security: Strip any client-forged metadata markers so server-verified Unit/ItemID/Qty header is authoritative
+    const sanitizedClientDesc = String(description || '')
+      .replace(/\[Unit yang Diretur:[^\]]*\]/gi, '')
+      .replace(/ItemID\s*:\s*[^\s\]|]+/gi, '')
+      .replace(/Qty\s*:\s*\d+/gi, '')
+      .trim()
+
+    let finalDescription = sanitizedClientDesc
+    const safeReturnQty = targetOrderItem
+      ? Math.max(
+          1,
+          Math.min(
+            Math.floor(Number(returnQuantity)) || targetOrderItem.quantity || 1,
+            targetOrderItem.quantity || 1
+          )
+        )
+      : 1
+
+    if (targetOrderItem) {
       const itemName =
         targetOrderItem.product?.name ||
         targetOrderItem.rentalItem?.name ||
@@ -516,27 +531,19 @@ export async function POST(request: NextRequest) {
       const variantPart = targetOrderItem.variantName
         ? ` - Varian: ${targetOrderItem.variantName}`
         : ''
-      const qtyToRet = Math.max(
-        1,
-        Math.min(
-          Number(returnQuantity) || targetOrderItem.quantity || 1,
-          targetOrderItem.quantity || 1
-        )
-      )
-      finalDescription = `[Unit yang Diretur: ${itemName}${variantPart} - ${qtyToRet} unit @ Rp ${targetOrderItem.price.toLocaleString('id-ID')} | ItemID:${targetOrderItem.id} | Qty:${qtyToRet}]\n\n${finalDescription}`
+      finalDescription = `[Unit yang Diretur: ${itemName}${variantPart} - ${safeReturnQty} unit @ Rp ${targetOrderItem.price.toLocaleString('id-ID')} | ItemID:${targetOrderItem.id} | Qty:${safeReturnQty}]\n\n${sanitizedClientDesc}`
     }
 
-    const effectiveReturnQty = extractReturnedQuantityFromDescription(
-      finalDescription,
-      Number(returnQuantity) || targetOrderItem?.quantity || 1
-    )
+    const effectiveReturnQty = safeReturnQty
 
-    const effectiveItemTotal =
-      itemTotalAmount && Number(itemTotalAmount) > 0
-        ? Number(itemTotalAmount)
-        : targetOrderItem
-          ? Number(targetOrderItem.price) * Math.max(1, effectiveReturnQty)
-          : order.total
+    // Security: NEVER trust client-supplied itemTotalAmount! Always compute server-side from verified OrderItem price * qty, capped by order.total
+    const computedItemTotal = targetOrderItem
+      ? Number(targetOrderItem.price) * Math.max(1, effectiveReturnQty)
+      : order.total
+    const effectiveItemTotal = Math.min(
+      Math.max(0, computedItemTotal),
+      Number(order.total) || 0
+    )
 
     // Hitung nominal pengembalian dana berdasarkan unit yang diretur
     const isPartialOrder =
@@ -577,6 +584,22 @@ export async function POST(request: NextRequest) {
         : `[ESTIMASI_REFUND] Total: Rp ${refundCalc.originalTotal.toLocaleString('id-ID')}. Potongan: Ongkir Rp ${refundCalc.shippingCost.toLocaleString('id-ID')} + Pajak Rp ${refundCalc.taxDeduction.toLocaleString('id-ID')} + Asuransi Rp ${refundCalc.insuranceFee.toLocaleString('id-ID')} + Operasional & QC Rp ${refundCalc.operationalFee.toLocaleString('id-ID')}. Pengembalian Bersih: Rp ${refundCalc.netRefundAmount.toLocaleString('id-ID')}.`
       : null
 
+    // Sanitize media URLs (only local /uploads/ or https://, capped at 10 images)
+    const safeImages = Array.isArray(images)
+      ? images
+          .filter(
+            (u): u is string =>
+              typeof u === 'string' &&
+              (u.startsWith('/uploads/') || u.startsWith('https://'))
+          )
+          .slice(0, 10)
+      : []
+    const safeVideoUrl =
+      typeof videoUrl === 'string' &&
+      (videoUrl.startsWith('/uploads/') || videoUrl.startsWith('https://'))
+        ? videoUrl
+        : null
+
     // Create the ReturnRequest in a transaction
     const [returnRequest] = await prisma.$transaction([
       prisma.returnRequest.create({
@@ -588,8 +611,8 @@ export async function POST(request: NextRequest) {
           reason,
           reasonLabel: reasonLabel || reason,
           description: finalDescription,
-          images: Array.isArray(images) ? images : [],
-          videoUrl: videoUrl || null,
+          images: safeImages,
+          videoUrl: safeVideoUrl,
           bankName: type === 'REFUND' ? bankName : null,
           bankAccountNumber: type === 'REFUND' ? bankAccountNumber : null,
           bankAccountName: type === 'REFUND' ? bankAccountName : null,
@@ -629,7 +652,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error('Error creating return request:', error)
     return NextResponse.json(
-      { error: error.message || 'Gagal mengajukan pengembalian' },
+      { error: 'Gagal mengajukan pengembalian' },
       { status: 500 }
     )
   }

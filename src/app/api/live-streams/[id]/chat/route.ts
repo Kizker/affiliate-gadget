@@ -11,7 +11,10 @@ export async function GET(
   const { id: streamId } = await params
   try {
     const { searchParams } = new URL(req.url)
-    const limit = Math.min(parseInt(searchParams.get('limit') || '50', 10), 100)
+    const limit = Math.min(
+      100,
+      Math.max(1, parseInt(searchParams.get('limit') || '50', 10) || 50)
+    )
 
     const comments = await prisma.liveStreamComment.findMany({
       where: { streamId },
@@ -68,17 +71,37 @@ export async function POST(
       )
     }
     const body = await req.json()
-    const { userName, userAvatar, message } = body
-    // Field sensitif tidak dipercaya dari klien: identitas dari sesi,
-    // tipe selalu CHAT, tanpa pin dan metadata.
+    const { userName, message } = body
+    // Security: Always derive identity & avatar from authenticated session when logged in; guests cannot impersonate Admin/CS/Host or inject arbitrary avatar URLs
     const userId = session?.user?.id || null
     const isPinned = false
     const type = 'CHAT'
     const metadata = undefined
 
-    if (!message?.trim() || !userName?.trim()) {
+    const rawGuestName =
+      typeof userName === 'string'
+        ? userName
+            .trim()
+            .replace(/<[^>]*>?/gm, '')
+            .replace(
+              /\b(admin|superadmin|host|official|cs\b|customer\s*service)/gi,
+              'Pengunjung'
+            )
+            .slice(0, 40)
+        : ''
+    const effectiveUserName = session?.user?.name
+      ? session.user.name.trim().slice(0, 50)
+      : rawGuestName || 'Tamu'
+    const effectiveAvatar =
+      session?.user?.image &&
+      (session.user.image.startsWith('/') ||
+        session.user.image.startsWith('https://'))
+        ? session.user.image
+        : null
+
+    if (!message?.trim()) {
       return NextResponse.json(
-        { success: false, error: 'userName dan message wajib diisi' },
+        { success: false, error: 'Pesan wajib diisi' },
         { status: 400 }
       )
     }
@@ -93,8 +116,8 @@ export async function POST(
       data: {
         streamId,
         userId: userId || null,
-        userName: userName.trim().slice(0, 50),
-        userAvatar: userAvatar || null,
+        userName: effectiveUserName,
+        userAvatar: effectiveAvatar,
         message: cleanMessage,
         isPinned: isPinned || false,
         type: type || 'CHAT',

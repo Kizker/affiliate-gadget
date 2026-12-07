@@ -177,33 +177,43 @@ export async function GET(
           if (isSettled) {
             const related = await prisma.order.findMany({
               where: {
+                userId: order.userId,
                 payment: { notes: { contains: parsedMidtransId } },
                 status: 'PENDING_PAYMENT',
               },
               include: { payment: true },
             })
             const toUpdate = related.length > 0 ? related : [order]
-            await prisma.$transaction(async (tx) => {
-              for (const ord of toUpdate) {
-                await tx.order.update({
-                  where: { id: ord.id },
-                  data: { status: 'PAID', updatedAt: new Date() },
-                })
-                if (ord.payment) {
-                  await tx.payment.update({
-                    where: { id: ord.payment.id },
-                    data: {
-                      status: 'VERIFIED',
-                      notes: `Midtrans Core API Settlement - TxID: ${midtransStatus.transaction_id}`,
-                      updatedAt: new Date(),
-                    },
+            const expectedTotal = toUpdate.reduce(
+              (sum, o) => sum + Math.round(Number(o.total) || 0),
+              0
+            )
+            const paidGrossAmount = Math.round(
+              Number(midtransStatus?.gross_amount) || 0
+            )
+            if (paidGrossAmount >= expectedTotal && expectedTotal > 0) {
+              await prisma.$transaction(async (tx) => {
+                for (const ord of toUpdate) {
+                  const upd = await tx.order.updateMany({
+                    where: { id: ord.id, status: 'PENDING_PAYMENT' },
+                    data: { status: 'PAID', updatedAt: new Date() },
                   })
+                  if (upd.count > 0 && ord.payment) {
+                    await tx.payment.update({
+                      where: { id: ord.payment.id },
+                      data: {
+                        status: 'VERIFIED',
+                        notes: `Midtrans Core API Settlement - TxID: ${midtransStatus.transaction_id}`,
+                        updatedAt: new Date(),
+                      },
+                    })
+                  }
                 }
+              })
+              order.status = 'PAID'
+              if (order.payment) {
+                order.payment.status = 'VERIFIED'
               }
-            })
-            order.status = 'PAID'
-            if (order.payment) {
-              order.payment.status = 'VERIFIED'
             }
           }
         } catch (_) {}

@@ -159,18 +159,49 @@ export async function PATCH(
       )
     }
 
-    // STORE_ADMIN can only edit their own store's stream
+    // STORE_ADMIN can only edit their own store's stream (strict non-null storeId check!)
     if (role === 'STORE_ADMIN') {
       const user = await prisma.user.findUnique({
         where: { id: (session.user as any).id },
         select: { storeId: true },
       })
-      if (stream.storeId !== user?.storeId) {
+      if (
+        !user?.storeId ||
+        !stream.storeId ||
+        stream.storeId !== user.storeId
+      ) {
         return NextResponse.json(
           { success: false, error: 'Forbidden' },
           { status: 403 }
         )
       }
+    }
+
+    const isSafeUrl = (val: unknown) =>
+      typeof val === 'string' &&
+      (val.trim() === '' ||
+        val.trim().startsWith('/') ||
+        val.trim().startsWith('https://'))
+
+    if (
+      coverImage !== undefined &&
+      coverImage !== null &&
+      !isSafeUrl(coverImage)
+    ) {
+      return NextResponse.json(
+        { success: false, error: 'URL coverImage tidak valid' },
+        { status: 400 }
+      )
+    }
+    if (
+      streamUrl !== undefined &&
+      streamUrl !== null &&
+      !isSafeUrl(streamUrl)
+    ) {
+      return NextResponse.json(
+        { success: false, error: 'URL streamUrl tidak valid' },
+        { status: 400 }
+      )
     }
 
     const updateData: any = {}
@@ -219,7 +250,10 @@ export async function PATCH(
     } else if (status === 'SCHEDULED') {
       updateData.status = 'SCHEDULED'
     } else if (status !== undefined) {
-      updateData.status = status
+      return NextResponse.json(
+        { success: false, error: 'Status live stream tidak valid' },
+        { status: 400 }
+      )
     }
 
     const updated = await prisma.liveStream.update({

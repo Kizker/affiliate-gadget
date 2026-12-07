@@ -15,6 +15,12 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params
+  if (!/^[a-zA-Z0-9_-]{3,64}$/.test(id)) {
+    return NextResponse.json(
+      { success: false, error: 'ID live stream tidak valid' },
+      { status: 400 }
+    )
+  }
   try {
     const hostCheck = await requireStreamHost(id)
     if (!hostCheck.ok) {
@@ -85,7 +91,13 @@ export async function POST(
     }
 
     const filename = `${id}.jpg`
-    const filePath = path.join(uploadsDir, filename)
+    const filePath = path.resolve(uploadsDir, filename)
+    if (!filePath.startsWith(path.resolve(uploadsDir) + path.sep)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid file path' },
+        { status: 400 }
+      )
+    }
     await writeFile(filePath, buffer)
 
     const coverUrl = `/uploads/live-snapshots/${filename}`

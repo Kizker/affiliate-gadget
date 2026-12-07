@@ -248,6 +248,34 @@ export async function PUT(
       }
     }
 
+    // Security: Strict RBAC allowlist for non-CUSTOMER callers (blocks MITRA, TECHNICIAN, CONTENT_EDITOR, FINANCE_ADMIN, STORE_SALES, and non-self-managed STORE_ADMIN)
+    if (
+      session.user.role !== 'CUSTOMER' &&
+      session.user.role !== 'SUPER_ADMIN' &&
+      session.user.role !== 'ADMIN' &&
+      session.user.role !== 'AFTER_SALES' &&
+      !isSelfManagedStoreAdmin
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            'Anda tidak memiliki wewenang mengelola klaim garansi dan retur.',
+        },
+        { status: 403 }
+      )
+    }
+
+    // Security: Terminal-state guard (prevents double-refund, double-replacement, or resurrection of COMPLETED/REJECTED returns)
+    if (existing.status === 'COMPLETED' || existing.status === 'REJECTED') {
+      return NextResponse.json(
+        {
+          error:
+            'Pengajuan pengembalian sudah berstatus final (Selesai/Ditolak) dan tidak dapat diubah lagi.',
+        },
+        { status: 409 }
+      )
+    }
+
     // After Sales Recommendation Action: AFTER_SALES_CONFIRM or FORWARD_TO_SUPERADMIN
     if (
       body.action === 'AFTER_SALES_CONFIRM' ||
@@ -837,6 +865,18 @@ export async function PUT(
               ? existing.refundAmount
               : refundCalc.netRefundAmount
 
+          // Security: Atomic lock on ReturnRequest before calling Midtrans/Iris (prevents concurrent double-refund)
+          const refundLock = await prisma.returnRequest.updateMany({
+            where: { id, status: { notIn: ['COMPLETED', 'REJECTED'] } },
+            data: { status: 'COMPLETED', resolvedAt: new Date() },
+          })
+          if (refundLock.count === 0) {
+            return NextResponse.json(
+              { error: 'Pengembalian dana sudah diproses sebelumnya.' },
+              { status: 409 }
+            )
+          }
+
           try {
             const { refundMidtransTransaction } = await import('@/lib/midtrans')
             await refundMidtransTransaction(
@@ -1107,16 +1147,6 @@ export async function PUT(
         )
       }
 
-      if (existing.status === 'COMPLETED' || existing.status === 'REJECTED') {
-        return NextResponse.json(
-          {
-            error:
-              'Tiket retur sudah tuntas atau ditolak sehingga tidak dapat dikonfirmasi penerimaan kembali.',
-          },
-          { status: 400 }
-        )
-      }
-
       const receivedNotes = (
         body.qcNotes ||
         body.notes ||
@@ -1292,10 +1322,19 @@ export async function PUT(
     const updateData: any = {}
     let bookedShippingRecord: any = null
 
-    // Customer can update return tracking number
+    // Customer can update return tracking number ONLY when return is APPROVED (or IN_REVIEW before arrival)
     if (session.user.role === 'CUSTOMER') {
       if (existing.userId !== session.user.id) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      }
+      if (existing.status !== 'APPROVED' && existing.status !== 'IN_REVIEW') {
+        return NextResponse.json(
+          {
+            error:
+              'Nomor resi pengembalian hanya dapat diinput setelah pengajuan disetujui.',
+          },
+          { status: 400 }
+        )
       }
       if (returnCourier !== undefined) updateData.returnCourier = returnCourier
       if (returnTrackingNumber !== undefined) {
@@ -1655,6 +1694,18 @@ export async function PUT(
             ? existing.refundAmount
             : refundCalc.netRefundAmount
         updateData.refundAmount = refundAmount
+
+        // Security: Atomic lock on ReturnRequest before calling Midtrans/Iris (prevents concurrent double-refund)
+        const refundLock = await prisma.returnRequest.updateMany({
+          where: { id, status: { notIn: ['COMPLETED', 'REJECTED'] } },
+          data: { status: 'COMPLETED', resolvedAt: new Date() },
+        })
+        if (refundLock.count === 0) {
+          return NextResponse.json(
+            { error: 'Pengembalian dana sudah diproses sebelumnya.' },
+            { status: 409 }
+          )
+        }
 
         // Trigger Midtrans refund helper for escrow reversal
         try {

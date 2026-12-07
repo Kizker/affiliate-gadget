@@ -487,16 +487,21 @@ export async function POST(
       existingReview?.variantName ||
       null
 
-    // Clean image and video arrays
+    // Clean image and video arrays (Security: allow only /uploads/ or https://, capped)
+    const isSafeMediaUrl = (u: unknown): u is string =>
+      typeof u === 'string' &&
+      (u.trim().startsWith('/uploads/') || u.trim().startsWith('https://'))
     const sanitizedImages = Array.isArray(images)
-      ? images.filter(
-          (img: any) => typeof img === 'string' && img.trim().length > 0
-        )
+      ? images
+          .filter(isSafeMediaUrl)
+          .map((u) => u.trim())
+          .slice(0, 10)
       : []
     const sanitizedVideos = Array.isArray(videos)
-      ? videos.filter(
-          (vid: any) => typeof vid === 'string' && vid.trim().length > 0
-        )
+      ? videos
+          .filter(isSafeMediaUrl)
+          .map((u) => u.trim())
+          .slice(0, 3)
       : []
 
     let review

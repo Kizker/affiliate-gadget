@@ -119,7 +119,7 @@ export async function GET(request: NextRequest) {
           {
             id: 'CP-RET-2',
             status: isDelivered ? 'DROPPING_OFF' : 'PICKED_UP',
-            description: `Paket retur diserahkan oleh pembeli (${returnReq.user?.name || 'Customer'}) ke kurir ${returnReq.returnCourier || 'JNE'}.`,
+            description: `Paket retur diserahkan oleh pembeli (${maskPublicName(returnReq.user?.name || 'Customer')}) ke kurir ${returnReq.returnCourier || 'JNE'}.`,
             location: returnReq.user?.city || 'Gerai Ekspedisi Terdekat',
             timestamp: new Date(returnReq.createdAt).toISOString(),
           },

@@ -45,13 +45,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 })
     }
 
-    // STORE_ADMIN: only their own store's orders
+    // STORE_ADMIN: strictly require assigned storeId & ownership
     if (
       user.role === 'STORE_ADMIN' &&
-      user.storeId &&
-      order.storeId !== user.storeId
+      (!user.storeId || order.storeId !== user.storeId)
     ) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    // Security: Do not sync shipping status for unpaid or already terminal orders
+    if (
+      ['PENDING_PAYMENT', 'CANCELLED', 'RETURNED', 'COMPLETED'].includes(
+        order.status
+      )
+    ) {
+      return NextResponse.json({
+        success: true,
+        orderStatus: order.status,
+        skipped: true,
+      })
     }
 
     // Get current shipping record
@@ -67,11 +79,11 @@ export async function POST(request: NextRequest) {
     const liveRecord = getDynamicTrackingTimeline(record)
     const exception = detectShippingException(liveRecord.checkpoints)
 
-    // Sync order status in DB if changed
+    // Sync order status in DB if changed (Security: STORE_ADMIN cannot self-complete to COMPLETED via simulated timeline)
     const statusMap: Record<string, string> = {
-      DELIVERED: 'COMPLETED',
+      DELIVERED: user.role === 'STORE_ADMIN' ? 'SHIPPED' : 'COMPLETED',
       CANCELLED: 'CANCELLED',
-      DROPPING_OFF: 'IN_PROGRESS',
+      DROPPING_OFF: 'SHIPPED',
       ALLOCATED: 'IN_PROGRESS',
       PICKING_UP: 'IN_PROGRESS',
     }

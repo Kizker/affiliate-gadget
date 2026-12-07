@@ -142,6 +142,17 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Security: Only PENDING_PAYMENT orders may initiate a new payment charge
+    if (order.status !== 'PENDING_PAYMENT') {
+      return NextResponse.json(
+        {
+          error:
+            'Pesanan ini sudah dibayar atau tidak dalam status menunggu pembayaran.',
+        },
+        { status: 400 }
+      )
+    }
+
     if (
       order.userId !== session.user.id &&
       session.user.role !== 'SUPER_ADMIN' &&
@@ -206,10 +217,12 @@ export async function POST(request: NextRequest) {
       } catch (_) {}
     }
 
-    // Generate unique Midtrans transaction attempt ID per channel/attempt to prevent 406 Conflict
+    // Generate high-entropy Midtrans transaction attempt ID per channel/attempt (prevents cross-user 4-digit collision & 406 Conflict)
+    const cryptoMod = await import('crypto')
     const methodTag = paymentType.replace('_va', '').slice(0, 4).toUpperCase()
+    const randomTag = cryptoMod.randomBytes(5).toString('hex').toUpperCase()
     const prefix = isMultiOrder ? 'GRP' : order.orderNumber
-    const midtransOrderId = `${prefix}-${methodTag}-${Date.now().toString().slice(-4)}`
+    const midtransOrderId = `${prefix}-${methodTag}-${randomTag}`
 
     // Call Midtrans Core API Charge
     const chargeRes = await chargeMidtransTransaction({
@@ -339,12 +352,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: result,
-      raw: chargeRes,
     })
   } catch (error: any) {
     console.error('[Payment Charge API] Error:', error)
     return NextResponse.json(
-      { error: error.message || 'Gagal memproses pembayaran via Core API' },
+      { error: 'Gagal memproses pembayaran via Core API' },
       { status: 500 }
     )
   }
@@ -392,6 +404,17 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'Akses ditolak' }, { status: 403 })
     }
 
+    // Security: NEVER allow clearing payment notes/proof on PAID/COMPLETED/VERIFIED orders!
+    if (
+      order.status !== 'PENDING_PAYMENT' ||
+      (order.payment && order.payment.status === 'VERIFIED')
+    ) {
+      return NextResponse.json(
+        { error: 'Tagihan yang sudah lunas tidak dapat direset' },
+        { status: 400 }
+      )
+    }
+
     // Reset notes di payment record
     if (order.payment) {
       await prisma.payment.update({
@@ -409,6 +432,9 @@ export async function DELETE(request: NextRequest) {
     })
   } catch (err: any) {
     console.error('[Payment Charge DELETE] Error:', err)
-    return NextResponse.json({ error: err.message }, { status: 500 })
+    return NextResponse.json(
+      { error: 'Gagal mereset tagihan pembayaran' },
+      { status: 500 }
+    )
   }
 }

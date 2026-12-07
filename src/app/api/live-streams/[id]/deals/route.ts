@@ -21,19 +21,35 @@ export async function GET(
   const { searchParams } = new URL(req.url)
   const token = searchParams.get('token')
 
+  const sanitizePublicDeal = (d: any) =>
+    d
+      ? {
+          dealToken: d.dealToken,
+          streamId: d.streamId,
+          productId: d.productId,
+          variantId: d.variantId,
+          variantName: d.variantName,
+          originalPrice: d.originalPrice,
+          discountPrice: d.discountPrice,
+          dealType: d.dealType,
+          isActive: d.isActive,
+          isUsed: d.isUsed,
+        }
+      : null
+
   if (token) {
     const result = verifyDealToken(token)
     return NextResponse.json({
       success: true,
       valid: result.valid,
       reason: result.reason,
-      deal: result.deal || null,
+      deal: sanitizePublicDeal(result.deal),
     })
   }
 
   // Jika tanpa token, ambil deal yang sedang aktif di stream ini
-  const activeDeal = getActiveDealForStream(streamId)
-  const activeDeals = getActiveDealsForStream(streamId)
+  const activeDeal = sanitizePublicDeal(getActiveDealForStream(streamId))
+  const activeDeals = getActiveDealsForStream(streamId).map(sanitizePublicDeal)
   return NextResponse.json({
     success: true,
     activeDeal,

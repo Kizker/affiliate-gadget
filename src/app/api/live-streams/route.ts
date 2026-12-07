@@ -13,7 +13,10 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status') // 'LIVE' | 'SCHEDULED' | 'ENDED' | null (all)
-    const limit = parseInt(searchParams.get('limit') || '20', 10)
+    const limit = Math.min(
+      100,
+      Math.max(1, parseInt(searchParams.get('limit') || '20', 10) || 20)
+    )
 
     const cutoffTime = new Date(Date.now() - LIVE_STREAM_DISCONNECT_TIMEOUT_MS)
 
@@ -134,6 +137,16 @@ export async function POST(req: NextRequest) {
         select: { storeId: true },
       })
       storeId = user?.storeId || null
+      // Security: Never fall back to another branch's store if STORE_ADMIN has no store assigned!
+      if (!storeId) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Akun Anda belum terhubung dengan toko cabang manapun',
+          },
+          { status: 403 }
+        )
+      }
     } else if (body.storeId) {
       storeId = body.storeId
     }
@@ -142,6 +155,13 @@ export async function POST(req: NextRequest) {
       const firstStore = await prisma.store.findFirst({ select: { id: true } })
       storeId = firstStore?.id || null
     }
+
+    const safeCoverImage =
+      typeof coverImage === 'string' &&
+      (coverImage.trim().startsWith('/') ||
+        coverImage.trim().startsWith('https://'))
+        ? coverImage.trim()
+        : null
 
     const randomSuffix = Math.random().toString(36).substring(2, 8)
     const livekitRoomName = `ag-live-${Date.now().toString(36)}-${randomSuffix}`
@@ -152,7 +172,7 @@ export async function POST(req: NextRequest) {
         hostId,
         title: title.trim(),
         description: description?.trim() || null,
-        coverImage: coverImage || null,
+        coverImage: safeCoverImage,
         streamUrl: '',
         status: 'SCHEDULED',
         scheduledAt: scheduledAt ? new Date(scheduledAt) : null,

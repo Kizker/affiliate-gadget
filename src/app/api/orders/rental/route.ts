@@ -21,9 +21,10 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    if (duration < 1 || duration > 365) {
+    const actualDays = Number(duration)
+    if (!Number.isInteger(actualDays) || actualDays < 1 || actualDays > 365) {
       return NextResponse.json(
-        { error: 'Duration must be between 1 and 365 days' },
+        { error: 'Duration must be an integer between 1 and 365 days' },
         { status: 400 }
       )
     }
@@ -57,31 +58,36 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Calculate pricing based on duration type
-    const actualDays = duration
+    // Security: Compute tier discount strictly from verified actualDays (never trust client durationType!)
     let discount = 0
     const basePrice = rentalItem.pricePerDay * actualDays
-
-    if (durationType === 'weekly') {
-      discount = Math.round(basePrice * 0.1) // 10% discount
-    } else if (durationType === 'monthly') {
-      discount = Math.round(basePrice * 0.2) // 20% discount
+    if (actualDays >= 30) {
+      discount = Math.round(basePrice * 0.2) // 20% discount for >= 30 days
+    } else if (actualDays >= 7) {
+      discount = Math.round(basePrice * 0.1) // 10% discount for >= 7 days
     }
 
     const subtotal = basePrice - discount
     const deposit = rentalItem.pricePerDay * 10
     const totalPrice = subtotal + deposit
 
-    // Generate order number (RNT-YYYYMMDD-XXXX)
+    // Generate high-entropy order number (RNT-YYYYMMDD-XXXXXXXX)
     const now = new Date()
     const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '')
-    const randomNum = Math.floor(Math.random() * 10000)
-      .toString()
-      .padStart(4, '0')
-    const orderNumber = `RNT-${dateStr}-${randomNum}`
+    const cryptoMod = await import('crypto')
+    const randomHex = cryptoMod.randomBytes(4).toString('hex').toUpperCase()
+    const orderNumber = `RNT-${dateStr}-${randomHex}`
 
-    // Create order with transaction
+    // Create order with atomic stock guard
     const order = await prisma.$transaction(async (tx) => {
+      const stockUpdate = await tx.rentalItem.updateMany({
+        where: { id: rentalItemId, isActive: true, stock: { gte: 1 } },
+        data: { stock: { decrement: 1 } },
+      })
+      if (stockUpdate.count === 0) {
+        throw new Error('OUT_OF_STOCK')
+      }
+
       // Create order
       const newOrder = await tx.order.create({
         data: {
@@ -102,22 +108,19 @@ export async function POST(req: NextRequest) {
               subtotal: subtotal,
             },
           },
+          payment: {
+            create: {
+              method: 'MIDTRANS',
+              amount: totalPrice,
+              status: 'PENDING',
+            },
+          },
         },
         include: {
           items: {
             include: {
               rentalItem: true,
             },
-          },
-        },
-      })
-
-      // Reduce rental item stock
-      await tx.rentalItem.update({
-        where: { id: rentalItemId },
-        data: {
-          stock: {
-            decrement: 1,
           },
         },
       })

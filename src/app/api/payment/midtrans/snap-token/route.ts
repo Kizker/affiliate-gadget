@@ -56,6 +56,17 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Security: Only PENDING_PAYMENT orders may generate a Snap payment token
+    if (order.status !== 'PENDING_PAYMENT') {
+      return NextResponse.json(
+        {
+          error:
+            'Pesanan ini tidak dalam status menunggu pembayaran dan tidak dapat dibuatkan token pembayaran',
+        },
+        { status: 400 }
+      )
+    }
+
     // Build Item Details for Midtrans
     const itemDetails = [
       ...order.items.map((it) => ({

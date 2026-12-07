@@ -98,20 +98,58 @@ export async function GET(request: Request) {
       )
     }
 
-    if (scoped && !storeId) {
+    // Security: Determine whether caller is authenticated admin/staff before exposing inactive products or costPrice (HPP)
+    let isStaffCaller = false
+    let callerRole: string | null = null
+    if (
+      scoped ||
+      searchParams.get('status') === 'all' ||
+      searchParams.get('status') === 'inactive' ||
+      rawProducts
+    ) {
       const session = await auth()
-      if (session?.user) {
-        let effectiveStoreId = session.user.storeId
-        if (!effectiveStoreId && session.user.id) {
+      callerRole = (session?.user as any)?.role || null
+      isStaffCaller = Boolean(
+        callerRole &&
+        [
+          'SUPER_ADMIN',
+          'ADMIN',
+          'STORE_ADMIN',
+          'STORE_SALES',
+          'AFTER_SALES',
+          'FINANCE_ADMIN',
+        ].includes(callerRole)
+      )
+
+      if (scoped && !isStaffCaller) {
+        return NextResponse.json(
+          { success: false, error: 'Unauthorized' },
+          { status: 401 }
+        )
+      }
+
+      if (
+        isStaffCaller &&
+        (callerRole === 'STORE_ADMIN' || callerRole === 'STORE_SALES')
+      ) {
+        let effectiveStoreId = (session?.user as any)?.storeId || null
+        if (!effectiveStoreId && session?.user?.id) {
           const u = await prisma.user.findUnique({
             where: { id: session.user.id },
-            select: { storeId: true, role: true },
+            select: { storeId: true },
           })
-          if (u?.role !== 'SUPER_ADMIN') {
-            effectiveStoreId = u?.storeId || null
-          }
+          effectiveStoreId = u?.storeId || null
         }
-        if (effectiveStoreId && session.user.role !== 'SUPER_ADMIN') {
+        // Strictly override storeId so STORE_ADMIN cannot read another branch's HPP/drafts via ?scoped=true&storeId=other
+        if (scoped) {
+          if (!effectiveStoreId) {
+            return NextResponse.json({
+              success: true,
+              data: [],
+              gadgets: [],
+              total: 0,
+            })
+          }
           storeId = effectiveStoreId
         }
       }
@@ -121,8 +159,10 @@ export async function GET(request: Request) {
 
     const where: any = {}
 
-    // Public view only sees active products, while admin/scoped can see both unless specified
-    if (!scoped && statusParam !== 'all') {
+    // Public/non-staff callers can ONLY see active products
+    if (!isStaffCaller) {
+      where.isActive = true
+    } else if (!scoped && statusParam !== 'all') {
       where.isActive = true
     } else if (statusParam === 'active') {
       where.isActive = true
@@ -221,18 +261,32 @@ export async function GET(request: Request) {
       salesMapCache = { map: salesMap, timestamp: Date.now() }
     }
 
-    const enrichedProducts = products.map((p) => ({
-      ...p,
-      soldCount: salesMap.get(p.id) || 0,
-      store: p.store
-        ? {
-            ...p.store,
-            isPkp: (p.store as any).isPkp ?? true,
-            vatRate: (p.store as any).vatRate ?? 11.0,
-            taxType: (p.store as any).taxType ?? 'INCLUSIVE',
-          }
-        : null,
-    }))
+    const enrichedProducts = products.map((p) => {
+      const safeProd: any = {
+        ...p,
+        soldCount: salesMap.get(p.id) || 0,
+        store: p.store
+          ? {
+              ...p.store,
+              isPkp: (p.store as any).isPkp ?? true,
+              vatRate: (p.store as any).vatRate ?? 11.0,
+              taxType: (p.store as any).taxType ?? 'INCLUSIVE',
+            }
+          : null,
+      }
+      // Security: Never expose costPrice (HPP) to public/customer callers
+      if (!isStaffCaller) {
+        delete safeProd.costPrice
+        if (Array.isArray(safeProd.variants)) {
+          safeProd.variants = safeProd.variants.map((v: any) => {
+            const safeV = { ...v }
+            delete safeV.costPrice
+            return safeV
+          })
+        }
+      }
+      return safeProd
+    })
 
     if (isDefaultPublicRequest) {
       publicGadgetsCache = {

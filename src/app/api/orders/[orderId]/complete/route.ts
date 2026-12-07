@@ -42,9 +42,18 @@ export async function POST(
       )
     }
 
-    if (order.status === 'CANCELLED') {
+    if (
+      order.status === 'PENDING_PAYMENT' ||
+      order.status === 'CANCELLED' ||
+      order.status === 'RETURNED'
+    ) {
       return NextResponse.json(
-        { error: 'Pesanan yang telah dibatalkan tidak dapat diselesaikan' },
+        {
+          error:
+            order.status === 'PENDING_PAYMENT'
+              ? 'Pesanan belum dibayar dan tidak dapat diselesaikan'
+              : 'Pesanan yang telah dibatalkan atau diretur tidak dapat diselesaikan',
+        },
         { status: 400 }
       )
     }
