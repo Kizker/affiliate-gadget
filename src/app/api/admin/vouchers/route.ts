@@ -193,6 +193,7 @@ export async function POST(request: NextRequest) {
       validUntil,
       applicableOrderType = 'PRODUCT',
       isActive = true,
+      isStackable = true,
       storeId,
     } = body
 
@@ -337,6 +338,7 @@ export async function POST(request: NextRequest) {
         applicableOrderType: (applicableOrderType as CartItemType) || 'PRODUCT',
         storeId: targetStoreId,
         isActive: Boolean(isActive),
+        isStackable: Boolean(isStackable),
         validFrom: startDate,
         validUntil: endDate,
       },

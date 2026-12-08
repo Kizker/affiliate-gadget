@@ -214,6 +214,7 @@ function CheckoutContent() {
       maxDiscountAmount?: number | null
       minimumPurchase?: number
       description?: string | null
+      isStackable?: boolean
       targetStoreId: string
       targetStoreName: string
     }>
@@ -807,6 +808,23 @@ function CheckoutContent() {
       return
     }
 
+    // Stackability guard (instant client-side check before server validation)
+    if (appliedVouchers.length > 0) {
+      const hasNonStackableApplied = appliedVouchers.some(
+        (v) => v.isStackable === false
+      )
+      const matchedCandidate = availableVouchers.find((v) => v.code === trimmed)
+      if (
+        hasNonStackableApplied ||
+        (matchedCandidate && matchedCandidate.isStackable === false)
+      ) {
+        const msg = 'Voucher tidak dapat ditumpuk'
+        setVoucherError(msg)
+        toast.error(msg)
+        return
+      }
+    }
+
     const targetPkg = activeVoucherStorePackage
     if (!targetPkg) {
       setVoucherError('Tidak ada pesanan toko yang dapat menerima voucher')
@@ -823,10 +841,18 @@ function CheckoutContent() {
           code: trimmed,
           subtotal: targetPkg.subtotal,
           orderType: 'PRODUCT',
+          storeId: targetPkg.storeId,
+          appliedCodes: appliedVouchers.map((v) => v.code),
         }),
       })
       const data = await res.json()
       if (data.valid) {
+        if (appliedVouchers.length > 0 && data.isStackable === false) {
+          const msg = 'Voucher tidak dapat ditumpuk'
+          setVoucherError(msg)
+          toast.error(msg)
+          return
+        }
         const newVoucherItem = {
           code: data.voucherCode,
           discountPercent: data.discountPercent,
@@ -834,6 +860,7 @@ function CheckoutContent() {
           maxDiscountAmount: data.maxDiscountAmount,
           minimumPurchase: data.minimumPurchase,
           description: data.description,
+          isStackable: data.isStackable !== false,
           targetStoreId: targetPkg.storeId,
           targetStoreName: targetPkg.storeName,
         }
@@ -1253,7 +1280,6 @@ function CheckoutContent() {
                     const pkgVouchers = appliedVouchers.filter(
                       (v) => v.targetStoreId === pkg.storeId
                     )
-                    const isVoucherTarget = pkgVouchers.length > 0
                     const pkgDiscount = pkgVouchers.reduce(
                       (sum, v) => sum + v.discountAmount,
                       0
@@ -1272,29 +1298,15 @@ function CheckoutContent() {
                         className="shadow-xs space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
                       >
                         {/* Store Header */}
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-                          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                        <div className="flex flex-nowrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+                          <div className="flex min-w-0 flex-1 items-center gap-2">
                             <Building2 className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
                             <h2 className="truncate text-sm font-bold text-slate-950 dark:text-white">
                               {pkg.storeName}
                             </h2>
-                            {isVoucherTarget && (
-                              <div className="flex flex-wrap gap-1">
-                                {pkgVouchers.map((v) => (
-                                  <span
-                                    key={v.code}
-                                    className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
-                                  >
-                                    <Tag className="h-3 w-3" />
-                                    Voucher {v.code} (-Rp{' '}
-                                    {v.discountAmount.toLocaleString('id-ID')})
-                                  </span>
-                                ))}
-                              </div>
-                            )}
                           </div>
                           {pkg.city && (
-                            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            <span className="ml-auto shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-right text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                               {/^(kota|kabupaten|kab\.)/i.test(pkg.city.trim())
                                 ? pkg.city.trim()
                                 : `Kota ${pkg.city.trim()}`}

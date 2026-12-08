@@ -608,7 +608,7 @@ model Order {
   items                          OrderItem[]
   store                          Store?          @relation(fields: [storeId], references: [id])
   voucher                        Voucher?        @relation(fields: [voucherId], references: [id])
-  voucherUsage                   VoucherUsage?
+  voucherUsages                  VoucherUsage[]
   claimedBy                      User?           @relation("ClaimedOrders", fields: [claimedById], references: [id])
   paymentRequestedBy             User?           @relation("PaymentRequestedOrders", fields: [paymentRequestedById], references: [id])
   technicianPaymentRequestedBy   User?           @relation("TechnicianPaymentRequestedOrders", fields: [technicianPaymentRequestedById], references: [id])
@@ -1260,6 +1260,7 @@ model Voucher {
   applicableOrderType CartItemType   @default(PRODUCT)
   storeId             String? // null = Superadmin Platform Global, string = Toko Cabang Scoped
   isActive            Boolean        @default(true)
+  isStackable         Boolean        @default(true) // true = dapat ditumpuk dengan voucher lain
   validFrom           DateTime
   validUntil          DateTime
   createdAt           DateTime       @default(now())
@@ -1278,15 +1279,17 @@ model VoucherUsage {
   id              String   @id @default(cuid())
   voucherId       String
   userId          String
-  orderId         String   @unique
+  orderId         String
   discountApplied Float
   usedAt          DateTime @default(now())
   voucher         Voucher  @relation(fields: [voucherId], references: [id], onDelete: Cascade)
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
+  @@unique([voucherId, orderId])
   @@index([voucherId, userId])
   @@index([userId])
+  @@index([orderId])
   @@map("voucher_usages")
 }
 

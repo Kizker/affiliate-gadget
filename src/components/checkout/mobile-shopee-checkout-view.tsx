@@ -406,7 +406,6 @@ export function MobileShopeeCheckoutView({
           const pkgVouchers = allAppliedVouchers.filter(
             (v) => v.targetStoreId === pkg.storeId
           )
-          const isVoucherStore = pkgVouchers.length > 0
           const pkgVoucherDiscount = pkgVouchers.reduce(
             (sum, v) => sum + v.discountAmount,
             0
@@ -442,28 +441,15 @@ export function MobileShopeeCheckoutView({
               className="shadow-2xs space-y-3 rounded-2xl border border-slate-200/70 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
             >
               {/* Header Toko Cabang PT */}
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+              <div className="flex flex-nowrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
+                <div className="flex min-w-0 flex-1 items-center gap-1.5">
                   <Building2 className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
                   <span className="truncate text-xs font-bold text-slate-950 dark:text-white">
                     {pkg.storeName}
                   </span>
-                  {isVoucherStore && (
-                    <div className="flex flex-wrap gap-1">
-                      {pkgVouchers.map((v) => (
-                        <span
-                          key={v.code}
-                          className="rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                        >
-                          Voucher {v.code} (-Rp{' '}
-                          {v.discountAmount.toLocaleString('id-ID')})
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
                 {pkg.city && (
-                  <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  <span className="ml-auto shrink-0 whitespace-nowrap rounded bg-slate-100 px-1.5 py-0.5 text-right text-[9.5px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                     {pkg.city}
                   </span>
                 )}

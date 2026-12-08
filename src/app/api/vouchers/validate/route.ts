@@ -17,7 +17,13 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { code, subtotal = 0, orderType = 'PRODUCT', storeId } = body
+    const {
+      code,
+      subtotal = 0,
+      orderType = 'PRODUCT',
+      storeId,
+      appliedCodes = [],
+    } = body
 
     if (!code || typeof code !== 'string') {
       return NextResponse.json(
@@ -127,6 +133,45 @@ export async function POST(request: NextRequest) {
       })
     }
 
+    // Check stackable rule: if any other voucher is already applied, both new and existing vouchers must be stackable
+    const isStackable = (voucher as any).isStackable !== false
+    const normalizedAppliedCodes: string[] = Array.isArray(appliedCodes)
+      ? Array.from(
+          new Set(
+            appliedCodes
+              .map((c: unknown) =>
+                String(c || '')
+                  .trim()
+                  .toUpperCase()
+              )
+              .filter((c: string) => Boolean(c) && c !== cleanCode)
+          )
+        )
+      : []
+
+    if (normalizedAppliedCodes.length > 0) {
+      if (!isStackable) {
+        return NextResponse.json({
+          valid: false,
+          code: 'VOUCHER_NOT_STACKABLE',
+          reason: 'Voucher tidak dapat ditumpuk',
+        })
+      }
+
+      const existingAppliedVouchers = await (prisma.voucher as any).findMany({
+        where: { code: { in: normalizedAppliedCodes } },
+        select: { code: true, isStackable: true },
+      })
+
+      if (existingAppliedVouchers.some((ev: any) => ev.isStackable === false)) {
+        return NextResponse.json({
+          valid: false,
+          code: 'VOUCHER_NOT_STACKABLE',
+          reason: 'Voucher tidak dapat ditumpuk',
+        })
+      }
+    }
+
     const discountAmount = calculateVoucherDiscountAmount(
       parsedSubtotal,
       voucher.discountPercent,
@@ -148,6 +193,7 @@ export async function POST(request: NextRequest) {
       storeId: (voucher as any).storeId,
       storeName: (voucher as any).store?.name || null,
       isGlobal: !(voucher as any).storeId,
+      isStackable,
     })
   } catch (error) {
     console.error('Error validating voucher:', error)

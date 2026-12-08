@@ -174,6 +174,7 @@ export async function PATCH(
       validUntil,
       applicableOrderType,
       isActive,
+      isStackable,
       storeId,
     } = body
 
@@ -185,6 +186,10 @@ export async function PATCH(
 
     if (isActive !== undefined) {
       updateData.isActive = Boolean(isActive)
+    }
+
+    if (isStackable !== undefined) {
+      updateData.isStackable = Boolean(isStackable)
     }
 
     const currentType =

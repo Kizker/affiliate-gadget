@@ -51,6 +51,7 @@ interface VoucherItem {
   usagePerUser: number
   applicableOrderType: string
   isActive: boolean
+  isStackable?: boolean
   validFrom: string
   validUntil: string
   createdAt: string
@@ -159,6 +160,7 @@ export default function VouchersPage() {
       .toISOString()
       .slice(0, 10),
     isActive: true,
+    isStackable: true,
     storeId: 'GLOBAL',
   })
 
@@ -315,6 +317,7 @@ export default function VouchersPage() {
         .toISOString()
         .slice(0, 10),
       isActive: true,
+      isStackable: true,
       storeId: 'GLOBAL',
     })
     setShowCreateModal(true)
@@ -344,6 +347,7 @@ export default function VouchersPage() {
       validFrom: voucher.validFrom.slice(0, 10),
       validUntil: voucher.validUntil.slice(0, 10),
       isActive: voucher.isActive,
+      isStackable: voucher.isStackable !== false,
       storeId: voucher.storeId || 'GLOBAL',
     })
     setShowEditModal(true)
@@ -397,6 +401,7 @@ export default function VouchersPage() {
           formData.validUntil + 'T23:59:59.999Z'
         ).toISOString(),
         isActive: formData.isActive,
+        isStackable: formData.isStackable,
       }
 
       if (isSuperAdmin && formData.storeId) {
@@ -449,6 +454,7 @@ export default function VouchersPage() {
           formData.validUntil + 'T23:59:59.999Z'
         ).toISOString(),
         isActive: formData.isActive,
+        isStackable: formData.isStackable,
       }
 
       if (isSuperAdmin) {
@@ -685,6 +691,17 @@ export default function VouchersPage() {
                             {v.description}
                           </p>
                         )}
+                        <div className="mt-1">
+                          {v.isStackable === false ? (
+                            <span className="inline-flex items-center rounded-md bg-rose-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                              Tidak dapat ditumpuk
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                              Dapat ditumpuk
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Cakupan Toko (Hanya tampil untuk Superadmin) */}
@@ -1219,6 +1236,45 @@ export default function VouchersPage() {
                       />
                     </div>
                   </div>
+
+                  {/* Toggle Voucher Dapat Ditumpuk */}
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                        Voucher dapat ditumpuk
+                      </p>
+                      <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                        {formData.isStackable
+                          ? 'Dapat digabungkan dengan voucher lain dalam satu pesanan'
+                          : 'Tidak dapat dipakai jika voucher lain sudah terpakai'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={formData.isStackable}
+                      aria-label="Voucher dapat ditumpuk"
+                      onClick={() =>
+                        setFormData({
+                          ...formData,
+                          isStackable: !formData.isStackable,
+                        })
+                      }
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1 ${
+                        formData.isStackable
+                          ? 'bg-orange-500'
+                          : 'bg-slate-300 dark:bg-slate-600'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                          formData.isStackable
+                            ? 'translate-x-6'
+                            : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Submit Buttons (Fixed at bottom) */}
@@ -1477,6 +1533,45 @@ export default function VouchersPage() {
                         className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                       />
                     </div>
+                  </div>
+
+                  {/* Toggle Voucher Dapat Ditumpuk */}
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-800/60">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                        Voucher dapat ditumpuk
+                      </p>
+                      <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                        {formData.isStackable
+                          ? 'Dapat digabungkan dengan voucher lain dalam satu pesanan'
+                          : 'Tidak dapat dipakai jika voucher lain sudah terpakai'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={formData.isStackable}
+                      aria-label="Voucher dapat ditumpuk"
+                      onClick={() =>
+                        setFormData({
+                          ...formData,
+                          isStackable: !formData.isStackable,
+                        })
+                      }
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-1 ${
+                        formData.isStackable
+                          ? 'bg-orange-500'
+                          : 'bg-slate-300 dark:bg-slate-600'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                          formData.isStackable
+                            ? 'translate-x-6'
+                            : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
                   </div>
 
                   {/* Status Active Checkbox */}

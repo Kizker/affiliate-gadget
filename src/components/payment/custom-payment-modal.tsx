@@ -86,16 +86,6 @@ export function CustomPaymentModal({
     return Math.max(0, Math.floor((deadline - Date.now()) / 1000))
   }, [orderCreatedAt])
 
-  const calculateRemainingSeconds = useCallback(() => {
-    if (chargeData?.expiryTime) {
-      const expTime = new Date(chargeData.expiryTime).getTime()
-      if (!isNaN(expTime)) {
-        return Math.max(0, Math.floor((expTime - Date.now()) / 1000))
-      }
-    }
-    return getFallbackRemainingSeconds()
-  }, [chargeData, getFallbackRemainingSeconds])
-
   // Polling payment status
   const checkStatus = useCallback(
     async (manual: boolean = false) => {
@@ -247,7 +237,7 @@ export function CustomPaymentModal({
   const handleSelectPayment = useCallback(
     async (method: CustomPaymentMethod) => {
       userWantsToChangeRef.current = false
-      const remaining = calculateRemainingSeconds()
+      const remaining = getFallbackRemainingSeconds()
       if (remaining <= 0) {
         setIsExpired(true)
         toast.error(
@@ -295,7 +285,7 @@ export function CustomPaymentModal({
       }
     },
     [
-      calculateRemainingSeconds,
+      getFallbackRemainingSeconds,
       onPaymentExpired,
       orderId,
       orderIds,

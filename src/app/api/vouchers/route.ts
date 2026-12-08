@@ -138,6 +138,7 @@ export async function GET(request: NextRequest) {
         storeName: (v as any).store?.name || null,
         storeSlug: (v as any).store?.slug || null,
         isGlobal: !(v as any).storeId,
+        isStackable: (v as any).isStackable !== false,
         isValid,
         reason,
         shortfallAmount: !isSubtotalEligible ? v.minimumPurchase - subtotal : 0,

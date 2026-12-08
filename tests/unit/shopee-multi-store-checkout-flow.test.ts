@@ -297,4 +297,15 @@ describe('Shopee Multi-Store Checkout Architecture & Cart Floating Bar', () => {
     expect(mobileContent).toContain('allAppliedVouchers')
     expect(mobileContent).toContain('Tambah Voucher Lain')
   })
+
+  it('7. Applied vouchers are only shown in Voucher Diskon section and NOT in store card header', () => {
+    const desktopContent = fs.readFileSync(checkoutPagePath, 'utf-8')
+    const mobileContent = fs.readFileSync(mobileCheckoutPath, 'utf-8')
+
+    expect(mobileContent).not.toContain('Voucher {v.code} (-Rp')
+    expect(desktopContent).not.toContain('Voucher {v.code} (-Rp')
+    expect(mobileContent).toContain('Voucher Diskon')
+    expect(mobileContent).toContain('allAppliedVouchers.map')
+    expect(desktopContent).toContain('appliedVouchers.map')
+  })
 })

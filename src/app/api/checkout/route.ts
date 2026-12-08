@@ -769,7 +769,7 @@ export async function POST(request: NextRequest) {
                 }
               }
 
-              // Multiple candidate vouchers calculation (PRODUCT only) — Security: Cap at max 2 vouchers per order (1 platform + 1 store) to prevent unbounded voucher stacking
+              // Multiple candidate vouchers calculation (PRODUCT only) — allow all stackable vouchers (up to 20) while enforcing isStackable rules below
               const candidateVoucherCodes: string[] = []
               if (
                 packageConfig?.voucherCodes &&
@@ -782,10 +782,23 @@ export async function POST(request: NextRequest) {
                         c.trim().toUpperCase()
                       )
                     )
-                  ).slice(0, 2)
+                  ).slice(0, 20)
                 )
               } else if (packageConfig?.voucherCode) {
                 candidateVoucherCodes.push(packageConfig.voucherCode)
+              } else if (
+                parseResult.data.voucherCodes &&
+                parseResult.data.voucherCodes.length > 0
+              ) {
+                candidateVoucherCodes.push(
+                  ...Array.from(
+                    new Set(
+                      parseResult.data.voucherCodes.map((c) =>
+                        c.trim().toUpperCase()
+                      )
+                    )
+                  ).slice(0, 20)
+                )
               } else if (voucherCode) {
                 candidateVoucherCodes.push(voucherCode)
               }
@@ -824,6 +837,17 @@ export async function POST(request: NextRequest) {
                   if (!dbVoucher.isActive) {
                     throw new CheckoutError(
                       `Voucher "${cleanCode}" sedang tidak aktif`,
+                      CHECKOUT_ERROR_CODES.VOUCHER_INVALID,
+                      400
+                    )
+                  }
+
+                  if (
+                    activeVoucherCodes.length > 1 &&
+                    (dbVoucher as any).isStackable === false
+                  ) {
+                    throw new CheckoutError(
+                      'Voucher tidak dapat ditumpuk',
                       CHECKOUT_ERROR_CODES.VOUCHER_INVALID,
                       400
                     )
@@ -1121,18 +1145,30 @@ export async function POST(request: NextRequest) {
               })
             },
             {
-              maxWait: 5000,
-              timeout: 10000,
+              maxWait: 10000,
+              timeout: 25000,
             }
           )
 
           // Berhasil, keluar dari loop retry
           break
         } catch (txError: unknown) {
-          // Retry jika terjadi tabrakan nomor pesanan (P2002 unique constraint)
+          // Retry hanya jika terjadi tabrakan nomor pesanan (P2002 pada target orderNumber)
+          const p2002Target =
+            txError instanceof Prisma.PrismaClientKnownRequestError &&
+            txError.code === 'P2002'
+              ? txError.meta?.target
+              : null
+          const isOrderNumberCollision = Array.isArray(p2002Target)
+            ? p2002Target.includes('orderNumber')
+            : typeof p2002Target === 'string'
+              ? p2002Target.includes('orderNumber')
+              : false
+
           if (
             txError instanceof Prisma.PrismaClientKnownRequestError &&
             txError.code === 'P2002' &&
+            isOrderNumberCollision &&
             attempts < maxAttempts
           ) {
             console.warn(
@@ -1152,6 +1188,39 @@ export async function POST(request: NextRequest) {
       parseResult.data.storePackages &&
       parseResult.data.storePackages.length > 0
     ) {
+      // Cross-package voucher stackability validation
+      const allCheckoutVoucherCodes = Array.from(
+        new Set(
+          [
+            ...(parseResult.data.voucherCodes || []),
+            ...(parseResult.data.voucherCode
+              ? [parseResult.data.voucherCode]
+              : []),
+            ...(parseResult.data.voucherAssignments || []).map((a) => a.code),
+            ...parseResult.data.storePackages.flatMap((p) => [
+              ...(p.voucherCodes || []),
+              ...(p.voucherCode ? [p.voucherCode] : []),
+            ]),
+          ]
+            .map((c) => (c || '').trim().toUpperCase())
+            .filter(Boolean)
+        )
+      )
+
+      if (allCheckoutVoucherCodes.length > 1) {
+        const dbCheckoutVouchers = await (prisma.voucher as any).findMany({
+          where: { code: { in: allCheckoutVoucherCodes } },
+          select: { code: true, isStackable: true },
+        })
+        if (dbCheckoutVouchers.some((v: any) => v.isStackable === false)) {
+          throw new CheckoutError(
+            'Voucher tidak dapat ditumpuk',
+            CHECKOUT_ERROR_CODES.VOUCHER_INVALID,
+            400
+          )
+        }
+      }
+
       let voucherAppliedToPackage = false
       const assignments = parseResult.data.voucherAssignments || []
 

@@ -35,6 +35,7 @@ export interface AvailableVoucher {
   storeId?: string | null
   storeName?: string | null
   isGlobal?: boolean
+  isStackable?: boolean
   isValid: boolean
   reason: string | null
   potentialDiscount: number
@@ -253,6 +254,11 @@ export function VoucherPickerModal({
                                 ) : (
                                   <span className="rounded-md bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
                                     Global Platform
+                                  </span>
+                                )}
+                                {v.isStackable === false && (
+                                  <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                                    Tidak dapat ditumpuk
                                   </span>
                                 )}
                               </div>
