@@ -62,7 +62,7 @@ describe('Service Page Lighthouse Optimization Suite (/servis)', () => {
 
     // 3. WCAG 100 Accessibility & Semantic Heading
     expect(content).toContain('<h1 className="sr-only">')
-    expect(content).toContain('bg-orange-500')
+    expect(content).toContain('bg-orange-700')
     expect(content).toContain(
       'Petunjuk arah Google Maps menuju ${mitra.businessName}'
     )

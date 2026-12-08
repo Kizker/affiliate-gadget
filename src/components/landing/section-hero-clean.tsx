@@ -252,10 +252,10 @@ export function SectionHeroClean() {
               <Link
                 href="/gadget"
                 prefetch={false}
-                className="active:scale-98 inline-flex items-center justify-center gap-2 rounded-full bg-orange-500 px-6 py-3 text-xs font-bold text-white shadow-sm shadow-orange-500/25 transition-all duration-200 hover:bg-orange-600 sm:text-sm"
+                className="active:scale-98 inline-flex items-center justify-center gap-2 rounded-full bg-orange-700 px-6 py-3 text-xs font-bold text-white shadow-sm shadow-orange-700/25 transition-all duration-200 hover:bg-orange-800 sm:text-sm"
               >
                 <span>Jelajahi Gadget Second</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -292,7 +292,7 @@ export function SectionHeroClean() {
                         ? {
                             x: '-34%',
                             scale: 0.84,
-                            opacity: 0.35,
+                            opacity: 0.62,
                             rotateY: 8,
                             zIndex: 10,
                             filter: 'blur(0.3px)',
@@ -300,7 +300,7 @@ export function SectionHeroClean() {
                         : {
                             x: '34%',
                             scale: 0.84,
-                            opacity: 0.35,
+                            opacity: 0.62,
                             rotateY: -8,
                             zIndex: 10,
                             filter: 'blur(0.3px)',
@@ -373,10 +373,10 @@ export function SectionHeroClean() {
                             {/* Top-Right: Solid Rating Capsule */}
                             <div className="absolute right-2.5 top-2.5 z-10 flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-md dark:border-slate-700/80 dark:bg-slate-900 dark:text-white">
                               <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" />
-                              <span className="font-extrabold tabular-nums">
+                              <span className="font-extrabold tabular-nums text-slate-900 dark:text-white">
                                 {item.rating.toFixed(1)}
                               </span>
-                              <span className="text-[10px] font-normal tabular-nums text-slate-400 dark:text-slate-500">
+                              <span className="text-[10px] font-normal tabular-nums text-slate-600 dark:text-slate-400">
                                 ({item.reviewCount})
                               </span>
                             </div>
@@ -389,13 +389,13 @@ export function SectionHeroClean() {
                             <span
                               className={`max-w-[170px] truncate font-semibold ${
                                 item.badgeType === 'promo'
-                                  ? 'text-rose-600 dark:text-rose-400'
-                                  : 'text-blue-600 dark:text-blue-400'
+                                  ? 'text-rose-700 dark:text-rose-400'
+                                  : 'text-blue-700 dark:text-blue-400'
                               }`}
                             >
                               {item.tagline}
                             </span>
-                            <span className="max-w-[140px] truncate text-right text-slate-400">
+                            <span className="max-w-[140px] truncate text-right text-slate-600 dark:text-slate-400">
                               {item.store}
                             </span>
                           </div>
@@ -405,11 +405,11 @@ export function SectionHeroClean() {
                             onClick={(e) => {
                               if (!isCenter) e.preventDefault()
                             }}
-                            className={`block ${isCenter ? 'cursor-pointer transition-colors hover:text-orange-600' : ''}`}
+                            className={`block ${isCenter ? 'cursor-pointer transition-colors hover:text-orange-700' : ''}`}
                           >
-                            <h3 className="truncate text-base font-black tracking-tight text-slate-950 transition-colors dark:text-white sm:text-lg">
+                            <p className="truncate text-base font-black tracking-tight text-slate-950 transition-colors dark:text-white sm:text-lg">
                               {item.name}
-                            </h3>
+                            </p>
                           </Link>
 
                           {/* Price & Action Button */}
@@ -421,11 +421,11 @@ export function SectionHeroClean() {
                               {item.originalPrice &&
                               item.originalPrice !== item.price ? (
                                 <div className="flex items-center gap-1.5">
-                                  <span className="text-[10px] tabular-nums text-slate-400 line-through">
+                                  <span className="text-[10px] tabular-nums text-slate-600 line-through dark:text-slate-400">
                                     {item.originalPrice}
                                   </span>
                                   {item.discountPct && item.discountPct > 0 ? (
-                                    <span className="py-0.2 rounded bg-rose-50 px-1 text-[9px] font-extrabold text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
+                                    <span className="py-0.2 rounded bg-rose-50 px-1 text-[9px] font-extrabold text-rose-700 dark:bg-rose-950/50 dark:text-rose-400">
                                       -{item.discountPct}%
                                     </span>
                                   ) : null}
@@ -438,10 +438,13 @@ export function SectionHeroClean() {
                             >
                               <Link
                                 href={item.href}
-                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-orange-500 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/25 transition-all hover:bg-orange-600 active:scale-95"
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-orange-700 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-orange-700/25 transition-all hover:bg-orange-800 active:scale-95"
                               >
                                 <span>Beli Sekarang</span>
-                                <ArrowRight className="h-3.5 w-3.5" />
+                                <ArrowRight
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
                               </Link>
                             </div>
                           </div>
@@ -451,8 +454,8 @@ export function SectionHeroClean() {
                   })}
                 </div>
 
-                {/* Minimalist Slide Indicator Dots */}
-                <div className="mt-3.5 flex items-center justify-center gap-2">
+                {/* Minimalist Slide Indicator Dots (WCAG 2.5.8 24x24px minimum target size) */}
+                <div className="mt-2 flex items-center justify-center gap-1">
                   {showcaseItems.map((_, idx) => {
                     const isActive = idx === activeSlide
                     return (
@@ -460,13 +463,18 @@ export function SectionHeroClean() {
                         key={idx}
                         type="button"
                         onClick={() => setActiveSlide(idx)}
-                        className={`h-1.5 rounded-full transition-all duration-300 ${
-                          isActive
-                            ? 'shadow-xs w-7 bg-orange-500 shadow-orange-500/30'
-                            : 'w-1.5 bg-slate-300/80 hover:bg-slate-400 dark:bg-slate-700 dark:hover:bg-slate-600'
-                        }`}
+                        className="flex h-6 min-w-6 items-center justify-center rounded-full"
                         aria-label={`Lihat slide ${idx + 1}`}
-                      />
+                        aria-current={isActive ? 'true' : undefined}
+                      >
+                        <span
+                          className={`block h-1.5 rounded-full transition-all duration-300 ${
+                            isActive
+                              ? 'shadow-xs w-7 bg-orange-600 shadow-orange-600/30'
+                              : 'w-1.5 bg-slate-300/90 hover:bg-slate-400 dark:bg-slate-700 dark:hover:bg-slate-600'
+                          }`}
+                        />
+                      </button>
                     )
                   })}
                 </div>

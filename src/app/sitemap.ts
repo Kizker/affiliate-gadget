@@ -5,22 +5,13 @@ import { getMitraServiceListData } from '@/lib/mitra-service-data'
 
 export const dynamic = 'force-dynamic'
 
-const POPULAR_BRANDS = [
-  'Apple',
-  'Samsung',
-  'Xiaomi',
-  'OPPO',
-  'Vivo',
-  'ASUS',
-  'Realme',
-]
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = (
     process.env.NEXT_PUBLIC_APP_URL || 'https://affiliategadget.id'
   ).replace(/\/+$/, '')
   const now = new Date()
 
+  // Include only canonical, clean indexable URLs (avoid query-param duplicates in sitemap)
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${baseUrl}/`,
@@ -64,12 +55,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly',
       priority: 0.6,
     },
-    ...POPULAR_BRANDS.map((brand) => ({
-      url: `${baseUrl}/gadget?brand=${encodeURIComponent(brand)}`,
-      lastModified: now,
-      changeFrequency: 'daily' as const,
-      priority: 0.85,
-    })),
   ]
 
   const [etalases, stores, mitras] = await Promise.all([

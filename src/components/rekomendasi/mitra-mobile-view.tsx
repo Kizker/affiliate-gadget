@@ -282,7 +282,7 @@ export function MitraMobileView({
             <h2 className="text-sm font-black uppercase tracking-wider text-neutral-900 dark:text-white">
               Workshop
             </h2>
-            <span className="text-[10px] font-semibold text-neutral-400">
+            <span className="text-[10px] font-semibold text-neutral-600 dark:text-neutral-400">
               {galleryImages.length} Foto
             </span>
           </div>

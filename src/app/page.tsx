@@ -1,9 +1,16 @@
+import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { parseUserAgent } from '@/lib/user-agent-parser'
 import { getGadgetCatalogInitialData } from '@/lib/gadget-catalog-data'
 import { HomeClient } from '@/components/landing/home-client'
 
 export const dynamic = 'force-dynamic'
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: '/',
+  },
+}
 
 export default async function HomePage() {
   const baseUrl =

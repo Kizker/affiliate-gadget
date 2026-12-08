@@ -54,7 +54,10 @@ export function HomeClient({
           <Navbar variant="light" />
 
           {/* Natural scroll layout */}
-          <main className="min-h-screen bg-white text-slate-900 selection:bg-orange-500 selection:text-white dark:bg-slate-950 dark:text-slate-100">
+          <main
+            id="main-content"
+            className="min-h-screen bg-white text-slate-900 selection:bg-orange-500 selection:text-white dark:bg-slate-950 dark:text-slate-100"
+          >
             {/* 1. Hero — Section 1 */}
             <SectionHeroClean />
 

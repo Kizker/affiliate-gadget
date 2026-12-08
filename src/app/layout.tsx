@@ -64,9 +64,6 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  alternates: {
-    canonical: SITE_URL,
-  },
   icons: {
     icon: [
       { url: '/favicon.svg?v=4', type: 'image/svg+xml' },
@@ -78,6 +75,7 @@ export const metadata: Metadata = {
   },
   manifest: '/site.webmanifest',
   appleWebApp: {
+    capable: true,
     title: 'Affiliate Gadget',
     statusBarStyle: 'default',
   },
@@ -116,6 +114,9 @@ export default function RootLayout({
   return (
     <html lang="id" className={poppins.variable} suppressHydrationWarning>
       <body className="font-sans antialiased">
+        <a href="#main-content" className="skip-link">
+          Lewati ke konten utama
+        </a>
         <IosScrollGuard />
         <RouteTransitionLoader />
         <SessionProvider>{children}</SessionProvider>

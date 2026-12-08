@@ -520,7 +520,7 @@ function GadgetKatalogContent({
     <div className="hidden min-h-screen flex-col justify-between bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 md:flex">
       <Navbar variant="light" />
 
-      <main className="pb-16 pt-20 sm:pb-20 sm:pt-28">
+      <main id="main-content" className="pb-16 pt-20 sm:pb-20 sm:pt-28">
         <h1 className="sr-only">
           Katalog Smartphone & Gadget Original Garansi 30 Hari
         </h1>
@@ -537,7 +537,7 @@ function GadgetKatalogContent({
                   className={`whitespace-nowrap rounded-xl px-3 py-1.5 text-[11px] font-semibold transition-all duration-200 sm:rounded-2xl sm:px-4 sm:py-2 sm:text-xs ${
                     brand.toUpperCase() === b.toUpperCase() ||
                     (b === 'ALL' && (!brand || brand === 'ALL'))
-                      ? 'shadow-xs border border-orange-500 bg-orange-50/80 font-bold text-orange-600 dark:border-orange-500 dark:bg-orange-950/30 dark:text-orange-400'
+                      ? 'shadow-xs border border-orange-500 bg-orange-50/80 font-bold text-orange-700 dark:border-orange-500 dark:bg-orange-950/30 dark:text-orange-400'
                       : 'border border-transparent text-slate-600 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
                   }`}
                 >
@@ -729,7 +729,7 @@ function GadgetKatalogContent({
                             <span className="font-extrabold tabular-nums tracking-tight text-slate-900 dark:text-white">
                               {(item.rating || 5.0).toFixed(1)}
                             </span>
-                            <span className="hidden text-[10px] font-normal tabular-nums text-slate-400 dark:text-slate-500 sm:inline">
+                            <span className="hidden text-[10px] font-normal tabular-nums text-slate-600 dark:text-slate-400 sm:inline">
                               ({item.totalReview || 0})
                             </span>
                           </div>
@@ -779,7 +779,7 @@ function GadgetKatalogContent({
                             </span>
 
                             {item.isEtalase && item.productCount > 1 ? (
-                              <span className="shrink-0 rounded-md bg-orange-50 px-1.5 py-0.5 text-[9px] font-bold text-orange-600 dark:bg-orange-950/40 dark:text-orange-400 sm:text-[10px]">
+                              <span className="shrink-0 rounded-md bg-orange-50 px-1.5 py-0.5 text-[9px] font-bold text-orange-700 dark:bg-orange-950/40 dark:text-orange-400 sm:text-[10px]">
                                 {item.productCount} Tipe
                               </span>
                             ) : item.variants && item.variants.length > 1 ? (

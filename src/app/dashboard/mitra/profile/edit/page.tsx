@@ -750,7 +750,11 @@ export default function MitraProfileEdit() {
 
           <div className="flex items-center gap-2.5">
             {mitraId && (
-              <Link href={`/rekomendasi/${mitraId}`} target="_blank">
+              <Link
+                href={`/rekomendasi/${mitraId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <button
                   type="button"
                   className="shadow-2xs inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"

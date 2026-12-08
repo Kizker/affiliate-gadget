@@ -442,25 +442,32 @@ function LoginForm() {
           <img
             src="/brand/logo-navbar-light.svg"
             alt="Affiliate Gadget"
+            width={154}
+            height={32}
             className="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] dark:hidden sm:h-8"
           />
           <img
             src="/brand/logo-navbar-dark.svg"
             alt="Affiliate Gadget"
+            width={154}
+            height={32}
             className="hidden h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] dark:block sm:h-8"
           />
         </Link>
 
         <Link
           href="/"
-          className="text-xs font-semibold text-slate-500 transition-colors hover:text-slate-950 dark:text-slate-400 dark:hover:text-white"
+          className="text-xs font-semibold text-slate-600 transition-colors hover:text-slate-950 dark:text-slate-400 dark:hover:text-white"
         >
           ← Kembali ke Beranda
         </Link>
       </header>
 
       {/* Main Form Center */}
-      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
+      <main
+        id="main-content"
+        className="relative z-10 flex flex-1 items-center justify-center px-4 py-8 sm:px-6 lg:px-8"
+      >
         <div className="w-full max-w-[460px]">
           {/* Card Container */}
           <div className="shadow-xs rounded-3xl border border-slate-200/80 bg-white p-7 dark:border-slate-800 dark:bg-slate-900 sm:p-9">
@@ -476,11 +483,15 @@ function LoginForm() {
                     <img
                       src="/brand/logo-stacked-light.svg"
                       alt="Affiliate Gadget"
+                      width={160}
+                      height={56}
                       className="h-14 w-auto object-contain transition-transform duration-200 group-hover:scale-105 dark:hidden"
                     />
                     <img
                       src="/brand/logo-stacked-dark.svg"
                       alt="Affiliate Gadget"
+                      width={160}
+                      height={56}
                       className="hidden h-14 w-auto object-contain transition-transform duration-200 group-hover:scale-105 dark:block"
                     />
                   </Link>
@@ -565,13 +576,13 @@ function LoginForm() {
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 text-slate-400 hover:text-slate-600 focus:outline-none dark:hover:text-slate-200"
+                        className="absolute right-2 flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:text-slate-700 dark:hover:text-slate-200"
                         aria-label="Toggle password visibility"
                       >
                         {showPassword ? (
-                          <EyeOff className="h-4 w-4" />
+                          <EyeOff className="h-4 w-4" aria-hidden="true" />
                         ) : (
-                          <Eye className="h-4 w-4" />
+                          <Eye className="h-4 w-4" aria-hidden="true" />
                         )}
                       </button>
                     </div>
@@ -602,7 +613,7 @@ function LoginForm() {
                 {/* Divider */}
                 <div className="relative my-6 flex items-center justify-center">
                   <div className="w-full border-t border-slate-200/80 dark:border-slate-800" />
-                  <span className="absolute bg-white px-3 text-[11px] font-semibold text-slate-400 dark:bg-slate-900">
+                  <span className="absolute bg-white px-3 text-[11px] font-semibold text-slate-600 dark:bg-slate-900 dark:text-slate-400">
                     atau
                   </span>
                 </div>
@@ -645,11 +656,11 @@ function LoginForm() {
                 </button>
 
                 {/* Sign Up Redirect */}
-                <p className="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-6 text-center text-xs text-slate-600 dark:text-slate-400">
                   Belum memiliki akun?{' '}
                   <Link
                     href={`/register${redirectParam ? `?redirect=${encodeURIComponent(redirectParam)}` : ''}`}
-                    className="font-bold text-orange-600 hover:text-orange-700 hover:underline dark:text-orange-400"
+                    className="font-bold text-orange-700 hover:text-orange-800 hover:underline dark:text-orange-400"
                   >
                     Daftar sekarang
                   </Link>

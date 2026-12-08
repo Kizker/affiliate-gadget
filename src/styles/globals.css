@@ -263,6 +263,53 @@
       scroll-behavior: smooth;
     }
   }
+
+  /* WCAG 2.2: Skip to main content link (2.4.1 Bypass Blocks) */
+  .skip-link {
+    position: fixed;
+    top: -100px;
+    left: 1rem;
+    z-index: 100000;
+    padding: 0.625rem 1.125rem;
+    border-radius: 9999px;
+    background-color: #0f172a;
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 700;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+    transition: top 150ms ease-out;
+  }
+
+  .skip-link:focus,
+  .skip-link:focus-visible {
+    top: 1rem;
+    outline: 2px solid #c2410c;
+    outline-offset: 2px;
+  }
+
+  /* WCAG 2.2: Focus Visible (2.4.7) & Focus Not Obscured (2.4.11) */
+  :focus-visible {
+    outline: 2px solid #c2410c;
+    outline-offset: 2px;
+  }
+
+  :focus,
+  :target {
+    scroll-margin-top: 84px;
+    scroll-margin-bottom: 84px;
+  }
+
+  /* WCAG 2.3.3: Respect user reduced motion preference */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 /* TinyMCE Fullscreen Mode - Adjust for admin sidebar */

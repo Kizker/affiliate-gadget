@@ -98,7 +98,7 @@ export default function HubungiKamiPage() {
     <div className="flex min-h-screen flex-col justify-between bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <Navbar variant="light" />
 
-      <main className="pb-20 pt-28">
+      <main id="main-content" className="pb-20 pt-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Header Section (Modern, Clean & Proportional) */}
           <div className="mx-auto mb-12 max-w-2xl space-y-3 text-center">
@@ -111,13 +111,14 @@ export default function HubungiKamiPage() {
               Pusat Bantuan Pelanggan
             </h1>
 
-            <p className="mx-auto max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400 sm:text-sm">
+            <p className="mx-auto max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
               Temukan jawaban cepat seputar pesanan, garansi unit, atau kirimkan
               tiket bantuan resmi ke tim support kami.
             </p>
           </div>
 
           {/* Quick Topic Bento Cards (4-Column Bento) */}
+          <h2 className="sr-only">Topik Bantuan Cepat</h2>
           <div className="mb-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {quickTopics.map((topic, idx) => {
               const Icon = topic.icon

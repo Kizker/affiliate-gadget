@@ -132,7 +132,7 @@ export function InFeedStoreAdCard({
               <span className="font-extrabold tabular-nums tracking-tight text-slate-900 dark:text-white">
                 {(ad.product?.rating || 5.0).toFixed(1)}
               </span>
-              <span className="hidden text-[10px] font-normal tabular-nums text-slate-400 dark:text-slate-500 sm:inline">
+              <span className="hidden text-[10px] font-normal tabular-nums text-slate-600 dark:text-slate-400 sm:inline">
                 ({ad.product?.totalReview || 0})
               </span>
             </div>
@@ -142,8 +142,8 @@ export function InFeedStoreAdCard({
           <div className="space-y-1.5 px-0.5 sm:space-y-2">
             {/* Store Row & Tested Badge */}
             <div className="flex items-center justify-between gap-1 text-[10px] sm:text-xs">
-              <div className="flex min-w-0 items-center gap-1 truncate font-medium text-slate-400">
-                <Store className="h-2.5 w-2.5 shrink-0 text-slate-400 sm:h-3 sm:w-3" />
+              <div className="flex min-w-0 items-center gap-1 truncate font-medium text-slate-600 dark:text-slate-400">
+                <Store className="h-2.5 w-2.5 shrink-0 text-slate-500 sm:h-3 sm:w-3" />
                 <span className="truncate text-[10px] sm:text-[11px]">
                   {storeCleanName || 'Toko Resmi'}
                 </span>
@@ -157,13 +157,13 @@ export function InFeedStoreAdCard({
             </div>
 
             {/* Title / Name */}
-            <h3 className="line-clamp-2 min-h-[2rem] text-xs font-bold leading-tight text-slate-900 transition-colors group-hover:text-orange-600 dark:text-white sm:min-h-[2.5rem] sm:text-sm sm:leading-snug">
+            <h3 className="line-clamp-2 min-h-[2rem] text-xs font-bold leading-tight text-slate-900 transition-colors group-hover:text-orange-700 dark:text-white sm:min-h-[2.5rem] sm:text-sm sm:leading-snug">
               {ad.product?.name || ad.title}
             </h3>
 
             {/* Promo Subtitle if provided */}
             {ad.subtitle ? (
-              <p className="line-clamp-1 text-[10px] font-medium text-orange-600 dark:text-orange-400 sm:text-xs">
+              <p className="line-clamp-1 text-[10px] font-medium text-orange-700 dark:text-orange-400 sm:text-xs">
                 {ad.subtitle}
               </p>
             ) : null}
@@ -180,13 +180,13 @@ export function InFeedStoreAdCard({
             {/* Bottom Row: Strikethrough Price (Left) & Terjual (Right) */}
             <div className="flex items-center justify-between gap-1 pt-0.5 text-[10px] sm:text-[11px]">
               {originalPrice && originalPrice > price ? (
-                <span className="whitespace-nowrap font-normal tabular-nums text-slate-400 line-through">
+                <span className="whitespace-nowrap font-normal tabular-nums text-slate-600 line-through dark:text-slate-400">
                   Rp {originalPrice.toLocaleString('id-ID')}
                 </span>
               ) : (
                 <span />
               )}
-              <span className="whitespace-nowrap font-medium text-slate-500 dark:text-slate-400">
+              <span className="whitespace-nowrap font-medium text-slate-600 dark:text-slate-400">
                 Terjual {soldCount}
               </span>
             </div>

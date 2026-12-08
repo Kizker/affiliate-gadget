@@ -146,10 +146,15 @@ export function StoreReviewsSection({
 
           {/* Sort Selector */}
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500">
+            <label
+              htmlFor="store-reviews-sort"
+              className="text-xs font-semibold text-slate-600 dark:text-slate-400"
+            >
               Urutkan:
-            </span>
+            </label>
             <select
+              id="store-reviews-sort"
+              aria-label="Urutkan ulasan pelanggan"
               value={sort}
               onChange={(e) => {
                 setSort(e.target.value as any)
@@ -209,7 +214,7 @@ export function StoreReviewsSection({
                       style={{ width: `${percentage}%` }}
                     />
                   </div>
-                  <span className="w-10 text-right text-[11px] font-medium text-slate-400">
+                  <span className="w-10 text-right text-[11px] font-medium text-slate-600 dark:text-slate-400">
                     {count}
                   </span>
                 </div>
@@ -374,14 +379,15 @@ export function StoreReviewsSection({
 
         {/* Pagination Bar */}
         {totalPages > 1 && (
-          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
+          <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
             <button
+              type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1 || loading}
-              className="flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+              aria-label="Halaman sebelumnya"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
             >
               <ChevronLeft className="h-4 w-4" />
-              <span>Sebelumnya</span>
             </button>
 
             <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-slate-500">
@@ -389,11 +395,12 @@ export function StoreReviewsSection({
             </span>
 
             <button
+              type="button"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages || loading}
-              className="flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+              aria-label="Halaman selanjutnya"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
             >
-              <span>Selanjutnya</span>
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>

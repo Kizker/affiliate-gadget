@@ -114,9 +114,6 @@ export function MobileStoreDirectoryView({
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-md select-none bg-white pb-24 font-sans text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* Semantic H1 for WCAG Accessibility & SEO */}
-      <h1 className="sr-only">Jaringan Toko Offline Resmi Affiliate Gadget</h1>
-
       {/* 1. FLOATING GLASS TOP HEADER dengan Smart Search khusus Toko */}
       <MobileTopNav
         searchable
@@ -126,7 +123,11 @@ export function MobileStoreDirectoryView({
       />
 
       {/* 2. STORE LIST CARDS */}
-      <section className="mt-1.5 space-y-4 px-4">
+      <main id="main-content" className="mt-1.5 space-y-4 px-4">
+        {/* Semantic H1 for WCAG Accessibility & SEO */}
+        <h1 className="sr-only">
+          Jaringan Toko Offline Resmi Affiliate Gadget
+        </h1>
         {loading ? (
           <div className="py-24 text-center text-slate-400">
             <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-orange-500" />
@@ -171,11 +172,7 @@ export function MobileStoreDirectoryView({
                 key={store.id}
                 className="shadow-xs overflow-hidden rounded-3xl border border-slate-100 bg-white transition-all hover:border-slate-200 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
               >
-                <Link
-                  href={`/toko/${store.slug}`}
-                  className="block"
-                  aria-label={`Buka detail dan katalog ${cleanTitle}`}
-                >
+                <Link href={`/toko/${store.slug}`} className="block">
                   {/* Hero Cover Image Box */}
                   <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
                     <Image
@@ -201,7 +198,7 @@ export function MobileStoreDirectoryView({
 
                     {/* Bottom Left Badge: Ready Stock */}
                     <div className="absolute bottom-2.5 left-2.5 z-10">
-                      <span className="shadow-xs rounded-xl bg-orange-500 px-3 py-1 text-[11px] font-extrabold text-white">
+                      <span className="shadow-xs rounded-xl bg-orange-700 px-3 py-1 text-[11px] font-extrabold text-white">
                         {readyStock} Unit Ready Stock
                       </span>
                     </div>
@@ -211,7 +208,7 @@ export function MobileStoreDirectoryView({
                       <span className="shadow-xs backdrop-blur-xs flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10.5px] font-bold text-slate-900 dark:bg-slate-900/95 dark:text-white">
                         <span className="text-amber-500">★</span>
                         <span>{ratingScore}</span>
-                        <span className="font-medium text-slate-500">
+                        <span className="font-medium text-slate-600 dark:text-slate-400">
                           ({reviewCount})
                         </span>
                       </span>
@@ -221,13 +218,13 @@ export function MobileStoreDirectoryView({
                   {/* Body Content */}
                   <div className="px-3.5 pb-3 pt-3">
                     {/* Store Title */}
-                    <h2 className="text-[15px] font-black leading-snug text-slate-950 transition-colors hover:text-orange-500 dark:text-white">
+                    <h2 className="text-[15px] font-black leading-snug text-slate-950 transition-colors hover:text-orange-700 dark:text-white">
                       {cleanTitle}
                     </h2>
 
                     {/* Address */}
                     <div className="mt-1 flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-500" />
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-600" />
                       <p className="line-clamp-2 text-[11px] leading-relaxed">
                         {store.address}, {store.city}
                       </p>
@@ -237,11 +234,11 @@ export function MobileStoreDirectoryView({
                     <div className="mt-2.5 grid grid-cols-2 gap-2 rounded-2xl border border-blue-50 bg-[#F0F7FF] p-2.5 text-xs dark:border-slate-800 dark:bg-slate-800/60">
                       {/* Column 1: Jam Operasional */}
                       <div className="flex items-center gap-2">
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100/60 text-blue-600 dark:bg-blue-950/50">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100/60 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400">
                           <Clock className="h-3.5 w-3.5" />
                         </div>
                         <div className="min-w-0">
-                          <span className="block text-[9.5px] font-medium leading-none text-slate-500 dark:text-slate-400">
+                          <span className="block text-[9.5px] font-medium leading-none text-slate-600 dark:text-slate-400">
                             Jam Operasional
                           </span>
                           <span className="mt-0.5 block truncate text-[11px] font-bold text-slate-900 dark:text-white">
@@ -252,11 +249,11 @@ export function MobileStoreDirectoryView({
 
                       {/* Column 2: Service Perk */}
                       <div className="flex items-center gap-2">
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100/60 text-emerald-600 dark:bg-emerald-950/50">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100/60 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400">
                           <ServiceIcon className="h-3.5 w-3.5" />
                         </div>
                         <div className="min-w-0">
-                          <span className="block text-[9.5px] font-medium leading-none text-slate-500 dark:text-slate-400">
+                          <span className="block text-[9.5px] font-medium leading-none text-slate-600 dark:text-slate-400">
                             {service.label}
                           </span>
                           <span className="mt-0.5 block truncate text-[11px] font-bold text-slate-900 dark:text-white">
@@ -271,7 +268,7 @@ export function MobileStoreDirectoryView({
             )
           })
         )}
-      </section>
+      </main>
     </div>
   )
 }

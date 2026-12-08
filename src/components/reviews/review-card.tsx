@@ -47,6 +47,7 @@ export default function ReviewCard({
   onDelete,
 }: ReviewCardProps) {
   const [deleting, setDeleting] = useState(false)
+  const [avatarError, setAvatarError] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const isOwnReview = currentUserId === review.user.id
 
@@ -129,14 +130,20 @@ export default function ReviewCard({
         <div className={`flex items-start ${compact ? 'gap-3' : 'mb-4 gap-4'}`}>
           {/* Avatar */}
           <div
-            className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-neutral-200 bg-neutral-100 text-white dark:border-neutral-700 dark:bg-neutral-800 ${
+            className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-neutral-200 bg-neutral-100 text-white dark:border-neutral-700 dark:bg-neutral-800 ${
               compact ? 'h-9 w-9' : 'h-11 w-11'
             }`}
           >
-            {review.user.image ? (
-              <img
+            {review.user.image && !avatarError ? (
+              <Image
                 src={review.user.image}
                 alt={review.user.name || 'User'}
+                width={compact ? 36 : 44}
+                height={compact ? 36 : 44}
+                sizes={compact ? '36px' : '44px'}
+                quality={70}
+                loading="lazy"
+                onError={() => setAvatarError(true)}
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -149,14 +156,14 @@ export default function ReviewCard({
           <div className="min-w-0 flex-1">
             {/* Name and Timestamp */}
             <div className="flex items-center justify-between gap-2">
-              <h4
+              <p
                 className={`truncate font-bold text-neutral-900 dark:text-white ${
                   compact ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'
                 }`}
               >
                 {review.user.name || 'Anonymous'}
-              </h4>
-              <span className="shrink-0 text-right text-[11px] text-neutral-400">
+              </p>
+              <span className="shrink-0 text-right text-[11px] text-neutral-600 dark:text-neutral-400">
                 {formatDistanceToNow(new Date(review.createdAt), {
                   addSuffix: true,
                   locale: id,

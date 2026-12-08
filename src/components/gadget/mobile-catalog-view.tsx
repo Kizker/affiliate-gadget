@@ -467,20 +467,23 @@ export function MobileCatalogView({
 
           {/* Price Row & Sold Count */}
           <div className="pt-1.5">
-            <span className="block text-sm font-black leading-tight text-orange-600 dark:text-orange-400">
+            <span className="block text-sm font-black leading-tight text-orange-700 dark:text-orange-400">
               Rp {item.price.toLocaleString('id-ID')}
             </span>
             <div className="mt-0.5 flex items-center justify-between text-[10px]">
-              <span className="leading-none text-slate-500 line-through dark:text-slate-400">
+              <span className="leading-none text-slate-600 line-through dark:text-slate-400">
                 Rp {strikePrice.toLocaleString('id-ID')}
               </span>
-              <span className="shrink-0 whitespace-nowrap font-medium text-slate-500 dark:text-slate-400">
+              <span className="shrink-0 whitespace-nowrap font-medium text-slate-600 dark:text-slate-400">
                 Terjual {item.soldCount ?? 0}
               </span>
             </div>
             {/* Store Location */}
-            <div className="flex items-center gap-1 truncate pt-1 text-[10px] text-slate-500 dark:text-slate-400">
-              <MapPin className="h-2.5 w-2.5 shrink-0 text-slate-400" />
+            <div className="flex items-center gap-1 truncate pt-1 text-[10px] text-slate-600 dark:text-slate-400">
+              <MapPin
+                className="h-2.5 w-2.5 shrink-0 text-slate-500"
+                aria-hidden="true"
+              />
               <span className="truncate">{storeCleanName}</span>
             </div>
           </div>
@@ -490,7 +493,10 @@ export function MobileCatalogView({
   }
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-md select-none bg-white pb-24 font-sans text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <main
+      id="main-content"
+      className="mx-auto min-h-screen w-full max-w-md select-none bg-white pb-24 font-sans text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+    >
       {/* 1. FLOATING GLASS TOP HEADER (Logo + Smart Search Bar + Chat + Keranjang) */}
       <MobileTopNav
         searchable
@@ -542,6 +548,7 @@ export function MobileCatalogView({
 
       {/* 5. 2-COLUMN PRODUCT GRID */}
       <section className="mt-3 px-3.5">
+        <h2 className="sr-only">Daftar Produk Smartphone dan Gadget</h2>
         {loading ? (
           <div className="py-24 text-center text-slate-400">
             <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-orange-500" />

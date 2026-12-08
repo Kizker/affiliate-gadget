@@ -6,6 +6,8 @@ const nextConfig = {
       : 'standalone',
   compress: true,
   poweredByHeader: false,
+  productionBrowserSourceMaps: false,
+  htmlLimitedBots: /.*/,
   reactStrictMode: false,
   compiler: {
     removeConsole:

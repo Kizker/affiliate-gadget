@@ -137,7 +137,9 @@ export function Navbar({ variant = 'light' }: NavbarProps) {
     }
 
     document.addEventListener('mousedown', handleClickOutside)
-    document.addEventListener('touchstart', handleClickOutside)
+    document.addEventListener('touchstart', handleClickOutside, {
+      passive: true,
+    })
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
       document.removeEventListener('touchstart', handleClickOutside)
@@ -239,7 +241,10 @@ export function Navbar({ variant = 'light' }: NavbarProps) {
           </Link>
 
           {/* 2. Center: Dedicated Floating Nav Island (Ultra-Clean Whitespace) */}
-          <nav className="backdrop-blur-xs hidden items-center rounded-full border border-slate-200/40 bg-slate-100/70 p-1 dark:border-slate-800/60 dark:bg-slate-900/60 md:flex">
+          <nav
+            aria-label="Navigasi utama"
+            className="backdrop-blur-xs hidden items-center rounded-full border border-slate-200/40 bg-slate-100/70 p-1 dark:border-slate-800/60 dark:bg-slate-900/60 md:flex"
+          >
             {navLinks.map((link) => {
               const isActive =
                 link.href === '/'
@@ -250,9 +255,10 @@ export function Navbar({ variant = 'light' }: NavbarProps) {
                   key={link.href}
                   href={link.href}
                   prefetch={true}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide transition-all duration-200 ${
                     isActive
-                      ? 'shadow-xs border border-orange-500/20 bg-orange-50 font-bold text-orange-600 dark:border-orange-500/30 dark:bg-orange-950/40 dark:text-orange-400'
+                      ? 'shadow-xs border border-orange-500/25 bg-orange-50 font-bold text-orange-700 dark:border-orange-500/30 dark:bg-orange-950/40 dark:text-orange-400'
                       : 'text-slate-600 hover:bg-white/60 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/50 dark:hover:text-white'
                   }`}
                 >

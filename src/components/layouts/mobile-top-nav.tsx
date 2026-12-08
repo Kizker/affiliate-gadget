@@ -370,20 +370,21 @@ export function MobileTopNav({
                         />
                       </button>
                     ) : (
-                      /* Native <label htmlFor> menjamin iOS Safari/Chrome 100% langsung memunculkan keyboard saat ikon magnifier disentuh */
-                      <label
-                        htmlFor={searchInputId}
+                      /* Native <button> yang sinkron memanggil focus() agar iOS Safari/Chrome membuka keyboard sekaligus 100% valid di ARIA tree */
+                      <button
+                        type="button"
                         onClick={handleOpenSearch}
-                        role="button"
                         aria-label="Buka kolom pencarian"
                         aria-expanded={false}
-                        className="absolute inset-0 z-10 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-900/5 hover:text-orange-600 active:scale-90 dark:text-slate-200 dark:hover:bg-white/10"
+                        aria-controls={searchInputId}
+                        className="absolute inset-0 z-10 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-900/5 hover:text-orange-700 active:scale-90 dark:text-slate-200 dark:hover:bg-white/10"
                       >
                         <Search
                           className="h-[19px] w-[19px]"
                           strokeWidth={1.9}
+                          aria-hidden="true"
                         />
-                      </label>
+                      </button>
                     )}
                   </form>
                 </div>

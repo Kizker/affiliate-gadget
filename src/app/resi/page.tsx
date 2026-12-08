@@ -142,7 +142,7 @@ function CekResiContent() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-100">
       {/* Header */}
-      <div className="shadow-xs border-b border-slate-200/80 bg-white">
+      <header className="shadow-xs border-b border-slate-200/80 bg-white">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-5 py-4">
           <div className="flex items-center gap-3">
             <Link
@@ -153,29 +153,36 @@ function CekResiContent() {
               <img
                 src="/brand/logo-navbar-light.svg"
                 alt="Affiliate Gadget"
+                width={135}
+                height={28}
                 className="h-7 w-auto object-contain dark:hidden"
               />
               <img
                 src="/brand/logo-navbar-dark.svg"
                 alt="Affiliate Gadget"
+                width={135}
+                height={28}
                 className="hidden h-7 w-auto object-contain dark:block"
               />
             </Link>
             <span className="text-slate-300">|</span>
-            <span className="text-sm font-semibold text-slate-500">
+            <span className="text-sm font-semibold text-slate-600">
               Lacak Paket
             </span>
           </div>
           <div className="hidden items-center gap-1.5 sm:flex">
-            <span className="text-[11px] font-medium text-slate-400">
+            <span className="text-[11px] font-medium text-slate-600">
               Powered by
             </span>
             <BiteshipLogo height={16} width={68} className="opacity-90" />
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="mx-auto max-w-2xl space-y-6 px-5 py-10">
+      <main
+        id="main-content"
+        className="mx-auto max-w-2xl space-y-6 px-5 py-10"
+      >
         {/* Title */}
         <div className="space-y-2 text-center">
           <div className="shadow-xs inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50/80 px-4 py-1.5 text-xs font-bold text-violet-900">
@@ -193,6 +200,7 @@ function CekResiContent() {
             <div className="relative flex-1">
               <input
                 type="text"
+                aria-label="Masukkan nomor resi atau nomor pesanan"
                 value={awbInput}
                 onChange={(e) => setAwbInput(e.target.value.toUpperCase())}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
@@ -427,7 +435,7 @@ function CekResiContent() {
             </div>
           </div>
         )}
-      </div>
+      </main>
     </div>
   )
 }

@@ -227,6 +227,8 @@ export function MobileTopHeroBanner({
             <img
               src="/brand/logo-navbar-dark.svg"
               alt="Affiliate Gadget"
+              width={192}
+              height={40}
               className="h-8 w-auto object-contain sm:h-10 md:h-12"
             />
             <p className="mt-2 text-xs font-medium text-slate-300 sm:text-sm">
@@ -240,7 +242,7 @@ export function MobileTopHeroBanner({
             key={slide.id}
             role="button"
             tabIndex={0}
-            aria-label={`${slide.title || 'Promo Gadget Pilihan'}${slide.subtitle ? ` - ${slide.subtitle}` : ''}`}
+            aria-label={`${slide.title || 'Promo Gadget Pilihan'}${slide.subtitle ? ` ${slide.subtitle}` : ''}`}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault()
@@ -291,9 +293,9 @@ export function MobileTopHeroBanner({
 
             {/* Bottom-Left: Judul Promo & Deskripsi Promo (Menggantikan Nama Toko & Tanpa Label Advertisement) */}
             <div className="pointer-events-none absolute bottom-3.5 left-5 z-20 max-w-[85%] sm:bottom-5 sm:left-7 md:bottom-6 md:left-8">
-              <h3 className="line-clamp-1 text-xs font-bold tracking-wide text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] sm:text-sm md:text-base">
+              <p className="line-clamp-1 text-xs font-bold tracking-wide text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] sm:text-sm md:text-base">
                 {slide.title || 'Promo Gadget Pilihan'}
-              </h3>
+              </p>
               {slide.subtitle && (
                 <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] sm:text-xs">
                   {slide.subtitle}
@@ -304,9 +306,9 @@ export function MobileTopHeroBanner({
         ))
       )}
 
-      {/* Indicator Dots */}
+      {/* Indicator Dots (WCAG 2.5.8 min 24x24 touch target wrapper) */}
       {slides.length > 1 && (
-        <div className="backdrop-blur-xs absolute bottom-3 right-3 z-30 flex items-center gap-1.5 rounded-full bg-black/50 px-2 py-1 sm:bottom-4 sm:right-4">
+        <div className="backdrop-blur-xs absolute bottom-2 right-2 z-30 flex items-center gap-0.5 rounded-full bg-black/50 px-1.5 py-0.5 sm:bottom-3 sm:right-3">
           {slides.map((_, dotIdx) => (
             <button
               key={dotIdx}
@@ -315,13 +317,17 @@ export function MobileTopHeroBanner({
                 e.stopPropagation()
                 setCurrentSlide(dotIdx)
               }}
-              className={`rounded-full transition-all duration-300 ${
-                dotIdx === currentSlide
-                  ? 'shadow-xs h-1.5 w-3.5 bg-orange-500'
-                  : 'h-1.5 w-1.5 bg-white/70 hover:bg-white'
-              }`}
+              className="flex h-6 min-w-6 items-center justify-center rounded-full"
               aria-label={`Slide ${dotIdx + 1}`}
-            />
+            >
+              <span
+                className={`block rounded-full transition-all duration-300 ${
+                  dotIdx === currentSlide
+                    ? 'shadow-xs h-1.5 w-3.5 bg-orange-500'
+                    : 'h-1.5 w-1.5 bg-white/75 hover:bg-white'
+                }`}
+              />
+            </button>
           ))}
         </div>
       )}

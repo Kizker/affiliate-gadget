@@ -198,7 +198,7 @@ function ProductCatalogMiniCard({ item }: { item: any }) {
               Rp {(item.price || 0).toLocaleString('id-ID')}
             </span>
             <div className="mt-0.5 flex items-center justify-between text-[10px]">
-              <span className="leading-none text-slate-400 line-through">
+              <span className="leading-none text-slate-600 line-through dark:text-slate-400">
                 Rp {strikePrice.toLocaleString('id-ID')}
               </span>
               <span className="shrink-0 whitespace-nowrap font-medium text-slate-500 dark:text-slate-400">
@@ -796,535 +796,548 @@ export function ShopeeMobileProductDetail({
       </header>
 
       {/* 2. Hero Media Gallery with Native Horizontal Slide matching Screenshot 1 */}
-      <div className="relative aspect-square max-h-[380px] w-full select-none overflow-hidden bg-white dark:bg-slate-900">
-        <div
-          ref={galleryRef}
-          onScroll={handleGalleryScroll}
-          onTouchStart={() => {
-            isProgrammaticScrollRef.current = false
-            if (programmaticTimeoutRef.current) {
-              clearTimeout(programmaticTimeoutRef.current)
-            }
-          }}
-          onPointerDown={() => {
-            isProgrammaticScrollRef.current = false
-            if (programmaticTimeoutRef.current) {
-              clearTimeout(programmaticTimeoutRef.current)
-            }
-          }}
-          className="scrollbar-none no-scrollbar flex h-full w-full touch-pan-x snap-x snap-mandatory overflow-x-auto"
-        >
-          {allImages.length > 0 ? (
-            allImages.map((imgUrl, idx) => {
-              const isVid = isVideoMedia(imgUrl)
-              return (
-                <div
-                  key={imgUrl + idx}
-                  onClick={() => setIsLightboxOpen(true)}
-                  className="relative flex h-full w-full min-w-full shrink-0 cursor-pointer snap-center items-center justify-center overflow-hidden"
-                >
-                  {isVid ? (
-                    <div className="relative flex h-full w-full items-center justify-center bg-black/5 dark:bg-black/20">
-                      <video
-                        src={imgUrl}
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        controls
-                        className="max-h-full max-w-full object-contain"
-                      />
-                      <div className="backdrop-blur-xs shadow-xs absolute left-2 top-2 z-10 flex items-center gap-1 rounded-md bg-orange-600/90 px-1.5 py-0.5 text-[8.5px] font-black text-white">
-                        <Play className="h-2.5 w-2.5 fill-white text-white" />
-                        <span>VIDEO</span>
+      <main id="main-content">
+        <div className="relative aspect-square max-h-[380px] w-full select-none overflow-hidden bg-white dark:bg-slate-900">
+          <div
+            ref={galleryRef}
+            onScroll={handleGalleryScroll}
+            onTouchStart={() => {
+              isProgrammaticScrollRef.current = false
+              if (programmaticTimeoutRef.current) {
+                clearTimeout(programmaticTimeoutRef.current)
+              }
+            }}
+            onPointerDown={() => {
+              isProgrammaticScrollRef.current = false
+              if (programmaticTimeoutRef.current) {
+                clearTimeout(programmaticTimeoutRef.current)
+              }
+            }}
+            className="scrollbar-none no-scrollbar flex h-full w-full touch-pan-x snap-x snap-mandatory overflow-x-auto"
+          >
+            {allImages.length > 0 ? (
+              allImages.map((imgUrl, idx) => {
+                const isVid = isVideoMedia(imgUrl)
+                return (
+                  <div
+                    key={imgUrl + idx}
+                    onClick={() => setIsLightboxOpen(true)}
+                    className="relative flex h-full w-full min-w-full shrink-0 cursor-pointer snap-center items-center justify-center overflow-hidden"
+                  >
+                    {isVid ? (
+                      <div className="relative flex h-full w-full items-center justify-center bg-black/5 dark:bg-black/20">
+                        <video
+                          src={imgUrl}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          controls
+                          className="max-h-full max-w-full object-contain"
+                        />
+                        <div className="backdrop-blur-xs shadow-xs absolute left-2 top-2 z-10 flex items-center gap-1 rounded-md bg-orange-600/90 px-1.5 py-0.5 text-[8.5px] font-black text-white">
+                          <Play className="h-2.5 w-2.5 fill-white text-white" />
+                          <span>VIDEO</span>
+                        </div>
                       </div>
-                    </div>
-                  ) : (
-                    <Image
-                      src={imgUrl}
-                      alt={`${product.name} - ${idx + 1}`}
-                      fill
-                      priority={idx === 0}
-                      fetchPriority={idx === 0 ? 'high' : undefined}
-                      sizes="(max-width: 640px) 100vw, 400px"
-                      className="object-cover transition-all duration-300"
-                    />
-                  )}
-                </div>
-              )
-            })
-          ) : (
-            <div
-              onClick={() => setIsLightboxOpen(true)}
-              className="relative flex h-full w-full min-w-full shrink-0 cursor-pointer snap-center items-center justify-center overflow-hidden"
-            >
-              <Image
-                src={
-                  selectedImage ||
-                  product.images?.[0] ||
-                  'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900&q=80'
-                }
-                alt={product.name}
-                fill
-                priority
-                className="object-cover"
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Clean Slide Counter on bottom-right matching Screenshot 1 */}
-        <div className="pointer-events-none absolute bottom-3 right-3 z-10 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-semibold text-white">
-          {displayIdx}/{totalImagesCount}
-        </div>
-      </div>
-
-      {/* 3. Product Primary Info & Pricing matching Screenshot 1 */}
-      <div className="space-y-2 border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-        {/* Row 1: Semantic Badges & Stock */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-md bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
-              {product.brand || 'Gadget'}
-            </span>
-          </div>
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {availableStock > 0 ? `Stok: ${availableStock} Unit` : 'Stok Habis'}
-          </span>
-        </div>
-
-        {/* Row 2: Product Title */}
-        <h1 className="text-base font-extrabold leading-snug text-slate-950 dark:text-white sm:text-lg">
-          {etalaseTitle || product.name}
-        </h1>
-
-        {/* Row 3: Price Row */}
-        <div className="flex flex-wrap items-baseline gap-2 pt-0.5">
-          <span className="text-2xl font-black tabular-nums tracking-tight text-slate-950 dark:text-white">
-            Rp {currentPrice.toLocaleString('id-ID')}
-          </span>
-
-          {(() => {
-            const effectiveOriginalPrice = selectedVariant
-              ? selectedVariant.originalPrice &&
-                Number(selectedVariant.originalPrice) > 0
-                ? Number(selectedVariant.originalPrice)
-                : null
-              : product.originalPrice && Number(product.originalPrice) > 0
-                ? Number(product.originalPrice)
-                : null
-            if (
-              effectiveOriginalPrice &&
-              effectiveOriginalPrice > currentPrice
-            ) {
-              const diff = effectiveOriginalPrice - currentPrice
-              return (
-                <>
-                  <span className="text-xs font-normal tabular-nums text-slate-400 line-through">
-                    Rp {effectiveOriginalPrice.toLocaleString('id-ID')}
-                  </span>
-                  <span className="rounded-md bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-500 dark:bg-rose-950/40 dark:text-rose-400">
-                    Hemat{' '}
-                    {diff >= 1000000
-                      ? `Rp ${(diff / 1000000).toFixed(1).replace('.0', '')} jt`
-                      : `Rp ${diff.toLocaleString('id-ID')}`}
-                  </span>
-                </>
-              )
-            }
-            return null
-          })()}
-        </div>
-      </div>
-
-      {/* 3B. Shopee-Style Etalase Selector (Cukup Nama Produk Simpel Saja bila ada > 1 produk) */}
-      {etalaseItems && etalaseItems.length > 1 && onSelectEtalaseItem && (
-        <div
-          id="etalase-product-selector-mobile"
-          className="space-y-2.5 border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
-        >
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-slate-900 dark:text-white">
-              Produk
-            </span>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {etalaseItems.map((item: any) => {
-              const isSelected =
-                selectedEtalaseItem?.id === item.id ||
-                selectedEtalaseItem?.productId === item.productId
-              const itemStock = Number(item.totalStock) || 0
-              const isItemOut = itemStock <= 0
-
-              return (
-                <button
-                  key={item.id || item.productId}
-                  type="button"
-                  onClick={() => onSelectEtalaseItem(item)}
-                  className={`flex items-center justify-center rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-all ${
-                    isSelected
-                      ? 'shadow-xs border-2 border-orange-500 bg-orange-50 text-orange-600'
-                      : isItemOut
-                        ? 'border border-slate-200 bg-slate-100/70 text-slate-400 opacity-60 dark:border-slate-800 dark:bg-slate-900'
-                        : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-400 hover:bg-orange-50/50 hover:text-orange-600 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300'
-                  }`}
-                >
-                  <span>{item.label}</span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* 4. Variant Selector (Cukup Nama Varian Saja, Harga berubah di atas) */}
-      {product.variants && product.variants.length > 0 && (
-        <div className="space-y-2.5 border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-slate-900 dark:text-white">
-              Pilihan Varian
-            </span>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {product.variants.map((v: any) => {
-              const isSelected = selectedVariant?.id === v.id
-              const vStock = Number(v.stock) || 0
-
-              return (
-                <button
-                  key={v.id}
-                  id={`variant-btn-${v.id}`}
-                  type="button"
-                  onClick={() => onSelectVariant(v)}
-                  disabled={vStock <= 0}
-                  className={`flex items-center justify-center rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-all ${
-                    isSelected
-                      ? 'shadow-xs border-2 border-orange-500 bg-orange-50 text-orange-600'
-                      : vStock <= 0
-                        ? 'border border-slate-200 bg-slate-100/70 text-slate-400 opacity-50 dark:border-slate-800 dark:bg-slate-900'
-                        : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-400 hover:bg-orange-50/50 hover:text-orange-600 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300'
-                  }`}
-                >
-                  <span>{v.name}</span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* 5. Quantity Stepper matching Screenshot 1 */}
-      <div className="flex items-center justify-between border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-        <div>
-          <span className="text-xs font-bold text-slate-900 dark:text-white">
-            Jumlah Pesanan
-          </span>
-          <p className="text-[11px] text-slate-400">
-            Maksimal {availableStock} unit
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 dark:border-slate-700 dark:bg-slate-800">
-          <button
-            type="button"
-            onClick={() => setQuantity(Math.max(1, quantity - 1))}
-            disabled={isOutOfStock || quantity <= 1}
-            className="cursor-pointer text-slate-500 hover:text-slate-800 disabled:opacity-40"
-            aria-label="Kurangi jumlah"
-          >
-            <Minus className="h-3 w-3" />
-          </button>
-          <span className="w-5 text-center text-xs font-bold tabular-nums text-slate-900 dark:text-white">
-            {isOutOfStock ? 0 : quantity}
-          </span>
-          <button
-            type="button"
-            onClick={() => setQuantity(Math.min(availableStock, quantity + 1))}
-            disabled={isOutOfStock || quantity >= availableStock}
-            className="cursor-pointer text-slate-500 hover:text-slate-800 disabled:opacity-40"
-            aria-label="Tambah jumlah"
-          >
-            <Plus className="h-3 w-3" />
-          </button>
-        </div>
-      </div>
-
-      {/* 6. Paket Bonus Aksesoris 3-in-1 matching Screenshot 1 */}
-      <div className="border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-        <div className="space-y-3 rounded-2xl border border-slate-100 bg-[#F8FAFC] p-4 dark:border-slate-800 dark:bg-slate-800/40">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-              Paket Bonus Aksesoris 3-in-1
-            </h3>
-            <span className="rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
-              Gratis
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            <div className="shadow-2xs rounded-xl border border-slate-200 bg-white py-2 text-center text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-              Charger 20W
-            </div>
-            <div className="shadow-2xs rounded-xl border border-slate-200 bg-white py-2 text-center text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-              Antigores 9D
-            </div>
-            <div className="shadow-2xs rounded-xl border border-slate-200 bg-white py-2 text-center text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-              Matte Case
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 7. Store Profile Card matching Screenshot 2 */}
-      {product.store && (
-        <div className="border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              {product.store.logo ? (
+                    ) : (
+                      <Image
+                        src={imgUrl}
+                        alt={`${product.name} - ${idx + 1}`}
+                        fill
+                        priority={idx === 0}
+                        fetchPriority={idx === 0 ? 'high' : undefined}
+                        sizes="(max-width: 640px) 100vw, 400px"
+                        className="object-cover transition-all duration-300"
+                      />
+                    )}
+                  </div>
+                )
+              })
+            ) : (
+              <div
+                onClick={() => setIsLightboxOpen(true)}
+                className="relative flex h-full w-full min-w-full shrink-0 cursor-pointer snap-center items-center justify-center overflow-hidden"
+              >
                 <Image
-                  src={product.store.logo}
-                  alt={product.store.name}
-                  width={48}
-                  height={48}
-                  className="h-12 w-12 shrink-0 rounded-full border border-slate-200 object-cover"
+                  src={
+                    selectedImage ||
+                    product.images?.[0] ||
+                    'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900&q=80'
+                  }
+                  alt={product.name}
+                  fill
+                  priority
+                  className="object-cover"
                 />
-              ) : (
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">
-                  {product.store.name?.charAt(0) || 'T'}
-                </div>
-              )}
-
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-950 dark:text-white">
-                  {product.store.name
-                    ?.replace('Affiliate Gadget - ', '')
-                    .replace('AffiliateGadget Store - ', '')}
-                </p>
-                <p className="truncate text-xs text-slate-400">
-                  {product.store.city || 'Indonesia'}
-                </p>
               </div>
+            )}
+          </div>
+
+          {/* Clean Slide Counter on bottom-right matching Screenshot 1 */}
+          <div className="pointer-events-none absolute bottom-3 right-3 z-10 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-semibold text-white">
+            {displayIdx}/{totalImagesCount}
+          </div>
+        </div>
+
+        {/* 3. Product Primary Info & Pricing matching Screenshot 1 */}
+        <div className="space-y-2 border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          {/* Row 1: Semantic Badges & Stock */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded-md bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                {product.brand || 'Gadget'}
+              </span>
             </div>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              {availableStock > 0
+                ? `Stok: ${availableStock} Unit`
+                : 'Stok Habis'}
+            </span>
+          </div>
 
-            <Link
-              href={`/toko/${product.store.slug}`}
-              prefetch={false}
-              className="shadow-2xs rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50"
-            >
-              Lihat Toko
-            </Link>
+          {/* Row 2: Product Title */}
+          <h1 className="text-base font-extrabold leading-snug text-slate-950 dark:text-white sm:text-lg">
+            {etalaseTitle || product.name}
+          </h1>
+          <h2 className="sr-only">
+            Informasi Harga, Varian, Garansi, dan Ulasan Produk
+          </h2>
+
+          {/* Row 3: Price Row */}
+          <div className="flex flex-wrap items-baseline gap-2 pt-0.5">
+            <span className="text-2xl font-black tabular-nums tracking-tight text-slate-950 dark:text-white">
+              Rp {currentPrice.toLocaleString('id-ID')}
+            </span>
+
+            {(() => {
+              const effectiveOriginalPrice = selectedVariant
+                ? selectedVariant.originalPrice &&
+                  Number(selectedVariant.originalPrice) > 0
+                  ? Number(selectedVariant.originalPrice)
+                  : null
+                : product.originalPrice && Number(product.originalPrice) > 0
+                  ? Number(product.originalPrice)
+                  : null
+              if (
+                effectiveOriginalPrice &&
+                effectiveOriginalPrice > currentPrice
+              ) {
+                const diff = effectiveOriginalPrice - currentPrice
+                return (
+                  <>
+                    <span className="text-xs font-normal tabular-nums text-slate-600 line-through dark:text-slate-400">
+                      Rp {effectiveOriginalPrice.toLocaleString('id-ID')}
+                    </span>
+                    <span className="rounded-md bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
+                      Hemat{' '}
+                      {diff >= 1000000
+                        ? `Rp ${(diff / 1000000).toFixed(1).replace('.0', '')} jt`
+                        : `Rp ${diff.toLocaleString('id-ID')}`}
+                    </span>
+                  </>
+                )
+              }
+              return null
+            })()}
           </div>
         </div>
-      )}
 
-      {/* 8. PRODUK LAINNYA matching Screenshot 2 */}
-      {otherStoreProducts.length > 0 && (
-        <div className="border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-              PRODUK LAINNYA
-            </h3>
-            <Link
-              href={`/toko/${product.store?.slug}`}
-              prefetch={false}
-              className="text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400"
-            >
-              Lihat Semua &gt;
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            {otherStoreProducts.slice(0, 4).map((item: any) => (
-              <ProductCatalogMiniCard key={item.id} item={item} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 9. DESKRIPSI & SPESIFIKASI matching Screenshot 3 */}
-      <div className="border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-            DESKRIPSI & SPESIFIKASI
-          </h3>
-          <button
-            type="button"
-            onClick={() => setIsSpecsExpanded(!isSpecsExpanded)}
-            className="cursor-pointer text-xs font-bold text-blue-600 hover:text-blue-700"
+        {/* 3B. Shopee-Style Etalase Selector (Cukup Nama Produk Simpel Saja bila ada > 1 produk) */}
+        {etalaseItems && etalaseItems.length > 1 && onSelectEtalaseItem && (
+          <div
+            id="etalase-product-selector-mobile"
+            className="space-y-2.5 border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
           >
-            {isSpecsExpanded ? 'Tutup Detail' : 'Buka Detail'}
-          </button>
-        </div>
-        <RichText
-          className="text-xs leading-relaxed text-slate-600 dark:text-slate-300"
-          text={
-            selectedEtalaseItem?.product?.description ||
-            product.description ||
-            'Ponsel fotografi legendaris quad-camera Leica 1-inch sensor dengan aperture variabel kontinu f/1.63-f/4.0. Dilengkapi Snapdragon 8 Gen 3, baterai 5000mAh, dan layar 120Hz WQHD+ AMOLED.'
-          }
-        />
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-slate-900 dark:text-white">
+                Produk
+              </span>
+            </div>
 
-        {isSpecsExpanded && (
-          <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
-            <div className="flex justify-between border-b border-slate-50 py-1">
-              <span className="text-slate-500">Merek</span>
-              <span className="font-bold text-slate-900 dark:text-white">
-                {product.brand || '-'}
-              </span>
-            </div>
-            <div className="flex justify-between border-b border-slate-50 py-1">
-              <span className="text-slate-500">Kapasitas Storage</span>
-              <span className="font-bold text-slate-900 dark:text-white">
-                {selectedVariant?.storage ||
-                  (product.specs as any)?.['Storage'] ||
-                  '-'}
-              </span>
-            </div>
-            <div className="flex justify-between border-b border-slate-50 py-1">
-              <span className="text-slate-500">Kapasitas RAM</span>
-              <span className="font-bold text-slate-900 dark:text-white">
-                {selectedVariant?.ram || (product.specs as any)?.['RAM'] || '-'}
-              </span>
-            </div>
-            <div className="flex justify-between border-b border-slate-50 py-1">
-              <span className="text-slate-500">Kondisi Fisik</span>
-              <span className="font-bold text-slate-900 dark:text-white">
-                {conditionLabel}
-              </span>
-            </div>
-            <div className="flex justify-between border-b border-slate-50 py-1">
-              <span className="text-slate-500">Garansi Toko</span>
-              <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                {product.warrantyDays || 30} Hari Tukar Unit
-              </span>
-            </div>
-            <div className="flex justify-between py-1">
-              <span className="text-slate-500">Asal Pengiriman</span>
-              <span className="font-bold text-slate-900 dark:text-white">
-                {product.store?.city || 'Indonesia'}
-              </span>
+            <div className="flex flex-wrap gap-2">
+              {etalaseItems.map((item: any) => {
+                const isSelected =
+                  selectedEtalaseItem?.id === item.id ||
+                  selectedEtalaseItem?.productId === item.productId
+                const itemStock = Number(item.totalStock) || 0
+                const isItemOut = itemStock <= 0
+
+                return (
+                  <button
+                    key={item.id || item.productId}
+                    type="button"
+                    onClick={() => onSelectEtalaseItem(item)}
+                    className={`flex items-center justify-center rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-all ${
+                      isSelected
+                        ? 'shadow-xs border-2 border-orange-500 bg-orange-50 text-orange-700 dark:text-orange-400'
+                        : isItemOut
+                          ? 'border border-slate-200 bg-slate-100/70 text-slate-500 opacity-60 dark:border-slate-800 dark:bg-slate-900'
+                          : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-400 hover:bg-orange-50/50 hover:text-orange-700 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300'
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                  </button>
+                )
+              })}
             </div>
           </div>
         )}
-      </div>
 
-      {/* 10. ULASAN & KEPUASAN PEMBELI matching Screenshot 3 */}
-      {(() => {
-        const hasLiveStats = liveReviewStats !== null
-        const currentTotalReviews = hasLiveStats
-          ? liveReviewStats.totalReviews
-          : Number(product.totalReview) || 0
+        {/* 4. Variant Selector (Cukup Nama Varian Saja, Harga berubah di atas) */}
+        {product.variants && product.variants.length > 0 && (
+          <div className="space-y-2.5 border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-slate-900 dark:text-white">
+                Pilihan Varian
+              </span>
+            </div>
 
-        const currentAverageRating =
-          hasLiveStats && liveReviewStats.totalReviews > 0
-            ? liveReviewStats.averageRating
-            : currentTotalReviews > 0 && product.rating
-              ? Number(product.rating)
-              : Number(product.rating || 5.0)
+            <div className="flex flex-wrap gap-2">
+              {product.variants.map((v: any) => {
+                const isSelected = selectedVariant?.id === v.id
+                const vStock = Number(v.stock) || 0
 
-        const formattedDisplayRating =
-          currentTotalReviews > 0
-            ? currentAverageRating.toFixed(1)
-            : Number(product.rating || 5.0).toFixed(1)
+                return (
+                  <button
+                    key={v.id}
+                    id={`variant-btn-${v.id}`}
+                    type="button"
+                    onClick={() => onSelectVariant(v)}
+                    disabled={vStock <= 0}
+                    className={`flex items-center justify-center rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-all ${
+                      isSelected
+                        ? 'shadow-xs border-2 border-orange-500 bg-orange-50 text-orange-700 dark:text-orange-400'
+                        : vStock <= 0
+                          ? 'border border-slate-200 bg-slate-100/70 text-slate-500 opacity-50 dark:border-slate-800 dark:bg-slate-900'
+                          : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-400 hover:bg-orange-50/50 hover:text-orange-700 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300'
+                    }`}
+                  >
+                    <span>{v.name}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
 
-        const reviewSummaryText =
-          currentTotalReviews > 0
-            ? `Dari ${currentTotalReviews} Ulasan`
-            : 'Belum ada ulasan'
+        {/* 5. Quantity Stepper matching Screenshot 1 */}
+        <div className="flex items-center justify-between border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div>
+            <span className="text-xs font-bold text-slate-900 dark:text-white">
+              Jumlah Pesanan
+            </span>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400">
+              Maksimal {availableStock} unit
+            </p>
+          </div>
 
-        return (
-          <div className="border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="shadow-xs space-y-3 rounded-2xl border border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center gap-1.5">
-                <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-                  ULASAN & KEPUASAN PEMBELI
-                </h3>
+          <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 dark:border-slate-700 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => setQuantity(Math.max(1, quantity - 1))}
+              disabled={isOutOfStock || quantity <= 1}
+              className="cursor-pointer text-slate-500 hover:text-slate-800 disabled:opacity-40"
+              aria-label="Kurangi jumlah"
+            >
+              <Minus className="h-3 w-3" />
+            </button>
+            <span className="w-5 text-center text-xs font-bold tabular-nums text-slate-900 dark:text-white">
+              {isOutOfStock ? 0 : quantity}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setQuantity(Math.min(availableStock, quantity + 1))
+              }
+              disabled={isOutOfStock || quantity >= availableStock}
+              className="cursor-pointer text-slate-500 hover:text-slate-800 disabled:opacity-40"
+              aria-label="Tambah jumlah"
+            >
+              <Plus className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* 6. Paket Bonus Aksesoris 3-in-1 matching Screenshot 1 */}
+        <div className="border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="space-y-3 rounded-2xl border border-slate-100 bg-[#F8FAFC] p-4 dark:border-slate-800 dark:bg-slate-800/40">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                Paket Bonus Aksesoris 3-in-1
+              </h3>
+              <span className="rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
+                Gratis
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div className="shadow-2xs rounded-xl border border-slate-200 bg-white py-2 text-center text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                Charger 20W
               </div>
-
-              <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
-                <div className="space-y-1">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-black text-slate-950 dark:text-white">
-                      {formattedDisplayRating}
-                    </span>
-                    <span className="text-xs font-medium text-slate-400">
-                      /5.0
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-0.5">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star
-                        key={s}
-                        className={`h-3.5 w-3.5 ${
-                          s <= Math.round(currentAverageRating)
-                            ? 'fill-amber-400 text-amber-400'
-                            : 'text-slate-200 dark:text-slate-700'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                <div className="text-right">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">
-                    Rating Toko
-                  </p>
-                  <p className="text-[10px] text-slate-400">
-                    {reviewSummaryText}
-                  </p>
-                </div>
+              <div className="shadow-2xs rounded-xl border border-slate-200 bg-white py-2 text-center text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                Antigores 9D
               </div>
-
-              <div className="pt-1">
-                <ProductReviewsSection
-                  productId={product.id}
-                  productName={product.name}
-                  storeName={product.store?.name}
-                  storeId={storeId || product.store?.id}
-                  etalaseId={etalaseId}
-                  etalaseName={etalaseTitle || product.name}
-                  onReviewModalChange={setIsReviewModalOpen}
-                  onStatisticsLoaded={setLiveReviewStats}
-                  className="mt-0 border-t-0 pt-0"
-                  compact
-                />
+              <div className="shadow-2xs rounded-xl border border-slate-200 bg-white py-2 text-center text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                Matte Case
               </div>
             </div>
           </div>
-        )
-      })()}
+        </div>
 
-      {/* 11. REKOMENDASI GADGET LAINNYA matching Screenshot 3 & 4 */}
-      {relatedProducts.length > 0 && (
+        {/* 7. Store Profile Card matching Screenshot 2 */}
+        {product.store && (
+          <div className="border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                {product.store.logo ? (
+                  <Image
+                    src={product.store.logo}
+                    alt={product.store.name}
+                    width={48}
+                    height={48}
+                    className="h-12 w-12 shrink-0 rounded-full border border-slate-200 object-cover"
+                  />
+                ) : (
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">
+                    {product.store.name?.charAt(0) || 'T'}
+                  </div>
+                )}
+
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-slate-950 dark:text-white">
+                    {product.store.name
+                      ?.replace('Affiliate Gadget - ', '')
+                      .replace('AffiliateGadget Store - ', '')}
+                  </p>
+                  <p className="truncate text-xs text-slate-600 dark:text-slate-400">
+                    {product.store.city || 'Indonesia'}
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                href={`/toko/${product.store.slug}`}
+                prefetch={false}
+                className="shadow-2xs rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50"
+              >
+                Lihat Toko
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* 8. PRODUK LAINNYA matching Screenshot 2 */}
+        {otherStoreProducts.length > 0 && (
+          <div className="border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                PRODUK LAINNYA
+              </h3>
+              <Link
+                href={`/toko/${product.store?.slug}`}
+                prefetch={false}
+                className="text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+              >
+                Lihat Semua &gt;
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {otherStoreProducts.slice(0, 4).map((item: any) => (
+                <ProductCatalogMiniCard key={item.id} item={item} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 9. DESKRIPSI & SPESIFIKASI matching Screenshot 3 */}
         <div className="border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-3">
+          <div className="mb-2 flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-              REKOMENDASI GADGET LAINNYA
+              DESKRIPSI & SPESIFIKASI
             </h3>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            {displayedRecommendations.map((rel: any) => (
-              <ProductCatalogMiniCard key={rel.id} item={rel} />
-            ))}
-          </div>
-
-          {/* Lazy Loading Sentinel */}
-          {hasMoreRecommendations && (
-            <div
-              ref={recommendationSentinelRef}
-              className="flex justify-center py-4"
+            <button
+              type="button"
+              onClick={() => setIsSpecsExpanded(!isSpecsExpanded)}
+              className="cursor-pointer text-xs font-bold text-blue-600 hover:text-blue-700"
             >
-              {isLoadingMoreRecommendations && (
-                <Loader2 className="h-4 w-4 animate-spin text-orange-500" />
-              )}
+              {isSpecsExpanded ? 'Tutup Detail' : 'Buka Detail'}
+            </button>
+          </div>
+          <RichText
+            className="text-xs leading-relaxed text-slate-600 dark:text-slate-300"
+            text={
+              selectedEtalaseItem?.product?.description ||
+              product.description ||
+              'Ponsel fotografi legendaris quad-camera Leica 1-inch sensor dengan aperture variabel kontinu f/1.63-f/4.0. Dilengkapi Snapdragon 8 Gen 3, baterai 5000mAh, dan layar 120Hz WQHD+ AMOLED.'
+            }
+          />
+
+          {isSpecsExpanded && (
+            <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
+              <div className="flex justify-between border-b border-slate-50 py-1">
+                <span className="text-slate-500">Merek</span>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {product.brand || '-'}
+                </span>
+              </div>
+              <div className="flex justify-between border-b border-slate-50 py-1">
+                <span className="text-slate-500">Kapasitas Storage</span>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {selectedVariant?.storage ||
+                    (product.specs as any)?.['Storage'] ||
+                    '-'}
+                </span>
+              </div>
+              <div className="flex justify-between border-b border-slate-50 py-1">
+                <span className="text-slate-500">Kapasitas RAM</span>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {selectedVariant?.ram ||
+                    (product.specs as any)?.['RAM'] ||
+                    '-'}
+                </span>
+              </div>
+              <div className="flex justify-between border-b border-slate-50 py-1">
+                <span className="text-slate-500">Kondisi Fisik</span>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {conditionLabel}
+                </span>
+              </div>
+              <div className="flex justify-between border-b border-slate-50 py-1">
+                <span className="text-slate-600 dark:text-slate-400">
+                  Garansi Toko
+                </span>
+                <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                  {product.warrantyDays || 30} Hari Tukar Unit
+                </span>
+              </div>
+              <div className="flex justify-between py-1">
+                <span className="text-slate-500">Asal Pengiriman</span>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {product.store?.city || 'Indonesia'}
+                </span>
+              </div>
             </div>
           )}
         </div>
-      )}
+
+        {/* 10. ULASAN & KEPUASAN PEMBELI matching Screenshot 3 */}
+        {(() => {
+          const hasLiveStats = liveReviewStats !== null
+          const currentTotalReviews = hasLiveStats
+            ? liveReviewStats.totalReviews
+            : Number(product.totalReview) || 0
+
+          const currentAverageRating =
+            hasLiveStats && liveReviewStats.totalReviews > 0
+              ? liveReviewStats.averageRating
+              : currentTotalReviews > 0 && product.rating
+                ? Number(product.rating)
+                : Number(product.rating || 5.0)
+
+          const formattedDisplayRating =
+            currentTotalReviews > 0
+              ? currentAverageRating.toFixed(1)
+              : Number(product.rating || 5.0).toFixed(1)
+
+          const reviewSummaryText =
+            currentTotalReviews > 0
+              ? `Dari ${currentTotalReviews} Ulasan`
+              : 'Belum ada ulasan'
+
+          return (
+            <div className="border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <div className="shadow-xs space-y-3 rounded-2xl border border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center gap-1.5">
+                  <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                    ULASAN & KEPUASAN PEMBELI
+                  </h3>
+                </div>
+
+                <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
+                  <div className="space-y-1">
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-2xl font-black text-slate-950 dark:text-white">
+                        {formattedDisplayRating}
+                      </span>
+                      <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                        /5.0
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-0.5">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          className={`h-3.5 w-3.5 ${
+                            s <= Math.round(currentAverageRating)
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-slate-200 dark:text-slate-700'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">
+                      Rating Toko
+                    </p>
+                    <p className="text-[10px] text-slate-600 dark:text-slate-400">
+                      {reviewSummaryText}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-1">
+                  <ProductReviewsSection
+                    productId={product.id}
+                    productName={product.name}
+                    storeName={product.store?.name}
+                    storeId={storeId || product.store?.id}
+                    etalaseId={etalaseId}
+                    etalaseName={etalaseTitle || product.name}
+                    onReviewModalChange={setIsReviewModalOpen}
+                    onStatisticsLoaded={setLiveReviewStats}
+                    className="mt-0 border-t-0 pt-0"
+                    compact
+                  />
+                </div>
+              </div>
+            </div>
+          )
+        })()}
+
+        {/* 11. REKOMENDASI GADGET LAINNYA matching Screenshot 3 & 4 */}
+        {relatedProducts.length > 0 && (
+          <div className="border-b border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="mb-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                REKOMENDASI GADGET LAINNYA
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {displayedRecommendations.map((rel: any) => (
+                <ProductCatalogMiniCard key={rel.id} item={rel} />
+              ))}
+            </div>
+
+            {/* Lazy Loading Sentinel */}
+            {hasMoreRecommendations && (
+              <div
+                ref={recommendationSentinelRef}
+                className="flex justify-center py-4"
+              >
+                {isLoadingMoreRecommendations && (
+                  <Loader2 className="h-4 w-4 animate-spin text-orange-500" />
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </main>
 
       {/* 12. Floating Glass Bottom Action Capsule + Scroll To Top Button */}
       {!isReviewModalOpen && !isShareModalOpen && (
@@ -1382,7 +1395,7 @@ export function ShopeeMobileProductDetail({
                 onClick={handleBuyNow}
                 disabled={isOutOfStock}
                 aria-label="Beli Sekarang"
-                className="flex h-10 flex-1 items-center justify-center rounded-full bg-orange-500 text-sm font-bold text-white shadow-sm shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                className="flex h-10 flex-1 items-center justify-center rounded-full bg-orange-700 text-sm font-bold text-white shadow-sm shadow-orange-700/25 transition hover:bg-orange-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
               >
                 {isOutOfStock ? 'Stok Habis' : 'Beli Sekarang'}
               </button>

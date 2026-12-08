@@ -139,7 +139,7 @@ export default function TokoDirectoryClient({
         <div className="hidden min-h-screen flex-col justify-between bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 md:flex">
           <Navbar variant="light" />
 
-          <main className="pb-20 pt-24 sm:pt-28">
+          <main id="main-content" className="pb-20 pt-24 sm:pt-28">
             <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
               {/* Semantic H1 for WCAG Accessibility & SEO */}
               <h1 className="sr-only">
@@ -163,7 +163,7 @@ export default function TokoDirectoryClient({
                       }
                       className={`whitespace-nowrap rounded-2xl px-3.5 py-2 text-xs font-semibold transition-all duration-200 sm:px-4 ${
                         selectedCity === c
-                          ? 'shadow-xs border border-orange-500 bg-orange-50/80 font-bold text-orange-600 dark:border-orange-500 dark:bg-orange-950/30 dark:text-orange-400'
+                          ? 'shadow-xs border border-orange-500 bg-orange-50/80 font-bold text-orange-700 dark:border-orange-500 dark:bg-orange-950/30 dark:text-orange-400'
                           : 'border border-transparent text-slate-600 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
                       }`}
                     >
