@@ -271,6 +271,12 @@ services:
       - CSP_UPGRADE_INSECURE_REQUESTS=false
       - ENGINE_TYPE=baileys
       - WWEBJS_ONBOARDING_CONTINUE_LABELS=Continue,Lanjutkan,Oke,OK,Mengerti,Selanjutnya,Tutup
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:2785/health >/dev/null 2>&1 || wget -qO- --header='X-API-Key:'\"$${OPENWA_API_KEY}\" http://localhost:2785/api/sessions >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 25s
     networks:
       - affiliate-network
 

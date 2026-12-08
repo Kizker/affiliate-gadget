@@ -611,6 +611,11 @@ export function ChatMessageBubble({
             const mitraName = (s.mitraName as string) || 'Bengkel Mitra Servis'
             const mitraCity = (s.mitraCity as string) || ''
             const rawImage = s.mitraImage || null
+            const serviceName =
+              typeof s.serviceName === 'string' ? s.serviceName.trim() : ''
+            const servicePrice =
+              typeof s.servicePrice === 'string' ? s.servicePrice.trim() : ''
+            const isSpecificService = Boolean(serviceName)
             const note = typeof s.note === 'string' ? s.note.trim() : ''
 
             return (
@@ -619,7 +624,11 @@ export function ChatMessageBubble({
                 <div className="flex items-center justify-between gap-1.5 border-b border-slate-100 pb-1.5 dark:border-slate-800">
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
                     <Wrench className="h-2.5 w-2.5" />
-                    <span>Konsultasi Servis</span>
+                    <span>
+                      {isSpecificService
+                        ? 'Layanan Servis'
+                        : 'Konsultasi Servis'}
+                    </span>
                   </span>
                   <div className="flex items-center gap-1 text-[9px] text-slate-400">
                     <span>{formattedTime}</span>
@@ -628,36 +637,58 @@ export function ChatMessageBubble({
                   </div>
                 </div>
 
-                {/* Main Mitra Snippet */}
-                <div className="flex items-center gap-2.5">
-                  {rawImage ? (
-                    <img
-                      src={rawImage as string}
-                      alt={mitraName}
-                      width={44}
-                      height={44}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-11 w-11 shrink-0 rounded-xl border border-slate-100 bg-slate-50 object-cover dark:border-slate-800 dark:bg-slate-800"
-                    />
-                  ) : (
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-400">
-                      <Wrench className="h-5 w-5" />
+                {/* Main Snippet: Layanan Mitra vs Bengkel Mitra */}
+                {isSpecificService ? (
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-400">
+                      <Wrench className="h-4.5 w-4.5" />
                     </div>
-                  )}
-
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate whitespace-nowrap text-xs font-bold text-slate-900 dark:text-white">
-                      {mitraName}
-                    </p>
-                    {mitraCity && (
-                      <p className="mt-0.5 flex items-center gap-1 truncate whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
-                        <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
-                        <span className="truncate">{mitraCity}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate whitespace-nowrap text-xs font-bold text-slate-900 dark:text-white">
+                        {serviceName}
                       </p>
-                    )}
+                      {servicePrice ? (
+                        <p className="mt-0.5 truncate whitespace-nowrap text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                          {servicePrice}
+                        </p>
+                      ) : (
+                        <p className="mt-0.5 truncate whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
+                          {mitraName}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="flex items-center gap-2.5">
+                    {rawImage ? (
+                      <img
+                        src={rawImage as string}
+                        alt={mitraName}
+                        width={44}
+                        height={44}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-11 w-11 shrink-0 rounded-xl border border-slate-100 bg-slate-50 object-cover dark:border-slate-800 dark:bg-slate-800"
+                      />
+                    ) : (
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-400">
+                        <Wrench className="h-5 w-5" />
+                      </div>
+                    )}
+
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate whitespace-nowrap text-xs font-bold text-slate-900 dark:text-white">
+                        {mitraName}
+                      </p>
+                      {mitraCity && (
+                        <p className="mt-0.5 flex items-center gap-1 truncate whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
+                          <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+                          <span className="truncate">{mitraCity}</span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Customer Note / Caption */}
                 {note && (
@@ -671,7 +702,13 @@ export function ChatMessageBubble({
                 {/* Footer Link */}
                 <div className="flex items-center justify-between border-t border-slate-100 pt-1.5 dark:border-slate-800">
                   <span className="text-[9.5px] text-slate-400">
-                    {isMe ? 'Konsultasi Anda' : 'Mitra Servis'}
+                    {isSpecificService
+                      ? isMe
+                        ? 'Layanan Dipilih'
+                        : 'Layanan Mitra'
+                      : isMe
+                        ? 'Konsultasi Anda'
+                        : 'Mitra Servis'}
                   </span>
                   {mitraId && (
                     <a

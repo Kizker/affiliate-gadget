@@ -93,8 +93,6 @@ export async function GET(
           },
           order: {
             select: {
-              id: true,
-              orderNumber: true,
               status: true,
               completedAt: true,
             },

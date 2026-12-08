@@ -194,10 +194,16 @@ export function ChatServiceContextBar({
   onSendMessage,
   onDismiss,
 }: ChatServiceContextBarProps) {
+  const isSpecificService = Boolean(activeServiceContext.serviceName)
+
   return (
     <div className="flex shrink-0 items-center justify-between gap-3 border-t border-emerald-100 bg-emerald-50/80 px-4 py-2.5 dark:border-emerald-900/40 dark:bg-emerald-950/30">
       <div className="flex min-w-0 items-center gap-2.5">
-        {activeServiceContext.mitraImage ? (
+        {isSpecificService ? (
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/50">
+            <Wrench className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+          </div>
+        ) : activeServiceContext.mitraImage ? (
           <img
             src={activeServiceContext.mitraImage}
             alt=""
@@ -213,19 +219,45 @@ export function ChatServiceContextBar({
           </div>
         )}
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400">
-              Konsultasi Servis:
-            </span>
-            <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
-              {activeServiceContext.mitraName}
-            </span>
-          </div>
-          {activeServiceContext.mitraCity && (
-            <p className="mt-0.5 flex items-center gap-1 truncate whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
-              <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
-              <span className="truncate">{activeServiceContext.mitraCity}</span>
-            </p>
+          {isSpecificService ? (
+            <>
+              <div className="flex items-center gap-1.5">
+                <span className="shrink-0 text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400">
+                  Layanan:
+                </span>
+                <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                  {activeServiceContext.serviceName}
+                </span>
+              </div>
+              {activeServiceContext.servicePrice ? (
+                <p className="mt-0.5 truncate whitespace-nowrap text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                  {activeServiceContext.servicePrice}
+                </p>
+              ) : (
+                <p className="mt-0.5 truncate whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
+                  {activeServiceContext.mitraName}
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400">
+                  Konsultasi Servis:
+                </span>
+                <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                  {activeServiceContext.mitraName}
+                </span>
+              </div>
+              {activeServiceContext.mitraCity && (
+                <p className="mt-0.5 flex items-center gap-1 truncate whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
+                  <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+                  <span className="truncate">
+                    {activeServiceContext.mitraCity}
+                  </span>
+                </p>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -234,13 +266,15 @@ export function ChatServiceContextBar({
         <button
           type="button"
           onClick={() => {
-            const defaultMsg = `Konsultasi Servis: ${activeServiceContext.mitraName}`
+            const defaultMsg = isSpecificService
+              ? `Tanya Layanan: ${activeServiceContext.serviceName}`
+              : `Konsultasi Servis: ${activeServiceContext.mitraName}`
             const msgToSend = messageInput.trim() || defaultMsg
             onSendMessage(msgToSend)
           }}
           className="shadow-2xs hidden cursor-pointer items-center gap-1 rounded-full border border-emerald-200 bg-white px-3 py-1 text-[10.5px] font-bold text-emerald-600 transition hover:bg-emerald-50 dark:border-emerald-900 dark:bg-slate-900 dark:text-emerald-300 sm:inline-flex"
         >
-          <span>Tanya Servis</span>
+          <span>{isSpecificService ? 'Tanya Layanan' : 'Tanya Servis'}</span>
         </button>
         <button
           type="button"

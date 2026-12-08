@@ -10,15 +10,7 @@ import { sendWhatsApp } from './whatsapp-provider'
 import { sendSms } from './sms-provider'
 import { sendEmail } from './email-provider'
 import { createOtpRecord } from './otp-generator'
-import {
-  otpMessage,
-  orderCreatedMessage,
-  paymentVerifiedMessage,
-  orderShippedMessage,
-  orderDeliveredMessage,
-  orderCompletedMessage,
-  newDeviceAlertMessage,
-} from './templates/whatsapp-templates'
+import { otpMessage } from './templates/whatsapp-templates'
 import {
   otpEmailTemplate,
   otpPlainText,
@@ -104,7 +96,9 @@ export async function dispatchOtp(params: {
 
     if (params.channel === 'WHATSAPP') {
       const msg = otpMessage(code, purposeLabel, expireMinutes)
-      sendResult = await sendWhatsApp(params.identifier, msg)
+      sendResult = await sendWhatsApp(params.identifier, msg, {
+        priority: 'otp',
+      })
     } else if (params.channel === 'SMS') {
       const msg = otpMessage(code, purposeLabel, expireMinutes)
       sendResult = await sendSms(params.identifier, msg)
@@ -167,70 +161,8 @@ export async function dispatchTransactional(
 
     const tasks: Promise<unknown>[] = []
 
-    // 1. WhatsApp Notification
-    if (payload.customerPhone) {
-      let waMessage = ''
-      switch (payload.event) {
-        case 'ORDER_CREATED':
-          waMessage = orderCreatedMessage(
-            payload.customerName,
-            payload.orderNumber,
-            totalFormatted,
-            payload.paymentDeadline || '24 jam'
-          )
-          break
-        case 'PAYMENT_VERIFIED':
-          waMessage = paymentVerifiedMessage(
-            payload.customerName,
-            payload.orderNumber,
-            payload.storeName || 'Cabang Toko Resmi'
-          )
-          break
-        case 'ORDER_SHIPPED':
-          waMessage = orderShippedMessage(
-            payload.customerName,
-            payload.orderNumber,
-            payload.courierName || 'Kurir Logistik',
-            payload.awbNumber || '-',
-            trackUrl
-          )
-          break
-        case 'ORDER_DELIVERED':
-          waMessage = orderDeliveredMessage(
-            payload.customerName,
-            payload.orderNumber
-          )
-          break
-        case 'ORDER_COMPLETED':
-          waMessage = orderCompletedMessage(
-            payload.customerName,
-            payload.orderNumber
-          )
-          break
-      }
-
-      if (waMessage) {
-        tasks.push(
-          (async () => {
-            const res = await sendWhatsApp(payload.customerPhone!, waMessage)
-            await db.notificationLog.create({
-              data: {
-                userId: payload.userId || null,
-                channel: NotificationChannel.WHATSAPP,
-                provider: res.provider,
-                recipient: payload.customerPhone!,
-                subject: `Order ${payload.event} #${payload.orderNumber}`,
-                status: res.success
-                  ? DeliveryStatus.SENT
-                  : DeliveryStatus.FAILED,
-                errorMessage: res.errorMessage || null,
-                cost: res.cost || 0,
-              },
-            })
-          })()
-        )
-      }
-    }
+    // 1. WhatsApp dinonaktifkan untuk notifikasi order (Khusus OTP saja demi mencegah spam review / ban sementara)
+    // Seluruh notifikasi transaksi order dikirim lewat Email & In-App Notification.
 
     // 2. Email Notification
     if (payload.customerEmail) {
@@ -434,7 +366,7 @@ export async function dispatchTransactional(
 }
 
 /**
- * Dispatch Security Alert (WhatsApp + Email)
+ * Dispatch Security Alert (Email + In-App only; WhatsApp reserved strictly for OTP to prevent spam review)
  */
 export async function dispatchSecurityAlert(
   payload: SecurityAlertPayload
@@ -442,33 +374,6 @@ export async function dispatchSecurityAlert(
   try {
     const tasks: Promise<unknown>[] = []
     const loginTime = payload.loginTime || new Date().toLocaleString('id-ID')
-
-    if (payload.phone) {
-      const waMsg = newDeviceAlertMessage(
-        payload.name,
-        payload.deviceLabel,
-        payload.ipAddress,
-        payload.location || 'Indonesia',
-        payload.revokeUrl
-      )
-      tasks.push(
-        (async () => {
-          const res = await sendWhatsApp(payload.phone!, waMsg)
-          await db.notificationLog.create({
-            data: {
-              userId: payload.userId,
-              channel: NotificationChannel.WHATSAPP,
-              provider: res.provider,
-              recipient: payload.phone!,
-              subject: 'Peringatan Login Perangkat Baru',
-              status: res.success ? DeliveryStatus.SENT : DeliveryStatus.FAILED,
-              errorMessage: res.errorMessage || null,
-              cost: res.cost || 0,
-            },
-          })
-        })()
-      )
-    }
 
     if (payload.email) {
       const emailHtml = newDeviceSecurityEmailTemplate({

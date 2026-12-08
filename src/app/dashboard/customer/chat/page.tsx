@@ -76,6 +76,8 @@ function CustomerChatContent() {
   const paramReturnReason = searchParams.get('returnReason')
   const paramReturnStatus = searchParams.get('returnStatus')
   const paramReturnType = searchParams.get('returnType')
+  const paramServiceName = searchParams.get('serviceName')
+  const paramServicePrice = searchParams.get('servicePrice')
   const paramServiceContext =
     searchParams.get('serviceContext') || searchParams.get('initialMessage')
 
@@ -802,21 +804,29 @@ function CustomerChatContent() {
     const resolvedReturnReason = safeParam(paramReturnReason)
     const resolvedReturnStatus = safeParam(paramReturnStatus)
     const resolvedReturnType = safeParam(paramReturnType)
+    const resolvedServiceName = safeParam(paramServiceName)
+    const resolvedServicePrice = safeParam(paramServicePrice)
     const resolvedServiceContext = safeParam(paramServiceContext)
     const resolvedMitraName = safeParam(paramMitraName)
     const resolvedMitraCity = safeParam(paramMitraCity)
     const resolvedMitraImage = safeParam(paramMitraImage)
 
-    const initKey = `${paramType || ''}_${paramOrderId || ''}_${paramStoreId || ''}_${paramMitraId || ''}_${paramProductId || ''}_${resolvedProductName || ''}_${resolvedMitraName || ''}_${resolvedVariantName || ''}_${resolvedReturnReason || ''}_${resolvedServiceContext || ''}`
+    const initKey = `${paramType || ''}_${paramOrderId || ''}_${paramStoreId || ''}_${paramMitraId || ''}_${paramProductId || ''}_${resolvedProductName || ''}_${resolvedMitraName || ''}_${resolvedVariantName || ''}_${resolvedReturnReason || ''}_${resolvedServiceName || ''}_${resolvedServicePrice || ''}_${resolvedServiceContext || ''}`
     if (lastInitializedKeyRef.current === initKey) return
     lastInitializedKeyRef.current = initKey
+
+    const serviceContextKey = paramMitraId
+      ? resolvedServiceName
+        ? `${paramMitraId}__${resolvedServiceName}`
+        : paramMitraId
+      : null
 
     const isAlreadySent =
       (paramOrderId && sentContextsRef.current.has(paramOrderId)) ||
       (resolvedOrderNumber &&
         sentContextsRef.current.has(resolvedOrderNumber)) ||
       (paramProductId && sentContextsRef.current.has(paramProductId)) ||
-      (paramMitraId && sentContextsRef.current.has(paramMitraId))
+      (serviceContextKey && sentContextsRef.current.has(serviceContextKey))
 
     if (!isAlreadySent) {
       if (paramOrderId) {
@@ -846,6 +856,9 @@ function CustomerChatContent() {
           mitraName: resolvedMitraName || 'Mitra Servis',
           mitraCity: resolvedMitraCity,
           mitraImage: resolvedMitraImage,
+          serviceName: resolvedServiceName,
+          servicePrice: resolvedServicePrice,
+          serviceContext: resolvedServiceContext,
         })
         setActiveOrderContext(null)
         setActiveProductContext(null)
@@ -1088,6 +1101,8 @@ function CustomerChatContent() {
     paramReturnReason,
     paramReturnStatus,
     paramReturnType,
+    paramServiceName,
+    paramServicePrice,
     paramServiceContext,
     fetchRooms,
     session?.user?.id,
@@ -1171,8 +1186,12 @@ function CustomerChatContent() {
         sentContextsRef.current.add(currentProductContext.productId)
     }
     if (activeServiceContext) {
-      if (activeServiceContext.mitraId)
-        sentContextsRef.current.add(activeServiceContext.mitraId)
+      if (activeServiceContext.mitraId) {
+        const key = activeServiceContext.serviceName
+          ? `${activeServiceContext.mitraId}__${activeServiceContext.serviceName}`
+          : activeServiceContext.mitraId
+        sentContextsRef.current.add(key)
+      }
       setActiveServiceContext(null)
     }
     if (typeof window !== 'undefined') {
@@ -1242,6 +1261,8 @@ function CustomerChatContent() {
         mitraName: currentServiceContext.mitraName,
         mitraCity: currentServiceContext.mitraCity,
         mitraImage: currentServiceContext.mitraImage,
+        serviceName: currentServiceContext.serviceName,
+        servicePrice: currentServiceContext.servicePrice,
         serviceContext: currentServiceContext.serviceContext,
         note: rawContent,
       })

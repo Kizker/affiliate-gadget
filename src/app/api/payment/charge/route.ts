@@ -130,6 +130,17 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    if (
+      order.userId !== session.user.id &&
+      session.user.role !== 'SUPER_ADMIN' &&
+      session.user.role !== 'ADMIN'
+    ) {
+      return NextResponse.json(
+        { error: 'Pesanan tidak ditemukan' },
+        { status: 404 }
+      )
+    }
+
     // Periksa apakah batas waktu pembayaran telah habis
     const cancelCheck = await cancelExpiredOrderIfDue(order.id)
     if (cancelCheck.wasCancelled || order.status === 'CANCELLED') {
@@ -150,17 +161,6 @@ export async function POST(request: NextRequest) {
             'Pesanan ini sudah dibayar atau tidak dalam status menunggu pembayaran.',
         },
         { status: 400 }
-      )
-    }
-
-    if (
-      order.userId !== session.user.id &&
-      session.user.role !== 'SUPER_ADMIN' &&
-      session.user.role !== 'ADMIN'
-    ) {
-      return NextResponse.json(
-        { error: 'Akses ditolak ke pesanan ini' },
-        { status: 403 }
       )
     }
 

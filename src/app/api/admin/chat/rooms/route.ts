@@ -635,6 +635,37 @@ export async function POST(request: Request) {
 
     const targetStoreId = userStoreId || orderStoreId || null
 
+    // Security (CRIT-03): Prevent non-Superadmin roles from hijacking { storeId: null } CS Superadmin rooms
+    // when orderId is omitted or user has no assigned storeId.
+    if (user.role === 'STORE_ADMIN' || user.role === 'STORE_SALES') {
+      if (!userStoreId) {
+        return NextResponse.json(
+          { error: 'Akun toko belum terikat dengan cabang toko aktif' },
+          { status: 403 }
+        )
+      }
+    } else if (user.role === 'AFTER_SALES') {
+      if (!targetStoreId) {
+        return NextResponse.json(
+          {
+            error:
+              'After Sales wajib menyertakan orderId dari toko grup binaan',
+          },
+          { status: 403 }
+        )
+      }
+    } else if (user.role === 'MITRA') {
+      return NextResponse.json(
+        {
+          error:
+            'Mitra servis tidak berwenang membuka room baru melalui endpoint toko/CS',
+        },
+        { status: 403 }
+      )
+    } else if (user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
     // 1. Unified Room: Cek apakah room sudah pernah dibuat untuk customer ini di toko terkait
     const standardRoomInclude = {
       customer: {

@@ -395,28 +395,6 @@ export function MobileShopeeCheckoutView({
               : undefined)
           const shippingDistanceKm =
             pkg.shippingDistanceKm ?? propShippingDistanceKm ?? null
-          const pkgSubtotal = pkg.items.reduce(
-            (sum, it) =>
-              sum +
-              (it.rentalDays
-                ? it.price * it.rentalDays * it.quantity
-                : it.price * it.quantity),
-            0
-          )
-          const pkgVouchers = allAppliedVouchers.filter(
-            (v) => v.targetStoreId === pkg.storeId
-          )
-          const pkgVoucherDiscount = pkgVouchers.reduce(
-            (sum, v) => sum + v.discountAmount,
-            0
-          )
-          const pkgTotal = Math.max(
-            0,
-            pkgSubtotal +
-              pkg.shippingCost +
-              pkg.insuranceFee -
-              pkgVoucherDiscount
-          )
 
           const handleCourierChange = (c: 'JNE' | 'GOJEK', s: string) => {
             if (onUpdateStoreCourier) {
@@ -764,25 +742,6 @@ export function MobileShopeeCheckoutView({
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-orange-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
-              </div>
-
-              {/* Subtotal Toko */}
-              <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
-                <div className="flex flex-col">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    Subtotal Pesanan Toko ({pkg.items.length} produk)
-                  </span>
-                  {pkgVoucherDiscount > 0 && (
-                    <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                      Diskon Voucher (
-                      {pkgVouchers.map((v) => v.code).join(', ')}): -Rp{' '}
-                      {pkgVoucherDiscount.toLocaleString('id-ID')}
-                    </span>
-                  )}
-                </div>
-                <span className="font-bold text-slate-900 dark:text-white">
-                  Rp {pkgTotal.toLocaleString('id-ID')}
-                </span>
               </div>
             </div>
           )

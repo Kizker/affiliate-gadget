@@ -89,6 +89,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             emailVerified: true,
             phone: true,
             twoFactorEnabled: true,
+            tokenVersion: true,
             mitra: { select: { businessName: true } },
             technician: { select: { id: true } },
           },
@@ -193,8 +194,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
-    // Only include authorized callback from authConfig
+    // Include authorized & safe redirect callbacks from authConfig
     authorized: authConfig.callbacks?.authorized,
+    redirect: authConfig.callbacks?.redirect,
     async signIn({ user, account }) {
       if (account?.provider === 'google' && user?.email) {
         try {

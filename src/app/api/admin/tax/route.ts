@@ -44,13 +44,35 @@ export async function GET(req: NextRequest) {
     const url = new URL(req.url)
     const qStoreId = url.searchParams.get('storeId')
 
+    const configData = getTaxConfigData()
+
+    // Security (CRIT-02): Unassigned/pending STORE_ADMIN with storeId === null MUST NOT read global tax records!
+    if (isStoreAdmin && !user.storeId) {
+      return NextResponse.json({
+        success: true,
+        isSuperAdmin: false,
+        taxes: configData.taxes,
+        remittances: [],
+        withdrawals: [],
+        summary: {
+          totalCollectedSettled: 0,
+          totalInEscrowTax: 0,
+          totalRemitted: 0,
+          totalWithdrawn: 0,
+          netPayableTaxBalance: 0,
+          activeTaxCount: configData.taxes.filter((t) => t.isEnabled).length,
+        },
+        breakdownByTax: [],
+        ledger: [],
+        updatedAt: configData.updatedAt,
+      })
+    }
+
     const targetStoreId = isStoreAdmin
       ? user.storeId
       : qStoreId && qStoreId !== 'ALL'
         ? qStoreId
         : undefined
-
-    const configData = getTaxConfigData()
 
     // Fetch all valid orders (PAID, IN_PROGRESS, SHIPPED, COMPLETED) to compute tax pool & ledger
     const orders = await prisma.order.findMany({

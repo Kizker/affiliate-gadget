@@ -190,10 +190,11 @@ export async function POST(req: NextRequest) {
     }
 
     // Security: Validate bannerUrl & targetUrl protocol (prevent javascript: Stored XSS)
-    if (
-      !finalBannerUrl.startsWith('/') &&
-      !finalBannerUrl.startsWith('https://')
-    ) {
+    const isSafeAdUrl = (val: string) =>
+      (val.startsWith('/') && !val.startsWith('//')) ||
+      val.startsWith('https://')
+
+    if (!isSafeAdUrl(finalBannerUrl)) {
       return NextResponse.json(
         {
           success: false,
@@ -207,8 +208,7 @@ export async function POST(req: NextRequest) {
       targetUrl &&
       typeof targetUrl === 'string' &&
       targetUrl.trim() !== '' &&
-      !targetUrl.trim().startsWith('/') &&
-      !targetUrl.trim().startsWith('https://')
+      !isSafeAdUrl(targetUrl.trim())
     ) {
       return NextResponse.json(
         {

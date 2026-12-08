@@ -47,19 +47,31 @@ Berikut kode OTP keamanan untuk otorisasi penarikan saldo toko:
 Kode ini SANGAT RAHASIA untuk pencairan dana ke rekening bank. JANGAN PERNAH memberikan kode ini kepada siapa pun termasuk staf Affiliate Gadget.`
   }
 
-  return `*AFFILIATE GADGET*
-_Verifikasi Keamanan Akun_
-━━━━━━━━━━━━━━━━━━━━
+  // Anti-spam: natural greeting/closing variation & short unique ref so consecutive OTPs are never byte-identical
+  const refCode = Math.random().toString(36).slice(2, 6).toUpperCase()
+  const greetings = [
+    'Halo Kak,',
+    'Hai Kak,',
+    'Selamat datang di Affiliate Gadget,',
+  ]
+  const closings = [
+    'Jangan bagikan kode ini kepada siapa pun demi keamanan akun Anda.',
+    'Mohon jaga kerahasiaan kode ini dan jangan diberikan ke pihak lain.',
+    'Kode bersifat rahasia, jangan berikan kepada siapa pun termasuk staf kami.',
+  ]
+  const pickIdx = parseInt(code.slice(-1), 10) || 0
+  const greeting = greetings[pickIdx % greetings.length]
+  const closing = closings[pickIdx % closings.length]
 
-Halo Kak,
-Berikut adalah kode verifikasi WhatsApp untuk *${purposeText}*:
+  return `*AFFILIATE GADGET* - Verifikasi ${purposeText}
 
-🔐 *Kode OTP:* *${code}*
+${greeting}
+Gunakan kode OTP berikut untuk melanjutkan ${purposeText}:
 
-⏱️ Berlaku selama *${expireMinutes} menit*.
-Demi keamanan akun Anda, *JANGAN* bagikan kode ini kepada siapa pun, termasuk pihak Affiliate Gadget.
+Kode OTP: *${code}*
 
-Terima kasih.`
+Berlaku ${expireMinutes} menit. ${closing}
+(Ref: ${refCode})`
 }
 
 export function orderCreatedMessage(

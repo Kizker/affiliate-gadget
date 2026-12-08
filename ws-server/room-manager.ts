@@ -24,6 +24,10 @@ class WsRoomManager {
    * Registers a client into a stream room
    */
   joinRoom(streamId: string, session: WsClientSession) {
+    // Security (HIGH-05): Leave prior room first to prevent ghost sessions & unbounded room memory leak
+    if (session.streamId && session.streamId !== streamId) {
+      this.leaveRoom(session)
+    }
     if (!this.rooms.has(streamId)) {
       this.rooms.set(streamId, new Set())
     }
@@ -85,6 +89,7 @@ class WsRoomManager {
       if (room.size === 0) {
         this.rooms.delete(streamId)
         this.pinnedProducts.delete(streamId)
+        this.mirrorStates.delete(streamId)
         this.likeAccumulators.delete(streamId)
         prisma.liveStream
           .update({

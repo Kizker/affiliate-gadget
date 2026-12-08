@@ -391,6 +391,16 @@ export async function PUT(
 
     // 0a. Check if it is a StoreAdmin user waiting for activation / onboarding
     if (id.startsWith('user_')) {
+      // Security (CRIT-04): Only SUPER_ADMIN may modify user roles/activation via user_ prefix
+      if (session.user.role !== 'SUPER_ADMIN') {
+        return NextResponse.json(
+          {
+            error:
+              'Forbidden: Hanya Superadmin yang dapat mengelola aktivasi/role akun pengguna',
+          },
+          { status: 403 }
+        )
+      }
       const userId = id.replace('user_', '')
       const u = await db.user.findUnique({ where: { id: userId } })
       if (!u) {
@@ -790,11 +800,12 @@ export async function DELETE(
     const { id } = await params
     const session = await auth()
 
-    if (
-      !session?.user ||
-      (session.user.role !== 'ADMIN' && session.user.role !== 'SUPER_ADMIN')
-    ) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Security (CRIT-04): Only SUPER_ADMIN may permanently delete stores/users/mitras (enforcing Step-Up OTP)
+    if (!session?.user || session.user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json(
+        { error: 'Hanya Superadmin yang dapat menghapus toko atau akun' },
+        { status: 403 }
+      )
     }
 
     const stepUp = await checkSuperadminStepUp(

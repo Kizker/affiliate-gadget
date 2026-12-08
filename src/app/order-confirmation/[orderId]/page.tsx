@@ -12,7 +12,6 @@ import {
 } from '@/components/layouts'
 import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import {
-  CheckCircle2,
   Package,
   Clock,
   ArrowRight,
@@ -137,29 +136,14 @@ export default function OrderConfirmationPage({
         <Navbar variant="light" />
       </div>
 
-      <main className="flex min-h-screen flex-col pb-24 pt-4 sm:pt-6 md:pb-24 md:pt-28 lg:pt-32">
+      <main className="flex flex-1 flex-col justify-center pb-24 pt-3 sm:pt-4 md:pb-10 md:pt-20">
         <div className="mx-auto my-auto w-full max-w-2xl px-4 sm:px-6">
-          {/* Success Header */}
-          <div className="mb-8 space-y-3 text-center">
-            <div className="shadow-xs mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border border-emerald-100 bg-emerald-50 text-emerald-600 dark:border-emerald-900/50 dark:bg-emerald-950/50">
-              <CheckCircle2 className="h-8 w-8" />
-            </div>
-
-            <div className="space-y-1">
-              <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
-                Pesanan Berhasil Dibuat
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-                Terima kasih! Pesanan Anda segera diverifikasi dan diproses oleh
-                toko resmi.
-              </p>
-            </div>
-          </div>
+          <h1 className="sr-only">Konfirmasi Pesanan</h1>
 
           {/* Main Order Card */}
           <div className="shadow-xs overflow-hidden rounded-3xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900">
             {/* Order Card Header */}
-            <div className="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/50 p-5 dark:border-slate-800 dark:bg-slate-800/30 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="flex flex-col gap-2.5 border-b border-slate-100 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-800/30 sm:flex-row sm:items-center sm:justify-between sm:p-5">
               <div className="space-y-1">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   Nomor Pesanan
@@ -196,7 +180,7 @@ export default function OrderConfirmationPage({
             </div>
 
             {/* Items List */}
-            <div className="space-y-4 p-5 sm:p-6">
+            <div className="space-y-3 p-4 sm:p-5">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Rincian Produk
               </h2>
@@ -209,9 +193,9 @@ export default function OrderConfirmationPage({
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center gap-3 py-3.5 first:pt-0 last:pb-0"
+                      className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
                     >
-                      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50 dark:border-slate-800">
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50 dark:border-slate-800 sm:h-14 sm:w-14">
                         {image ? (
                           <Image
                             src={image}
@@ -250,7 +234,7 @@ export default function OrderConfirmationPage({
             </div>
 
             {/* Total Amount */}
-            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/50 p-5 dark:border-slate-800 dark:bg-slate-800/30 sm:p-6">
+            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-800/30 sm:p-5">
               <div>
                 <span className="block text-xs font-bold text-slate-900 dark:text-white">
                   Total Pembayaran
@@ -265,28 +249,28 @@ export default function OrderConfirmationPage({
             </div>
 
             {/* Guarantees Box */}
-            <div className="border-t border-slate-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+            <div className="border-t border-slate-100 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900 sm:p-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <div className="flex items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-800/50 sm:p-3">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-                  <div>
-                    <span className="block text-xs font-bold text-slate-900 dark:text-white">
-                      Garansi 30 Hari Aktif
+                  <div className="min-w-0">
+                    <span className="block truncate text-[11px] font-bold text-slate-900 dark:text-white sm:text-xs">
+                      Garansi 30 Hari
                     </span>
-                    <span className="block text-[10px] text-slate-400">
-                      Jaminan tukar unit second resmi
+                    <span className="block truncate text-[9.5px] text-slate-400 sm:text-[10px]">
+                      Tukar unit resmi
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+                <div className="flex items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-800/50 sm:p-3">
                   <Truck className="h-4 w-4 shrink-0 text-blue-600" />
-                  <div>
-                    <span className="block text-xs font-bold text-slate-900 dark:text-white">
-                      Asuransi Kurir 100%
+                  <div className="min-w-0">
+                    <span className="block truncate text-[11px] font-bold text-slate-900 dark:text-white sm:text-xs">
+                      Asuransi 100%
                     </span>
-                    <span className="block text-[10px] text-slate-400">
-                      Proteksi hilang & kerusakan jalan
+                    <span className="block truncate text-[9.5px] text-slate-400 sm:text-[10px]">
+                      Proteksi pengiriman
                     </span>
                   </div>
                 </div>
@@ -295,10 +279,10 @@ export default function OrderConfirmationPage({
           </div>
 
           {/* Action CTAs */}
-          <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
+          <div className="mt-4 flex flex-col-reverse gap-2.5 sm:flex-row sm:gap-3">
             <Link
               href="/gadget"
-              className="shadow-2xs flex flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-200/80 bg-white py-3.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="shadow-2xs flex flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-200/80 bg-white py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <ShoppingBag className="h-4 w-4" />
               <span>Belanja Gadget Lainnya</span>
@@ -306,7 +290,7 @@ export default function OrderConfirmationPage({
 
             <Link
               href="/dashboard/customer/orders"
-              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-orange-500 py-3.5 text-xs font-bold text-white shadow-sm shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.99]"
+              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-orange-500 py-3 text-xs font-bold text-white shadow-sm shadow-orange-500/25 transition hover:bg-orange-600 active:scale-[0.99]"
             >
               <span>Cek Status & Klaim Garansi</span>
               <ArrowRight className="h-4 w-4" />

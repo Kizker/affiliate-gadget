@@ -11,7 +11,6 @@ import {
   Send,
   Smartphone,
   ShieldCheck,
-  Zap,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePageGuard } from '@/hooks/use-page-guard'
@@ -25,6 +24,16 @@ interface WhatsAppStatusData {
   sessionId?: string | null
   qrCode?: string | null
   error?: string | null
+  queueMetrics?: {
+    pendingOtp: number
+    pendingTransactional: number
+    sentOtpLastHour: number
+    sentTransactionalLastHour: number
+    maxTransactionalPerHour: number
+    autoReconnectCount: number
+    lastError: string | null
+    lastSuccessAt: string | null
+  }
 }
 
 export default function WhatsAppGatewayPage() {
@@ -304,8 +313,19 @@ export default function WhatsAppGatewayPage() {
                   Menyinkronkan koneksi dengan smartphone Anda...
                 </p>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  Mohon tunggu beberapa detik, jangan tekan tombol muat ulang.
+                  Otomatis memulihkan sesi bila terlalu lama (&gt;25 detik).
                 </p>
+                <button
+                  type="button"
+                  onClick={handleRestartSession}
+                  disabled={isRestarting}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <RefreshCw
+                    className={`h-3 w-3 ${isRestarting ? 'animate-spin' : ''}`}
+                  />
+                  <span>Muat Ulang Sesi Sekarang</span>
+                </button>
               </div>
             ) : (
               <div className="flex flex-col items-center py-8 text-center text-slate-400">
@@ -405,17 +425,48 @@ export default function WhatsAppGatewayPage() {
             </button>
           </form>
 
-          {/* Keuntungan OpenWA */}
+          {/* Proteksi Anti-Spam & Auto-Heal Status */}
           <div className="mt-5 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 text-xs text-emerald-950 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300">
             <div className="flex items-center gap-1.5 font-bold">
-              <Zap className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Gratis &amp; Unlimited:</span>
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Mode Khusus OTP &amp; Proteksi Anti-Spam Aktif</span>
             </div>
             <p className="mt-1 text-[11px] text-emerald-800 dark:text-emerald-400">
-              OpenWA berjalan langsung di server VPS Anda. Tidak ada biaya pulsa
-              atau masa aktif paket seperti Zenziva, dan pesan terkirim
-              menggunakan nomor resmi Anda sendiri.
+              WhatsApp dikhususkan murni untuk OTP (notifikasi pesanan &amp;
+              keamanan dialihkan ke Email), dengan antrean ber-jeda acak 1.8–3.5
+              dtk, batas burst per nomor, variasi teks natural, dan
+              auto-reconnect otomatis.
             </p>
+            {data?.queueMetrics && (
+              <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-emerald-200/70 pt-2 text-[10.5px] dark:border-emerald-900/50">
+                <div>
+                  <span className="block text-emerald-700/80 dark:text-emerald-400/80">
+                    OTP (1 Jam)
+                  </span>
+                  <strong className="font-mono text-xs text-emerald-950 dark:text-emerald-200">
+                    {data.queueMetrics.sentOtpLastHour} terkirim
+                  </strong>
+                </div>
+                <div>
+                  <span className="block text-emerald-700/80 dark:text-emerald-400/80">
+                    Mode Order WA
+                  </span>
+                  <strong className="font-mono text-xs text-emerald-950 dark:text-emerald-200">
+                    {data.queueMetrics.maxTransactionalPerHour === 0
+                      ? 'Email Only'
+                      : `${data.queueMetrics.sentTransactionalLastHour}/${data.queueMetrics.maxTransactionalPerHour}`}
+                  </strong>
+                </div>
+                <div>
+                  <span className="block text-emerald-700/80 dark:text-emerald-400/80">
+                    Auto-Heal
+                  </span>
+                  <strong className="font-mono text-xs text-emerald-950 dark:text-emerald-200">
+                    {data.queueMetrics.autoReconnectCount}x
+                  </strong>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

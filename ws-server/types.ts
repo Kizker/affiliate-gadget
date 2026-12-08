@@ -61,8 +61,11 @@ export interface WsClientSession {
   userName: string
   userAvatar?: string
   isBroadcaster: boolean
+  authorizedStreamId?: string
   isAlive: boolean
   joinedAt: number
   lastMessageTime: number
   messageCountWindow: number
+  lastLikeTime?: number
+  likeCountWindow?: number
 }

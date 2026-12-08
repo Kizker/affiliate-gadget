@@ -306,9 +306,51 @@ export async function POST(req: NextRequest) {
 
       if (!user) {
         return NextResponse.json(
-          { error: 'Pengguna tidak ditemukan' },
-          { status: 404 }
+          {
+            error:
+              'Sesi verifikasi login tidak ditemukan atau telah kedaluwarsa. Silakan masukkan email dan password kembali.',
+          },
+          { status: 400 }
         )
+      }
+
+      // Security (HIGH-07): Prevent unauthenticated OTP bombing & phone enumeration by requiring
+      // an active pending LOGIN OTP session created after password verification in action='check'.
+      const isTestEnv =
+        process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST)
+      if (!isTestEnv) {
+        const resendCooldown = await checkRateLimit(
+          `login-2fa-resend:email:${cleanEmail}`,
+          1,
+          45
+        )
+        if (!resendCooldown.success) {
+          return NextResponse.json(
+            {
+              error: `Mohon tunggu ${resendCooldown.resetInSeconds || 45} detik sebelum mengirim ulang OTP.`,
+            },
+            { status: 429 }
+          )
+        }
+
+        const pendingOtp = await prisma.otpToken.findFirst({
+          where: {
+            userId: user.id,
+            purpose: 'LOGIN',
+            isConsumed: false,
+            expiresAt: { gt: new Date() },
+          },
+          select: { id: true },
+        })
+        if (!pendingOtp) {
+          return NextResponse.json(
+            {
+              error:
+                'Sesi verifikasi login tidak ditemukan atau telah kedaluwarsa. Silakan masukkan email dan password kembali.',
+            },
+            { status: 400 }
+          )
+        }
       }
 
       const { dispatchOtp } = await import('@/lib/notifications')

@@ -133,24 +133,18 @@ function MobilePaymentCountdown({
 
   if (hasExpired || timeLeft <= 0) {
     return (
-      <div className="flex flex-col items-end">
-        <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
-          <AlertCircle className="h-2.5 w-2.5" />
-          <span>Waktu Habis</span>
-        </span>
-        <span className="mt-0.5 text-[8px] text-rose-400">Dibatalkan</span>
-      </div>
+      <span className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
+        <AlertCircle className="h-2.5 w-2.5" />
+        <span>Waktu Habis</span>
+      </span>
     )
   }
 
   return (
-    <div className="flex flex-col items-end">
-      <div className="inline-flex items-center gap-1 rounded-md border border-orange-200/90 bg-orange-50/80 px-2 py-0.5 text-[10px] font-bold text-orange-600 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-400">
-        <Clock className="h-2.5 w-2.5 animate-pulse text-orange-500" />
-        <span>{formatPaymentCountdown(timeLeft)}</span>
-      </div>
-      <span className="mt-0.5 text-[8px] text-slate-400">Batas Bayar</span>
-    </div>
+    <span className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-orange-200/90 bg-orange-50/80 px-1.5 py-0.5 text-[10px] font-bold text-orange-600 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-400">
+      <Clock className="h-2.5 w-2.5 animate-pulse text-orange-500" />
+      <span>{formatPaymentCountdown(timeLeft)}</span>
+    </span>
   )
 }
 
@@ -516,12 +510,21 @@ export function MobileOrdersView({
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <h3 className="line-clamp-1 text-xs font-bold leading-snug text-slate-900 dark:text-white">
-                        {firstItem?.product?.name ||
-                          firstItem?.service?.name ||
-                          firstItem?.notes ||
-                          'Unit Smartphone Original'}
-                      </h3>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="min-w-0 flex-1 truncate text-xs font-bold leading-snug text-slate-900 dark:text-white">
+                          {firstItem?.product?.name ||
+                            firstItem?.service?.name ||
+                            firstItem?.notes ||
+                            'Unit Smartphone Original'}
+                        </h3>
+                        {order.status === 'PENDING_PAYMENT' && (
+                          <MobilePaymentCountdown
+                            createdAt={order.createdAt}
+                            payment={order.payment}
+                            orderNumber={order.orderNumber}
+                          />
+                        )}
+                      </div>
 
                       <div className="mt-1 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                         <span className="truncate">
@@ -632,17 +635,6 @@ export function MobileOrdersView({
                   </div>
                 )}
 
-                {/* Limit Waktu Pembayaran Tercepat (Hanya pada Belum Bayar) */}
-                {order.status === 'PENDING_PAYMENT' && (
-                  <div className="mb-2">
-                    <MobilePaymentCountdown
-                      createdAt={order.createdAt}
-                      payment={order.payment}
-                      orderNumber={order.orderNumber}
-                    />
-                  </div>
-                )}
-
                 {/* Footer: Date on top, Total Price below, Action Buttons on right */}
                 <div className="flex items-center justify-between pt-1">
                   <div className="min-w-0">
@@ -730,13 +722,9 @@ export function MobileOrdersView({
                           return (
                             <Link
                               href={`/dashboard/customer/chat?${chatParams.toString()}`}
-                              className={`shadow-2xs rounded-full border px-4 py-1.5 text-xs font-semibold transition active:scale-95 ${
-                                isAfterSales
-                                  ? 'border-orange-200 bg-orange-50/70 text-orange-600 hover:bg-orange-100 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-400'
-                                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                              }`}
+                              className="shadow-2xs rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                             >
-                              {isAfterSales ? 'Chat After Sales' : 'Chat'}
+                              Chat
                             </Link>
                           )
                         })()}

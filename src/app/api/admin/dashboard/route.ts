@@ -529,6 +529,9 @@ export async function GET() {
       })
     )
 
+    // Security (HIGH-08): Platform ADMIN does not have access to store revenue, platform commission, or user emails
+    const isPlatformAdminOnly = session.user.role === 'ADMIN'
+
     return NextResponse.json(
       {
         stats: {
@@ -536,10 +539,12 @@ export async function GET() {
           totalTechnicians,
           totalMitras,
           totalProducts,
-          totalOrders,
+          totalOrders: isPlatformAdminOnly ? 0 : totalOrders,
           totalStores,
-          totalRevenue,
-          totalPlatformCommission,
+          totalRevenue: isPlatformAdminOnly ? 0 : totalRevenue,
+          totalPlatformCommission: isPlatformAdminOnly
+            ? 0
+            : totalPlatformCommission,
           activeComplaints,
           storesList,
           pendingMitras,
@@ -548,13 +553,20 @@ export async function GET() {
             return acc
           }, {}),
         },
-        recentUsers,
-        charts: {
-          monthlyData,
-          topProducts: topProductsDetails,
-          topServices: topServicesDetails,
-          topRentals: topRentalsDetails,
-        },
+        recentUsers: isPlatformAdminOnly ? [] : recentUsers,
+        charts: isPlatformAdminOnly
+          ? {
+              monthlyData: [],
+              topProducts: [],
+              topServices: [],
+              topRentals: [],
+            }
+          : {
+              monthlyData,
+              topProducts: topProductsDetails,
+              topServices: topServicesDetails,
+              topRentals: topRentalsDetails,
+            },
       },
       { headers: NO_CACHE_HEADERS }
     )

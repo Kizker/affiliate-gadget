@@ -77,8 +77,9 @@ describe('Order Received Escrow, Manual Complete & Clean WhatsApp Templates', ()
   it('3. should generate clean, elegant, non-spammy WhatsApp notification templates', () => {
     const otp = otpMessage('288192', 'Ganti Nomor Telepon')
     expect(otp).toContain('*AFFILIATE GADGET*')
-    expect(otp).toContain('━━━━━━━━━━━━━━━━━━━━')
     expect(otp).toContain('*288192*')
+    expect(otp).toContain('(Ref:')
+    expect(otp).not.toContain('━━━━━━━━━━━━━━━━━━━━')
     expect(otp).not.toContain('🔥')
 
     const created = orderCreatedMessage(

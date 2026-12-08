@@ -1709,6 +1709,7 @@ function AdminChatContent() {
         if (trimmed.startsWith('{')) {
           try {
             const s = JSON.parse(trimmed)
+            if (s.serviceName) return `🔧 Layanan: ${s.serviceName}`
             const name = s.mitraName || s.name
             if (name) return `🔧 Konsultasi Servis: ${name}`
           } catch {}
@@ -2151,6 +2152,11 @@ function AdminChatContent() {
         const mitraName = s.mitraName || 'Bengkel Mitra Servis'
         const mitraCity = s.mitraCity || ''
         const rawImage = s.mitraImage || null
+        const serviceName =
+          typeof s.serviceName === 'string' ? s.serviceName.trim() : ''
+        const servicePrice =
+          typeof s.servicePrice === 'string' ? s.servicePrice.trim() : ''
+        const isSpecificService = Boolean(serviceName)
         const note = typeof s.note === 'string' ? s.note.trim() : ''
 
         return (
@@ -2162,7 +2168,9 @@ function AdminChatContent() {
             <div className="flex items-center justify-between gap-1.5 border-b border-slate-100 pb-1.5 dark:border-slate-800">
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
                 <Wrench className="h-2.5 w-2.5" />
-                <span>Konsultasi Servis</span>
+                <span>
+                  {isSpecificService ? 'Layanan Servis' : 'Konsultasi Servis'}
+                </span>
               </span>
               <div className="flex items-center gap-1 text-[9px] text-slate-400">
                 <span>{formattedTime}</span>
@@ -2175,30 +2183,52 @@ function AdminChatContent() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              {rawImage ? (
-                <img
-                  src={rawImage}
-                  alt={mitraName}
-                  className="h-11 w-11 shrink-0 rounded-xl border border-slate-100 bg-slate-50 object-cover dark:border-slate-800 dark:bg-slate-800"
-                />
-              ) : (
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/40">
-                  <Wrench className="h-5 w-5" />
+            {isSpecificService ? (
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/40">
+                  <Wrench className="h-4.5 w-4.5" />
                 </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="truncate whitespace-nowrap text-xs font-bold text-slate-900 dark:text-white">
-                  {mitraName}
-                </p>
-                {mitraCity && (
-                  <p className="mt-0.5 flex items-center gap-1 truncate whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
-                    <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
-                    <span className="truncate">{mitraCity}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate whitespace-nowrap text-xs font-bold text-slate-900 dark:text-white">
+                    {serviceName}
                   </p>
-                )}
+                  {servicePrice ? (
+                    <p className="mt-0.5 truncate whitespace-nowrap text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                      {servicePrice}
+                    </p>
+                  ) : (
+                    <p className="mt-0.5 truncate whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
+                      {mitraName}
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="flex items-center gap-2.5">
+                {rawImage ? (
+                  <img
+                    src={rawImage}
+                    alt={mitraName}
+                    className="h-11 w-11 shrink-0 rounded-xl border border-slate-100 bg-slate-50 object-cover dark:border-slate-800 dark:bg-slate-800"
+                  />
+                ) : (
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/40">
+                    <Wrench className="h-5 w-5" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate whitespace-nowrap text-xs font-bold text-slate-900 dark:text-white">
+                    {mitraName}
+                  </p>
+                  {mitraCity && (
+                    <p className="mt-0.5 flex items-center gap-1 truncate whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
+                      <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+                      <span className="truncate">{mitraCity}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
 
             {note && (
               <div className="mt-1.5 rounded-xl border border-slate-100 bg-slate-50/90 p-2 text-xs text-slate-800 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200">
@@ -2210,7 +2240,13 @@ function AdminChatContent() {
 
             <div className="flex items-center justify-between border-t border-slate-100 pt-1.5 text-[10px] font-semibold dark:border-slate-800">
               <span className="text-slate-400">
-                {isAdmin ? 'Mitra Servis' : 'Konsultasi Pelanggan'}
+                {isSpecificService
+                  ? isAdmin
+                    ? 'Layanan Mitra'
+                    : 'Layanan Dipilih'
+                  : isAdmin
+                    ? 'Mitra Servis'
+                    : 'Konsultasi Pelanggan'}
               </span>
               {mitraId && (
                 <a

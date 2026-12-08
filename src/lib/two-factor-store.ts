@@ -20,11 +20,16 @@ interface StoredLoginOtp {
 }
 
 function getOtpHashSecret(): string {
-  return (
-    process.env.AUTH_SECRET ||
-    process.env.NEXTAUTH_SECRET ||
-    'affiliate-gadget-otp-hmac-dev-key'
-  )
+  const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error(
+        'FATAL: AUTH_SECRET atau NEXTAUTH_SECRET wajib dikonfigurasi di production untuk hashing OTP'
+      )
+    }
+    return 'affiliate-gadget-otp-hmac-dev-key'
+  }
+  return secret
 }
 
 function hashOtpCode(code: string, salt: string): string {
@@ -189,19 +194,26 @@ function getOtpMessage(code: string, purpose: OtpPurpose): string {
   if (purpose === 'CHANGE_EMAIL') label = 'Ganti Alamat Email'
   if (purpose === 'CHANGE_PHONE') label = 'Ganti Nomor Telepon'
 
-  return `*AFFILIATE GADGET*
-_Verifikasi Keamanan Akun_
-━━━━━━━━━━━━━━━━━━━━
+  const refCode = crypto.randomBytes(2).toString('hex').toUpperCase()
+  const greetings = ['Halo Kak,', 'Hai Kak,', 'Halo,']
+  const closings = [
+    'Jangan bagikan kode ini kepada siapa pun demi keamanan akun Anda.',
+    'Kode ini bersifat rahasia, mohon tidak dibagikan ke pihak mana pun.',
+    'Demi keamanan akun, jangan berikan kode ini kepada siapa pun.',
+  ]
+  const pickIdx = parseInt(code.slice(-1), 10) || 0
+  const greeting = greetings[pickIdx % greetings.length]
+  const closing = closings[pickIdx % closings.length]
 
-Halo Kak,
-Berikut adalah kode verifikasi WhatsApp untuk *${label}*:
+  return `*AFFILIATE GADGET* - Verifikasi ${label}
 
-🔐 *Kode OTP:* *${code}*
+${greeting}
+Kode OTP WhatsApp Anda untuk ${label}:
 
-⏱️ Berlaku selama *5 menit*.
-Demi keamanan akun Anda, *JANGAN* bagikan kode ini kepada siapa pun, termasuk pihak Affiliate Gadget.
+Kode OTP: *${code}*
 
-Terima kasih.`
+Berlaku 5 menit. ${closing}
+(Ref: ${refCode})`
 }
 
 /**

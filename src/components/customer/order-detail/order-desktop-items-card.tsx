@@ -301,11 +301,7 @@ export function OrderDesktopItemsCard({
                                       className="shadow-2xs inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200"
                                     >
                                       <MessageCircle className="h-3.5 w-3.5 text-slate-500" />
-                                      <span>
-                                        {isCompleted
-                                          ? 'Chat After Sales'
-                                          : 'Chat Toko'}
-                                      </span>
+                                      <span>Chat Toko</span>
                                     </Link>
 
                                     {/* Tombol Dropdown Icon Saja: Tampil 1 Baris dengan Status dan Chat Toko */}

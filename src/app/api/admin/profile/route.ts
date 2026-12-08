@@ -198,11 +198,25 @@ export async function PATCH(request: NextRequest) {
     // Check if user is admin or staff
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { role: true, email: true, phone: true, storeId: true },
+      select: {
+        role: true,
+        email: true,
+        phone: true,
+        storeId: true,
+        isActive: true,
+      },
     })
 
     if (!user || !isAdminStaffRole(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    // Security (CRIT-01): Block unapproved/inactive pending STORE_ADMIN applicants from mutating/creating stores
+    if (!user.isActive) {
+      return NextResponse.json(
+        { error: 'Akun Anda belum diaktifkan oleh Superadmin' },
+        { status: 403 }
+      )
     }
 
     const body = await request.json()
@@ -398,6 +412,7 @@ export async function PATCH(request: NextRequest) {
       image?: string
       email?: string
       password?: string
+      tokenVersion?: { increment: number }
     }
     const updateData: UpdateData = {
       ...(name !== undefined && { name }),
@@ -406,10 +421,17 @@ export async function PATCH(request: NextRequest) {
       ...(email !== undefined && { email }),
     }
 
-    // Hash new password if provided
+    // Hash new password if provided (enforce minimum length & invalidate existing sessions)
     if (newPassword) {
-      const hashedPassword = await bcrypt.hash(newPassword, 10)
+      if (typeof newPassword !== 'string' || newPassword.length < 6) {
+        return NextResponse.json(
+          { error: 'Password baru minimal 6 karakter' },
+          { status: 400 }
+        )
+      }
+      const hashedPassword = await bcrypt.hash(newPassword, 12)
       updateData.password = hashedPassword
+      updateData.tokenVersion = { increment: 1 }
     }
 
     // Run in transaction if updating both User and Store

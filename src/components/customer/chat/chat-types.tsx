@@ -137,6 +137,8 @@ export interface ActiveServiceContext {
   mitraName: string
   mitraCity?: string
   mitraImage?: string
+  serviceName?: string
+  servicePrice?: string
   serviceContext?: string
 }
 
@@ -375,6 +377,9 @@ export const formatMessagePreview = (message?: {
   ) {
     try {
       const s = JSON.parse(trimmed)
+      if (s.serviceName) {
+        return `🔧 Layanan: ${s.serviceName}`
+      }
       const name = s.mitraName || 'Mitra Servis'
       return `🔧 Konsultasi Servis: ${name}`
     } catch {

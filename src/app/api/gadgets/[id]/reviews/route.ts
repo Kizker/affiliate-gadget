@@ -150,8 +150,6 @@ export async function GET(
           },
           order: {
             select: {
-              id: true,
-              orderNumber: true,
               courierCode: true,
               courierService: true,
               status: true,

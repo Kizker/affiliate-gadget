@@ -5,7 +5,13 @@ const prisma = new PrismaClient()
 
 async function main() {
   console.log('👤 Creating single Super Admin account...')
-  const hashedPassword = await bcrypt.hash('admin123', 12)
+  const rawPassword = process.env.INITIAL_SUPERADMIN_PASSWORD
+  if (!rawPassword || rawPassword.length < 10) {
+    throw new Error(
+      'INITIAL_SUPERADMIN_PASSWORD wajib diset di environment (minimal 10 karakter) sebelum menjalankan seed Super Admin.'
+    )
+  }
+  const hashedPassword = await bcrypt.hash(rawPassword, 12)
 
   const superAdmin = await prisma.user.upsert({
     where: { email: 'superadmin@affiliategadget.com' },

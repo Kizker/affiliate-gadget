@@ -99,9 +99,14 @@ export async function PATCH(
     }
 
     const { role } = session.user
-    if (!['SUPER_ADMIN', 'ADMIN', 'STORE_ADMIN'].includes(role)) {
+    // Security (HIGH-02): Align strictly with middleware — only SUPER_ADMIN and STORE_ADMIN may modify ads
+    if (!['SUPER_ADMIN', 'STORE_ADMIN'].includes(role)) {
       return NextResponse.json({ error: 'Akses ditolak' }, { status: 403 })
     }
+
+    const isSafeAdUrl = (val: string) =>
+      (val.startsWith('/') && !val.startsWith('//')) ||
+      val.startsWith('https://')
 
     const { id } = await params
     const existing: any = await prisma.internalAd.findUnique({
@@ -198,14 +203,14 @@ export async function PATCH(
 
         if (body.imageUrl || body.bannerUrl) {
           const rawBanner = String(body.imageUrl || body.bannerUrl).trim()
-          if (rawBanner.startsWith('/') || rawBanner.startsWith('https://')) {
+          if (isSafeAdUrl(rawBanner)) {
             updateData.bannerUrl = rawBanner
           }
         }
         if (body.title) updateData.title = String(body.title).trim()
         if (body.targetUrl) {
           const rawTarget = String(body.targetUrl).trim()
-          if (rawTarget.startsWith('/') || rawTarget.startsWith('https://')) {
+          if (isSafeAdUrl(rawTarget)) {
             updateData.targetUrl = rawTarget
           } else {
             return NextResponse.json(
@@ -223,8 +228,8 @@ export async function PATCH(
           updateData.productId = body.productId ? body.productId.trim() : null
         if (body.placement) updateData.placement = body.placement as AdPlacement
       }
-    } else {
-      // Super Admin permissions
+    } else if (role === 'SUPER_ADMIN') {
+      // Super Admin permissions (explicitly gated)
       if (body.status !== undefined) {
         updateData.status = body.status as AdStatus
         if (body.status === 'APPROVED') {
@@ -254,9 +259,32 @@ export async function PATCH(
       }
 
       if (body.title) updateData.title = body.title.trim()
-      if (body.imageUrl || body.bannerUrl)
-        updateData.bannerUrl = (body.imageUrl || body.bannerUrl).trim()
-      if (body.targetUrl) updateData.targetUrl = body.targetUrl.trim()
+      if (body.imageUrl || body.bannerUrl) {
+        const rawBanner = String(body.imageUrl || body.bannerUrl).trim()
+        if (!isSafeAdUrl(rawBanner)) {
+          return NextResponse.json(
+            {
+              success: false,
+              message: 'URL banner harus berupa path relatif (/) atau HTTPS.',
+            },
+            { status: 400 }
+          )
+        }
+        updateData.bannerUrl = rawBanner
+      }
+      if (body.targetUrl) {
+        const rawTarget = String(body.targetUrl).trim()
+        if (!isSafeAdUrl(rawTarget)) {
+          return NextResponse.json(
+            {
+              success: false,
+              message: 'Target URL harus berupa path relatif (/) atau HTTPS.',
+            },
+            { status: 400 }
+          )
+        }
+        updateData.targetUrl = rawTarget
+      }
       if (body.productId !== undefined)
         updateData.productId = body.productId ? body.productId.trim() : null
       if (body.subtitle !== undefined)
@@ -356,7 +384,8 @@ export async function DELETE(
     }
 
     const { role } = session.user
-    if (!['SUPER_ADMIN', 'ADMIN', 'STORE_ADMIN'].includes(role)) {
+    // Security (HIGH-02): Only SUPER_ADMIN and STORE_ADMIN may delete ads
+    if (!['SUPER_ADMIN', 'STORE_ADMIN'].includes(role)) {
       return NextResponse.json({ error: 'Akses ditolak' }, { status: 403 })
     }
 
@@ -382,7 +411,7 @@ export async function DELETE(
         storeId = userStore?.id
       }
 
-      if (existing.storeId !== storeId) {
+      if (!storeId || existing.storeId !== storeId) {
         return NextResponse.json(
           {
             success: false,

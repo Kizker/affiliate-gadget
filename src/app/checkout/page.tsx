@@ -1277,20 +1277,6 @@ function CheckoutContent() {
                     const pkgIsGojekAvailable = pkg.isGojekAvailable ?? true
                     const pkgGojekReason = pkg.gojekUnavailableReason
                     const pkgDistance = pkg.shippingDistanceKm ?? null
-                    const pkgVouchers = appliedVouchers.filter(
-                      (v) => v.targetStoreId === pkg.storeId
-                    )
-                    const pkgDiscount = pkgVouchers.reduce(
-                      (sum, v) => sum + v.discountAmount,
-                      0
-                    )
-                    const pkgStoreTotal = Math.max(
-                      0,
-                      pkg.subtotal +
-                        pkg.shippingCost +
-                        pkg.insuranceFee -
-                        pkgDiscount
-                    )
 
                     return (
                       <div
@@ -1601,25 +1587,6 @@ function CheckoutContent() {
                             placeholder="Tinggalkan catatan khusus untuk toko ini (misal: warna, bubble wrap)..."
                             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-orange-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           />
-                        </div>
-
-                        {/* Subtotal Toko */}
-                        <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
-                          <div className="flex flex-col">
-                            <span className="font-medium text-slate-500 dark:text-slate-400">
-                              Subtotal Pesanan Toko ({pkg.items.length} produk)
-                            </span>
-                            {pkgDiscount > 0 && (
-                              <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                                Diskon Voucher (
-                                {pkgVouchers.map((v) => v.code).join(', ')}):
-                                -Rp {pkgDiscount.toLocaleString('id-ID')}
-                              </span>
-                            )}
-                          </div>
-                          <span className="font-extrabold text-slate-900 dark:text-white">
-                            Rp {pkgStoreTotal.toLocaleString('id-ID')}
-                          </span>
                         </div>
                       </div>
                     )
@@ -2249,10 +2216,7 @@ function CheckoutContent() {
               ? 'https://app.midtrans.com/snap/snap.js'
               : 'https://app.sandbox.midtrans.com/snap/snap.js'
           }
-          data-client-key={
-            process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ||
-            'Mid-client-WIrTyc_9rhskvlK5'
-          }
+          data-client-key={process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || ''}
           strategy="afterInteractive"
         />
       </div>

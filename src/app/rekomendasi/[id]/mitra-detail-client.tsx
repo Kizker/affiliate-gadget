@@ -8,6 +8,7 @@ import { Navbar } from '@/components/layouts/navbar'
 import { Footer } from '@/components/layouts/footer'
 import { MobileTopNav } from '@/components/layouts/mobile-top-nav'
 import { useMitraAnalytics } from '@/hooks/use-mitra-analytics'
+import { formatServicePrice } from '@/lib/mitra-utils'
 
 import type { MitraDetail } from '@/types/mitra-detail'
 import {
@@ -112,13 +113,28 @@ export default function MitraDetailClient({
       const greeting = serviceName
         ? `Halo ${mitra.businessName}, saya ingin konsultasi dan estimasi biaya perbaikan "${serviceName}".`
         : `Halo ${mitra.businessName}, saya ingin konsultasi dan booking servis gadget.`
-      return `/dashboard/customer/chat?mitraId=${mitra.id}&mitraName=${encodeURIComponent(
-        mitra.businessName
-      )}&mitraCity=${encodeURIComponent(mitra.city)}&mitraImage=${encodeURIComponent(
-        mitra.banner || ''
-      )}&serviceContext=${encodeURIComponent(greeting)}`
+
+      const params = new URLSearchParams({
+        mitraId: mitra.id,
+        mitraName: mitra.businessName,
+        mitraCity: mitra.city,
+        mitraImage: mitra.banner || '',
+        serviceContext: greeting,
+      })
+
+      if (serviceName) {
+        params.set('serviceName', serviceName)
+        const matchedService = mitra.services?.find(
+          (s) => s.name === serviceName
+        )
+        if (matchedService?.price) {
+          params.set('servicePrice', formatServicePrice(matchedService.price))
+        }
+      }
+
+      return `/dashboard/customer/chat?${params.toString()}`
     },
-    [mitra.id, mitra.businessName, mitra.city, mitra.banner]
+    [mitra.id, mitra.businessName, mitra.city, mitra.banner, mitra.services]
   )
 
   // Direct booking handler

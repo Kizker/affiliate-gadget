@@ -140,18 +140,24 @@ export async function GET(request: Request) {
           })
           effectiveStoreId = u?.storeId || null
         }
-        // Strictly override storeId so STORE_ADMIN cannot read another branch's HPP/drafts via ?scoped=true&storeId=other
-        if (scoped) {
-          if (!effectiveStoreId) {
-            return NextResponse.json({
+        // Security (HIGH-01): ALWAYS enforce storeId scoping for STORE_ADMIN/STORE_SALES
+        // whenever accessing rawProducts, status=all/inactive, or scoped=true (prevents cross-tenant HPP & draft leak)
+        if (!effectiveStoreId) {
+          return NextResponse.json(
+            {
               success: true,
               data: [],
               gadgets: [],
               total: 0,
-            })
-          }
-          storeId = effectiveStoreId
+            },
+            {
+              headers: {
+                'Cache-Control': 'private, no-store, no-cache, must-revalidate',
+              },
+            }
+          )
         }
+        storeId = effectiveStoreId
       }
     }
 
@@ -274,8 +280,15 @@ export async function GET(request: Request) {
             }
           : null,
       }
-      // Security: Never expose costPrice (HPP) to public/customer callers
-      if (!isStaffCaller) {
+      // Security (HIGH-01): Only expose costPrice (HPP) to SUPER_ADMIN, FINANCE_ADMIN, or owning STORE_ADMIN/STORE_SALES
+      const canSeeCostPrice =
+        isStaffCaller &&
+        (callerRole === 'SUPER_ADMIN' ||
+          callerRole === 'FINANCE_ADMIN' ||
+          ((callerRole === 'STORE_ADMIN' || callerRole === 'STORE_SALES') &&
+            Boolean(storeId) &&
+            p.storeId === storeId))
+      if (!canSeeCostPrice) {
         delete safeProd.costPrice
         if (Array.isArray(safeProd.variants)) {
           safeProd.variants = safeProd.variants.map((v: any) => {
@@ -297,12 +310,13 @@ export async function GET(request: Request) {
       }
     }
 
-    const cacheHeaders = scoped
-      ? { 'Cache-Control': 'no-store, no-cache, must-revalidate' }
-      : {
-          'Cache-Control':
-            'public, max-age=30, s-maxage=60, stale-while-revalidate=300',
-        }
+    const cacheHeaders =
+      scoped || isStaffCaller
+        ? { 'Cache-Control': 'private, no-store, no-cache, must-revalidate' }
+        : {
+            'Cache-Control':
+              'public, max-age=30, s-maxage=60, stale-while-revalidate=300',
+          }
 
     return NextResponse.json(
       {

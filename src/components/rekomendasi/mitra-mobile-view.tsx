@@ -114,10 +114,13 @@ export function MitraMobileView({
   return (
     <div className="relative min-h-screen w-full bg-white pb-24 text-neutral-900 dark:bg-black dark:text-white">
       {/* ─────────────────────────────────────────────────────────────
-          1. FULL-SCREEN 100VH HERO COVER DENGAN NAMA TOKO DI TENGAH
-          Gambar muncul penuh satu layar dengan nama toko dead-center
+          1. FULL-SCREEN 100SVH HERO COVER DENGAN NAMA TOKO DI TENGAH
+          Pas 1 layar mobile statis (tanpa 100dvh agar tidak zoom saat scroll iOS Safari)
       ───────────────────────────────────────────────────────────── */}
-      <div className="relative h-[100dvh] h-screen min-h-screen w-full overflow-hidden bg-black">
+      <div
+        className="relative h-screen w-full overflow-hidden bg-black"
+        style={{ height: '100svh' }}
+      >
         <ImageWithFallback
           src={heroImageSrc}
           alt={mitra.businessName}

@@ -14,20 +14,26 @@ const ALLOWED_ORIGIN =
   process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 
 function isAllowedWsOrigin(origin?: string): boolean {
+  const isProd = process.env.NODE_ENV === 'production'
   if (!origin) {
-    return process.env.NODE_ENV !== 'production'
+    return !isProd
   }
   try {
     const parsed = new URL(origin)
+    if (isProd && parsed.protocol !== 'https:') {
+      return false
+    }
     const hostname = parsed.hostname.toLowerCase()
     const allowedHostnames = new Set([
       'affiliategadget.id',
       'www.affiliategadget.id',
       'affiliategadget.tech',
       'www.affiliategadget.tech',
-      'localhost',
-      '127.0.0.1',
     ])
+    if (!isProd) {
+      allowedHostnames.add('localhost')
+      allowedHostnames.add('127.0.0.1')
+    }
     try {
       allowedHostnames.add(new URL(ALLOWED_ORIGIN).hostname.toLowerCase())
     } catch {}
@@ -135,6 +141,10 @@ async function isValidLiveStreamId(streamId: string): Promise<boolean> {
       select: { id: true, status: true },
     })
     const valid = Boolean(stream && stream.status !== 'ENDED')
+    if (liveStreamValidityCache.size >= 500) {
+      const oldestKey = liveStreamValidityCache.keys().next().value
+      if (oldestKey) liveStreamValidityCache.delete(oldestKey)
+    }
     liveStreamValidityCache.set(streamId, { valid, expiresAt: now + 15_000 })
     return valid
   } catch {
@@ -211,13 +221,25 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
   const queryBroadcaster =
     query.broadcaster === 'true' || query.isBroadcaster === 'true'
 
-  // Attempt to authenticate from session cookie or explicit token
-  const authSession = await parseAuthSession(req.headers.cookie, tokenParam)
+  // Attempt to authenticate from session cookie or explicit token (wrapped safely against malformed cookies)
+  let authSession: Awaited<ReturnType<typeof parseAuthSession>> = null
+  try {
+    authSession = await parseAuthSession(req.headers.cookie, tokenParam)
+  } catch {
+    authSession = null
+  }
+
+  // Security (HIGH-05): Validate initialStreamId before verifying broadcaster or joining room
+  const safeInitialStreamId =
+    initialStreamId && (await isValidLiveStreamId(initialStreamId))
+      ? initialStreamId
+      : undefined
 
   // Security: NEVER trust ?broadcaster=true query param alone — verify against DB session & stream ownership
-  const isBroadcaster = queryBroadcaster
-    ? await verifyBroadcasterAuth(authSession, initialStreamId)
-    : false
+  const isBroadcaster =
+    queryBroadcaster && safeInitialStreamId
+      ? await verifyBroadcasterAuth(authSession, safeInitialStreamId)
+      : false
   const resolvedUserName =
     authSession?.name ||
     (queryName && queryName !== 'Penonton'
@@ -235,21 +257,24 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
 
   const session: WsClientSession = {
     ws,
-    streamId: initialStreamId,
+    streamId: safeInitialStreamId,
     userId: authSession?.id,
     viewerId: queryViewerId,
     userName: resolvedUserName,
     userAvatar: safeAvatar,
     isBroadcaster,
+    authorizedStreamId: isBroadcaster ? safeInitialStreamId : undefined,
     isAlive: true,
     joinedAt: Date.now(),
     lastMessageTime: 0,
     messageCountWindow: 0,
+    lastLikeTime: 0,
+    likeCountWindow: 0,
   }
 
-  // Auto-join room if streamId is present in query parameters
-  if (initialStreamId) {
-    roomManager.joinRoom(initialStreamId, session)
+  // Auto-join room only if initialStreamId is a valid non-ended live stream
+  if (safeInitialStreamId) {
+    roomManager.joinRoom(safeInitialStreamId, session)
   }
 
   // Handle heartbeats (pong reply)
@@ -297,14 +322,23 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
           ) {
             session.userAvatar = msg.payload.userAvatar.slice(0, 500)
           }
-          // Security: Never allow client payload to spoof userId or elevate isBroadcaster without DB verification
+          // Security (HIGH-05): Validate stream existence BEFORE joining room (prevents unbounded room memory leak / DB flood)
+          const validStream = await isValidLiveStreamId(targetStreamId)
+          if (!validStream) {
+            return
+          }
+
+          // Security: Reset broadcaster privilege when switching streams; bind authorizedStreamId strictly
           if (msg.payload?.isBroadcaster === true) {
-            session.isBroadcaster = await verifyBroadcasterAuth(
+            const verified = await verifyBroadcasterAuth(
               authSession,
               targetStreamId
             )
-          } else if (msg.payload?.isBroadcaster === false) {
+            session.isBroadcaster = verified
+            session.authorizedStreamId = verified ? targetStreamId : undefined
+          } else {
             session.isBroadcaster = false
+            session.authorizedStreamId = undefined
           }
 
           if (!session.userName || session.userName === 'Penonton') {
@@ -316,8 +350,7 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
           // Security: Record join comment & DB update at most ONCE per socket and ONLY for valid live streams (prevents DB flood DoS)
           if (!session.isBroadcaster && !hasRecordedJoin) {
             hasRecordedJoin = true
-            const validStream = await isValidLiveStreamId(targetStreamId)
-            if (validStream) {
+            {
               const joinName = session.userName || 'Anonymous'
               try {
                 prisma.liveStreamComment
@@ -367,6 +400,9 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
         }
 
         case 'chat': {
+          // Security (MED-04): Require active room membership in targetStreamId before chatting
+          if (session.streamId !== targetStreamId) return
+
           const rawMessage = msg.payload?.message || ''
           const sanitized = sanitizeText(rawMessage)
           if (!sanitized) return
@@ -442,6 +478,9 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
         }
 
         case 'like': {
+          // Security (MED-04): Require active room membership & isolated like rate-limit counter
+          if (session.streamId !== targetStreamId) return
+
           // Security: Clamp like count (1..10) & throttle bursts
           const rawCount =
             typeof msg.payload?.count === 'number' &&
@@ -451,12 +490,13 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
           const count = Math.max(1, Math.min(10, rawCount))
 
           const now = Date.now()
-          if (now - session.lastMessageTime < 1000) {
-            session.messageCountWindow += 1
-            if (session.messageCountWindow > 10) return
+          const lastLike = session.lastLikeTime || 0
+          if (now - lastLike < 1000) {
+            session.likeCountWindow = (session.likeCountWindow || 0) + 1
+            if (session.likeCountWindow > 10) return
           } else {
-            session.lastMessageTime = now
-            session.messageCountWindow = 1
+            session.lastLikeTime = now
+            session.likeCountWindow = 1
           }
 
           roomManager.recordLike(targetStreamId, count)
@@ -471,16 +511,23 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
         }
 
         case 'mirror': {
-          // Security: Broadcaster / Admin only
-          if (!session.isBroadcaster) return
+          // Security (HIGH-05): Strictly bind broadcaster authorization to targetStreamId
+          if (
+            !session.isBroadcaster ||
+            session.authorizedStreamId !== targetStreamId
+          )
+            return
           const isMirrored = Boolean(msg.payload?.isMirrored)
           roomManager.setMirrorState(targetStreamId, isMirrored)
           break
         }
 
         case 'pin_product': {
-          // Security: Strictly server-verified broadcaster only (never trust payload.isBroadcaster or userName substring)
-          if (!session.isBroadcaster) {
+          // Security (HIGH-05): Strictly server-verified broadcaster bound to targetStreamId
+          if (
+            !session.isBroadcaster ||
+            session.authorizedStreamId !== targetStreamId
+          ) {
             roomManager.sendToClient(ws, {
               type: 'system',
               streamId: targetStreamId,
@@ -497,15 +544,23 @@ wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
         }
 
         case 'unpin_product': {
-          // Security: Strictly server-verified broadcaster only
-          if (!session.isBroadcaster) return
+          // Security (HIGH-05): Strictly server-verified broadcaster bound to targetStreamId
+          if (
+            !session.isBroadcaster ||
+            session.authorizedStreamId !== targetStreamId
+          )
+            return
           roomManager.setPinnedProduct(targetStreamId, null)
           break
         }
 
         case 'stream_ended': {
-          // Broadcaster / Admin only
-          if (!session.isBroadcaster) return
+          // Security (HIGH-05): Broadcaster / Admin strictly bound to targetStreamId
+          if (
+            !session.isBroadcaster ||
+            session.authorizedStreamId !== targetStreamId
+          )
+            return
 
           roomManager.broadcastToRoom(targetStreamId, {
             type: 'stream_ended',

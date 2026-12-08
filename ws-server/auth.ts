@@ -57,7 +57,11 @@ export async function parseAuthSession(
       if (parts.length >= 2) {
         const key = parts[0].trim()
         const val = parts.slice(1).join('=').trim()
-        cookies[key] = decodeURIComponent(val)
+        try {
+          cookies[key] = decodeURIComponent(val)
+        } catch {
+          cookies[key] = val
+        }
       }
     }
 

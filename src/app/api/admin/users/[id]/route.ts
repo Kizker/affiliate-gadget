@@ -246,12 +246,12 @@ export async function DELETE(
   try {
     const session = await auth()
 
-    // Only ADMIN and SUPER_ADMIN can delete users
-    if (
-      !session?.user ||
-      (session.user.role !== 'ADMIN' && session.user.role !== 'SUPER_ADMIN')
-    ) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Security (CRIT-04): Only SUPER_ADMIN can permanently delete users (with Step-Up OTP)
+    if (!session?.user || session.user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json(
+        { error: 'Hanya Superadmin yang dapat menghapus akun pengguna' },
+        { status: 403 }
+      )
     }
 
     const stepUp = await checkSuperadminStepUp(

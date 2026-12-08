@@ -21,7 +21,14 @@ export async function POST(
       select: { role: true, name: true, storeId: true },
     })
 
-    if (!user || !isAdminStaffRole(user.role)) {
+    const allowedClaimRoles = [
+      'SUPER_ADMIN',
+      'ADMIN',
+      'STORE_ADMIN',
+      'STORE_SALES',
+      'AFTER_SALES',
+    ]
+    if (!user || !allowedClaimRoles.includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -59,6 +66,24 @@ export async function POST(
           {
             error: 'Akses klaim chat toko lain atau kanal CS platform ditolak',
           },
+          { status: 403 }
+        )
+      }
+    }
+
+    // Check store group scope for AFTER_SALES even on unclaimed rooms (prevent claiming CS Superadmin or foreign store rooms)
+    if (user.role === 'AFTER_SALES') {
+      const groups = await prisma.storeGroup.findMany({
+        where: { afterSalesUserId: session.user.id },
+        include: { stores: { select: { id: true } } },
+      })
+      const storeIds = Array.from(
+        new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
+      )
+      const roomStoreId = room.storeId || (room.order as any)?.storeId
+      if (!roomStoreId || !storeIds.includes(roomStoreId)) {
+        return NextResponse.json(
+          { error: 'Room chat ini bukan milik grup cabang binaan Anda' },
           { status: 403 }
         )
       }

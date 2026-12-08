@@ -129,6 +129,13 @@ export async function PATCH(request: Request) {
         userStoreId = dbUser?.storeId || null
       }
 
+      if (!userStoreId) {
+        return NextResponse.json(
+          { error: 'Product not found' },
+          { status: 404 }
+        )
+      }
+
       const unauthorizedVariant = existingVariants.some(
         (v) => v.product?.storeId !== userStoreId
       )

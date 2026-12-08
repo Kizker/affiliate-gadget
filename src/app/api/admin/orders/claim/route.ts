@@ -7,11 +7,9 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth()
 
-    if (
-      !session?.user ||
-      (session.user.role !== 'ADMIN' && session.user.role !== 'SUPER_ADMIN')
-    ) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Security (HIGH-08): Restrict order claiming to SUPER_ADMIN (platform ADMIN must not hijack store orders)
+    if (!session?.user || session.user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { orderId } = await request.json()
@@ -105,11 +103,9 @@ export async function DELETE(request: NextRequest) {
   try {
     const session = await auth()
 
-    if (
-      !session?.user ||
-      (session.user.role !== 'ADMIN' && session.user.role !== 'SUPER_ADMIN')
-    ) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    // Security (HIGH-08): Restrict order claiming to SUPER_ADMIN (platform ADMIN must not hijack store orders)
+    if (!session?.user || session.user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const { searchParams } = new URL(request.url)

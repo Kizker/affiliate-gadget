@@ -103,7 +103,13 @@ export async function POST(request: NextRequest) {
       where: session.user.id
         ? { id: session.user.id }
         : { email: session.user.email! },
-      select: { id: true, role: true, mitraStatus: true, storeId: true },
+      select: {
+        id: true,
+        role: true,
+        mitraStatus: true,
+        storeId: true,
+        isActive: true,
+      },
     })
 
     if (!user) {
@@ -121,10 +127,13 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Security (CRIT-01): Pending/inactive STORE_ADMIN must NEVER auto-approve a Mitra profile
     const isAlreadyApproved =
-      user.mitraStatus === 'APPROVED' ||
-      user.role === 'STORE_ADMIN' ||
-      user.role === 'SUPER_ADMIN'
+      user.role === 'SUPER_ADMIN' ||
+      (user.mitraStatus === 'APPROVED' && user.isActive !== false) ||
+      (user.role === 'STORE_ADMIN' &&
+        user.isActive === true &&
+        Boolean(user.storeId))
 
     const body = await request.json()
 
@@ -229,7 +238,7 @@ export async function POST(request: NextRequest) {
       })
 
       if (body.mapsUrl !== undefined) {
-        const cleanMapsUrl = body.mapsUrl ? String(body.mapsUrl).trim() : null
+        const cleanMapsUrl = sanitizeSafeUrl(body.mapsUrl, false)
         try {
           await prisma.$executeRawUnsafe(
             'UPDATE "mitras" SET "mapsUrl" = $1 WHERE "id" = $2',
@@ -410,8 +419,8 @@ export async function PATCH(request: NextRequest) {
       select: { id: true, role: true },
     })
 
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    if (!user || !['MITRA', 'STORE_ADMIN', 'SUPER_ADMIN'].includes(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const existingMitra = await prisma.mitra.findUnique({
@@ -425,15 +434,35 @@ export async function PATCH(request: NextRequest) {
       )
     }
 
+    const sanitizeSafeUrlPatch = (
+      val: unknown,
+      allowRelative = false
+    ): string | null => {
+      if (typeof val !== 'string') return null
+      const trimmed = val.trim()
+      if (!trimmed) return null
+      if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
+        return trimmed
+      }
+      if (
+        allowRelative &&
+        trimmed.startsWith('/') &&
+        !trimmed.startsWith('//')
+      ) {
+        return trimmed
+      }
+      return null
+    }
+
     const body = await request.json()
     const updateData: Record<string, any> = {}
 
     if (body.banner !== undefined) {
-      updateData.banner = body.banner ? String(body.banner).trim() : null
+      updateData.banner = sanitizeSafeUrlPatch(body.banner, true)
     }
 
     if (body.mapsUrl !== undefined) {
-      updateData.mapsUrl = body.mapsUrl ? String(body.mapsUrl).trim() : null
+      updateData.mapsUrl = sanitizeSafeUrlPatch(body.mapsUrl, false)
     }
 
     if (body.address !== undefined) {

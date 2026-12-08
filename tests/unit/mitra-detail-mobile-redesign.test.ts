@@ -30,8 +30,9 @@ describe('Mitra Detail World-Class Mobile Redesign Suite', () => {
     expect(clientContent).toContain('<MitraMobileView')
   })
 
-  it('2. verifies mobile view has full-screen 100dvh hero cover without "Mitra Servis Resmi" and store name in dead-center', () => {
-    expect(mobileContent).toContain('h-[100dvh]')
+  it('2. verifies mobile view has static full-screen 100svh hero cover (no 100dvh scroll zoom) without "Mitra Servis Resmi" and store name in dead-center', () => {
+    expect(mobileContent).toContain("height: '100svh'")
+    expect(mobileContent).not.toContain('h-[100dvh]')
     expect(mobileContent).not.toContain('Mitra Servis Resmi')
     expect(mobileContent).toContain('Buka Sekarang')
     expect(mobileContent).toContain('{mitra.businessName}')

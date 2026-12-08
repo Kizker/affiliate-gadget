@@ -329,7 +329,15 @@ export async function POST(
       select: { role: true, storeId: true },
     })
 
-    if (!user || (!isAdminStaffRole(user.role) && user.role !== 'MITRA')) {
+    const allowedSendRoles = [
+      'SUPER_ADMIN',
+      'ADMIN',
+      'STORE_ADMIN',
+      'STORE_SALES',
+      'AFTER_SALES',
+      'MITRA',
+    ]
+    if (!user || !allowedSendRoles.includes(user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
