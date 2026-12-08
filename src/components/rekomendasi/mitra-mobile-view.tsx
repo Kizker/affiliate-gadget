@@ -112,7 +112,10 @@ export function MitraMobileView({
   }
 
   return (
-    <div className="relative min-h-screen w-full bg-white pb-24 text-neutral-900 dark:bg-black dark:text-white">
+    <main
+      id="main-content"
+      className="relative min-h-screen w-full bg-white pb-24 text-neutral-900 dark:bg-black dark:text-white"
+    >
       {/* ─────────────────────────────────────────────────────────────
           1. FULL-SCREEN 100SVH HERO COVER DENGAN NAMA TOKO DI TENGAH
           Pas 1 layar mobile statis (tanpa 100dvh agar tidak zoom saat scroll iOS Safari)
@@ -453,6 +456,6 @@ export function MitraMobileView({
           <span>Chat Mitra</span>
         </button>
       </div>
-    </div>
+    </main>
   )
 }

@@ -294,7 +294,10 @@ export function IntegratedServiceView({
       {/* 1. Mobile View — Floating Glass Smart Search & Clean Mitra Cards */}
       {showMobile && (
         <div className="block md:hidden">
-          <main className="mx-auto min-h-screen w-full select-none bg-slate-50 pb-24 font-sans text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+          <main
+            id="main-content"
+            className="mx-auto min-h-screen w-full select-none bg-slate-50 pb-24 font-sans text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+          >
             {/* WCAG 100 Semantic Root Heading */}
             <h1 className="sr-only">
               Pusat Layanan Servis Gadget &amp; Pergantian LCD Kilat 2 Jam di

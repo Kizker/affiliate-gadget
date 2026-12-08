@@ -21,5 +21,5 @@ export default function GaransiLayout({
 }: {
   children: React.ReactNode
 }) {
-  return children
+  return <div id="main-content">{children}</div>
 }

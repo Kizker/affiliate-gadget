@@ -309,6 +309,7 @@ export function SectionHeroClean() {
                     return (
                       <motion.div
                         key={`${showcaseMode}-${item.id}`}
+                        aria-hidden={!isCenter}
                         animate={motionValues}
                         initial={false}
                         transition={{
@@ -347,6 +348,7 @@ export function SectionHeroClean() {
                         {/* Product Image Stage */}
                         <Link
                           href={isCenter ? item.href : '#'}
+                          tabIndex={isCenter ? undefined : -1}
                           onClick={(e) => {
                             if (!isCenter) e.preventDefault()
                           }}
@@ -402,6 +404,7 @@ export function SectionHeroClean() {
 
                           <Link
                             href={isCenter ? item.href : '#'}
+                            tabIndex={isCenter ? undefined : -1}
                             onClick={(e) => {
                               if (!isCenter) e.preventDefault()
                             }}
@@ -438,6 +441,7 @@ export function SectionHeroClean() {
                             >
                               <Link
                                 href={item.href}
+                                tabIndex={isCenter ? undefined : -1}
                                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-orange-700 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-orange-700/25 transition-all hover:bg-orange-800 active:scale-95"
                               >
                                 <span>Beli Sekarang</span>

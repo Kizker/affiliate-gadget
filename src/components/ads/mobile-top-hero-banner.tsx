@@ -242,7 +242,7 @@ export function MobileTopHeroBanner({
             key={slide.id}
             role="button"
             tabIndex={0}
-            aria-label={`${slide.title || 'Promo Gadget Pilihan'}${slide.subtitle ? ` ${slide.subtitle}` : ''}`}
+            aria-hidden={idx !== currentSlide}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault()

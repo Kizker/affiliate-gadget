@@ -194,7 +194,7 @@ function ProductCatalogMiniCard({ item }: { item: any }) {
 
           {/* Price */}
           <div className="pt-0.5">
-            <span className="block text-sm font-black leading-tight text-orange-500">
+            <span className="block text-sm font-black leading-tight text-orange-700 dark:text-orange-400">
               Rp {(item.price || 0).toLocaleString('id-ID')}
             </span>
             <div className="mt-0.5 flex items-center justify-between text-[10px]">
