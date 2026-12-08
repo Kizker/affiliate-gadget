@@ -62,7 +62,8 @@ async function main() {
       await runRemoteCommand('cd /opt/affiliate-gadget && docker compose build app ws-server')
       await runRemoteCommand('cd /opt/affiliate-gadget && docker compose up -d --force-recreate app ws-server')
 
-      // 3. Restart nginx to refresh upstream IPs
+      // 3. Purge Nginx proxy cache & restart nginx to prevent stale HTML pointing to old Next.js chunks
+      await runRemoteCommand('cd /opt/affiliate-gadget && docker compose exec -T nginx sh -c "rm -rf /var/cache/nginx/*" || true')
       await runRemoteCommand('cd /opt/affiliate-gadget && docker compose restart nginx')
 
       // 4. Inspect container status
