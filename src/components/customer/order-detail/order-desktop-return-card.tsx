@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import Link from 'next/link'
 import {
   Wrench,
@@ -21,6 +21,7 @@ import {
   Printer,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { ProductGalleryLightbox } from '@/components/gadget/product-gallery-lightbox'
 import {
   OrderData,
   OrderReturnRequest,
@@ -54,6 +55,7 @@ export function OrderDesktopReturnCard({
   onViewThermalLabel,
   viewingThermalLabel,
 }: OrderDesktopReturnCardProps) {
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const isRepair = Boolean(
     latestReturnRequest.storeResponse?.includes('[SEDANG_DIPERBAIKI]') ||
     latestReturnRequest.storeResponse?.includes('[PERBAIKAN_SELESAI]')
@@ -285,25 +287,25 @@ export function OrderDesktopReturnCard({
                 </span>
                 <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
                   {latestReturnRequest.images.map((img, i) => {
-                    const isVideo = /\.(mp4|webm|mov)$/i.test(img)
+                    const isVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(img)
                     return (
-                      <a
+                      <button
                         key={i}
-                        href={img}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100 transition hover:border-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-500"
+                        type="button"
+                        onClick={() => setLightboxIndex(i)}
+                        aria-label={`Lihat bukti ${i + 1} layar penuh`}
+                        className="group relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100 transition hover:border-orange-400 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-orange-500"
                       >
                         {isVideo ? (
                           <Play className="h-4 w-4 text-slate-500" />
                         ) : (
                           <img
                             src={img}
-                            alt="Bukti"
+                            alt={`Bukti ${i + 1}`}
                             className="h-full w-full object-cover"
                           />
                         )}
-                      </a>
+                      </button>
                     )
                   })}
                 </div>
@@ -742,6 +744,22 @@ export function OrderDesktopReturnCard({
           </Link>
         </div>
       </div>
+
+      {/* Fullscreen Lightbox Preview (sama dengan halaman detail produk) */}
+      <ProductGalleryLightbox
+        isOpen={lightboxIndex !== null}
+        onClose={() => setLightboxIndex(null)}
+        images={latestReturnRequest.images || []}
+        initialIndex={lightboxIndex ?? 0}
+        productName={
+          isRefund ? 'Bukti Pengembalian Dana' : 'Bukti Penggantian Unit'
+        }
+        variantName={
+          latestReturnRequest.reasonLabel ||
+          latestReturnRequest.reason ||
+          undefined
+        }
+      />
     </div>
   )
 }

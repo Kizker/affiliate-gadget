@@ -89,6 +89,11 @@ export interface OrderData {
   subtotal?: number
   voucherCode?: string | null
   discountAmount?: number
+  voucherUsages?: Array<{
+    code: string
+    name?: string | null
+    discountApplied: number
+  }>
   shippingCost?: number
   tax?: number
   insuranceRate?: number

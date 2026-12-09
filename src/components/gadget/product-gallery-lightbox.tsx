@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { X, ChevronLeft, ChevronRight, Play } from 'lucide-react'
 
 export interface GalleryImageMeta {
   url: string
@@ -74,6 +74,7 @@ export function ProductGalleryLightbox({
   if (!mounted || !isOpen || images.length === 0) return null
 
   const currentImg = images[currentIndex] || images[0]
+  const isCurrentVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(currentImg || '')
   const currentMeta = imagesMeta?.[currentIndex]
   const currentProductName = currentMeta?.productName || productName
   const currentVariantName = currentMeta?.variantName || variantName
@@ -112,14 +113,16 @@ export function ProductGalleryLightbox({
         <div className="pointer-events-none absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400/10 blur-[100px]" />
 
         {/* Ambient Blurred Companion Layer matching image colors */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-30">
-          <img
-            src={currentImg}
-            alt=""
-            aria-hidden="true"
-            className="h-full w-full scale-125 object-cover blur-3xl brightness-110 transition-all duration-700 ease-out"
-          />
-        </div>
+        {!isCurrentVideo && (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-30">
+            <img
+              src={currentImg}
+              alt=""
+              aria-hidden="true"
+              className="h-full w-full scale-125 object-cover blur-3xl brightness-110 transition-all duration-700 ease-out"
+            />
+          </div>
+        )}
 
         {/* Top Header Controls */}
         <div
@@ -181,11 +184,21 @@ export function ProductGalleryLightbox({
               onClick={(e) => e.stopPropagation()}
               className="relative flex max-h-[72vh] max-w-[92vw] items-center justify-center overflow-hidden rounded-3xl border border-white/30 bg-white/40 p-2 shadow-2xl backdrop-blur-md dark:border-white/10 dark:bg-slate-900/40 sm:max-h-[76vh] sm:max-w-[80vw]"
             >
-              <img
-                src={currentImg}
-                alt={`${productName || 'Gadget'} - ${currentIndex + 1}`}
-                className="max-h-[70vh] w-auto max-w-full select-none rounded-2xl object-contain shadow-lg sm:max-h-[74vh]"
-              />
+              {isCurrentVideo ? (
+                <video
+                  src={currentImg}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="max-h-[70vh] w-auto max-w-full rounded-2xl bg-black object-contain shadow-lg sm:max-h-[74vh]"
+                />
+              ) : (
+                <img
+                  src={currentImg}
+                  alt={`${productName || 'Gadget'} - ${currentIndex + 1}`}
+                  className="max-h-[70vh] w-auto max-w-full select-none rounded-2xl object-contain shadow-lg sm:max-h-[74vh]"
+                />
+              )}
             </motion.div>
           </AnimatePresence>
 
@@ -208,24 +221,31 @@ export function ProductGalleryLightbox({
             className="no-scrollbar relative z-20 flex max-w-full cursor-default items-center gap-2 overflow-x-auto rounded-2xl border border-white/20 bg-white/60 p-2 backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/60"
             onClick={(e) => e.stopPropagation()}
           >
-            {images.map((img, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => handleSelectThumbnail(i)}
-                className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border-2 transition-all sm:h-14 sm:w-14 ${
-                  i === currentIndex
-                    ? 'scale-105 border-orange-500 shadow-md ring-2 ring-orange-400/50'
-                    : 'border-transparent opacity-60 hover:opacity-100'
-                }`}
-              >
-                <img
-                  src={img}
-                  alt={`Thumbnail ${i + 1}`}
-                  className="h-full w-full object-cover"
-                />
-              </button>
-            ))}
+            {images.map((img, i) => {
+              const isThumbVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(img)
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => handleSelectThumbnail(i)}
+                  className={`relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 bg-slate-900/80 transition-all sm:h-14 sm:w-14 ${
+                    i === currentIndex
+                      ? 'scale-105 border-orange-500 shadow-md ring-2 ring-orange-400/50'
+                      : 'border-transparent opacity-60 hover:opacity-100'
+                  }`}
+                >
+                  {isThumbVideo ? (
+                    <Play className="h-4 w-4 text-white" />
+                  ) : (
+                    <img
+                      src={img}
+                      alt={`Thumbnail ${i + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                </button>
+              )
+            })}
           </div>
         )}
       </motion.div>

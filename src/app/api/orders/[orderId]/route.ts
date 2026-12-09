@@ -114,6 +114,17 @@ export async function GET(
           },
         },
         payment: true,
+        voucherUsages: {
+          orderBy: { usedAt: 'asc' },
+          select: {
+            discountApplied: true,
+            voucher: {
+              select: {
+                code: true,
+              },
+            },
+          },
+        },
         store: {
           select: {
             id: true,

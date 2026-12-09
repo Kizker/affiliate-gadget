@@ -264,177 +264,175 @@ export function OrderMobileView({
                         {formatPrice(displayItem.displaySubtotal)}
                       </span>
                     </div>
-                    {isMultiDisplay && (
-                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-slate-100/80 pt-2 dark:border-slate-800/80">
-                        {itemSpecificReturn && (
-                          <span className="inline-flex items-center gap-1 rounded-lg border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-bold text-purple-700 dark:border-purple-800/60 dark:bg-purple-950/40 dark:text-purple-300">
-                            <RotateCcw className="h-3 w-3 text-purple-600" />
-                            <span>
-                              {(() => {
-                                const isRefund =
-                                  itemSpecificReturn.type === 'REFUND'
-                                const actionText = isRefund
-                                  ? 'Refund'
-                                  : itemSpecificReturn.type === 'REPLACEMENT'
-                                    ? 'Tukar Unit'
-                                    : 'Retur'
-
-                                if (itemSpecificReturn.status === 'PENDING') {
-                                  return `Menunggu Verifikasi ${actionText}`
-                                }
-                                if (itemSpecificReturn.status === 'IN_REVIEW') {
-                                  return `${actionText} Sedang Ditinjau`
-                                }
-                                if (itemSpecificReturn.status === 'COMPLETED') {
-                                  return `${actionText} Selesai`
-                                }
-                                if (itemSpecificReturn.status === 'REJECTED') {
-                                  return `${actionText} Ditolak`
-                                }
-                                return `${actionText} Disetujui`
-                              })()}
-                            </span>
-                          </span>
-                        )}
-
-                        {canReturnThisCard && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onOpenReturnForItem
-                                ? onOpenReturnForItem(item)
-                                : onOpenReturn()
-                            }
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-orange-200/80 bg-orange-50/80 px-2.5 py-1 text-[11px] font-bold text-orange-600 transition hover:bg-orange-100 active:scale-95 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-300"
-                          >
-                            <RotateCcw className="h-3 w-3" />
-                            <span>Ajukan Retur Unit Ini</span>
-                          </button>
-                        )}
-
-                        {isCompleted && !isItemClaimActive && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onOpenRatingForItem
-                                ? onOpenRatingForItem(item)
-                                : onOpenRating()
-                            }
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                          >
-                            <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
-                            <span>Ulasan</span>
-                          </button>
-                        )}
-
-                        {(() => {
-                          const prod =
-                            item.product || item.rentalItem || item.service
-                          const itemChatParams = new URLSearchParams()
-                          itemChatParams.set('orderId', order.id)
-                          if (order.store?.id)
-                            itemChatParams.set('storeId', order.store.id)
-                          if (order.orderNumber)
-                            itemChatParams.set('orderNumber', order.orderNumber)
-                          if (item.id)
-                            itemChatParams.set('orderItemId', item.id)
-                          if (item.variantId)
-                            itemChatParams.set('variantId', item.variantId)
-
-                          const effectiveContextName =
-                            item.variantName ||
-                            prod?.name ||
-                            'Unit Smartphone Original'
-                          itemChatParams.set(
-                            'productName',
-                            effectiveContextName
-                          )
-                          if (item.variantName)
-                            itemChatParams.set('variantName', item.variantName)
-
-                          const mobileProdImg =
-                            (item as any)?.image || (prod as any)?.images?.[0]
-                          if (mobileProdImg)
-                            itemChatParams.set('productImage', mobileProdImg)
-                          if (item.price)
-                            itemChatParams.set(
-                              'productPrice',
-                              String(item.price)
-                            )
-                          if (itemSpecificReturn) {
-                            if (itemSpecificReturn.id)
-                              itemChatParams.set(
-                                'returnId',
-                                itemSpecificReturn.id
-                              )
-                            itemChatParams.set(
-                              'returnReason',
-                              itemSpecificReturn.reasonLabel ||
-                                itemSpecificReturn.reason ||
-                                ''
-                            )
-                            itemChatParams.set(
-                              'returnStatus',
-                              itemSpecificReturn.status
-                            )
-                            if (itemSpecificReturn.type)
-                              itemChatParams.set(
-                                'returnType',
-                                itemSpecificReturn.type
-                              )
-                          }
-                          if (isCompleted || itemSpecificReturn)
-                            itemChatParams.set('type', 'after_sales')
-
-                          return (
-                            <>
-                              <Link
-                                href={`/dashboard/customer/chat?${itemChatParams.toString()}`}
-                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200"
-                              >
-                                <MessageCircle className="h-3 w-3 text-slate-500" />
-                                <span>Chat</span>
-                              </Link>
-
-                              {/* Tombol Dropdown Icon Saja: Tampil 1 Baris dengan Status dan Chat */}
-                              {displayItem.matchedReturn && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setOpenTrackingItemId((prev) =>
-                                      prev === displayItem.id
-                                        ? null
-                                        : displayItem.id
-                                    )
-                                  }
-                                  aria-label={
-                                    openTrackingItemId === displayItem.id
-                                      ? 'Tutup pelacakan retur'
-                                      : 'Buka pelacakan retur'
-                                  }
-                                  title={
-                                    openTrackingItemId === displayItem.id
-                                      ? 'Tutup pelacakan retur'
-                                      : 'Buka pelacakan status & kurir retur'
-                                  }
-                                  className="h-6.5 w-6.5 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300"
-                                >
-                                  <ChevronDown
-                                    className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${
-                                      openTrackingItemId === displayItem.id
-                                        ? 'rotate-180 text-slate-900 dark:text-white'
-                                        : ''
-                                    }`}
-                                  />
-                                </button>
-                              )}
-                            </>
-                          )
-                        })()}
-                      </div>
-                    )}
                   </div>
                 </div>
+
+                {isMultiDisplay && (
+                  <div className="mt-2.5 flex w-full flex-nowrap items-center justify-between gap-1.5 border-t border-slate-100/80 pt-2 dark:border-slate-800/80">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      {itemSpecificReturn && (
+                        <span className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-lg border border-purple-200 bg-purple-50 px-2 py-1 text-[10px] font-bold text-purple-700 dark:border-purple-800/60 dark:bg-purple-950/40 dark:text-purple-300">
+                          <RotateCcw className="h-3 w-3 shrink-0 text-purple-600" />
+                          <span className="truncate whitespace-nowrap">
+                            {(() => {
+                              const isRefund =
+                                itemSpecificReturn.type === 'REFUND'
+                              const actionText = isRefund
+                                ? 'Refund'
+                                : itemSpecificReturn.type === 'REPLACEMENT'
+                                  ? 'Tukar Unit'
+                                  : 'Retur'
+
+                              if (itemSpecificReturn.status === 'PENDING') {
+                                return `Menunggu Verifikasi ${actionText}`
+                              }
+                              if (itemSpecificReturn.status === 'IN_REVIEW') {
+                                return `${actionText} Sedang Ditinjau`
+                              }
+                              if (itemSpecificReturn.status === 'COMPLETED') {
+                                return `${actionText} Selesai`
+                              }
+                              if (itemSpecificReturn.status === 'REJECTED') {
+                                return `${actionText} Ditolak`
+                              }
+                              return `${actionText} Disetujui`
+                            })()}
+                          </span>
+                        </span>
+                      )}
+
+                      {canReturnThisCard && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenReturnForItem
+                              ? onOpenReturnForItem(item)
+                              : onOpenReturn()
+                          }
+                          className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-orange-200/80 bg-orange-50/80 px-2.5 py-1 text-[11px] font-bold text-orange-600 transition hover:bg-orange-100 active:scale-95 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-300"
+                        >
+                          <RotateCcw className="h-3 w-3 shrink-0" />
+                          <span>Ajukan Retur Unit Ini</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {isCompleted && !isItemClaimActive && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenRatingForItem
+                              ? onOpenRatingForItem(item)
+                              : onOpenRating()
+                          }
+                          className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          <Star className="h-3 w-3 shrink-0 fill-amber-500 text-amber-500" />
+                          <span>Ulasan</span>
+                        </button>
+                      )}
+
+                      {(() => {
+                        const prod =
+                          item.product || item.rentalItem || item.service
+                        const itemChatParams = new URLSearchParams()
+                        itemChatParams.set('orderId', order.id)
+                        if (order.store?.id)
+                          itemChatParams.set('storeId', order.store.id)
+                        if (order.orderNumber)
+                          itemChatParams.set('orderNumber', order.orderNumber)
+                        if (item.id) itemChatParams.set('orderItemId', item.id)
+                        if (item.variantId)
+                          itemChatParams.set('variantId', item.variantId)
+
+                        const effectiveContextName =
+                          item.variantName ||
+                          prod?.name ||
+                          'Unit Smartphone Original'
+                        itemChatParams.set('productName', effectiveContextName)
+                        if (item.variantName)
+                          itemChatParams.set('variantName', item.variantName)
+
+                        const mobileProdImg =
+                          (item as any)?.image || (prod as any)?.images?.[0]
+                        if (mobileProdImg)
+                          itemChatParams.set('productImage', mobileProdImg)
+                        if (item.price)
+                          itemChatParams.set('productPrice', String(item.price))
+                        if (itemSpecificReturn) {
+                          if (itemSpecificReturn.id)
+                            itemChatParams.set(
+                              'returnId',
+                              itemSpecificReturn.id
+                            )
+                          itemChatParams.set(
+                            'returnReason',
+                            itemSpecificReturn.reasonLabel ||
+                              itemSpecificReturn.reason ||
+                              ''
+                          )
+                          itemChatParams.set(
+                            'returnStatus',
+                            itemSpecificReturn.status
+                          )
+                          if (itemSpecificReturn.type)
+                            itemChatParams.set(
+                              'returnType',
+                              itemSpecificReturn.type
+                            )
+                        }
+                        if (isCompleted || itemSpecificReturn)
+                          itemChatParams.set('type', 'after_sales')
+
+                        return (
+                          <>
+                            <Link
+                              href={`/dashboard/customer/chat?${itemChatParams.toString()}`}
+                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200"
+                            >
+                              <MessageCircle className="h-3 w-3 shrink-0 text-slate-500" />
+                              <span>Chat</span>
+                            </Link>
+
+                            {/* Tombol Dropdown Icon Saja: Tampil 1 Baris dengan Status dan Chat */}
+                            {displayItem.matchedReturn && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setOpenTrackingItemId((prev) =>
+                                    prev === displayItem.id
+                                      ? null
+                                      : displayItem.id
+                                  )
+                                }
+                                aria-label={
+                                  openTrackingItemId === displayItem.id
+                                    ? 'Tutup pelacakan retur'
+                                    : 'Buka pelacakan retur'
+                                }
+                                title={
+                                  openTrackingItemId === displayItem.id
+                                    ? 'Tutup pelacakan retur'
+                                    : 'Buka pelacakan status & kurir retur'
+                                }
+                                className="h-6.5 w-6.5 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300"
+                              >
+                                <ChevronDown
+                                  className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${
+                                    openTrackingItemId === displayItem.id
+                                      ? 'rotate-180 text-slate-900 dark:text-white'
+                                      : ''
+                                  }`}
+                                />
+                              </button>
+                            )}
+                          </>
+                        )
+                      })()}
+                    </div>
+                  </div>
+                )}
 
                 {/* Dropdown Pelacakan Kurir & Status Retur/Refund (Hanya jika tombol dropdown dibuka) */}
                 {displayItem.matchedReturn &&

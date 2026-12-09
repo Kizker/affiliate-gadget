@@ -30,8 +30,8 @@ describe('Multi-Item & Quantity-Based Return Flow Suite', () => {
 
     expect(content).toContain('Selesaikan Pesanan')
     expect(content).not.toContain('Selesaikan Pesanan Manual')
-    expect(content).toContain(
-      'order.items.length <= 1 && canRequestReturnOrComplaint && !hasActiveClaim && ('
+    expect(content).toMatch(
+      /order\.items\.length <= 1 &&\s*canRequestReturnOrComplaint &&\s*!hasActiveClaim && \(/
     )
     expect(content).toContain('Ajukan Komplain / Klaim Garansi')
 
@@ -43,9 +43,30 @@ describe('Multi-Item & Quantity-Based Return Flow Suite', () => {
       ),
       'utf-8'
     )
-    expect(mobileContent).toContain(
-      'order.items.length <= 1 && canRequestReturnOrComplaint && !hasActiveClaim && ('
+    expect(mobileContent).toMatch(
+      /order\.items\.length <= 1 &&\s*canRequestReturnOrComplaint &&\s*!hasActiveClaim && \(/
     )
+
+    // Bukti retur mobile & desktop memakai ProductGalleryLightbox fullscreen (bukan target="_blank")
+    const dropdownContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src/components/customer/order-detail/order-item-return-tracking-dropdown.tsx'
+      ),
+      'utf-8'
+    )
+    expect(dropdownContent).toContain('<ProductGalleryLightbox')
+    expect(dropdownContent).not.toContain('target="_blank"')
+
+    const desktopReturnCard = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src/components/customer/order-detail/order-desktop-return-card.tsx'
+      ),
+      'utf-8'
+    )
+    expect(desktopReturnCard).toContain('<ProductGalleryLightbox')
+    expect(desktopReturnCard).not.toContain('target="_blank"')
   })
 
   it('3. order-desktop-items-card.tsx menampilkan Ajukan Retur Unit Ini saat garansi aktif dan menyembunyikan Beri Ulasan hingga pesanan diselesaikan', () => {

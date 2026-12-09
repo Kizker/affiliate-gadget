@@ -21,6 +21,7 @@ import {
   MessageCircle,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { ProductGalleryLightbox } from '@/components/gadget/product-gallery-lightbox'
 import { formatPrice } from './order-detail-types'
 
 export interface OrderItemReturnTrackingDropdownProps {
@@ -93,6 +94,7 @@ export function OrderItemReturnTrackingDropdown({
       : () => setInternalIsOpen((prev) => !prev)
 
   const [copiedResi, setCopiedResi] = useState(false)
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [localCourier, setLocalCourier] = useState(
     matchedReturn.returnCourier || 'JNE'
   )
@@ -368,25 +370,25 @@ export function OrderItemReturnTrackingDropdown({
             </span>
             <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
               {matchedReturn.images.map((img, i) => {
-                const isVideo = /\.(mp4|webm|mov)$/i.test(img)
+                const isVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(img)
                 return (
-                  <a
+                  <button
                     key={i}
-                    href={img}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 transition hover:border-slate-400 dark:border-slate-700 dark:bg-slate-800"
+                    type="button"
+                    onClick={() => setLightboxIndex(i)}
+                    aria-label={`Lihat bukti ${i + 1} layar penuh`}
+                    className="group relative flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 transition hover:border-orange-400 active:scale-95 dark:border-slate-700 dark:bg-slate-800"
                   >
                     {isVideo ? (
                       <Play className="h-3.5 w-3.5 text-slate-500" />
                     ) : (
                       <img
                         src={img}
-                        alt="Bukti"
+                        alt={`Bukti ${i + 1}`}
                         className="h-full w-full object-cover"
                       />
                     )}
-                  </a>
+                  </button>
                 )
               })}
             </div>
@@ -703,6 +705,19 @@ export function OrderItemReturnTrackingDropdown({
           <span>Chat Toko &rarr;</span>
         </Link>
       </div>
+      {/* Fullscreen Lightbox Preview (sama dengan halaman detail produk) */}
+      <ProductGalleryLightbox
+        isOpen={lightboxIndex !== null}
+        onClose={() => setLightboxIndex(null)}
+        images={matchedReturn.images || []}
+        initialIndex={lightboxIndex ?? 0}
+        productName={
+          isRefund ? 'Bukti Pengembalian Dana' : 'Bukti Penggantian Unit'
+        }
+        variantName={
+          matchedReturn.reasonLabel || matchedReturn.reason || undefined
+        }
+      />
     </div>
   )
 

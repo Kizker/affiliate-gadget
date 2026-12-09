@@ -102,6 +102,17 @@ export default async function CustomerOrderDetailPage({
           notes: true,
         },
       },
+      voucherUsages: {
+        orderBy: { usedAt: 'asc' },
+        select: {
+          discountApplied: true,
+          voucher: {
+            select: {
+              code: true,
+            },
+          },
+        },
+      },
     },
   })
 
@@ -160,6 +171,10 @@ export default async function CustomerOrderDetailPage({
     subtotal: order.subtotal,
     voucherCode: order.voucherCode,
     discountAmount: order.discountAmount,
+    voucherUsages: (order.voucherUsages || []).map((u) => ({
+      code: u.voucher.code,
+      discountApplied: u.discountApplied,
+    })),
     shippingCost: order.shippingCost,
     insuranceRate: order.insuranceRate,
     insuranceFee: order.insuranceFee,

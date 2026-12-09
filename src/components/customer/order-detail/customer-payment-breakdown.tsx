@@ -210,55 +210,99 @@ export function CustomerPaymentBreakdown({
 
         {/* 2. Diskon Voucher (Jika ada) */}
         {!hideShippingAndInsurance &&
-          Boolean(order.discountAmount && order.discountAmount > 0) && (
-            <div>
-              <div
-                onClick={() => toggleSection('discount')}
-                className="flex cursor-pointer items-center justify-between rounded-lg px-1 py-1 text-emerald-600 transition hover:bg-slate-50/80 dark:text-emerald-400 dark:hover:bg-slate-800/40"
-              >
-                <div className="flex items-center gap-1.5">
-                  <Tag className="h-3.5 w-3.5" />
-                  <span className="font-medium">
-                    Diskon Voucher{' '}
-                    {order.voucherCode ? `(${order.voucherCode})` : ''}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={(e) => toggleHelp('discount', e)}
-                    title="Bantuan Diskon Voucher"
-                    className="text-emerald-500 hover:text-emerald-700"
-                  >
-                    <HelpCircle className="h-3.5 w-3.5" />
-                  </button>
+          Boolean(order.discountAmount && order.discountAmount > 0) &&
+          (() => {
+            const voucherRows: Array<{
+              code: string
+              discountApplied: number | null
+            }> =
+              order.voucherUsages && order.voucherUsages.length > 0
+                ? order.voucherUsages.map((u) => ({
+                    code:
+                      u.code ||
+                      (u as unknown as { voucher?: { code?: string } }).voucher
+                        ?.code ||
+                      'Voucher',
+                    discountApplied: u.discountApplied,
+                  }))
+                : order.voucherCode
+                  ? order.voucherCode
+                      .split(',')
+                      .map((c) => c.trim())
+                      .filter(Boolean)
+                      .map((code, _i, arr) => ({
+                        code,
+                        discountApplied:
+                          arr.length === 1 ? (order.discountAmount ?? 0) : null,
+                      }))
+                  : [
+                      {
+                        code: 'Voucher Promo',
+                        discountApplied: order.discountAmount ?? 0,
+                      },
+                    ]
+
+            return (
+              <div>
+                <div
+                  onClick={() => toggleSection('discount')}
+                  className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-1 py-1 text-emerald-600 transition hover:bg-slate-50/80 dark:text-emerald-400 dark:hover:bg-slate-800/40"
+                >
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <Tag className="h-3.5 w-3.5 shrink-0" />
+                    <span className="whitespace-nowrap font-medium">
+                      Diskon Voucher
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => toggleHelp('discount', e)}
+                      title="Bantuan Diskon Voucher"
+                      className="shrink-0 text-emerald-500 hover:text-emerald-700"
+                    >
+                      <HelpCircle className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className="whitespace-nowrap font-mono font-bold">
+                      - {formatPrice(order.discountAmount)}
+                    </span>
+                    <span className="text-emerald-500">
+                      {openSections.discount ? (
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      )}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-mono font-bold">
-                    - {formatPrice(order.discountAmount)}
-                  </span>
-                  <span className="text-emerald-500">
-                    {openSections.discount ? (
-                      <ChevronUp className="h-3.5 w-3.5" />
-                    ) : (
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    )}
-                  </span>
-                </div>
+                {openSections.discount && (
+                  <div className="ml-2 mt-1 space-y-1.5 rounded-lg border-l-2 border-emerald-300 bg-emerald-50/50 p-2.5 text-[11px] text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300">
+                    {voucherRows.map((v, idx) => (
+                      <div
+                        key={`${v.code}-${idx}`}
+                        className="flex items-center justify-between gap-2"
+                      >
+                        <span className="min-w-0 truncate font-mono font-semibold text-emerald-800 dark:text-emerald-200">
+                          {v.code}
+                        </span>
+                        {v.discountApplied !== null && (
+                          <span className="shrink-0 whitespace-nowrap font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                            - {formatPrice(v.discountApplied)}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {activeHelp === 'discount' && (
+                  <div className="mt-1 rounded-lg border border-emerald-200 bg-emerald-50/80 p-2 text-[11px] text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+                    Potongan harga langsung dari kupon promosi marketplace yang
+                    berhasil digunakan pada pesanan ini.
+                  </div>
+                )}
               </div>
-              {openSections.discount && (
-                <div className="ml-2 mt-1 rounded-lg border-l-2 border-emerald-300 bg-emerald-50/50 p-2 text-[11px] text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300">
-                  Kupon promo belanja{' '}
-                  {order.voucherCode ? `"${order.voucherCode}"` : ''} berhasil
-                  memotong tagihan sebesar {formatPrice(order.discountAmount)}.
-                </div>
-              )}
-              {activeHelp === 'discount' && (
-                <div className="mt-1 rounded-lg border border-emerald-200 bg-emerald-50/80 p-2 text-[11px] text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
-                  Potongan harga langsung dari kupon promosi marketplace yang
-                  berhasil digunakan pada pesanan ini.
-                </div>
-              )}
-            </div>
-          )}
+            )
+          })()}
 
         {/* 3. Ongkos Kirim Kurir */}
         {!hideShippingAndInsurance && (
