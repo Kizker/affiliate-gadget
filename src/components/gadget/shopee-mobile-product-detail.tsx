@@ -38,6 +38,7 @@ import { isVideoMedia } from '@/types/ads'
 import { ProductReviewsSection } from './product-reviews-section'
 import { ProductShareModal } from './product-share-modal'
 import { ProductGalleryLightbox } from './product-gallery-lightbox'
+import { MobileToastIslandCapsule } from '@/components/ui/mobile-toast-island-capsule'
 
 const INITIAL_RECOMMENDATIONS = 8
 const RECOMMENDATIONS_BATCH_SIZE = 8
@@ -696,103 +697,100 @@ export function ShopeeMobileProductDetail({
 
   return (
     <div className="relative min-h-screen bg-slate-50 pb-24 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* 1. Floating Glass Top Header App Bar */}
+      {/* 1. Floating Glass Top Header App Bar (Bertransformasi jadi Dynamic Camera Island Toast saat ada notifikasi) */}
       <header className="pointer-events-none fixed left-0 right-0 top-0 z-50 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] transition-all duration-200">
-        <div
-          className={`pointer-events-auto mx-auto flex h-12 max-w-md items-center justify-between rounded-full px-1.5 transition-all duration-200 ${
-            isScrolled
-              ? 'border border-white/75 bg-white/75 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10'
-              : 'bg-transparent'
-          }`}
-        >
-          {/* Back Button: Guaranteed Link with Smart Fallback */}
-          <Link
-            href={backHref}
-            prefetch={false}
-            onClick={handleBack}
-            className={`relative z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-all active:scale-90 ${
-              isScrolled
-                ? 'text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10'
-                : 'border border-white/60 bg-white/75 text-slate-900 shadow-sm backdrop-blur-xl hover:bg-white dark:border-white/15 dark:bg-slate-900/75 dark:text-white'
-            }`}
-            aria-label="Kembali ke Katalog"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-
-          {/* Center Product Title (revealed when scrolled) */}
-          <div
-            className={`min-w-0 flex-1 px-2.5 text-center transition-opacity duration-200 ${
-              isScrolled ? 'opacity-100' : 'pointer-events-none opacity-0'
-            }`}
-          >
-            <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
-              {product.name}
-            </p>
-          </div>
-
-          {/* Right Action Icons: Wishlist, Cart & Share */}
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={handleToggleWishlist}
-              className={`flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-90 ${
-                isScrolled
-                  ? 'text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10'
-                  : 'border border-white/60 bg-white/75 text-slate-900 shadow-sm backdrop-blur-xl hover:bg-white dark:border-white/15 dark:bg-slate-900/75 dark:text-white'
-              }`}
-              aria-label="Wishlist"
-              title={
-                isWishlisted ? 'Hapus dari Wishlist' : 'Tambah ke Wishlist'
-              }
-            >
-              <Heart
-                className={`h-4 w-4 transition-colors ${
-                  isWishlisted
-                    ? 'fill-rose-500 text-rose-500'
-                    : 'text-slate-700 dark:text-slate-300'
-                }`}
-              />
-            </button>
-
+        <MobileToastIslandCapsule
+          transparentWhenIdle={!isScrolled}
+          className="px-1.5"
+          left={
             <Link
-              href="/cart"
+              href={backHref}
               prefetch={false}
-              onClick={(e) => {
-                if (isNonCustomerRole) {
-                  e.preventDefault()
-                  toast.error('Silahkan login menggunakan akun customer')
-                }
-              }}
-              className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-90 ${
+              onClick={handleBack}
+              className={`relative z-20 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all active:scale-90 ${
                 isScrolled
                   ? 'text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10'
                   : 'border border-white/60 bg-white/75 text-slate-900 shadow-sm backdrop-blur-xl hover:bg-white dark:border-white/15 dark:bg-slate-900/75 dark:text-white'
               }`}
-              aria-label="Keranjang Belanja"
+              aria-label="Kembali ke Katalog"
             >
-              <ShoppingBag className="h-4 w-4" />
-              {totalCartCount > 0 && (
-                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-orange-600 px-1 text-[9px] font-bold text-white ring-2 ring-white/90 dark:ring-slate-900">
-                  {totalCartCount > 99 ? '99+' : totalCartCount}
-                </span>
-              )}
+              <ArrowLeft className="h-4 w-4" />
             </Link>
-
-            <button
-              type="button"
-              onClick={handleShare}
-              className={`flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-90 ${
-                isScrolled
-                  ? 'text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10'
-                  : 'border border-white/60 bg-white/75 text-slate-900 shadow-sm backdrop-blur-xl hover:bg-white dark:border-white/15 dark:bg-slate-900/75 dark:text-white'
+          }
+          center={
+            <div
+              className={`min-w-0 flex-1 px-2.5 text-center transition-opacity duration-200 ${
+                isScrolled ? 'opacity-100' : 'pointer-events-none opacity-0'
               }`}
-              aria-label="Bagikan"
             >
-              <Share2 className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
+              <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                {product.name}
+              </p>
+            </div>
+          }
+          right={
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleToggleWishlist}
+                className={`flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-90 ${
+                  isScrolled
+                    ? 'text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10'
+                    : 'border border-white/60 bg-white/75 text-slate-900 shadow-sm backdrop-blur-xl hover:bg-white dark:border-white/15 dark:bg-slate-900/75 dark:text-white'
+                }`}
+                aria-label="Wishlist"
+                title={
+                  isWishlisted ? 'Hapus dari Wishlist' : 'Tambah ke Wishlist'
+                }
+              >
+                <Heart
+                  className={`h-4 w-4 transition-colors ${
+                    isWishlisted
+                      ? 'fill-rose-500 text-rose-500'
+                      : 'text-slate-700 dark:text-slate-300'
+                  }`}
+                />
+              </button>
+
+              <Link
+                href="/cart"
+                prefetch={false}
+                onClick={(e) => {
+                  if (isNonCustomerRole) {
+                    e.preventDefault()
+                    toast.error('Silahkan login menggunakan akun customer')
+                  }
+                }}
+                className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-90 ${
+                  isScrolled
+                    ? 'text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10'
+                    : 'border border-white/60 bg-white/75 text-slate-900 shadow-sm backdrop-blur-xl hover:bg-white dark:border-white/15 dark:bg-slate-900/75 dark:text-white'
+                }`}
+                aria-label="Keranjang Belanja"
+              >
+                <ShoppingBag className="h-4 w-4" />
+                {totalCartCount > 0 && (
+                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-orange-600 px-1 text-[9px] font-bold text-white ring-2 ring-white/90 dark:ring-slate-900">
+                    {totalCartCount > 99 ? '99+' : totalCartCount}
+                  </span>
+                )}
+              </Link>
+
+              <button
+                type="button"
+                onClick={handleShare}
+                className={`flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-90 ${
+                  isScrolled
+                    ? 'text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10'
+                    : 'border border-white/60 bg-white/75 text-slate-900 shadow-sm backdrop-blur-xl hover:bg-white dark:border-white/15 dark:bg-slate-900/75 dark:text-white'
+                }`}
+                aria-label="Bagikan"
+              >
+                <Share2 className="h-4 w-4" />
+              </button>
+            </div>
+          }
+        />
       </header>
 
       {/* 2. Hero Media Gallery with Native Horizontal Slide matching Screenshot 1 */}

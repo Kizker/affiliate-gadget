@@ -1021,17 +1021,19 @@ export function OrderMobileView({
           </button>
         )}
 
-        {/* Primary Action: Ajukan Komplain / Klaim Garansi */}
-        {canRequestReturnOrComplaint && !hasActiveClaim && (
-          <button
-            type="button"
-            onClick={onOpenReturn}
-            className="shadow-2xs flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-orange-500/30 bg-orange-50/70 px-4 py-3 text-sm font-bold text-orange-600 transition hover:bg-orange-100 active:scale-[0.99] dark:border-orange-500/40 dark:bg-orange-950/30 dark:text-orange-400"
-          >
-            <ShieldCheck className="h-4 w-4 text-orange-600 dark:text-orange-500" />
-            <span>Ajukan Komplain / Klaim Garansi</span>
-          </button>
-        )}
+        {/* Primary Action: Ajukan Komplain / Klaim Garansi (hanya untuk pembelian 1 varian/item; untuk keranjang multi-varian gunakan tombol retur di masing-masing varian) */}
+        {order.items.length <= 1 &&
+          canRequestReturnOrComplaint &&
+          !hasActiveClaim && (
+            <button
+              type="button"
+              onClick={onOpenReturn}
+              className="shadow-2xs flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-orange-500/30 bg-orange-50/70 px-4 py-3 text-sm font-bold text-orange-600 transition hover:bg-orange-100 active:scale-[0.99] dark:border-orange-500/40 dark:bg-orange-950/30 dark:text-orange-400"
+            >
+              <ShieldCheck className="h-4 w-4 text-orange-600 dark:text-orange-500" />
+              <span>Ajukan Komplain / Klaim Garansi</span>
+            </button>
+          )}
 
         {/* Tombol ulasan dan chat di bawah HANYA tampil jika pembelian 1 produk (order.items.length <= 1 dan displayItems.length <= 1). Jika multi-produk (> 1), aksi berada di masing-masing produk */}
         {order.items.length <= 1 && displayItems.length <= 1 && (

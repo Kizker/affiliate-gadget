@@ -168,17 +168,19 @@ export function OrderDesktopPaymentCard({
           </button>
         )}
 
-        {/* Tombol Utama: Ajukan Komplain / Klaim Garansi */}
-        {canRequestReturnOrComplaint && !hasActiveClaim && (
-          <button
-            type="button"
-            onClick={onOpenReturn}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-orange-500/30 bg-orange-50/70 py-3 text-xs font-bold text-orange-600 transition hover:bg-orange-100 active:scale-95 dark:border-orange-500/40 dark:bg-orange-950/30 dark:text-orange-400"
-          >
-            <ShieldCheck className="h-4 w-4 text-orange-600 dark:text-orange-500" />
-            <span>Ajukan Komplain / Klaim Garansi</span>
-          </button>
-        )}
+        {/* Tombol Utama: Ajukan Komplain / Klaim Garansi (hanya untuk pembelian 1 varian/item; untuk keranjang multi-varian gunakan tombol retur di masing-masing varian) */}
+        {order.items.length <= 1 &&
+          canRequestReturnOrComplaint &&
+          !hasActiveClaim && (
+            <button
+              type="button"
+              onClick={onOpenReturn}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-orange-500/30 bg-orange-50/70 py-3 text-xs font-bold text-orange-600 transition hover:bg-orange-100 active:scale-95 dark:border-orange-500/40 dark:bg-orange-950/30 dark:text-orange-400"
+            >
+              <ShieldCheck className="h-4 w-4 text-orange-600 dark:text-orange-500" />
+              <span>Ajukan Komplain / Klaim Garansi</span>
+            </button>
+          )}
 
         {/* Submitted Review Card */}
         {currentReview && (

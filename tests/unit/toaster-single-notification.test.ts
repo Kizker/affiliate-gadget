@@ -140,5 +140,45 @@ describe('Toaster Non-Stacking Configuration', () => {
     )
     expect(cssContent).toContain('@keyframes ag-nav-flash-burst')
     expect(cssContent).toContain('@keyframes ag-nav-flash-sweep')
+
+    // Seluruh floating header mobile lain (Wishlist, Subview Akun, Checkout, Detail Produk) + fallback global juga pakai Dynamic Camera Island
+    const wishlistContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src/app/dashboard/customer/wishlist/wishlist-client.tsx'
+      ),
+      'utf-8'
+    )
+    const accountContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src/components/customer/mobile-customer-account-view.tsx'
+      ),
+      'utf-8'
+    )
+    const checkoutContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src/components/checkout/mobile-shopee-checkout-view.tsx'
+      ),
+      'utf-8'
+    )
+    const pdpContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src/components/gadget/shopee-mobile-product-detail.tsx'
+      ),
+      'utf-8'
+    )
+    const brandSonnerContent = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/ui/brand-sonner-toaster.tsx'),
+      'utf-8'
+    )
+
+    expect(wishlistContent).toContain('<MobileToastIslandCapsule')
+    expect(accountContent).toContain('<MobileToastIslandCapsule')
+    expect(checkoutContent).toContain('<MobileToastIslandCapsule')
+    expect(pdpContent).toContain('<MobileToastIslandCapsule')
+    expect(brandSonnerContent).toContain('<GlobalMobileCameraToastFallback')
   })
 })

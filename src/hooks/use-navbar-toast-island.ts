@@ -22,19 +22,41 @@ interface ActiveToastPayload {
   rawId: string | number
 }
 
-// Reference counter global agar class body tidak terhapus prematur saat perpindahan halaman SPA
+// Reference counter + subscriber global agar semua floating header & fallback tahu apakah ada header aktif
 let mountedNavCount = 0
+const mountListeners = new Set<(count: number) => void>()
+
+function notifyMountListeners() {
+  mountListeners.forEach((fn) => fn(mountedNavCount))
+}
 
 function registerMobileNavMount() {
   if (typeof document === 'undefined') return () => {}
   mountedNavCount += 1
   document.body.classList.add('mobile-top-nav-mounted')
+  notifyMountListeners()
   return () => {
     mountedNavCount = Math.max(0, mountedNavCount - 1)
     if (mountedNavCount === 0) {
       document.body.classList.remove('mobile-top-nav-mounted')
     }
+    notifyMountListeners()
   }
+}
+
+export function useHasMountedMobileHeader(): boolean {
+  const [hasHeader, setHasHeader] = useState(() => mountedNavCount > 0)
+
+  useEffect(() => {
+    setHasHeader(mountedNavCount > 0)
+    const listener = (count: number) => setHasHeader(count > 0)
+    mountListeners.add(listener)
+    return () => {
+      mountListeners.delete(listener)
+    }
+  }, [])
+
+  return hasHeader
 }
 
 function extractNodeText(node: unknown): string {
@@ -79,6 +101,13 @@ function normalizeSonnerType(type?: string): NavbarToastType {
   }
 }
 
+export interface UseNavbarToastIslandOptions {
+  /** Daftarkan komponen ini sebagai floating mobile header aktif (default: true). Set false untuk fallback global. */
+  registerMount?: boolean
+  /** Nonaktifkan penangkapan toast (misal pada fallback ketika halaman sudah memiliki floating header aktif). */
+  enabled?: boolean
+}
+
 export interface UseNavbarToastIslandResult {
   isActive: boolean
   phase: NavbarToastPhase
@@ -91,14 +120,17 @@ export interface UseNavbarToastIslandResult {
 }
 
 /**
- * Mengubah Floating MobileTopNav menjadi Dynamic Camera Island Toast saat ada notifikasi:
+ * Mengubah Floating Mobile Navbar menjadi Dynamic Camera Island Toast saat ada notifikasi:
  * 1. Flash kamera memancar dari ikon kamera kiri
- * 2. Tiga ikon kanan (Search, Chat, Keranjang) bergeser keluar ke kanan & bersembunyi
+ * 2. Ikon/aksi kanan bergeser keluar ke kanan & bersembunyi
  * 3. Teks notifikasi muncul dengan efek ketik (typewriter) kiri -> kanan
  * 4. Setelah jeda baca, teks terhapus dengan efek backspace kanan -> kiri
- *    sembari ketiga ikon kanan bergeser kembali dari kanan ke kiri
+ *    sembari ikon kanan bergeser kembali dari kanan ke kiri
  */
-export function useNavbarToastIsland(): UseNavbarToastIslandResult {
+export function useNavbarToastIsland(
+  options: UseNavbarToastIslandOptions = {}
+): UseNavbarToastIslandResult {
+  const { registerMount = true, enabled = true } = options
   const { toasts: sonnerToasts } = useSonner()
   const { toasts: radixToasts, dismiss: dismissRadix } = useToast()
 
@@ -123,10 +155,11 @@ export function useNavbarToastIsland(): UseNavbarToastIslandResult {
     }
   }, [])
 
-  // Daftarkan keberadaan MobileTopNav agar toast mengambang disembunyikan di layar mobile (< 768px)
+  // Daftarkan keberadaan Floating Mobile Header agar toast mengambang disembunyikan di layar mobile (< 768px)
   useEffect(() => {
+    if (!registerMount) return
     return registerMobileNavMount()
-  }, [])
+  }, [registerMount])
 
   const finishAndReset = useCallback(() => {
     clearAnimationTimers()
@@ -169,7 +202,7 @@ export function useNavbarToastIsland(): UseNavbarToastIslandResult {
       }
 
       setPhase('backspacing')
-      // Mulai geser 3 ikon kembali dari kanan ke kiri seiring efek backspace berlangsung
+      // Mulai geser ikon kembali dari kanan ke kiri seiring efek backspace berlangsung
       let remaining = textToErase.length
       const stepMs = Math.max(
         8,
@@ -199,8 +232,23 @@ export function useNavbarToastIsland(): UseNavbarToastIslandResult {
     startBackspaceExit(displayedText || fullText)
   }, [phase, displayedText, fullText, startBackspaceExit])
 
+  // Jika komponen dinonaktifkan (misal fallback berhenti karena header ter-mount), reset bersih
+  useEffect(() => {
+    if (!enabled && phase !== 'idle') {
+      clearAnimationTimers()
+      setPhase('idle')
+      setDisplayedText('')
+      setFullText('')
+      setIconsHidden(false)
+      lastHandledKeyRef.current = null
+      activePayloadRef.current = null
+    }
+  }, [enabled, phase, clearAnimationTimers])
+
   // Pilih toast aktif terbaru (Sonner atau Radix)
   const latestPayload: ActiveToastPayload | null = (() => {
+    if (!enabled) return null
+
     const activeSonner = sonnerToasts[sonnerToasts.length - 1]
     if (activeSonner) {
       const titleText = extractNodeText(activeSonner.title).trim()
@@ -249,13 +297,12 @@ export function useNavbarToastIsland(): UseNavbarToastIslandResult {
   })()
 
   useEffect(() => {
-    // Hanya jalankan di layar mobile (< 768px) tempat MobileTopNav tampil
+    if (!enabled) return
     if (typeof window === 'undefined') return
     const isMobileViewport = window.innerWidth < 768
     if (!isMobileViewport) return
 
     if (!latestPayload) {
-      // Jika sebelumnya sedang loading toast dan sekarang sudah di-dismiss eksternal
       if (
         activePayloadRef.current?.type === 'loading' &&
         phase !== 'idle' &&
@@ -317,7 +364,6 @@ export function useNavbarToastIsland(): UseNavbarToastIslandResult {
           }
           setPhase('holding')
 
-          // Jika loading, tahan sampai toast diganti/dismissed; selain itu tahan ~1.85s lalu backspace
           if (latestPayload.type !== 'loading') {
             const holdTimer = setTimeout(() => {
               startBackspaceExit(text)
@@ -330,9 +376,8 @@ export function useNavbarToastIsland(): UseNavbarToastIslandResult {
 
     timersRef.current.push(startTypingDelay)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [latestPayload?.key])
+  }, [latestPayload?.key, enabled])
 
-  // Cleanup saat komponen unmount
   useEffect(() => {
     return () => {
       clearAnimationTimers()

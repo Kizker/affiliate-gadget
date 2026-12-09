@@ -24,6 +24,7 @@ import {
 import { UserAddressItem } from '@/components/customer/address-modal'
 import { ShippingOption } from '@/lib/shipping/shipping-engine'
 import { StoreVoucherSelector } from '@/components/checkout/store-voucher-selector'
+import { MobileToastIslandCapsule } from '@/components/ui/mobile-toast-island-capsule'
 import {
   MIDTRANS_PAYMENT_CHANNELS,
   MidtransPaymentChannel,
@@ -257,27 +258,32 @@ export function MobileShopeeCheckoutView({
 
   return (
     <div className="min-h-screen select-none bg-[#F6F6F9] font-sans text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* 1. Floating Glass Top Header Checkout (Fixed + static spacer to prevent iOS pull-to-refresh sticky offset bug) */}
+      {/* 1. Floating Glass Top Header Checkout (Bertransformasi jadi Dynamic Camera Island Toast saat ada notifikasi) */}
       <header className="pointer-events-none fixed left-0 right-0 top-1.5 z-30 px-3 pb-2 pt-1.5 md:hidden">
-        <div className="pointer-events-auto mx-auto flex h-12 max-w-md items-center justify-between rounded-full border border-white/75 bg-white/75 px-3 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleBack}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-slate-900/[0.05] text-orange-600 transition-colors active:scale-90 dark:bg-white/10 dark:text-orange-400"
-              aria-label="Kembali"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <h1 className="text-sm font-bold tracking-tight text-slate-950 dark:text-white">
-              Checkout
-            </h1>
-          </div>
-          <div className="flex items-center gap-1 pr-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>Garansi 30 Hari</span>
-          </div>
-        </div>
+        <MobileToastIslandCapsule
+          className="px-3"
+          left={
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleBack}
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-slate-900/[0.05] text-orange-600 transition-colors active:scale-90 dark:bg-white/10 dark:text-orange-400"
+                aria-label="Kembali"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <h1 className="text-sm font-bold tracking-tight text-slate-950 dark:text-white">
+                Checkout
+              </h1>
+            </div>
+          }
+          right={
+            <div className="flex items-center gap-1 pr-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span className="whitespace-nowrap">Garansi 30 Hari</span>
+            </div>
+          }
+        />
       </header>
       <div aria-hidden="true" className="h-[66px] w-full shrink-0 md:hidden" />
 

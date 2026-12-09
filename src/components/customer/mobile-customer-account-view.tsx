@@ -27,6 +27,7 @@ import {
 import { useWishlistSafe } from '@/lib/store/wishlist-store'
 import { MobileTopNav } from '@/components/layouts/mobile-top-nav'
 import { MobileBottomNav } from '@/components/layouts/mobile-bottom-nav'
+import { MobileToastIslandCapsule } from '@/components/ui/mobile-toast-island-capsule'
 import { LogoutConfirmModal } from '@/components/auth/logout-confirm-modal'
 
 export interface MobileCustomerAccountViewProps {
@@ -108,33 +109,39 @@ export function MobileCustomerAccountView({
 
     return (
       <div className="fixed inset-0 z-40 flex h-full w-full flex-col overflow-hidden bg-slate-50/50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-        {/* Floating Glass Sub-View Header */}
+        {/* Floating Glass Sub-View Header (Bertransformasi jadi Dynamic Camera Island Toast saat ada notifikasi) */}
         <header className="pointer-events-none sticky top-1.5 z-50 shrink-0 px-3 pb-2 pt-1.5">
-          <div className="pointer-events-auto mx-auto flex h-12 w-full max-w-md items-center justify-between rounded-full border border-white/75 bg-white/75 px-2.5 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
-            <button
-              type="button"
-              onClick={onBack || (() => setActiveSubView('overview'))}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-slate-900/[0.05] text-slate-700 transition hover:text-slate-900 active:scale-90 dark:bg-white/10 dark:text-slate-200"
-              aria-label="Kembali"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <h1 className="truncate px-2 text-sm font-bold text-slate-900 dark:text-white">
-              {currentMeta.title}
-            </h1>
-            {activeSubView === 'profile' && onSaveProfile ? (
+          <MobileToastIslandCapsule
+            left={
               <button
                 type="button"
-                onClick={onSaveProfile}
-                disabled={saving}
-                className="cursor-pointer rounded-full bg-orange-500 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-orange-600 active:scale-95 disabled:opacity-50"
+                onClick={onBack || (() => setActiveSubView('overview'))}
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-slate-900/[0.05] text-slate-700 transition hover:text-slate-900 active:scale-90 dark:bg-white/10 dark:text-slate-200"
+                aria-label="Kembali"
               >
-                {saving ? '...' : 'Simpan'}
+                <ArrowLeft className="h-4 w-4" />
               </button>
-            ) : (
-              <div className="w-8" />
-            )}
-          </div>
+            }
+            center={
+              <h1 className="min-w-0 flex-1 truncate px-2 text-center text-sm font-bold text-slate-900 dark:text-white">
+                {currentMeta.title}
+              </h1>
+            }
+            right={
+              activeSubView === 'profile' && onSaveProfile ? (
+                <button
+                  type="button"
+                  onClick={onSaveProfile}
+                  disabled={saving}
+                  className="cursor-pointer rounded-full bg-orange-500 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-orange-600 active:scale-95 disabled:opacity-50"
+                >
+                  {saving ? '...' : 'Simpan'}
+                </button>
+              ) : (
+                <div className="w-8" />
+              )
+            }
+          />
         </header>
 
         {/* Scrollable Content Body with Natural In-Container Scrolling */}

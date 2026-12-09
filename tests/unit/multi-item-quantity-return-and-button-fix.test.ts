@@ -31,9 +31,21 @@ describe('Multi-Item & Quantity-Based Return Flow Suite', () => {
     expect(content).toContain('Selesaikan Pesanan')
     expect(content).not.toContain('Selesaikan Pesanan Manual')
     expect(content).toContain(
-      'canRequestReturnOrComplaint && !hasActiveClaim && ('
+      'order.items.length <= 1 && canRequestReturnOrComplaint && !hasActiveClaim && ('
     )
     expect(content).toContain('Ajukan Komplain / Klaim Garansi')
+
+    // Mobile view juga menyembunyikan tombol general untuk keranjang multi-varian (order.items.length > 1)
+    const mobileContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src/components/customer/order-detail/order-mobile-view.tsx'
+      ),
+      'utf-8'
+    )
+    expect(mobileContent).toContain(
+      'order.items.length <= 1 && canRequestReturnOrComplaint && !hasActiveClaim && ('
+    )
   })
 
   it('3. order-desktop-items-card.tsx menampilkan Ajukan Retur Unit Ini saat garansi aktif dan menyembunyikan Beri Ulasan hingga pesanan diselesaikan', () => {

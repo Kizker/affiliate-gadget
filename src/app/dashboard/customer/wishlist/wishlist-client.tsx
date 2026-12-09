@@ -8,6 +8,7 @@ import { Navbar } from '@/components/layouts/navbar'
 import { MobileTopNav } from '@/components/layouts/mobile-top-nav'
 import { MobileBottomNav } from '@/components/layouts/mobile-bottom-nav'
 import { CustomerWishlistView } from '@/components/customer/customer-wishlist-view'
+import { MobileToastIslandCapsule } from '@/components/ui/mobile-toast-island-capsule'
 import { useWishlistSafe } from '@/lib/store/wishlist-store'
 import { toast } from 'sonner'
 
@@ -32,22 +33,26 @@ export default function WishlistClient() {
     <div className="min-h-[100dvh] bg-slate-50/50 text-slate-900 selection:bg-orange-500 selection:text-white dark:bg-slate-950 dark:text-slate-100 md:min-h-screen">
       {/* 1. Mobile Layout */}
       <div className="block md:hidden">
-        {/* Floating Glass Top Header (Fixed + static spacer to prevent iOS pull-to-refresh sticky offset bug) */}
+        {/* Floating Glass Top Header (Bertransformasi jadi Dynamic Camera Island Toast saat ada notifikasi) */}
         <header className="pointer-events-none fixed left-0 right-0 top-1.5 z-40 px-3 pb-2 pt-1.5 md:hidden">
-          <div className="pointer-events-auto mx-auto flex h-12 max-w-md items-center justify-between rounded-full border border-white/75 bg-white/75 px-2.5 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
-            <button
-              type="button"
-              onClick={handleBackToProfile}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-slate-900/[0.05] text-slate-700 transition hover:text-slate-900 active:scale-90 dark:bg-white/10 dark:text-slate-200"
-              aria-label="Kembali"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <h1 className="truncate px-2 text-sm font-bold text-slate-900 dark:text-white">
-              Wishlist Saya
-            </h1>
-            <div className="w-8" />
-          </div>
+          <MobileToastIslandCapsule
+            left={
+              <button
+                type="button"
+                onClick={handleBackToProfile}
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-slate-900/[0.05] text-slate-700 transition hover:text-slate-900 active:scale-90 dark:bg-white/10 dark:text-slate-200"
+                aria-label="Kembali"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+            }
+            center={
+              <h1 className="min-w-0 flex-1 truncate px-2 text-center text-sm font-bold text-slate-900 dark:text-white">
+                Wishlist Saya
+              </h1>
+            }
+            right={<div className="w-8" />}
+          />
         </header>
         <div aria-hidden="true" className="h-[66px] w-full shrink-0" />
 

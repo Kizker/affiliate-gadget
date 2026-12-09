@@ -53,7 +53,12 @@ describe('iOS Pull-to-Refresh Scroll Fix & CS Superadmin Exclusivity Across All 
         'utf-8'
       )
       expect(guard).toContain("navEntry?.type === 'reload'")
+      expect(guard).toContain("navEntry?.type === 'back_forward'")
       expect(guard).toContain('if (!userTouched && window.scrollY > 4)')
+      expect(guard).toContain("window.addEventListener('scroll', correctDrift")
+      expect(guard).toContain(
+        "window.addEventListener('pageshow', handlePageShow)"
+      )
     })
   })
 
