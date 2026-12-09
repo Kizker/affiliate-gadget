@@ -26,6 +26,9 @@ import {
   buildOrderAuditTimeline,
 } from '@/lib/order-date-utils'
 import {
+  isReturnOrder,
+  isReplacementInTransit,
+  isReplacementReceived,
   isWarrantyExpired,
   splitOrderItemsForDisplay,
   getWarrantyRemainingDays,
@@ -268,9 +271,13 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
     [order.items, order.returnRequests]
   )
 
-  // Seluruh tampilan unit disajikan dalam 1 daftar utuh ("Semua Unit") tanpa tab pemisah terpisah
-  const isViewingUnreturned = false
-  const effectiveLatestReturnRequest = latestReturnRequest
+  // Jika unit pengganti (REPLACEMENT COMPLETED) sedang dikirim atau sudah diterima kembali:
+  // - Saat sedang dikirim -> bekerja 100% seperti lacak barang dikirim biasa (bukan kartu retur)
+  // - Saat sudah diterima -> status balik lagi ke awal (Garansi Aktif & bisa retur lagi bila bermasalah)
+  const replacementInTransit = isReplacementInTransit(order)
+  const replacementReceived = isReplacementReceived(order)
+  const effectiveLatestReturnRequest =
+    replacementInTransit || replacementReceived ? null : latestReturnRequest
 
   const remainingDays = getWarrantyRemainingDays(order)
 
@@ -352,6 +359,12 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
   }
 
   const getDetailStatus = () => {
+    if (replacementInTransit) {
+      return statusConfig.SHIPPED
+    }
+    if (replacementReceived) {
+      return getNormalStatus()
+    }
     if (latestReturnRequest) {
       const isRefund = latestReturnRequest.type === 'REFUND'
       const actionName = isRefund
@@ -406,7 +419,37 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
 
   const currentStatus = getDetailStatus()
 
-  const effectiveOrderForDisplay = order
+  // Saat unit pengganti sedang dikirim (khususnya dibuka dari tab Dikirim), tampilkan KHUSUS barang pengganti
+  // dengan mode pengiriman normal (bukan tampilan retur)
+  const effectiveOrderForDisplay = useMemo(() => {
+    if (replacementInTransit) {
+      const replacementItems = displayItems
+        .filter(
+          (d) =>
+            d.isReturnedUnit &&
+            d.matchedReturn?.status === 'COMPLETED' &&
+            d.matchedReturn?.type === 'REPLACEMENT'
+        )
+        .map((d) => ({
+          ...d.item,
+          quantity: d.displayQuantity,
+          subtotal: d.displaySubtotal,
+        }))
+
+      if (replacementItems.length > 0) {
+        return {
+          ...order,
+          items: replacementItems,
+          returnRequests: [],
+        }
+      }
+      return {
+        ...order,
+        returnRequests: [],
+      }
+    }
+    return order
+  }, [order, displayItems, replacementInTransit])
 
   const cancelRequest = useMemo(
     () => parseCancelRequest(order.notes),
@@ -548,10 +591,11 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
     }
 
     // Fallback cerdas berbasis status aktual pesanan jika diakses langsung tanpa query
-    const isReturn =
-      order.status === 'RETURNED' ||
-      Boolean(order.returnRequests && order.returnRequests.length > 0)
-    if (isReturn) return '/dashboard/customer/orders?status=RETURNED'
+    if (isReplacementInTransit(order)) {
+      return '/dashboard/customer/orders?status=SHIPPED'
+    }
+    if (isReturnOrder(order))
+      return '/dashboard/customer/orders?status=RETURNED'
     if (order.status === 'SHIPPED' || order.status === 'IN_PROGRESS') {
       return '/dashboard/customer/orders?status=SHIPPED'
     }
@@ -708,9 +752,7 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
                 <OrderDesktopItemsCard
                   order={effectiveOrderForDisplay}
                   canRequestReturnOrComplaint={canRequestReturnOrComplaint}
-                  hasActiveClaim={
-                    isViewingUnreturned ? false : Boolean(hasActiveClaim)
-                  }
+                  hasActiveClaim={Boolean(hasActiveClaim)}
                   isCompleted={isCompleted}
                   latestReturnRequest={effectiveLatestReturnRequest}
                   onOpenReturnForItem={(item) => {

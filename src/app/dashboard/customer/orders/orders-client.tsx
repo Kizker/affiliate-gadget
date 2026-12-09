@@ -32,6 +32,9 @@ import {
 import { ReturnModal } from '@/components/customer/return-modal'
 import { MobileOrdersView } from '@/components/customer/mobile-orders-view'
 import {
+  isReturnOrder,
+  isReplacementInTransit,
+  isReplacementReceived,
   isReturnEligible,
   isWarrantyExpired,
   findReturnForOrderItem,
@@ -248,16 +251,36 @@ const statusConfig: Record<
   },
 }
 
-function isReturnOrder(order: {
-  status: string
-  returnRequests?: Array<{ status: string }> | null
-}) {
-  if (order.status === 'RETURNED') return true
-  if (order.returnRequests && order.returnRequests.length > 0) return true
-  return false
-}
-
 function getStatusMeta(order: Order) {
+  if (isReplacementInTransit(order)) {
+    return statusConfig.SHIPPED
+  }
+  if (isReplacementReceived(order)) {
+    const nowMs = Date.now()
+    const isUnder30Days =
+      order.warrantyExpiryDate &&
+      nowMs < new Date(order.warrantyExpiryDate).getTime()
+    if (order.customerConfirmedAt && !order.completedAt && isUnder30Days) {
+      return {
+        label: 'Diterima (Garansi 30 Hari Aktif)',
+        badgeBg:
+          'bg-emerald-50/90 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/40 dark:border-emerald-900/60 dark:text-emerald-300',
+        dotColor: 'bg-emerald-500',
+        icon: ShieldCheck,
+      }
+    }
+    if (order.status === 'COMPLETED' || order.completedAt) {
+      return statusConfig.COMPLETED
+    }
+    return {
+      label: 'Diterima',
+      badgeBg:
+        'bg-emerald-50/90 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/40 dark:border-emerald-900/60 dark:text-emerald-300',
+      dotColor: 'bg-emerald-500',
+      icon: CheckCircle,
+    }
+  }
+
   const latestReturn = order.returnRequests?.[0]
   if (order.status === 'RETURNED' || latestReturn) {
     const isRefund = latestReturn?.type === 'REFUND'
@@ -433,8 +456,9 @@ export default function OrdersClient({
       ).length,
       SHIPPED: initialOrders.filter(
         (o) =>
-          (o.status === 'SHIPPED' || o.status === 'IN_PROGRESS') &&
-          !isReturnOrder(o)
+          isReplacementInTransit(o) ||
+          ((o.status === 'SHIPPED' || o.status === 'IN_PROGRESS') &&
+            !isReturnOrder(o))
       ).length,
       COMPLETED: initialOrders.filter(
         (o) => o.status === 'COMPLETED' && !isReturnOrder(o)
@@ -477,8 +501,11 @@ export default function OrdersClient({
           if (order.status !== 'PROCESSING' && order.status !== 'PAID')
             return false
         } else if (selectedStatus === 'SHIPPED') {
-          if (isReturnOrder(order)) return false
-          if (order.status !== 'SHIPPED' && order.status !== 'IN_PROGRESS')
+          if (
+            !isReplacementInTransit(order) &&
+            (isReturnOrder(order) ||
+              (order.status !== 'SHIPPED' && order.status !== 'IN_PROGRESS'))
+          )
             return false
         } else if (order.status !== selectedStatus) {
           return false
@@ -640,24 +667,51 @@ export default function OrdersClient({
                   const currentStatus = getStatusMeta(order)
                   const StatusIcon = currentStatus.icon
                   const isReturnedTab = selectedStatus === 'RETURNED'
+                  const isShippedTab = selectedStatus === 'SHIPPED'
+                  const isReplacementShippedCard =
+                    isShippedTab && isReplacementInTransit(order)
 
-                  // Pada tab RETURNED, hanya tampilkan varian yang dikembalikan saja (meskipun 1 keranjang)
+                  // Pada tab SHIPPED (unit pengganti sedang dikirim) -> tampilkan KHUSUS barang pengganti saja.
+                  // Pada tab RETURNED -> hanya tampilkan varian yang dikembalikan (aktif/ditolak/refund) saja.
                   const splitted = splitOrderItemsForDisplay(
                     order.items,
                     order.returnRequests
                   )
-                  const returnedSplitted = splitted.filter(
-                    (d) => d.isReturnedUnit
+                  const replacementShippedSplitted = splitted.filter(
+                    (d) =>
+                      d.isReturnedUnit &&
+                      d.matchedReturn?.status === 'COMPLETED' &&
+                      d.matchedReturn?.type === 'REPLACEMENT'
                   )
+                  const returnedSplitted = splitted.filter((d) => {
+                    if (!d.isReturnedUnit) return false
+                    if (
+                      d.matchedReturn?.status === 'COMPLETED' &&
+                      d.matchedReturn?.type === 'REPLACEMENT' &&
+                      (isReplacementInTransit(order) ||
+                        isReplacementReceived(order))
+                    ) {
+                      return false
+                    }
+                    return true
+                  })
                   const displayItems =
-                    isReturnedTab && returnedSplitted.length > 0
-                      ? returnedSplitted.map((d) => ({
+                    isReplacementShippedCard &&
+                    replacementShippedSplitted.length > 0
+                      ? replacementShippedSplitted.map((d) => ({
                           ...d.item,
                           quantity: d.displayQuantity,
                           price: d.item.price,
                           subtotal: d.displaySubtotal,
                         }))
-                      : order.items
+                      : isReturnedTab && returnedSplitted.length > 0
+                        ? returnedSplitted.map((d) => ({
+                            ...d.item,
+                            quantity: d.displayQuantity,
+                            price: d.item.price,
+                            subtotal: d.displaySubtotal,
+                          }))
+                        : order.items
 
                   const firstItem = displayItems[0] || order.items[0]
                   const itemImage =

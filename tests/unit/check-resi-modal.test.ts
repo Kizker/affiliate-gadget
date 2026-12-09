@@ -52,4 +52,14 @@ describe('CheckResiModal (In-Page Resi & AWB Tracking Modal)', () => {
       /setCheckResiQuery\(\s*(selectedOrder|order)\.trackingNumber/
     )
   })
+
+  it('6. should remove helper tip, remove modal footer, stack courier row below single-line AWB, and use compact single-line status label', () => {
+    expect(modalContent).not.toContain('Mendukung resi JNE')
+    expect(modalContent).not.toContain('Buka Halaman Publik Resi')
+    expect(modalContent).not.toContain('Powered by')
+    expect(modalContent).toContain('getCompactStatusLabel')
+    expect(modalContent).toContain('Dalam Pengiriman')
+    expect(modalContent).toContain('truncate whitespace-nowrap font-mono')
+    expect(modalContent).toContain('border-t border-slate-200/70 pt-2.5')
+  })
 })

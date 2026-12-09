@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import {
   Wrench,
@@ -19,6 +19,7 @@ import {
   MapPin,
   Copy,
   Printer,
+  Loader2,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ProductGalleryLightbox } from '@/components/gadget/product-gallery-lightbox'
@@ -61,6 +62,51 @@ export function OrderDesktopReturnCard({
     latestReturnRequest.storeResponse?.includes('[PERBAIKAN_SELESAI]')
   )
   const isRefund = latestReturnRequest.type === 'REFUND'
+  const isReplacementShipped =
+    latestReturnRequest.status === 'COMPLETED' && !isRefund
+  const replacementWaybill =
+    latestReturnRequest.returnTrackingNumber || order.trackingNumber || ''
+  const replacementCourier =
+    latestReturnRequest.returnCourier || order.courierCode || 'JNE'
+
+  const [shipmentLoading, setShipmentLoading] = useState(false)
+  const [shipmentStatusLabel, setShipmentStatusLabel] = useState<string>('')
+  const [shipmentCheckpoints, setShipmentCheckpoints] = useState<
+    Array<{
+      id: string
+      status: string
+      description: string
+      location: string
+      timestamp: string
+    }>
+  >([])
+
+  useEffect(() => {
+    if (!isReplacementShipped || !replacementWaybill) return
+    let cancelled = false
+    setShipmentLoading(true)
+    fetch(
+      `/api/shipping/tracking/awb-lookup?awb=${encodeURIComponent(replacementWaybill)}`,
+      { cache: 'no-store' }
+    )
+      .then((res) => res.json())
+      .then((json) => {
+        if (cancelled) return
+        if (json?.success && json?.data) {
+          setShipmentStatusLabel(json.data.statusLabel || '')
+          setShipmentCheckpoints(
+            Array.isArray(json.data.checkpoints) ? json.data.checkpoints : []
+          )
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setShipmentLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isReplacementShipped, replacementWaybill])
 
   return (
     <div className="shadow-2xs mb-6 overflow-hidden rounded-3xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900">
@@ -238,80 +284,85 @@ export function OrderDesktopReturnCard({
           </div>
         </div>
 
-        {/* Flat Information Breakdown (Clean & Simple) */}
-        <div className="space-y-2.5 text-xs">
-          {/* Kendala */}
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5 dark:border-slate-800">
-            <span className="shrink-0 text-slate-400">Kendala:</span>
-            <div className="text-right">
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
-                {latestReturnRequest.reasonLabel || latestReturnRequest.reason}
-              </span>
-            </div>
-          </div>
-
-          {/* Rekening Refund (if REFUND) */}
-          {latestReturnRequest.type === 'REFUND' && (
+        {/* Flat Information Breakdown (disembunyikan saat unit pengganti sudah dikirim agar langsung tampilkan riwayat perjalanan paket) */}
+        {!isReplacementShipped && (
+          <div className="space-y-2.5 text-xs">
+            {/* Kendala */}
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5 dark:border-slate-800">
-              <span className="shrink-0 text-slate-400">Rekening Refund:</span>
+              <span className="shrink-0 text-slate-400">Kendala:</span>
               <div className="text-right">
-                <span className="font-mono font-bold text-slate-900 dark:text-white">
-                  {latestReturnRequest.bankName} •{' '}
-                  {latestReturnRequest.bankAccountNumber}
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+                  {latestReturnRequest.reasonLabel ||
+                    latestReturnRequest.reason}
                 </span>
-                <p className="text-[11px] text-slate-400">
-                  a.n. {latestReturnRequest.bankAccountName}
-                </p>
               </div>
             </div>
-          )}
 
-          {/* Total Nilai Refund */}
-          {latestReturnRequest.refundAmount && (
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5 dark:border-slate-800">
-              <span className="shrink-0 font-semibold text-slate-600 dark:text-slate-300">
-                Total Refund:
-              </span>
-              <span className="font-mono text-sm font-bold text-slate-900 dark:text-white">
-                {formatPrice(latestReturnRequest.refundAmount)}
-              </span>
-            </div>
-          )}
-
-          {/* Bukti Unboxing (Thumbnails) */}
-          {latestReturnRequest.images &&
-            latestReturnRequest.images.length > 0 && (
+            {/* Rekening Refund (if REFUND) */}
+            {latestReturnRequest.type === 'REFUND' && (
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5 dark:border-slate-800">
                 <span className="shrink-0 text-slate-400">
-                  Bukti ({latestReturnRequest.images.length}):
+                  Rekening Refund:
                 </span>
-                <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
-                  {latestReturnRequest.images.map((img, i) => {
-                    const isVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(img)
-                    return (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => setLightboxIndex(i)}
-                        aria-label={`Lihat bukti ${i + 1} layar penuh`}
-                        className="group relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100 transition hover:border-orange-400 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-orange-500"
-                      >
-                        {isVideo ? (
-                          <Play className="h-4 w-4 text-slate-500" />
-                        ) : (
-                          <img
-                            src={img}
-                            alt={`Bukti ${i + 1}`}
-                            className="h-full w-full object-cover"
-                          />
-                        )}
-                      </button>
-                    )
-                  })}
+                <div className="text-right">
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">
+                    {latestReturnRequest.bankName} •{' '}
+                    {latestReturnRequest.bankAccountNumber}
+                  </span>
+                  <p className="text-[11px] text-slate-400">
+                    a.n. {latestReturnRequest.bankAccountName}
+                  </p>
                 </div>
               </div>
             )}
-        </div>
+
+            {/* Total Nilai Refund */}
+            {latestReturnRequest.refundAmount && (
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5 dark:border-slate-800">
+                <span className="shrink-0 font-semibold text-slate-600 dark:text-slate-300">
+                  Total Refund:
+                </span>
+                <span className="font-mono text-sm font-bold text-slate-900 dark:text-white">
+                  {formatPrice(latestReturnRequest.refundAmount)}
+                </span>
+              </div>
+            )}
+
+            {/* Bukti Unboxing (Thumbnails) */}
+            {latestReturnRequest.images &&
+              latestReturnRequest.images.length > 0 && (
+                <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5 dark:border-slate-800">
+                  <span className="shrink-0 text-slate-400">
+                    Bukti ({latestReturnRequest.images.length}):
+                  </span>
+                  <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
+                    {latestReturnRequest.images.map((img, i) => {
+                      const isVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(img)
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setLightboxIndex(i)}
+                          aria-label={`Lihat bukti ${i + 1} layar penuh`}
+                          className="group relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100 transition hover:border-orange-400 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-orange-500"
+                        >
+                          {isVideo ? (
+                            <Play className="h-4 w-4 text-slate-500" />
+                          ) : (
+                            <img
+                              src={img}
+                              alt={`Bukti ${i + 1}`}
+                              className="h-full w-full object-cover"
+                            />
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+          </div>
+        )}
 
         {/* Contextual Status Info Banner */}
         {latestReturnRequest.status === 'PENDING' && (
@@ -662,87 +713,126 @@ export function OrderDesktopReturnCard({
               </p>
             </div>
           ) : (
-            <div className="space-y-3 rounded-xl border border-blue-200/80 bg-blue-50/70 p-3.5 text-xs text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-bold text-blue-950 dark:text-blue-100">
-                  {isRepair ? (
-                    <Wrench className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
-                  ) : (
-                    <Package className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
-                  )}
-                  <span>
-                    {isRepair
-                      ? 'Perbaikan Selesai — Unit Sedang Dikirim ke Anda'
-                      : 'Ganti Unit Baru — Sedang Dikirim ke Anda'}
+            <div className="space-y-3 rounded-xl border border-slate-200/70 bg-white p-3.5 text-xs dark:border-slate-800 dark:bg-slate-900">
+              {/* Baris Resi Ringkas */}
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <Truck className="h-3.5 w-3.5 shrink-0 text-orange-500" />
+                  <span className="shrink-0 text-xs font-bold uppercase text-slate-800 dark:text-slate-100">
+                    {replacementCourier}
                   </span>
+                  {replacementWaybill && (
+                    <>
+                      <span className="text-slate-300 dark:text-slate-600">
+                        •
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(replacementWaybill)
+                          toast.success('Nomor resi berhasil disalin!')
+                        }}
+                        className="inline-flex min-w-0 cursor-pointer items-center gap-1 font-mono text-xs font-semibold text-slate-600 hover:text-orange-600 dark:text-slate-300"
+                      >
+                        <span className="truncate">{replacementWaybill}</span>
+                        <Copy className="h-3 w-3 shrink-0 text-slate-400" />
+                      </button>
+                    </>
+                  )}
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-0.5 text-[10px] font-bold text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">
-                  <Truck className="h-3 w-3" />
-                  {order.courierCode || 'JNE'} Live
-                </span>
+                {shipmentStatusLabel && (
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                    {shipmentStatusLabel}
+                  </span>
+                )}
               </div>
-              <p className="text-[11px] leading-relaxed text-blue-800/90 dark:text-blue-300/90">
-                {latestReturnRequest.storeResponse
-                  ? latestReturnRequest.storeResponse
-                      .replace(/\[PERBAIKAN_SELESAI\]\s*/g, '')
-                      .replace(/\[PENGGANTIAN_UNIT\]\s*/g, '')
-                  : isRepair
-                    ? 'Perbaikan teknisi telah selesai 100%. Gadget telah dikemas aman dan diserahkan ke kurir untuk pengiriman balik.'
-                    : 'Unit baru pengganti telah disiapkan dan diserahkan ke kurir untuk pengiriman langsung ke alamat Anda.'}
-              </p>
 
-              {/* Resi Box & Live Tracking Button */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200/90 bg-white p-2.5 dark:border-blue-800/80 dark:bg-slate-900">
-                <div className="flex items-center gap-2">
-                  <Truck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                  <div>
-                    <p className="text-[10px] font-semibold text-slate-400">
-                      Nomor Resi Pengiriman:
+              {/* Timeline Perjalanan Paket */}
+              {shipmentLoading ? (
+                <div className="flex items-center justify-center gap-2 py-4 text-xs text-slate-400">
+                  <Loader2 className="h-4 w-4 animate-spin text-orange-500" />
+                  <span>Memuat perjalanan paket...</span>
+                </div>
+              ) : shipmentCheckpoints.length > 0 ? (
+                <div className="space-y-2.5">
+                  {[...shipmentCheckpoints].reverse().map((cp, idx) => {
+                    const isLatest = idx === 0
+                    return (
+                      <div key={cp.id || idx} className="relative flex gap-2.5">
+                        <div className="flex flex-col items-center">
+                          <span
+                            className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
+                              isLatest
+                                ? 'bg-emerald-500 ring-4 ring-emerald-500/15'
+                                : 'bg-slate-300 dark:bg-slate-600'
+                            }`}
+                          />
+                          {idx < shipmentCheckpoints.length - 1 && (
+                            <span className="my-0.5 w-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1 pb-1">
+                          <p
+                            className={`text-xs leading-snug ${
+                              isLatest
+                                ? 'font-bold text-slate-900 dark:text-white'
+                                : 'font-medium text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {cp.description}
+                          </p>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10.5px] text-slate-400">
+                            {cp.location && <span>{cp.location}</span>}
+                            {cp.timestamp && (
+                              <span>
+                                {new Date(cp.timestamp).toLocaleString(
+                                  'id-ID',
+                                  {
+                                    day: 'numeric',
+                                    month: 'short',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  }
+                                )}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                <div className="flex gap-2.5">
+                  <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-orange-500 ring-4 ring-orange-500/15" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                      Unit baru diserahkan ke kurir {replacementCourier}
                     </p>
-                    <p className="font-mono text-xs font-bold text-slate-900 dark:text-white">
-                      {order.trackingNumber ||
-                        latestReturnRequest.returnTrackingNumber ||
-                        'Sedang memuat resi...'}
+                    <p className="mt-0.5 text-[10.5px] text-slate-400">
+                      Menunggu pembaruan lokasi dari ekspedisi
                     </p>
                   </div>
                 </div>
-                {(order.trackingNumber ||
-                  latestReturnRequest.returnTrackingNumber) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onOpenResiModal(
-                        order.trackingNumber ||
-                          latestReturnRequest.returnTrackingNumber ||
-                          '',
-                        order.courierCode ||
-                          latestReturnRequest.returnCourier ||
-                          'JNE'
-                      )
-                    }}
-                    className="shadow-2xs inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-blue-700 active:scale-95 dark:bg-blue-500 dark:hover:bg-blue-600"
-                  >
-                    <Search className="h-3.5 w-3.5" />
-                    <span>Lacak Pengiriman Unit (Live)</span>
-                  </button>
-                )}
-              </div>
+              )}
             </div>
           ))}
 
-        {/* Live Chat Purna Jual Bar */}
-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-          <span className="text-[11px] text-slate-500">
-            Perlu koordinasi langsung seputar status klaim unit?
-          </span>
-          <Link
-            href={`/dashboard/customer/chat?orderId=${order.id}&storeId=${order.store?.id || ''}&type=after_sales`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50/70 px-3 py-1.5 text-xs font-bold text-orange-600 transition hover:bg-orange-100 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-400"
-          >
-            <MessageSquare className="h-3.5 w-3.5 text-orange-600 dark:text-orange-500" />
-            <span>Chat Toko</span>
-          </Link>
-        </div>
+        {/* Live Chat Purna Jual Bar (disembunyikan saat unit pengganti sudah dikirim agar simpel) */}
+        {!isReplacementShipped && (
+          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
+            <span className="text-[11px] text-slate-500">
+              Perlu koordinasi langsung seputar status klaim unit?
+            </span>
+            <Link
+              href={`/dashboard/customer/chat?orderId=${order.id}&storeId=${order.store?.id || ''}&type=after_sales`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50/70 px-3 py-1.5 text-xs font-bold text-orange-600 transition hover:bg-orange-100 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-400"
+            >
+              <MessageSquare className="h-3.5 w-3.5 text-orange-600 dark:text-orange-500" />
+              <span>Chat Toko</span>
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Fullscreen Lightbox Preview (sama dengan halaman detail produk) */}

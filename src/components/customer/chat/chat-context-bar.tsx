@@ -29,7 +29,7 @@ export function ChatOrderContextBar({
           : 'border-blue-100 bg-blue-50/80 dark:border-blue-900/40 dark:bg-blue-950/30'
       }`}
     >
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
         {activeOrderContext.productImage ? (
           <img
             src={activeOrderContext.productImage}
@@ -60,10 +60,10 @@ export function ChatOrderContextBar({
           </div>
         )}
         {activeOrderContext.returnRequest ? (
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div>
               <span
-                className={`rounded-md px-1.5 py-0.5 text-[9.5px] font-black uppercase tracking-wider ${
+                className={`inline-block whitespace-nowrap rounded-md px-1.5 py-0.5 text-[9.5px] font-black uppercase leading-none tracking-wider ${
                   activeOrderContext.returnRequest.status === 'COMPLETED'
                     ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                     : 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300'
@@ -78,19 +78,19 @@ export function ChatOrderContextBar({
                     : 'Tukar Selesai'
                   : 'Pengajuan Retur'}
               </span>
-              {activeOrderContext.orderNumber && (
-                <span className="truncate font-mono text-[11px] font-bold text-slate-900 dark:text-white">
-                  #{activeOrderContext.orderNumber}
-                </span>
-              )}
             </div>
-            <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
+            {activeOrderContext.orderNumber && (
+              <p className="truncate whitespace-nowrap font-mono text-[11px] font-bold leading-tight text-slate-900 dark:text-white">
+                #{activeOrderContext.orderNumber}
+              </p>
+            )}
+            <p className="truncate text-xs font-bold leading-tight text-slate-900 dark:text-white">
               {activeOrderContext.variantName ||
                 activeOrderContext.productName ||
                 'Unit Gadget'}
             </p>
             <p
-              className={`truncate text-[11px] font-medium ${
+              className={`truncate text-[11px] font-medium leading-tight ${
                 activeOrderContext.returnRequest.status === 'COMPLETED'
                   ? 'text-emerald-700 dark:text-emerald-400'
                   : 'text-purple-700 dark:text-purple-300'
@@ -102,25 +102,25 @@ export function ChatOrderContextBar({
             </p>
           </div>
         ) : (
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="rounded-md bg-blue-100 px-1.5 py-0.5 text-[9.5px] font-black uppercase tracking-wider text-blue-700 dark:bg-blue-900/60 dark:text-blue-300">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div>
+              <span className="inline-block whitespace-nowrap rounded-md bg-blue-100 px-1.5 py-0.5 text-[9.5px] font-black uppercase leading-none tracking-wider text-blue-700 dark:bg-blue-900/60 dark:text-blue-300">
                 Pesanan
               </span>
-              {activeOrderContext.orderNumber && (
-                <span className="truncate font-mono text-[11px] font-bold text-slate-900 dark:text-white">
-                  #{activeOrderContext.orderNumber}
-                </span>
-              )}
             </div>
+            {activeOrderContext.orderNumber && (
+              <p className="truncate whitespace-nowrap font-mono text-[11px] font-bold leading-tight text-slate-900 dark:text-white">
+                #{activeOrderContext.orderNumber}
+              </p>
+            )}
             {activeOrderContext.productName && (
-              <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
+              <p className="truncate text-xs font-semibold leading-tight text-slate-800 dark:text-slate-200">
                 {activeOrderContext.variantName ||
                   activeOrderContext.productName}
               </p>
             )}
             {activeOrderContext.total ? (
-              <p className="whitespace-nowrap font-mono text-[11px] font-bold text-orange-600 dark:text-orange-400">
+              <p className="whitespace-nowrap font-mono text-[11px] font-bold leading-tight text-orange-600 dark:text-orange-400">
                 Rp {activeOrderContext.total.toLocaleString('id-ID')}
               </p>
             ) : null}
@@ -146,7 +146,7 @@ export function ChatOrderContextBar({
             const msgToSend = messageInput.trim() || defaultMsg
             onSendMessage(msgToSend)
           }}
-          className={`shadow-2xs cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[10.5px] font-bold transition sm:inline-flex ${
+          className={`shadow-2xs inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] font-bold transition sm:px-3 ${
             activeOrderContext.returnRequest?.status === 'COMPLETED'
               ? 'border-emerald-300 bg-emerald-600 text-white hover:bg-emerald-700'
               : activeOrderContext.returnRequest

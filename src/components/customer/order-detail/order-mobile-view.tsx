@@ -220,12 +220,21 @@ export function OrderMobileView({
               itemSpecificReturn.status === 'COMPLETED' &&
               itemSpecificReturn.type === 'REFUND'
             )
+            const isItemReplacementCompleted = Boolean(
+              itemSpecificReturn &&
+              itemSpecificReturn.status === 'COMPLETED' &&
+              itemSpecificReturn.type !== 'REFUND'
+            )
             const canReturnThisCard =
               canRequestReturnOrComplaint &&
-              !displayItem.isReturnedUnit &&
+              (!displayItem.isReturnedUnit || isItemReplacementCompleted) &&
               !isItemClaimActive &&
               !isItemRejected &&
               !isItemRefunded
+            const showReturnStatusPill = Boolean(
+              itemSpecificReturn &&
+              !(isItemReplacementCompleted && canReturnThisCard)
+            )
 
             return (
               <div key={displayItem.id} className="py-3 first:pt-0 last:pb-0">
@@ -270,7 +279,7 @@ export function OrderMobileView({
                 {isMultiDisplay && (
                   <div className="mt-2.5 flex w-full flex-nowrap items-center justify-between gap-1.5 border-t border-slate-100/80 pt-2 dark:border-slate-800/80">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      {itemSpecificReturn && (
+                      {showReturnStatusPill && itemSpecificReturn && (
                         <span className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-lg border border-purple-200 bg-purple-50 px-2 py-1 text-[10px] font-bold text-purple-700 dark:border-purple-800/60 dark:bg-purple-950/40 dark:text-purple-300">
                           <RotateCcw className="h-3 w-3 shrink-0 text-purple-600" />
                           <span className="truncate whitespace-nowrap">
@@ -396,37 +405,40 @@ export function OrderMobileView({
                             </Link>
 
                             {/* Tombol Dropdown Icon Saja: Tampil 1 Baris dengan Status dan Chat */}
-                            {displayItem.matchedReturn && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setOpenTrackingItemId((prev) =>
-                                    prev === displayItem.id
-                                      ? null
-                                      : displayItem.id
-                                  )
-                                }
-                                aria-label={
-                                  openTrackingItemId === displayItem.id
-                                    ? 'Tutup pelacakan retur'
-                                    : 'Buka pelacakan retur'
-                                }
-                                title={
-                                  openTrackingItemId === displayItem.id
-                                    ? 'Tutup pelacakan retur'
-                                    : 'Buka pelacakan status & kurir retur'
-                                }
-                                className="h-6.5 w-6.5 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300"
-                              >
-                                <ChevronDown
-                                  className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${
+                            {displayItem.matchedReturn &&
+                              !(
+                                isItemReplacementCompleted && canReturnThisCard
+                              ) && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setOpenTrackingItemId((prev) =>
+                                      prev === displayItem.id
+                                        ? null
+                                        : displayItem.id
+                                    )
+                                  }
+                                  aria-label={
                                     openTrackingItemId === displayItem.id
-                                      ? 'rotate-180 text-slate-900 dark:text-white'
-                                      : ''
-                                  }`}
-                                />
-                              </button>
-                            )}
+                                      ? 'Tutup pelacakan retur'
+                                      : 'Buka pelacakan retur'
+                                  }
+                                  title={
+                                    openTrackingItemId === displayItem.id
+                                      ? 'Tutup pelacakan retur'
+                                      : 'Buka pelacakan status & kurir retur'
+                                  }
+                                  className="h-6.5 w-6.5 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300"
+                                >
+                                  <ChevronDown
+                                    className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${
+                                      openTrackingItemId === displayItem.id
+                                        ? 'rotate-180 text-slate-900 dark:text-white'
+                                        : ''
+                                    }`}
+                                  />
+                                </button>
+                              )}
                           </>
                         )
                       })()}

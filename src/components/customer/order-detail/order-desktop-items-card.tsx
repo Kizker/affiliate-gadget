@@ -144,17 +144,29 @@ export function OrderDesktopItemsCard({
                             itemSpecificReturn.status === 'COMPLETED' &&
                             itemSpecificReturn.type === 'REFUND'
                           )
-                          // Unit yang sudah diretur (isReturnedUnit === true) dan ditolak/refund tidak boleh memiliki tombol retur lagi
+                          const isItemReplacementCompleted = Boolean(
+                            itemSpecificReturn &&
+                            itemSpecificReturn.status === 'COMPLETED' &&
+                            itemSpecificReturn.type !== 'REFUND'
+                          )
+                          // Unit yang sudah diretur dan ditolak/refund tidak boleh memiliki tombol retur lagi.
+                          // Khusus Tukar Unit Selesai (REPLACEMENT + COMPLETED), jika unit pengganti sudah diterima & garansi masih aktif,
+                          // customer tetap bisa mengajukan retur lagi dari awal bila unit pengganti bermasalah.
                           const canReturnThisCard =
                             canRequestReturnOrComplaint &&
-                            !displayItem.isReturnedUnit &&
+                            (!displayItem.isReturnedUnit ||
+                              isItemReplacementCompleted) &&
                             !isItemClaimActive &&
                             !isItemRejected &&
                             !isItemRefunded
+                          const showReturnStatusPill = Boolean(
+                            itemSpecificReturn &&
+                            !(isItemReplacementCompleted && canReturnThisCard)
+                          )
 
                           return (
                             <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100/80 pt-2.5 dark:border-slate-800/80">
-                              {itemSpecificReturn && (
+                              {showReturnStatusPill && itemSpecificReturn && (
                                 <span className="inline-flex items-center gap-1 rounded-xl border border-purple-200 bg-purple-50 px-3 py-1.5 text-[11px] font-bold text-purple-700 dark:border-purple-800/60 dark:bg-purple-950/40 dark:text-purple-300">
                                   <RotateCcw className="h-3.5 w-3.5 text-purple-600" />
                                   <span>
@@ -305,38 +317,44 @@ export function OrderDesktopItemsCard({
                                     </Link>
 
                                     {/* Tombol Dropdown Icon Saja: Tampil 1 Baris dengan Status dan Chat Toko */}
-                                    {displayItem.matchedReturn && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setOpenTrackingItemId((prev) =>
-                                            prev === displayItem.id
-                                              ? null
-                                              : displayItem.id
-                                          )
-                                        }
-                                        aria-label={
-                                          openTrackingItemId === displayItem.id
-                                            ? 'Tutup pelacakan retur'
-                                            : 'Buka pelacakan retur'
-                                        }
-                                        title={
-                                          openTrackingItemId === displayItem.id
-                                            ? 'Tutup pelacakan retur'
-                                            : 'Buka pelacakan status & kurir retur'
-                                        }
-                                        className="shadow-2xs inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700"
-                                      >
-                                        <ChevronDown
-                                          className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${
+                                    {displayItem.matchedReturn &&
+                                      !(
+                                        isItemReplacementCompleted &&
+                                        canReturnThisCard
+                                      ) && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setOpenTrackingItemId((prev) =>
+                                              prev === displayItem.id
+                                                ? null
+                                                : displayItem.id
+                                            )
+                                          }
+                                          aria-label={
                                             openTrackingItemId ===
                                             displayItem.id
-                                              ? 'rotate-180 text-slate-900 dark:text-white'
-                                              : ''
-                                          }`}
-                                        />
-                                      </button>
-                                    )}
+                                              ? 'Tutup pelacakan retur'
+                                              : 'Buka pelacakan retur'
+                                          }
+                                          title={
+                                            openTrackingItemId ===
+                                            displayItem.id
+                                              ? 'Tutup pelacakan retur'
+                                              : 'Buka pelacakan status & kurir retur'
+                                          }
+                                          className="shadow-2xs inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700"
+                                        >
+                                          <ChevronDown
+                                            className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${
+                                              openTrackingItemId ===
+                                              displayItem.id
+                                                ? 'rotate-180 text-slate-900 dark:text-white'
+                                                : ''
+                                            }`}
+                                          />
+                                        </button>
+                                      )}
                                   </>
                                 )
                               })()}

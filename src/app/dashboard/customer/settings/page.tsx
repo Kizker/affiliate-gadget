@@ -15,7 +15,7 @@ import {
   UserAddressItem,
 } from '@/components/customer/address-modal'
 import { MobileCustomerAccountView } from '@/components/customer/mobile-customer-account-view'
-import { isReturnOrder } from '@/lib/order-return-utils'
+import { isReturnOrder, isReplacementInTransit } from '@/lib/order-return-utils'
 import { normalizeToLocalPhone } from '@/lib/utils'
 import {
   User,
@@ -227,8 +227,9 @@ function CustomerSettingsContent() {
         ).length
         const inProgress = orders.filter(
           (o: any) =>
-            (o.status === 'IN_PROGRESS' || o.status === 'SHIPPED') &&
-            !isReturnOrder(o)
+            isReplacementInTransit(o) ||
+            ((o.status === 'IN_PROGRESS' || o.status === 'SHIPPED') &&
+              !isReturnOrder(o))
         ).length
         const completed = orders.filter(
           (o: any) => o.status === 'COMPLETED' && !isReturnOrder(o)

@@ -228,4 +228,31 @@ describe('Aturan Bisnis: Retur Ditolak Tidak Boleh Diretur Kembali', () => {
 
     expect(isReturnEligible(allRejectedOrder)).toBe(false)
   })
+
+  it('8. order-mobile-view dan order-desktop-items-card menampilkan kembali tombol "Ajukan Retur Unit Ini" setelah Tukar Unit Selesai (REPLACEMENT COMPLETED) namun tetap mengunci unit REFUND COMPLETED', () => {
+    const mobileContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src/components/customer/order-detail/order-mobile-view.tsx'
+      ),
+      'utf-8'
+    )
+    const desktopContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src/components/customer/order-detail/order-desktop-items-card.tsx'
+      ),
+      'utf-8'
+    )
+
+    for (const content of [mobileContent, desktopContent]) {
+      expect(content).toContain('isItemReplacementCompleted')
+      expect(content).toContain('!displayItem.isReturnedUnit ||')
+      expect(content).toContain('!isItemRefunded')
+      expect(content).toContain('showReturnStatusPill')
+      expect(content).toContain(
+        '!(isItemReplacementCompleted && canReturnThisCard)'
+      )
+    }
+  })
 })

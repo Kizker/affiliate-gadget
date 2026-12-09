@@ -4,27 +4,20 @@ import React, { useState, useEffect } from 'react'
 import {
   Search,
   Truck,
-  CheckCircle2,
   MapPin,
   Clock,
   AlertTriangle,
-  ExternalLink,
   Copy,
   Check,
   Loader2,
-  Package,
-  RotateCcw,
   X,
 } from 'lucide-react'
-import Link from 'next/link'
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog'
-import { BiteshipLogo } from '@/components/shipping/biteship-logo'
 
 interface CheckpointItem {
   id: string
@@ -91,6 +84,52 @@ const STATUS_ICON: Record<string, string> = {
   DELIVERED: '✅',
   RETURNED_TO_SENDER: '↩️',
   EXCEPTION: '⚠️',
+}
+
+function getCompactStatusLabel(status: string, statusLabel?: string): string {
+  const normalized = (status || '').toUpperCase()
+  switch (normalized) {
+    case 'DELIVERED':
+      return 'Paket Diterima'
+    case 'CANCELLED':
+      return 'Dibatalkan'
+    case 'RETURNED':
+    case 'RETURNED_TO_SENDER':
+      return 'Dikembalikan'
+    case 'CONFIRMED':
+    case 'ALLOCATED':
+    case 'DRIVER_ALLOCATED':
+    case 'MANIFEST_GENERATED':
+      return 'Menunggu Kurir'
+    case 'PICKING_UP':
+    case 'PICKED_UP':
+      return 'Dijemput Kurir'
+    case 'DROPPING_OFF':
+    case 'ON_TRANSIT':
+    case 'ON_THE_WAY':
+    case 'WITH_COURIER':
+    case 'IN_TRANSIT':
+      return 'Dalam Pengiriman'
+    case 'COURIER_NOT_FOUND':
+    case 'ON_HOLD':
+    case 'EXCEPTION':
+    case 'DISPOSED':
+      return 'Kendala Kurir'
+    default: {
+      const label = (statusLabel || '').trim()
+      if (!label) return normalized || 'Diproses'
+      const lower = label.toLowerCase()
+      if (lower.includes('diterima')) return 'Paket Diterima'
+      if (lower.includes('mengantar')) return 'Sedang Diantar'
+      if (lower.includes('pengiriman') || lower.includes('perjalanan'))
+        return 'Dalam Pengiriman'
+      if (lower.includes('menunggu')) return 'Menunggu Kurir'
+      if (lower.includes('batal')) return 'Dibatalkan'
+      if (lower.includes('kembali') || lower.includes('retur'))
+        return 'Dikembalikan'
+      return label
+    }
+  }
 }
 
 interface CheckResiModalProps {
@@ -186,17 +225,17 @@ export function CheckResiModal({
         </div>
 
         {/* Modal Body */}
-        <div className="no-scrollbar max-h-[calc(90vh-170px)] space-y-4 overflow-y-auto p-6">
+        <div className="no-scrollbar max-h-[calc(90vh-84px)] space-y-4 overflow-y-auto p-5 sm:p-6">
           {/* Search Box Input Form */}
-          <form onSubmit={handleSearchSubmit} className="space-y-2">
+          <form onSubmit={handleSearchSubmit}>
             <div className="flex items-center gap-2">
-              <div className="relative flex-1">
+              <div className="relative min-w-0 flex-1">
                 <input
                   type="text"
                   value={awbInput}
                   onChange={(e) => setAwbInput(e.target.value)}
                   placeholder="Masukkan No. Resi (AWB) atau No. Pesanan..."
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/90 py-2.5 pl-10 pr-4 text-xs font-semibold uppercase tracking-wider text-slate-900 outline-none transition placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-400 focus:border-blue-600 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/90 py-2.5 pl-10 pr-8 text-xs font-semibold uppercase tracking-wider text-slate-900 outline-none transition placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-400 focus:border-blue-600 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   autoFocus
                 />
                 <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
@@ -208,7 +247,7 @@ export function CheckResiModal({
                       setResult(null)
                       setSearched(false)
                     }}
-                    className="absolute right-3 top-2.5 rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-600 dark:hover:bg-slate-700"
+                    className="absolute right-2.5 top-2.5 rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-600 dark:hover:bg-slate-700"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -228,12 +267,6 @@ export function CheckResiModal({
                 <span>Lacak</span>
               </button>
             </div>
-
-            {/* Quick helper tip */}
-            <p className="text-[11px] text-slate-400">
-              Mendukung resi JNE, kurir instan Gojek, serta nomor order platform
-              resmi (<span className="font-mono">#SPR-...</span>).
-            </p>
           </form>
 
           {/* Loading state */}
@@ -274,51 +307,51 @@ export function CheckResiModal({
             <div className="space-y-4">
               {/* Header Overview Card */}
               <div className="shadow-xs overflow-hidden rounded-2xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900">
-                <div className="border-b border-slate-200/80 bg-slate-50/80 p-4 text-slate-900 dark:border-slate-800 dark:bg-slate-800/40 dark:text-white">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                        Nomor Resi / AWB
+                <div className="space-y-2.5 border-b border-slate-200/80 bg-slate-50/80 p-4 text-slate-900 dark:border-slate-800 dark:bg-slate-800/40 dark:text-white">
+                  <div className="min-w-0">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                      Nomor Resi / AWB
+                    </span>
+                    <div className="mt-0.5 flex items-center gap-2">
+                      <span className="min-w-0 truncate whitespace-nowrap font-mono text-sm font-black tracking-wide text-slate-900 dark:text-white sm:text-base">
+                        {data.trackingNumber}
                       </span>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-base font-black tracking-wide text-slate-900 dark:text-white">
-                          {data.trackingNumber}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyAwb(data.trackingNumber)}
-                          className="rounded-md border border-slate-200 bg-white p-1 text-slate-600 transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                          title="Salin Resi"
-                        >
-                          {copiedAwb ? (
-                            <Check className="h-3 w-3 text-emerald-600" />
-                          ) : (
-                            <Copy className="h-3 w-3" />
-                          )}
-                        </button>
-                      </div>
-
-                      {data.orderNumber && (
-                        <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                          Pesanan:{' '}
-                          <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
-                            #{data.orderNumber}
-                          </span>
-                        </p>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleCopyAwb(data.trackingNumber)}
+                        className="shrink-0 rounded-md border border-slate-200 bg-white p-1 text-slate-600 transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        title="Salin Resi"
+                      >
+                        {copiedAwb ? (
+                          <Check className="h-3 w-3 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </button>
                     </div>
 
-                    <div className="text-right">
-                      <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
-                        Kurir &amp; Layanan
-                      </span>
-                      <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    {data.orderNumber && (
+                      <p className="mt-1 truncate whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
+                        Pesanan:{' '}
+                        <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                          #{data.orderNumber}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5 dark:border-slate-700/70">
+                    <span className="shrink-0 whitespace-nowrap text-[10.5px] font-semibold text-slate-400 dark:text-slate-500">
+                      Kurir &amp; Layanan
+                    </span>
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate whitespace-nowrap text-xs font-bold text-slate-800 dark:text-slate-200">
                         {data.courierCode === 'GOJEK'
                           ? 'Gojek Instant'
                           : 'JNE Express'}
-                      </p>
+                      </span>
                       {data.courierService && (
-                        <span className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        <span className="shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                           {data.courierService}
                         </span>
                       )}
@@ -329,12 +362,12 @@ export function CheckResiModal({
                 <div className="space-y-3 p-4">
                   {/* Status pill & Estimation */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-slate-500 dark:text-slate-400">
                         Status:
                       </span>
                       <span
-                        className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                        className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                           data.status === 'DELIVERED'
                             ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300'
                             : data.status === 'CANCELLED'
@@ -342,7 +375,7 @@ export function CheckResiModal({
                               : 'border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                         }`}
                       >
-                        {data.statusLabel}
+                        {getCompactStatusLabel(data.status, data.statusLabel)}
                       </span>
                     </div>
 
@@ -457,35 +490,6 @@ export function CheckResiModal({
               </div>
             </div>
           )}
-        </div>
-
-        {/* Modal Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/80 px-6 py-3.5 dark:border-slate-800 dark:bg-slate-800/40 sm:px-7">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-slate-400">
-                Powered by
-              </span>
-              <BiteshipLogo height={14} width={60} className="opacity-80" />
-            </div>
-            <span className="text-slate-300 dark:text-slate-700">|</span>
-            <Link
-              href="/resi"
-              target="_blank"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400"
-            >
-              <span>Buka Halaman Publik Resi</span>
-              <ExternalLink className="h-3 w-3" />
-            </Link>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="shadow-2xs rounded-2xl border border-slate-200 bg-white px-5 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 hover:text-slate-950 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            Tutup
-          </button>
         </div>
       </DialogContent>
     </Dialog>

@@ -17,6 +17,8 @@ import { MobileBottomNav } from '@/components/layouts/mobile-bottom-nav'
 import {
   ORDER_STATUS_MAP as STATUS_MAP,
   isReturnOrder,
+  isReplacementInTransit,
+  isReplacementReceived,
   getOrderStatusMeta,
   isReturnEligible,
   splitOrderItemsForDisplay,
@@ -155,6 +157,12 @@ function getStatusBadgeClass(
   order: MobileOrder,
   currentStatus: { label: string; textClass: string }
 ): string {
+  if (isReplacementInTransit(order)) {
+    return 'bg-sky-50 text-sky-600 dark:bg-sky-950/40 dark:text-sky-300'
+  }
+  if (isReplacementReceived(order)) {
+    return 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300'
+  }
   if (isReturnOrder(order)) {
     return 'bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-300'
   }
@@ -257,8 +265,9 @@ export function MobileOrdersView({
       ).length,
       SHIPPED: orders.filter(
         (o) =>
-          (o.status === 'SHIPPED' || o.status === 'IN_PROGRESS') &&
-          !isReturnOrder(o)
+          isReplacementInTransit(o) ||
+          ((o.status === 'SHIPPED' || o.status === 'IN_PROGRESS') &&
+            !isReturnOrder(o))
       ).length,
       COMPLETED: orders.filter(
         (o) => o.status === 'COMPLETED' && !isReturnOrder(o)
@@ -294,8 +303,11 @@ export function MobileOrdersView({
           if (order.status !== 'PROCESSING' && order.status !== 'PAID')
             return false
         } else if (activeTab === 'SHIPPED') {
-          if (isReturnOrder(order)) return false
-          if (order.status !== 'SHIPPED' && order.status !== 'IN_PROGRESS')
+          if (
+            !isReplacementInTransit(order) &&
+            (isReturnOrder(order) ||
+              (order.status !== 'SHIPPED' && order.status !== 'IN_PROGRESS'))
+          )
             return false
         } else if (order.status !== activeTab) {
           return false
@@ -439,22 +451,49 @@ export function MobileOrdersView({
           paginatedOrders.map((order) => {
             const currentStatus = getOrderStatusMeta(order)
             const isReturnedTab = activeTab === 'RETURNED'
+            const isShippedTab = activeTab === 'SHIPPED'
+            const isReplacementShippedCard =
+              isShippedTab && isReplacementInTransit(order)
 
-            // Pada tab RETURNED, hanya tampilkan varian yang dikembalikan saja (meskipun 1 keranjang)
+            // Pada tab SHIPPED (jika pengiriman unit pengganti) -> tampilkan KHUSUS barang pengganti saja.
+            // Pada tab RETURNED -> hanya tampilkan varian yang dikembalikan (aktif/ditolak/refund) saja.
             const splitted = splitOrderItemsForDisplay(
               order.items,
               order.returnRequests
             )
-            const returnedSplitted = splitted.filter((d) => d.isReturnedUnit)
+            const replacementShippedSplitted = splitted.filter(
+              (d) =>
+                d.isReturnedUnit &&
+                d.matchedReturn?.status === 'COMPLETED' &&
+                d.matchedReturn?.type === 'REPLACEMENT'
+            )
+            const returnedSplitted = splitted.filter((d) => {
+              if (!d.isReturnedUnit) return false
+              if (
+                d.matchedReturn?.status === 'COMPLETED' &&
+                d.matchedReturn?.type === 'REPLACEMENT' &&
+                (isReplacementInTransit(order) || isReplacementReceived(order))
+              ) {
+                return false
+              }
+              return true
+            })
             const displayItems =
-              isReturnedTab && returnedSplitted.length > 0
-                ? returnedSplitted.map((d) => ({
+              isReplacementShippedCard && replacementShippedSplitted.length > 0
+                ? replacementShippedSplitted.map((d) => ({
                     ...d.item,
                     quantity: d.displayQuantity,
                     price: d.item.price,
                     subtotal: d.displaySubtotal,
                   }))
-                : order.items
+                : isReturnedTab && returnedSplitted.length > 0
+                  ? returnedSplitted.map((d) => ({
+                      ...d.item,
+                      quantity: d.displayQuantity,
+                      price: d.item.price,
+                      subtotal: d.displaySubtotal,
+                    }))
+                  : order.items
 
             const firstItem = displayItems[0] || order.items[0]
             const itemImage =
@@ -635,35 +674,29 @@ export function MobileOrdersView({
                   </div>
                 )}
 
-                {/* Footer: Date on top, Total Price below, Action Buttons on right */}
-                <div className="flex items-center justify-between pt-1">
+                {/* Footer: Date on left (and combined total only for multi-item non-return orders), Action Buttons on right */}
+                <div className="flex items-center justify-between gap-2 pt-1.5">
                   <div className="min-w-0">
-                    <div className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                    <div className="whitespace-nowrap text-[11px] font-medium text-slate-400 dark:text-slate-500">
                       <span className="hidden sm:inline">
                         {contextualTime.label}:{' '}
                       </span>
                       <span>{contextualTime.shortDate}</span>
                     </div>
-                    <div
-                      className={`text-sm font-bold sm:text-base ${
-                        order.status === 'CANCELLED'
-                          ? 'text-slate-900 dark:text-white'
-                          : 'text-orange-600 dark:text-orange-400'
-                      }`}
-                    >
-                      {formatPrice(
-                        isReturnedTab
-                          ? displayItems.reduce(
-                              (sum, it) =>
-                                sum + (it.price || 0) * (it.quantity || 1),
-                              0
-                            ) || order.total
-                          : order.total
-                      )}
-                    </div>
+                    {displayItems.length > 1 && !isReturnedTab && (
+                      <div
+                        className={`whitespace-nowrap text-sm font-bold sm:text-base ${
+                          order.status === 'CANCELLED'
+                            ? 'text-slate-900 dark:text-white'
+                            : 'text-orange-600 dark:text-orange-400'
+                        }`}
+                      >
+                        {formatPrice(order.total)}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                     {(displayItems.length <= 1 || isReturnedTab) && (
                       <>
                         {(() => {
@@ -748,7 +781,7 @@ export function MobileOrdersView({
                       >
                         Bayar
                       </Link>
-                    ) : isReturnOrder(order) ? (
+                    ) : !isReplacementShippedCard && isReturnOrder(order) ? (
                       <Link
                         href={getOrderDetailHref(order.id)}
                         className="flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-3.5 py-1.5 text-xs font-semibold text-purple-700 transition active:scale-95 dark:border-purple-900/60 dark:bg-purple-950/40 dark:text-purple-300"

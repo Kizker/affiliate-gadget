@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   isReturnOrder,
+  isReplacementInTransit,
+  isReplacementReceived,
   getOrderStatusMeta,
   ORDER_STATUS_MAP as STATUS_MAP,
   type BaseOrderForReturn,
@@ -97,5 +99,59 @@ describe('Order Return Status & Tabs Filtering Suite', () => {
     expect(STATUS_MAP.COMPLETED.label).toBe('Selesai')
     expect(STATUS_MAP.CANCELLED.label).toBe('Dibatalkan')
     expect(STATUS_MAP.RETURNED.label).toBe('Dikembalikan')
+  })
+
+  it('should route completed REPLACEMENT in transit to SHIPPED tab with normal shipping status', () => {
+    const replacementShippingOrder: BaseOrderForReturn = {
+      status: 'SHIPPED',
+      customerConfirmedAt: null,
+      completedAt: null,
+      returnRequests: [
+        { id: 'ret-rep-1', status: 'COMPLETED', type: 'REPLACEMENT' },
+      ],
+    }
+
+    expect(isReplacementInTransit(replacementShippingOrder)).toBe(true)
+    expect(isReplacementReceived(replacementShippingOrder)).toBe(false)
+    expect(isReturnOrder(replacementShippingOrder)).toBe(false)
+    expect(getOrderStatusMeta(replacementShippingOrder).label).toBe(
+      'Sedang Dikirim'
+    )
+  })
+
+  it('should reset completed REPLACEMENT back to initial received warranty state once customer confirms receipt (allowing re-return)', () => {
+    const replacementReceivedOrder: BaseOrderForReturn = {
+      status: 'SHIPPED',
+      customerConfirmedAt: new Date(),
+      completedAt: null,
+      warrantyExpiryDate: new Date(Date.now() + 29 * 24 * 60 * 60 * 1000),
+      returnRequests: [
+        { id: 'ret-rep-1', status: 'COMPLETED', type: 'REPLACEMENT' },
+      ],
+    }
+
+    expect(isReplacementInTransit(replacementReceivedOrder)).toBe(false)
+    expect(isReplacementReceived(replacementReceivedOrder)).toBe(true)
+    expect(isReturnOrder(replacementReceivedOrder)).toBe(false)
+    expect(getOrderStatusMeta(replacementReceivedOrder).label).toBe(
+      'Diterima (Garansi 30H Aktif)'
+    )
+  })
+
+  it('should keep completed REFUND locked in RETURNED tab with Refund Selesai status', () => {
+    const refundCompletedOrder: BaseOrderForReturn = {
+      status: 'COMPLETED',
+      customerConfirmedAt: new Date(),
+      returnRequests: [
+        { id: 'ret-ref-1', status: 'COMPLETED', type: 'REFUND' },
+      ],
+    }
+
+    expect(isReplacementInTransit(refundCompletedOrder)).toBe(false)
+    expect(isReplacementReceived(refundCompletedOrder)).toBe(false)
+    expect(isReturnOrder(refundCompletedOrder)).toBe(true)
+    expect(getOrderStatusMeta(refundCompletedOrder).label).toBe(
+      'Refund Selesai'
+    )
   })
 })

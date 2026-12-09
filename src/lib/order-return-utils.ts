@@ -54,12 +54,58 @@ export const ORDER_STATUS_MAP: Record<
 }
 
 /**
- * Determines if an order belongs to the RETURNED category (either status is RETURNED or has return requests)
+ * Determines if an order's latest return is a COMPLETED REPLACEMENT whose new unit
+ * is currently being shipped to the customer (not yet confirmed received).
+ */
+export function isReplacementInTransit(order: BaseOrderForReturn): boolean {
+  const latestReturn = order.returnRequests?.[0]
+  if (!latestReturn) return false
+  const isReplacementDone =
+    latestReturn.status === 'COMPLETED' && latestReturn.type === 'REPLACEMENT'
+  const isShipping =
+    order.status === 'SHIPPED' || order.status === 'IN_PROGRESS'
+  return isReplacementDone && isShipping && !order.customerConfirmedAt
+}
+
+/**
+ * Determines if an order's latest return is a COMPLETED REPLACEMENT whose new unit
+ * has ALREADY been confirmed received by the customer (back to initial received state).
+ */
+export function isReplacementReceived(order: BaseOrderForReturn): boolean {
+  const latestReturn = order.returnRequests?.[0]
+  if (!latestReturn) return false
+  const isReplacementDone =
+    latestReturn.status === 'COMPLETED' && latestReturn.type === 'REPLACEMENT'
+  return isReplacementDone && Boolean(order.customerConfirmedAt)
+}
+
+/**
+ * Determines if an order belongs to the RETURNED category (either status is RETURNED
+ * or has active/rejected/refunded return requests).
+ * Completed REPLACEMENT units that are currently in transit belong to SHIPPED tab,
+ * and once received return back to the normal order lifecycle so they can be returned again if defective.
  */
 export function isReturnOrder(order: BaseOrderForReturn): boolean {
   if (order.status === 'RETURNED') return true
-  if (order.returnRequests && order.returnRequests.length > 0) return true
-  return false
+  if (!order.returnRequests || order.returnRequests.length === 0) return false
+
+  const hasNonReplacementCompletedReturn = order.returnRequests.some((r) => {
+    if (['PENDING', 'IN_REVIEW', 'APPROVED', 'REJECTED'].includes(r.status)) {
+      return true
+    }
+    if (r.status === 'COMPLETED' && r.type === 'REFUND') {
+      return true
+    }
+    return false
+  })
+
+  if (hasNonReplacementCompletedReturn) return true
+
+  if (isReplacementInTransit(order) || isReplacementReceived(order)) {
+    return false
+  }
+
+  return true
 }
 
 /**
@@ -69,6 +115,32 @@ export function getOrderStatusMeta(order: BaseOrderForReturn): {
   label: string
   textClass: string
 } {
+  // Jika unit pengganti (Tukar Unit Baru) sedang dikirim -> tampilkan status normal "Sedang Dikirim"
+  if (isReplacementInTransit(order)) {
+    return ORDER_STATUS_MAP.SHIPPED
+  }
+
+  // Jika unit pengganti sudah diterima kembali oleh pembeli -> balik ke status normal (Garansi 30H Aktif / Selesai)
+  if (isReplacementReceived(order)) {
+    const nowMs = Date.now()
+    const isUnder30Days =
+      order.warrantyExpiryDate &&
+      nowMs < new Date(order.warrantyExpiryDate).getTime()
+    if (order.customerConfirmedAt && !order.completedAt && isUnder30Days) {
+      return {
+        label: 'Diterima (Garansi 30H Aktif)',
+        textClass: 'text-emerald-700 dark:text-emerald-400 font-bold',
+      }
+    }
+    if (order.status === 'COMPLETED' || order.completedAt) {
+      return ORDER_STATUS_MAP.COMPLETED
+    }
+    return {
+      label: 'Diterima',
+      textClass: 'text-emerald-700 dark:text-emerald-400 font-bold',
+    }
+  }
+
   const latestReturn = order.returnRequests?.[0]
   if (order.status === 'RETURNED' || latestReturn) {
     const isRefund = latestReturn?.type === 'REFUND'
