@@ -61,4 +61,48 @@ describe('Toaster Non-Stacking Configuration', () => {
     expect(settingsContent).toContain("title: 'Kode OTP WhatsApp dikirim'")
     expect(settingsContent).not.toContain("title: 'Verifikasi Diperlukan'")
   })
+
+  it('should wire custom Affiliate Gadget brand animated toast icons & glass pill styling globally', () => {
+    const layoutContent = fs.readFileSync(
+      path.join(process.cwd(), 'src', 'app', 'layout.tsx'),
+      'utf-8'
+    )
+    const brandSonnerContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src',
+        'components',
+        'ui',
+        'brand-sonner-toaster.tsx'
+      ),
+      'utf-8'
+    )
+    const brandIconsContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src',
+        'components',
+        'ui',
+        'brand-toast-icons.tsx'
+      ),
+      'utf-8'
+    )
+    const cssContent = fs.readFileSync(
+      path.join(process.cwd(), 'src', 'styles', 'globals.css'),
+      'utf-8'
+    )
+
+    expect(layoutContent).toContain('<BrandSonnerToaster')
+    expect(brandSonnerContent).toContain('BrandToastSuccessIcon')
+    expect(brandSonnerContent).toContain('BrandToastErrorIcon')
+    expect(brandSonnerContent).toContain('BrandToastWarningIcon')
+    expect(brandSonnerContent).toContain('BrandToastInfoIcon')
+    expect(brandSonnerContent).toContain('BrandToastLoadingIcon')
+    expect(brandSonnerContent).toContain('ag-brand-toast')
+    expect(brandIconsContent).toContain('BrandLottieLoader')
+    expect(brandIconsContent).toContain('ag-toast-check-draw')
+    expect(cssContent).toContain('@keyframes ag-toast-enter')
+    expect(cssContent).toContain('@keyframes ag-toast-check-draw')
+    expect(cssContent).toContain('@keyframes ag-toast-progress')
+  })
 })

@@ -2504,7 +2504,7 @@ function AdminChatContent() {
         }
         className={`shadow-xs flex h-full max-h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-white dark:bg-slate-900 lg:grid lg:grid-cols-12 lg:grid-rows-1 lg:rounded-3xl lg:border lg:border-slate-200/80 dark:lg:border-slate-800 ${
           showChatOnMobile && selectedRoom
-            ? 'fixed inset-0 z-50 h-[100dvh] max-h-[100dvh] rounded-none border-0 lg:static lg:z-auto lg:h-full lg:max-h-full'
+            ? 'fixed inset-0 z-50 h-[100dvh] max-h-[100dvh] rounded-none border-0 pt-[env(safe-area-inset-top,0px)] lg:static lg:z-auto lg:h-full lg:max-h-full lg:pt-0'
             : 'rounded-3xl border border-slate-200/80 dark:border-slate-800'
         }`}
       >

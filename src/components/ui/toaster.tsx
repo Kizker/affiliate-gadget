@@ -9,13 +9,16 @@ import {
   ToastTitle,
   ToastViewport,
 } from '@/components/ui/toast'
-import { Check, AlertCircle } from 'lucide-react'
+import {
+  BrandToastSuccessIcon,
+  BrandToastErrorIcon,
+} from '@/components/ui/brand-toast-icons'
 
 export function Toaster() {
   const { toasts } = useToast()
 
   return (
-    <ToastProvider duration={2000}>
+    <ToastProvider duration={2600}>
       {toasts.map(function ({
         id,
         title,
@@ -28,29 +31,25 @@ export function Toaster() {
 
         return (
           <Toast key={id} variant={variant} {...props}>
-            <div className="flex min-w-0 max-w-full items-center gap-2">
+            <div className="flex min-w-0 max-w-full items-center gap-2.5">
               {isDestructive ? (
-                <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-rose-500/20 text-rose-300">
-                  <AlertCircle className="h-3 w-3 stroke-[2.5]" />
-                </div>
+                <BrandToastErrorIcon />
               ) : (
-                <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
-                  <Check className="h-2.5 w-2.5 stroke-[3]" />
-                </div>
+                <BrandToastSuccessIcon />
               )}
               <div className="flex min-w-0 items-center gap-1.5 text-xs">
                 {title && (
-                  <ToastTitle className="truncate font-medium text-white">
+                  <ToastTitle className="truncate font-semibold text-slate-900 dark:text-white">
                     {title}
                   </ToastTitle>
                 )}
                 {description && !title && (
-                  <ToastDescription className="truncate text-slate-200">
+                  <ToastDescription className="truncate text-slate-600 dark:text-slate-300">
                     {description}
                   </ToastDescription>
                 )}
                 {title && description && (
-                  <ToastDescription className="hidden truncate text-slate-300 sm:inline">
+                  <ToastDescription className="hidden truncate text-slate-500 dark:text-slate-400 sm:inline">
                     · {description}
                   </ToastDescription>
                 )}

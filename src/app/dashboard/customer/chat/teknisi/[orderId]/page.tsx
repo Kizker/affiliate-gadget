@@ -228,7 +228,7 @@ export default function CustomerTechnicianChatPage({
   const technicianName = roomInfo?.technician?.user?.name || 'Teknisi'
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
+    <div className="fixed inset-0 z-20 flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden bg-gray-50 pt-[env(safe-area-inset-top,0px)] md:static md:z-auto md:h-auto md:max-h-none md:min-h-screen md:overflow-visible md:pt-0">
       {/* Header */}
       <div className="sticky top-0 z-10 border-b border-gray-200 bg-white shadow-sm">
         <div className="flex items-center gap-3 px-4 py-3">
@@ -331,7 +331,7 @@ export default function CustomerTechnicianChatPage({
       </div>
 
       {/* Input Area */}
-      <div className="sticky bottom-0 border-t border-gray-200 bg-white p-4">
+      <div className="shrink-0 border-t border-gray-200 bg-white px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-3 md:sticky md:bottom-0 md:p-4">
         <div className="flex items-center gap-2">
           <input
             type="text"

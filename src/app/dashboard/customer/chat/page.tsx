@@ -1790,7 +1790,7 @@ function CustomerChatContent() {
             }
           : undefined
       }
-      className="fixed inset-0 z-20 flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-white font-sans dark:bg-slate-950 md:static md:z-auto md:h-[100dvh]"
+      className="fixed inset-0 z-20 flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-white pt-[env(safe-area-inset-top,0px)] font-sans dark:bg-slate-950 md:static md:z-auto md:h-[100dvh] md:pt-0"
     >
       {/* 1. Top Navigation: Desktop Navbar only */}
       <div className="hidden shrink-0 md:block">

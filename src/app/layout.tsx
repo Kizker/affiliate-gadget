@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Poppins } from 'next/font/google'
 import '@/styles/globals.css'
 import { Toaster } from '@/components/ui/toaster'
-import { Toaster as SonnerToaster } from 'sonner'
+import { BrandSonnerToaster } from '@/components/ui/brand-sonner-toaster'
 import { SessionProvider } from '@/components/providers/session-provider'
 import { IosScrollGuard } from '@/components/shared/ios-scroll-guard'
 import { RouteTransitionLoader } from '@/components/shared/route-transition-loader'
@@ -121,7 +121,11 @@ export default function RootLayout({
         <RouteTransitionLoader />
         <SessionProvider>{children}</SessionProvider>
         <Toaster />
-        <SonnerToaster position="top-right" visibleToasts={1} expand={false} />
+        <BrandSonnerToaster
+          position="top-right"
+          visibleToasts={1}
+          expand={false}
+        />
       </body>
     </html>
   )

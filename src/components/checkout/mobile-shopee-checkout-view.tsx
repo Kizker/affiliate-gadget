@@ -227,14 +227,6 @@ export function MobileShopeeCheckoutView({
         .replace('AffiliateGadget Store - ', '')
     : 'PT Gadget Jaya Sentosa (Roxy Mas Pusat)'
 
-  const savingsTotal =
-    voucherDiscount +
-    selectedItems.reduce((sum, it) => {
-      const orig = it.originalPrice ? it.originalPrice * it.quantity : 0
-      const current = it.price * it.quantity
-      return sum + (orig > current ? orig - current : 0)
-    }, 0)
-
   const router = useRouter()
 
   const handleBack = () => {
@@ -290,7 +282,7 @@ export function MobileShopeeCheckoutView({
       <div aria-hidden="true" className="h-[66px] w-full shrink-0 md:hidden" />
 
       {/* Main Form Cards Container */}
-      <main className="mx-auto max-w-md space-y-2.5 px-3 pb-20 pt-2.5">
+      <main className="mx-auto max-w-md space-y-2.5 px-3 pb-24 pt-2.5">
         {/* 2. Alamat Pengiriman Card (Shopee Style) */}
         <div
           onClick={() => {
@@ -1120,23 +1112,16 @@ export function MobileShopeeCheckoutView({
       </main>
 
       {/* 7. Floating Glass Bottom Summary Bar */}
-      <div className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-1">
-        <div className="pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-3 rounded-full border border-white/75 bg-white/75 py-2 pl-4 pr-2 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
-          {/* Sisi Kiri: Total & Hemat */}
-          <div className="min-w-0">
-            <div className="flex items-baseline gap-1">
-              <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
-                Total:
-              </span>
-              <span className="truncate text-sm font-black text-orange-600 dark:text-orange-400">
-                Rp {total.toLocaleString('id-ID')}
-              </span>
-            </div>
-            {savingsTotal > 0 && (
-              <p className="text-[10px] font-semibold text-orange-600 dark:text-orange-400">
-                Hemat Rp {savingsTotal.toLocaleString('id-ID')}
-              </p>
-            )}
+      <div className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 px-3.5 pb-[max(0.625rem,env(safe-area-inset-bottom,0px))] pt-1">
+        <div className="pointer-events-auto mx-auto flex h-12 max-w-md items-center justify-between gap-3 rounded-full border border-white/75 bg-white/75 py-1.5 pl-4 pr-1.5 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10">
+          {/* Sisi Kiri: Total 1 baris ramping (sama persis dengan/tanpa diskon) */}
+          <div className="flex min-w-0 items-baseline gap-1">
+            <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
+              Total:
+            </span>
+            <span className="truncate text-sm font-black text-orange-600 dark:text-orange-400">
+              Rp {total.toLocaleString('id-ID')}
+            </span>
           </div>
 
           {/* Sisi Kanan: Tombol Buat Pesanan */}
@@ -1144,7 +1129,7 @@ export function MobileShopeeCheckoutView({
             type="button"
             onClick={handleBuatPesanan}
             disabled={submitting || !selectedAddress}
-            className="flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-orange-500 px-5 py-2.5 text-xs font-bold text-white shadow-sm shadow-orange-500/25 transition-all hover:bg-orange-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-orange-500 px-5 text-xs font-bold text-white shadow-sm shadow-orange-500/25 transition-all hover:bg-orange-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? (
               <>

@@ -67,7 +67,7 @@ describe('Mobile Floating Glass Top Nav, Expandable Search & Smart Search Suite'
         'src="/brand/logo-mark-light.svg"'
       )
       const inputIdx = mobileTopNavContent.indexOf('type="search"')
-      const magnifierIdx = mobileTopNavContent.indexOf('<Search ')
+      const magnifierIdx = mobileTopNavContent.search(/<Search\b/)
       const chatIdx = mobileTopNavContent.indexOf('<MessageSquare')
       const cartIdx = mobileTopNavContent.indexOf('<ShoppingBag')
 
@@ -80,6 +80,19 @@ describe('Mobile Floating Glass Top Nav, Expandable Search & Smart Search Suite'
       expect(inputIdx).toBeLessThan(magnifierIdx)
       expect(magnifierIdx).toBeLessThan(chatIdx)
       expect(chatIdx).toBeLessThan(cartIdx)
+    })
+
+    it('keeps search input visible (no opacity-0) and pointer-pass-through on collapsed icon so iPhone/iOS WebKit opens keyboard on first tap', () => {
+      // iOS WebKit blocks virtual keyboard when focus() is invoked on an opacity-0 input or blocked by overlay button
+      expect(mobileTopNavContent).not.toContain("'opacity-0'")
+      expect(mobileTopNavContent).toContain(
+        'pointer-events-none absolute inset-0'
+      )
+      expect(mobileTopNavContent).toContain(
+        'text-transparent caret-transparent'
+      )
+      expect(mobileTopNavContent).toContain('flushSync')
+      expect(mobileTopNavContent).toContain('appearance-none')
     })
   })
 

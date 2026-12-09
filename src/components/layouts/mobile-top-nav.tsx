@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useId } from 'react'
+import { flushSync } from 'react-dom'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -107,30 +108,38 @@ export function MobileTopNav({
 
   const handleInputFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     setIsSearchOpen(true)
-    // Pastikan kursor selalu berada di ujung kanan teks (mencegah bug Android/iOS caret di awal/belakang)
+    // Pastikan kursor berada di ujung kanan teks bila sudah ada keyword (hindari mengganggu caret iOS saat input kosong)
     const input = e.currentTarget
     const len = input.value.length
-    try {
-      input.setSelectionRange(len, len)
-    } catch {}
-    requestAnimationFrame(() => {
+    if (len > 0) {
       try {
-        const curLen = input.value.length
-        input.setSelectionRange(curLen, curLen)
+        input.setSelectionRange(len, len)
       } catch {}
-    })
+      requestAnimationFrame(() => {
+        try {
+          const curLen = input.value.length
+          if (curLen > 0) {
+            input.setSelectionRange(curLen, curLen)
+          }
+        } catch {}
+      })
+    }
   }
 
   const handleOpenSearch = () => {
-    setIsSearchOpen(true)
-    // Panggil focus() secara SINKRON dalam user gesture agar iOS Safari/Chrome langsung membuka keyboard
+    // Commit state isSearchOpen secara sinkron di dalam user gesture sebelum focus() agar iOS WebKit tidak menolak keyboard
+    flushSync(() => {
+      setIsSearchOpen(true)
+    })
     const input = searchInputRef.current
     if (input) {
       input.focus()
       const len = input.value.length
-      try {
-        input.setSelectionRange(len, len)
-      } catch {}
+      if (len > 0) {
+        try {
+          input.setSelectionRange(len, len)
+        } catch {}
+      }
     }
   }
 
@@ -298,13 +307,13 @@ export function MobileTopNav({
                     role="search"
                     action=""
                     onSubmit={handleSubmit}
-                    className={`relative ml-auto flex h-9 items-center overflow-hidden rounded-full transition-all duration-300 ease-out ${
+                    className={`group relative ml-auto flex h-9 items-center overflow-hidden rounded-full transition-all duration-300 ease-out ${
                       isSearchOpen
                         ? 'w-full border border-slate-900/[0.07] bg-slate-900/[0.055] focus-within:border-orange-500/60 focus-within:bg-white/95 dark:border-white/10 dark:bg-white/10 dark:focus-within:bg-slate-900/95'
                         : 'w-9 border border-transparent bg-transparent'
                     }`}
                   >
-                    {/* Input tetap focusable & tidak menganimasi width sendiri agar iOS keyboard selalu muncul & caret Android tepat di kanan */}
+                    {/* Input SELALU visible (tanpa opacity-0) & menerima direct tap di iPhone saat collapsed agar keyboard iOS Safari/WKWebView 100% langsung muncul */}
                     <input
                       id={searchInputId}
                       ref={searchInputRef}
@@ -341,8 +350,10 @@ export function MobileTopNav({
                       }}
                       placeholder=""
                       aria-label="Cari gadget, layanan servis, atau toko"
-                      className={`h-full min-w-0 flex-1 bg-transparent text-left text-xs font-medium text-slate-900 outline-none dark:text-white [&::-webkit-search-cancel-button]:hidden ${
-                        isSearchOpen ? 'pl-3.5 pr-1 opacity-100' : 'opacity-0'
+                      className={`h-full min-w-0 flex-1 appearance-none bg-transparent text-left text-xs font-medium outline-none [&::-webkit-search-cancel-button]:hidden ${
+                        isSearchOpen
+                          ? 'pl-3.5 pr-1 text-slate-900 dark:text-white'
+                          : 'w-full cursor-pointer p-0 text-transparent caret-transparent'
                       }`}
                     />
                     {isSearchOpen && effectiveSearchValue && (
@@ -370,14 +381,14 @@ export function MobileTopNav({
                         />
                       </button>
                     ) : (
-                      /* Native <button> yang sinkron memanggil focus() agar iOS Safari/Chrome membuka keyboard sekaligus 100% valid di ARIA tree */
+                      /* pointer-events-none agar sentuhan jari iOS langsung mengenai <input type="search"> native (100% buka keyboard), sementara tetap valid sebagai button untuk keyboard/screen reader */
                       <button
                         type="button"
                         onClick={handleOpenSearch}
                         aria-label="Buka kolom pencarian"
                         aria-expanded={false}
                         aria-controls={searchInputId}
-                        className="absolute inset-0 z-10 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-900/5 hover:text-orange-700 active:scale-90 dark:text-slate-200 dark:hover:bg-white/10"
+                        className="pointer-events-none absolute inset-0 z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-700 transition-colors group-hover:bg-slate-900/5 group-hover:text-orange-700 group-active:scale-90 dark:text-slate-200 dark:group-hover:bg-white/10"
                       >
                         <Search
                           className="h-[19px] w-[19px]"

@@ -514,6 +514,11 @@ body.thermal-modal-open .fixed.left-4.top-4.z-50 {
 
 /* Sembunyikan top navbar & burger button di mobile (< 1024px) saat ruang percakapan admin/after-sales sedang dibuka fullscreen */
 @media screen and (max-width: 1023px) {
+  body.admin-chat-mobile-open {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+  }
+
   body.admin-chat-mobile-open header,
   body.admin-chat-mobile-open button[aria-label*='Menu Navigasi'],
   body.admin-chat-mobile-open button[aria-label*='Buka Menu Navigasi'],
@@ -571,5 +576,329 @@ body.thermal-modal-open .fixed.left-4.top-4.z-50 {
   #snap-container > div.footer-snap-item {
     scroll-snap-align: start !important;
     scroll-snap-stop: always !important;
+  }
+}
+
+/* ==========================================================================
+   CUSTOM AFFILIATE GADGET BRAND TOAST ANIMATIONS (Sonner + Radix Unified)
+   ========================================================================== */
+@keyframes ag-toast-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.93);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, 2px, 0) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ag-toast-badge-pop {
+  0% {
+    transform: scale(0.65) rotate(-10deg);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.08) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes ag-toast-core-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ag-toast-ring-pop {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+@keyframes ag-toast-lens-ring {
+  0% {
+    stroke-dashoffset: 60;
+    transform: rotate(-90deg);
+  }
+  100% {
+    stroke-dashoffset: 0;
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes ag-toast-check-draw {
+  0% {
+    stroke-dashoffset: 20;
+    opacity: 0.2;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes ag-toast-spark {
+  0% {
+    transform: scale(0) translate(0, 0);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.15) translate(1px, -1px);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.5) translate(2px, -2px);
+    opacity: 0;
+  }
+}
+
+@keyframes ag-toast-shake {
+  0%,
+  100% {
+    transform: translateX(0) scale(1);
+  }
+  20% {
+    transform: translateX(-2.5px) rotate(-4deg);
+  }
+  45% {
+    transform: translateX(2.5px) rotate(4deg);
+  }
+  70% {
+    transform: translateX(-1.5px) rotate(-2deg);
+  }
+  85% {
+    transform: translateX(1px) rotate(1deg);
+  }
+}
+
+@keyframes ag-toast-x-draw {
+  0% {
+    stroke-dashoffset: 12;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ag-toast-flash {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.7);
+  }
+  55% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+}
+
+@keyframes ag-toast-lens-pulse {
+  0%,
+  100% {
+    stroke-opacity: 0.85;
+  }
+  50% {
+    stroke-opacity: 1;
+  }
+}
+
+@keyframes ag-toast-pulse-soft {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.12;
+  }
+}
+
+@keyframes ag-toast-progress {
+  0% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes ag-toast-shimmer-bar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+/* Entry animation on Sonner custom toast */
+[data-sonner-toast].ag-brand-toast[data-mounted='true'] {
+  animation: ag-toast-enter 380ms cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+/* Center sleek toast on mobile screens */
+@media screen and (max-width: 639px) {
+  [data-sonner-toaster] {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+  }
+
+  [data-sonner-toast].ag-brand-toast {
+    margin-left: auto !important;
+    margin-right: auto !important;
+    width: fit-content !important;
+    max-width: calc(100vw - 24px) !important;
+  }
+}
+
+/* Bottom subtle progress hairline bar */
+.ag-brand-toast::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 9999px;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #ea580c 0%, #fb923c 100%);
+  animation: ag-toast-progress 3000ms linear forwards;
+  opacity: 0.85;
+}
+
+.ag-brand-toast-success::after {
+  background: linear-gradient(90deg, #10b981 0%, #ea580c 100%);
+}
+
+.ag-brand-toast-error::after {
+  background: linear-gradient(90deg, #f43f5e 0%, #e11d48 100%);
+}
+
+.ag-brand-toast-warning::after {
+  background: linear-gradient(90deg, #f59e0b 0%, #ea580c 100%);
+}
+
+.ag-brand-toast-info::after,
+.ag-brand-toast-default::after {
+  background: linear-gradient(90deg, #ea580c 0%, #fb923c 100%);
+}
+
+.ag-brand-toast-loading::after {
+  width: 45%;
+  right: auto;
+  animation: ag-toast-shimmer-bar 1.2s ease-in-out infinite;
+}
+
+/* Pause progress on hover */
+.ag-brand-toast:hover::after {
+  animation-play-state: paused;
+}
+
+/* Icon micro-animations */
+.ag-toast-badge-pop {
+  transform-origin: center;
+  animation: ag-toast-badge-pop 420ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+.ag-toast-core-pop {
+  transform-origin: 16px 16px;
+  animation: ag-toast-core-pop 340ms cubic-bezier(0.22, 1.35, 0.36, 1) 80ms both;
+}
+
+.ag-toast-ring-pop {
+  animation: ag-toast-ring-pop 650ms cubic-bezier(0.16, 1, 0.3, 1) 60ms forwards;
+}
+
+.ag-toast-lens-ring {
+  transform-origin: 16px 16px;
+  animation: ag-toast-lens-ring 520ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
+}
+
+.ag-toast-check-draw {
+  animation: ag-toast-check-draw 340ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+.ag-toast-spark-1 {
+  transform-origin: 27.5px 5.5px;
+  animation: ag-toast-spark 700ms ease-out 220ms both;
+}
+
+.ag-toast-spark-2 {
+  transform-origin: 5px 7px;
+  animation: ag-toast-spark 700ms ease-out 280ms both;
+}
+
+.ag-toast-shake {
+  transform-origin: center;
+  animation: ag-toast-shake 440ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.ag-toast-x-1 {
+  animation: ag-toast-x-draw 220ms ease-out 120ms both;
+}
+
+.ag-toast-x-2 {
+  animation: ag-toast-x-draw 220ms ease-out 230ms both;
+}
+
+.ag-toast-flash {
+  transform-origin: 24.2px 8px;
+  animation: ag-toast-flash 900ms ease-in-out 160ms 2;
+}
+
+.ag-toast-lens-pulse {
+  animation: ag-toast-lens-pulse 1.6s ease-in-out infinite;
+}
+
+.ag-toast-pulse-soft {
+  animation: ag-toast-pulse-soft 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toast].ag-brand-toast[data-mounted='true'],
+  .ag-brand-toast::after,
+  .ag-toast-badge-pop,
+  .ag-toast-core-pop,
+  .ag-toast-ring-pop,
+  .ag-toast-lens-ring,
+  .ag-toast-check-draw,
+  .ag-toast-spark-1,
+  .ag-toast-spark-2,
+  .ag-toast-shake,
+  .ag-toast-x-1,
+  .ag-toast-x-2,
+  .ag-toast-flash,
+  .ag-toast-lens-pulse,
+  .ag-toast-pulse-soft {
+    animation: none !important;
   }
 }

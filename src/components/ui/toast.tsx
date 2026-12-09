@@ -25,16 +25,16 @@ const ToastViewport = React.forwardRef<
 ToastViewport.displayName = ToastPrimitives.Viewport.displayName
 
 const toastVariants = cva(
-  'group pointer-events-auto relative flex w-fit max-w-[92vw] items-center justify-center gap-2 overflow-hidden rounded-full border px-3.5 py-1.5 shadow-xl backdrop-blur-md transition-all duration-200 data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:slide-in-from-top-3 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2',
+  'ag-brand-toast group pointer-events-auto relative flex w-fit max-w-[92vw] items-center justify-center gap-2.5 overflow-hidden rounded-[22px] border px-3.5 py-2 shadow-[0_14px_34px_-10px_rgba(15,23,42,0.22),0_3px_10px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 transition-all duration-200 data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:slide-in-from-top-3 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2 dark:ring-white/10',
   {
     variants: {
       variant: {
         default:
-          'border-slate-800/80 bg-slate-950/90 text-white shadow-slate-950/40 dark:border-slate-700/80 dark:bg-slate-900/95',
+          'ag-brand-toast-success border-white/80 bg-white/92 text-slate-900 dark:border-white/10 dark:bg-slate-900/92 dark:text-white',
         destructive:
-          'border-rose-500/80 bg-rose-600/95 text-white shadow-rose-950/40',
+          'ag-brand-toast-error border-rose-200/80 bg-white/95 text-slate-900 dark:border-rose-500/30 dark:bg-slate-900/95 dark:text-white',
         success:
-          'border-emerald-500/80 bg-emerald-600/95 text-white shadow-emerald-950/40',
+          'ag-brand-toast-success border-white/80 bg-white/92 text-slate-900 dark:border-white/10 dark:bg-slate-900/92 dark:text-white',
       },
     },
     defaultVariants: {
@@ -98,7 +98,7 @@ const ToastTitle = React.forwardRef<
   <ToastPrimitives.Title
     ref={ref}
     className={cn(
-      'truncate whitespace-nowrap text-xs font-semibold tracking-tight text-white',
+      'truncate whitespace-nowrap text-xs font-semibold tracking-tight text-slate-900 dark:text-white',
       className
     )}
     {...props}
@@ -113,7 +113,7 @@ const ToastDescription = React.forwardRef<
   <ToastPrimitives.Description
     ref={ref}
     className={cn(
-      'truncate whitespace-nowrap text-[11.5px] font-normal text-slate-300',
+      'truncate whitespace-nowrap text-[11.5px] font-normal text-slate-500 dark:text-slate-400',
       className
     )}
     {...props}

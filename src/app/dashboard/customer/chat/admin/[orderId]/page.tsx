@@ -245,22 +245,22 @@ export default function CustomerAdminChatPage({
     'Pesanan'
 
   return (
-    <div className="min-h-[calc(100vh-4rem)]">
+    <div className="fixed inset-0 z-20 flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden bg-white pt-[env(safe-area-inset-top,0px)] md:static md:z-auto md:block md:h-auto md:max-h-none md:min-h-[calc(100vh-4rem)] md:overflow-visible md:bg-transparent md:pt-0">
       {/* Page Header */}
-      <div className="mb-6 rounded-2xl bg-gradient-to-r from-green-600 via-emerald-600 to-teal-600 p-6 text-white shadow-lg">
-        <div className="flex items-center gap-4">
+      <div className="shrink-0 bg-gradient-to-r from-green-600 via-emerald-600 to-teal-600 px-4 py-3 text-white shadow-sm md:mb-6 md:rounded-2xl md:p-6 md:shadow-lg">
+        <div className="flex items-center gap-3 md:gap-4">
           <Link
             href="/dashboard/customer/orders"
             className="rounded-full p-2 transition-colors hover:bg-white/20"
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
-          <div>
-            <h1 className="flex items-center gap-2 text-2xl font-bold">
-              <MessageCircle className="h-6 w-6" />
+          <div className="min-w-0 flex-1">
+            <h1 className="flex items-center gap-2 truncate text-base font-bold md:text-2xl">
+              <MessageCircle className="h-5 w-5 shrink-0 md:h-6 md:w-6" />
               Chat Admin
             </h1>
-            <p className="mt-1 text-sm text-white/80">
+            <p className="mt-0.5 truncate text-xs text-white/80 md:mt-1 md:text-sm">
               {roomInfo?.order?.orderNumber} - {orderName}
             </p>
           </div>
@@ -268,7 +268,7 @@ export default function CustomerAdminChatPage({
       </div>
 
       {/* Chat Container */}
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white md:rounded-2xl md:border md:border-gray-200 md:shadow-sm">
         {/* Hidden file input */}
         <input
           ref={fileInputRef}
@@ -300,7 +300,7 @@ export default function CustomerAdminChatPage({
         )}
 
         {/* Messages Area */}
-        <div className="h-[500px] space-y-3 overflow-y-auto px-4 py-4">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 md:h-[500px] md:flex-none">
           {messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
@@ -407,7 +407,7 @@ export default function CustomerAdminChatPage({
         </div>
 
         {/* Input Area */}
-        <div className="sticky bottom-0 border-t border-gray-200 bg-white p-4">
+        <div className="shrink-0 border-t border-gray-200 bg-white px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-3 md:sticky md:bottom-0 md:p-4">
           {/* Attach Menu */}
           {showAttachMenu && (
             <div className="mb-3 rounded-xl bg-gray-50 p-2">
