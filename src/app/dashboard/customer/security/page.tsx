@@ -13,6 +13,7 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 import Link from 'next/link'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 
 interface Device {
   id: string
@@ -55,8 +56,14 @@ export default function SecurityPage() {
   }, [])
 
   const handleRevokeDevice = async (deviceId: string) => {
-    if (!confirm('Apakah Anda yakin ingin menghapus akses perangkat ini?'))
-      return
+    const confirmed = await confirmDialog({
+      title: 'Cabut Akses Perangkat?',
+      description: 'Perangkat ini akan keluar dari akun Anda.',
+      confirmText: 'Ya, Cabut',
+      cancelText: 'Batal',
+      variant: 'danger',
+    })
+    if (!confirmed) return
 
     setActionLoading(true)
     setMessage(null)
@@ -90,12 +97,15 @@ export default function SecurityPage() {
   }
 
   const handleRevokeAllOther = async () => {
-    if (
-      !confirm(
-        'Putuskan sesi di semua perangkat lain? Anda akan tetap masuk di perangkat ini.'
-      )
-    )
-      return
+    const confirmed = await confirmDialog({
+      title: 'Keluar Semua Perangkat Lain?',
+      description:
+        'Sesi di perangkat lain akan diputus. Anda tetap masuk di perangkat ini.',
+      confirmText: 'Ya, Putuskan',
+      cancelText: 'Batal',
+      variant: 'danger',
+    })
+    if (!confirmed) return
 
     setActionLoading(true)
     setMessage(null)

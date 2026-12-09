@@ -944,6 +944,240 @@ body.thermal-modal-open .fixed.left-4.top-4.z-50 {
     both;
 }
 
+/* ==========================================================================
+   CUSTOM AFFILIATE GADGET BRAND CONFIRM DIALOG ANIMATIONS
+   ========================================================================== */
+@keyframes ag-confirm-backdrop-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes ag-confirm-backdrop-out {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes ag-confirm-card-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.9);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -1px, 0) scale(1.018);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ag-confirm-card-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.94);
+  }
+}
+
+.ag-confirm-backdrop-in {
+  animation: ag-confirm-backdrop-in 180ms ease-out both;
+}
+
+.ag-confirm-backdrop-out {
+  animation: ag-confirm-backdrop-out 160ms ease-in both;
+}
+
+.ag-confirm-card-in {
+  animation: ag-confirm-card-in 280ms cubic-bezier(0.22, 1.3, 0.36, 1) both;
+}
+
+.ag-confirm-card-out {
+  animation: ag-confirm-card-out 160ms ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-confirm-backdrop-in,
+  .ag-confirm-backdrop-out,
+  .ag-confirm-card-in,
+  .ag-confirm-card-out,
+  .ag-wish-float,
+  .ag-wish-shadow,
+  .ag-wish-blink,
+  .ag-wish-heart-1,
+  .ag-wish-heart-2,
+  .ag-wish-heart-3,
+  .ag-wish-twinkle-1,
+  .ag-wish-twinkle-2,
+  .ag-chat-bubble-float,
+  .ag-chat-dot-1,
+  .ag-chat-dot-2,
+  .ag-chat-dot-3 {
+    animation: none !important;
+  }
+}
+
+@keyframes ag-chat-bubble-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0) scale(1.03);
+  }
+}
+
+@keyframes ag-chat-dot-bounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.ag-chat-bubble-float {
+  transform-origin: 130px 38px;
+  animation: ag-chat-bubble-float 2.8s ease-in-out infinite;
+}
+
+.ag-chat-dot-1 {
+  animation: ag-chat-dot-bounce 1.4s ease-in-out infinite;
+}
+
+.ag-chat-dot-2 {
+  animation: ag-chat-dot-bounce 1.4s ease-in-out 0.2s infinite;
+}
+
+.ag-chat-dot-3 {
+  animation: ag-chat-dot-bounce 1.4s ease-in-out 0.4s infinite;
+}
+
+/* ==========================================================================
+   CUTE AFFILIATE GADGET WISHLIST EMPTY STATE ANIMATIONS
+   ========================================================================== */
+@keyframes ag-wish-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0) rotate(1.5deg);
+  }
+}
+
+@keyframes ag-wish-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scaleX(0.8);
+    opacity: 0.5;
+  }
+}
+
+@keyframes ag-wish-blink {
+  0%,
+  44%,
+  50%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  47%,
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes ag-wish-heart-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(-4px, 10px, 0) scale(0.45);
+  }
+  25% {
+    opacity: 1;
+    transform: translate3d(0, 2px, 0) scale(1.05);
+  }
+  80% {
+    opacity: 0.85;
+    transform: translate3d(4px, -12px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(7px, -20px, 0) scale(0.6);
+  }
+}
+
+@keyframes ag-wish-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.75);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.ag-wish-float {
+  transform-origin: 80px 78px;
+  animation: ag-wish-float 3.2s ease-in-out infinite;
+}
+
+.ag-wish-shadow {
+  transform-origin: 80px 128px;
+  animation: ag-wish-shadow 3.2s ease-in-out infinite;
+}
+
+.ag-wish-blink {
+  transform-origin: 80px 84px;
+  animation: ag-wish-blink 4.6s ease-in-out infinite;
+}
+
+.ag-wish-heart-1 {
+  transform-origin: 119px 40px;
+  animation: ag-wish-heart-rise 2.8s ease-out infinite;
+}
+
+.ag-wish-heart-2 {
+  transform-origin: 130px 25px;
+  animation: ag-wish-heart-rise 2.8s ease-out 0.95s infinite;
+}
+
+.ag-wish-heart-3 {
+  transform-origin: 105px 23px;
+  animation: ag-wish-heart-rise 2.8s ease-out 1.85s infinite;
+}
+
+.ag-wish-twinkle-1 {
+  transform-origin: 30px 56px;
+  animation: ag-wish-twinkle 2.4s ease-in-out infinite;
+}
+
+.ag-wish-twinkle-2 {
+  transform-origin: 132px 84px;
+  animation: ag-wish-twinkle 2.4s ease-in-out 1.1s infinite;
+}
+
 /* Slide-out ke kanan & slide-in kembali dari kanan ke kiri untuk 3 ikon navbar (Search, Chat, Keranjang) */
 .ag-nav-icons-group {
   transition:

@@ -8,7 +8,7 @@ import { Navbar } from '@/components/layouts'
 import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import { ChevronLeft, Loader2, MessageSquare } from 'lucide-react'
 import { toast } from 'sonner'
-import { isStoreOperational } from '@/lib/chat-status'
+import { isStoreOperational, getChatPresenceStatus } from '@/lib/chat-status'
 import { findReturnForOrderItem } from '@/lib/order-return-utils'
 import { processMediaUploadFile, MEDIA_LIMITS } from '@/lib/media-upload-client'
 import { useKeyboardInset } from '@/hooks/use-keyboard-inset'
@@ -1712,23 +1712,26 @@ function CustomerChatContent() {
       (selectedRoom?.claimedBy as any)?.role === 'AFTER_SALES'
     )
 
-  // Online status akurat: Hanya hijau jika lawan bicara aktif mengirim pesan < 10 menit terakhir
-  const isStoreOnline = (() => {
-    if (!selectedRoom) return false
+  // Status kehadiran akurat 3-level: hijau online (< 10 mnt), kuning tidak aktif (10-60 mnt), abu-abu offline
+  const storePresenceStatus = (() => {
+    if (!selectedRoom) return 'offline' as const
     const latestStaffMsg = messages
       .slice()
       .reverse()
       .find((m) => (m.sender?.id || (m as any).senderId) !== session?.user?.id)
 
-    if (latestStaffMsg?.createdAt) {
-      const diffMs = Date.now() - new Date(latestStaffMsg.createdAt).getTime()
-      if (diffMs < 10 * 60 * 1000) return true
-    }
-    if (activeStore && !isAfterSalesActive && !isMitraActive && !isCsActive) {
-      return isStoreOperational(activeStore, selectedRoom?.technician)
-    }
-    return false
+    const operational =
+      activeStore && !isAfterSalesActive && !isMitraActive && !isCsActive
+        ? isStoreOperational(activeStore, selectedRoom?.technician)
+        : false
+
+    return getChatPresenceStatus({
+      lastActiveAt: latestStaffMsg?.createdAt || null,
+      isOperational: operational,
+    })
   })()
+
+  const isStoreOnline = storePresenceStatus === 'online'
 
   const rawStoreName = isMitraActive
     ? activeStore?.name ||
@@ -1889,6 +1892,7 @@ function CustomerChatContent() {
                     activeStoreLogo={activeStoreLogo}
                     activeStoreTitle={activeStoreTitle}
                     isStoreOnline={isStoreOnline}
+                    presenceStatus={storePresenceStatus}
                     activeOrderContext={activeOrderContext}
                     isCsActive={isCsActive}
                     selectedRoom={selectedRoom}

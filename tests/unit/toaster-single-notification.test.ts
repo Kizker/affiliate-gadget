@@ -135,6 +135,14 @@ describe('Toaster Non-Stacking Configuration', () => {
     expect(hookContent).toContain('mobile-top-nav-mounted')
     expect(hookContent).toContain("setPhase('typing')")
     expect(hookContent).toContain("setPhase('backspacing')")
+    // Instant replacement on spam: read newest non-dismissed prepended Sonner toast & dismiss older ones
+    expect(hookContent).toContain('const newestSonner = sonnerToasts.find(')
+    expect(hookContent).not.toContain('sonnerToasts[sonnerToasts.length - 1]')
+    expect(hookContent).toContain('if (t.id !== latestPayload.rawId)')
+    // Auto-dismiss all running toasts on route/page navigation (zero 1-frame leak)
+    expect(hookContent).toContain('usePathname')
+    expect(hookContent).toContain('dismissedOnNavigationIds')
+    expect(hookContent).toContain('prevPathnameRef.current !== pathname')
     expect(cssContent).toContain(
       'body.mobile-top-nav-mounted [data-sonner-toaster]'
     )
@@ -180,5 +188,48 @@ describe('Toaster Non-Stacking Configuration', () => {
     expect(checkoutContent).toContain('<MobileToastIslandCapsule')
     expect(pdpContent).toContain('<MobileToastIslandCapsule')
     expect(brandSonnerContent).toContain('<GlobalMobileCameraToastFallback')
+    expect(brandSonnerContent).toContain('usePathname')
+    expect(brandSonnerContent).toContain('sonnerToast.dismiss()')
+  })
+
+  it('should replace native browser confirm() dialogs with themed BrandConfirmDialogHost across wishlist and app', () => {
+    const layoutContent = fs.readFileSync(
+      path.join(process.cwd(), 'src', 'app', 'layout.tsx'),
+      'utf-8'
+    )
+    const wishlistViewContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src',
+        'components',
+        'customer',
+        'customer-wishlist-view.tsx'
+      ),
+      'utf-8'
+    )
+    const wishlistClientContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src',
+        'app',
+        'dashboard',
+        'customer',
+        'wishlist',
+        'wishlist-client.tsx'
+      ),
+      'utf-8'
+    )
+    const cssContent = fs.readFileSync(
+      path.join(process.cwd(), 'src', 'styles', 'globals.css'),
+      'utf-8'
+    )
+
+    expect(layoutContent).toContain('<BrandConfirmDialogHost />')
+    expect(wishlistViewContent).toContain('confirmDialog(')
+    expect(wishlistViewContent).not.toMatch(/\bconfirm\(/)
+    expect(wishlistClientContent).toContain('confirmDialog(')
+    expect(wishlistClientContent).not.toMatch(/\bconfirm\(/)
+    expect(cssContent).toContain('@keyframes ag-confirm-card-in')
+    expect(cssContent).toContain('@keyframes ag-confirm-card-out')
   })
 })

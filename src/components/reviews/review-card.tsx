@@ -6,6 +6,7 @@ import { formatDistanceToNow } from 'date-fns'
 import { id } from 'date-fns/locale'
 import { useState, useMemo } from 'react'
 import { toast } from 'sonner'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 import {
   MediaLightboxModal,
   MediaItem,
@@ -74,9 +75,14 @@ export default function ReviewCard({
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.stopPropagation()
-    if (!confirm('Apakah Anda yakin ingin menghapus review ini?')) {
-      return
-    }
+    const confirmed = await confirmDialog({
+      title: 'Hapus Ulasan?',
+      description: 'Ulasan yang dihapus tidak dapat dikembalikan.',
+      confirmText: 'Ya, Hapus',
+      cancelText: 'Batal',
+      variant: 'danger',
+    })
+    if (!confirmed) return
 
     setDeleting(true)
     try {

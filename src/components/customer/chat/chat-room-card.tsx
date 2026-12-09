@@ -1,7 +1,8 @@
 'use client'
 
 import React from 'react'
-import { isStoreOperational } from '@/lib/chat-status'
+import { isStoreOperational, getChatPresenceStatus } from '@/lib/chat-status'
+import { ChatPresenceDot } from '@/components/chat/brand-chat-empty-state'
 import { ChatRoom, formatTime, formatMessagePreview } from './chat-types'
 
 interface ChatRoomCardProps {
@@ -39,21 +40,21 @@ export function ChatRoomCard({
       (room.claimedBy as any)?.role === 'AFTER_SALES'
     )
 
-  // Online status akurat: Hanya hijau jika lawan bicara aktif mengirim pesan < 10 menit terakhir
-  const roomIsOnline = (() => {
+  // Status kehadiran akurat 3-level: hijau online (< 10 mnt), kuning tidak aktif (10-60 mnt), abu-abu offline
+  const roomPresenceStatus = (() => {
     const latestMsg = room.messages?.[0]
-    if (
-      latestMsg &&
-      latestMsg.senderId !== room.customerId &&
-      latestMsg.createdAt
-    ) {
-      const diffMs = Date.now() - new Date(latestMsg.createdAt).getTime()
-      if (diffMs < 10 * 60 * 1000) return true
-    }
-    if (storeObj && !isAfterSalesRoom && !isMitraRoom && !isCsRoom) {
-      return isStoreOperational(storeObj, room.technician)
-    }
-    return false
+    const staffLastActive =
+      latestMsg && latestMsg.senderId !== room.customerId && latestMsg.createdAt
+        ? latestMsg.createdAt
+        : null
+    const operational =
+      storeObj && !isAfterSalesRoom && !isMitraRoom && !isCsRoom
+        ? isStoreOperational(storeObj, room.technician)
+        : false
+    return getChatPresenceStatus({
+      lastActiveAt: staffLastActive,
+      isOperational: operational,
+    })
   })()
 
   const claimedByName = room.claimedBy?.name
@@ -110,14 +111,8 @@ export function ChatRoomCard({
             {title.charAt(0).toUpperCase()}
           </div>
         )}
-        {/* Store Online / Offline Status Dot */}
-        <span
-          className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-slate-900 ${
-            roomIsOnline ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
-          }`}
-          aria-label={roomIsOnline ? 'Toko Online' : 'Toko Offline'}
-          title={roomIsOnline ? 'Toko Online' : 'Toko Offline'}
-        />
+        {/* Indikator cahaya status di kanan atas foto profil */}
+        <ChatPresenceDot status={roomPresenceStatus} />
         {(room._count?.messages || 0) > 0 && (
           <span className="shadow-2xs absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-orange-500 text-[9px] font-bold text-white">
             {room._count?.messages}

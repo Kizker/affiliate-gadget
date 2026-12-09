@@ -9,6 +9,7 @@ import { Navbar } from '@/components/layouts/navbar'
 import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import { useToast } from '@/hooks/use-toast'
 import { Toaster } from '@/components/ui/toaster'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 import {
   AddressModal,
   UserAddressItem,
@@ -558,8 +559,14 @@ function CustomerSettingsContent() {
   }
 
   const handleDeleteAddress = async (addressId: string) => {
-    if (!confirm('Apakah Anda yakin ingin menghapus alamat pengiriman ini?'))
-      return
+    const confirmed = await confirmDialog({
+      title: 'Hapus Alamat?',
+      description: 'Alamat pengiriman ini akan dihapus dari daftar Anda.',
+      confirmText: 'Ya, Hapus',
+      cancelText: 'Batal',
+      variant: 'danger',
+    })
+    if (!confirmed) return
 
     setDeletingId(addressId)
     try {

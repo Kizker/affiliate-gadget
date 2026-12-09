@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { usePageGuard } from '@/hooks/use-page-guard'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 import {
   Plus,
   Search,
@@ -90,7 +91,14 @@ export default function BlogAdminPage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this article?')) return
+    const confirmed = await confirmDialog({
+      title: 'Hapus Artikel?',
+      description: 'Artikel ini akan dihapus permanen.',
+      confirmText: 'Ya, Hapus',
+      cancelText: 'Batal',
+      variant: 'danger',
+    })
+    if (!confirmed) return
 
     try {
       const res = await fetch(`/api/admin/blog/${id}`, {

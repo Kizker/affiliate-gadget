@@ -1,9 +1,9 @@
 'use client'
 
 import React from 'react'
-import { Loader2, MessageSquare } from 'lucide-react'
 import { Message, ChatRoom, ActiveOrderContext } from './chat-types'
 import { ChatMessageBubble } from './chat-message-bubble'
+import { BrandChatEmptyState } from '@/components/chat/brand-chat-empty-state'
 
 interface ChatMessageListProps {
   messagesContainerRef: React.RefObject<HTMLDivElement | null>
@@ -58,18 +58,7 @@ export function ChatMessageList({
           </div>
         </div>
       ) : messages.length === 0 ? (
-        <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-          <div className="shadow-2xs mb-2 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-900">
-            <MessageSquare className="h-6 w-6 text-orange-500" />
-          </div>
-          <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">
-            Mulai Percakapan Langsung
-          </h4>
-          <p className="mt-0.5 max-w-xs text-[11px] text-slate-400">
-            Tanyakan ketersediaan varian gadget, status resi, atau konsultasi
-            servis teknisi.
-          </p>
-        </div>
+        <BrandChatEmptyState />
       ) : (
         messages.map((msg) => (
           <ChatMessageBubble

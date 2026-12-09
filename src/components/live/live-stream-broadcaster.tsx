@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -723,8 +724,15 @@ function LiveKitStudioControls({
     }
   }
 
-  const handleEnd = () => {
-    if (confirm('Apakah Anda yakin ingin mengakhiri siaran langsung ini?')) {
+  const handleEnd = async () => {
+    const confirmed = await confirmDialog({
+      title: 'Akhiri Siaran Langsung?',
+      description: 'Penonton akan langsung melihat layar siaran berakhir.',
+      confirmText: 'Ya, Akhiri',
+      cancelText: 'Batal',
+      variant: 'danger',
+    })
+    if (confirmed) {
       wsEndStream()
       onEndStream()
     }

@@ -6,6 +6,7 @@ import { ArrowLeft, Loader2, Plus, Edit2, Trash2, Save, X } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { CustomSelect } from '@/components/ui/custom-select'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 
 interface Service {
   id: string
@@ -196,9 +197,14 @@ export default function EditTechnicianPage({
     serviceId: string,
     serviceName: string
   ) => {
-    if (
-      !confirm(`Apakah Anda yakin ingin menghapus layanan "${serviceName}"?`)
-    ) {
+    const confirmed = await confirmDialog({
+      title: `Hapus Layanan "${serviceName}"?`,
+      description: 'Layanan ini akan dihapus dari daftar.',
+      confirmText: 'Ya, Hapus',
+      cancelText: 'Batal',
+      variant: 'danger',
+    })
+    if (!confirmed) {
       return
     }
 

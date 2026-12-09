@@ -115,20 +115,24 @@ export function LogoutConfirmModal({
     >
       {/* Backdrop overlay */}
       <div
-        className="backdrop-blur-xs fixed inset-0 bg-slate-950/60 transition-opacity duration-200 animate-in fade-in"
+        className="ag-confirm-backdrop-in fixed inset-0 bg-slate-950/45 backdrop-blur-sm"
         onClick={() => {
           if (!isSubmitting && !isLoading) onClose()
         }}
       />
 
       {/* Modal Dialog Card */}
-      <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl transition-all duration-200 animate-in zoom-in-95 dark:border-slate-800 dark:bg-slate-900">
+      <div className="ag-confirm-card-in relative w-full max-w-[330px] overflow-hidden rounded-[28px] border border-white/85 bg-white/95 p-5 shadow-[0_24px_60px_-14px_rgba(15,23,42,0.32),0_4px_14px_rgba(15,23,42,0.08)] ring-1 ring-slate-900/[0.06] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/95 dark:ring-white/10">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-10 top-0 h-[2.5px] rounded-full bg-gradient-to-r from-rose-400 via-rose-500 to-orange-500"
+        />
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
           disabled={isSubmitting || isLoading}
-          className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+          className="absolute right-3.5 top-3.5 rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50 dark:hover:bg-slate-800 dark:hover:text-slate-300"
           aria-label="Tutup dialog"
         >
           <X className="h-4 w-4" />
@@ -136,30 +140,33 @@ export function LogoutConfirmModal({
 
         <div className="flex flex-col items-center text-center">
           {/* Badge Icon */}
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-8 ring-rose-50/50 dark:bg-rose-950/40 dark:text-rose-400 dark:ring-rose-950/20">
-            <LogOut className="h-6 w-6 stroke-[2.2]" />
+          <div className="relative mb-3.5 flex h-12 w-12 items-center justify-center">
+            <span className="ag-toast-ring-pop absolute inset-0 rounded-2xl bg-rose-500/15 dark:bg-rose-400/20" />
+            <span className="ag-toast-badge-pop relative flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-rose-200/80 dark:bg-rose-950/60 dark:text-rose-400 dark:ring-rose-500/30">
+              <LogOut className="h-5 w-5 stroke-[2.2]" />
+            </span>
           </div>
 
           {/* Title & Description */}
           <h3
             id="logout-modal-title"
-            className="text-base font-bold text-slate-950 dark:text-white sm:text-lg"
+            className="text-[15px] font-bold tracking-tight text-slate-950 dark:text-white sm:text-base"
           >
             {title}
           </h3>
           {description && (
-            <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400 sm:text-sm">
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
               {description}
             </p>
           )}
 
           {/* Action Buttons: Validasi Setuju / Batal */}
-          <div className="mt-6 flex w-full flex-col-reverse gap-2.5 sm:flex-row sm:gap-3">
+          <div className="mt-5 grid w-full grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting || isLoading}
-              className="flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 sm:text-sm"
+              className="cursor-pointer rounded-full border border-slate-200/90 bg-slate-100/90 py-2.5 text-xs font-bold text-slate-700 transition-all hover:bg-slate-200/80 active:scale-95 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               {cancelText}
             </button>
@@ -167,7 +174,7 @@ export function LogoutConfirmModal({
               type="button"
               onClick={handleConfirmAction}
               disabled={isSubmitting || isLoading}
-              className="shadow-xs inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 py-2.5 text-xs font-bold text-white transition hover:bg-rose-700 active:scale-[0.98] disabled:opacity-70 dark:bg-rose-600 dark:hover:bg-rose-700 sm:text-sm"
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-rose-600 py-2.5 text-xs font-bold text-white shadow-sm shadow-rose-600/25 transition-all hover:bg-rose-700 active:scale-95 disabled:opacity-70"
             >
               {isSubmitting || isLoading ? (
                 <>

@@ -37,6 +37,11 @@ import {
   MapPin,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { getChatPresenceStatus } from '@/lib/chat-status'
+import {
+  BrandChatEmptyState,
+  ChatPresenceDot,
+} from '@/components/chat/brand-chat-empty-state'
 import {
   ChatTemplateModal,
   DEFAULT_CHAT_SUGGESTIONS,
@@ -2756,6 +2761,12 @@ function AdminChatContent() {
                           .toUpperCase()}
                       </div>
                     )}
+                    <ChatPresenceDot
+                      status={getChatPresenceStatus({
+                        lastActiveAt: selectedRoom.lastMessageAt,
+                        isOperational: isSelectedStoreHelpChat,
+                      })}
+                    />
                   </div>
 
                   <div className="min-w-0">
@@ -2896,25 +2907,7 @@ function AdminChatContent() {
                     <Loader2 className="h-6 w-6 animate-spin text-orange-500" />
                   </div>
                 ) : messages.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-                    <div className="shadow-2xs mb-2 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-900">
-                      {isSelectedStoreHelpChat ? (
-                        <Headphones className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                      ) : (
-                        <MessageSquare className="h-6 w-6 text-orange-500" />
-                      )}
-                    </div>
-                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      {isSelectedStoreHelpChat
-                        ? 'Pusat Bantuan Superadmin'
-                        : 'Mulai Percakapan Langsung'}
-                    </h4>
-                    <p className="mt-0.5 max-w-xs text-[11px] text-slate-400">
-                      {isSelectedStoreHelpChat
-                        ? 'Sampaikan kendala sistem, data toko, atau operasional ke Superadmin.'
-                        : 'Balas pertanyaan customer atau kirimkan rekomendasi gadget cabang.'}
-                    </p>
-                  </div>
+                  <BrandChatEmptyState />
                 ) : (
                   messages.map((message, index) => {
                     const isCustomerOnline = selectedRoom?.lastMessageAt

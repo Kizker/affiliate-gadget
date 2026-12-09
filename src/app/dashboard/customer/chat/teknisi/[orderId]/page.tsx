@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { playChatNotificationSound } from '@/lib/chat-notification-sound'
+import { BrandChatEmptyState } from '@/components/chat/brand-chat-empty-state'
 
 interface Message {
   id: string
@@ -267,17 +268,7 @@ export default function CustomerTechnicianChatPage({
       {/* Messages Area */}
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-100">
-              <MessageCircle className="h-8 w-8 text-blue-600" />
-            </div>
-            <h3 className="mt-4 font-semibold text-gray-900">
-              Mulai percakapan
-            </h3>
-            <p className="mt-1 max-w-xs text-sm text-gray-500">
-              Tanyakan seputar layanan servis kepada teknisi
-            </p>
-          </div>
+          <BrandChatEmptyState />
         ) : (
           messages.map((msg) => {
             const isMe = msg.sender.id === session?.user?.id

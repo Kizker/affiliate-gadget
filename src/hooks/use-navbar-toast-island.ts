@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { usePathname } from 'next/navigation'
 import { useSonner, toast as sonnerToast } from 'sonner'
 import { useToast } from '@/hooks/use-toast'
 
@@ -25,6 +26,23 @@ interface ActiveToastPayload {
 // Reference counter + subscriber global agar semua floating header & fallback tahu apakah ada header aktif
 let mountedNavCount = 0
 const mountListeners = new Set<(count: number) => void>()
+// ID toast yang sedang berjalan saat user berpindah halaman -> langsung diblokir 0ms (cegah 1-frame flash di halaman tujuan)
+const dismissedOnNavigationIds = new Set<string>()
+
+export function markToastsDismissedOnRouteChange(
+  sonnerIds: Array<string | number>,
+  radixIds: Array<string>
+) {
+  sonnerIds.forEach((id) => dismissedOnNavigationIds.add(`sonner:${id}`))
+  radixIds.forEach((id) => dismissedOnNavigationIds.add(`radix:${id}`))
+  // Batasi ukuran set agar tidak menumpuk di sesi panjang
+  if (dismissedOnNavigationIds.size > 50) {
+    const entries = Array.from(dismissedOnNavigationIds)
+    entries.slice(0, entries.length - 25).forEach((k) => {
+      dismissedOnNavigationIds.delete(k)
+    })
+  }
+}
 
 function notifyMountListeners() {
   mountListeners.forEach((fn) => fn(mountedNavCount))
@@ -131,6 +149,7 @@ export function useNavbarToastIsland(
   options: UseNavbarToastIslandOptions = {}
 ): UseNavbarToastIslandResult {
   const { registerMount = true, enabled = true } = options
+  const pathname = usePathname()
   const { toasts: sonnerToasts } = useSonner()
   const { toasts: radixToasts, dismiss: dismissRadix } = useToast()
 
@@ -144,7 +163,10 @@ export function useNavbarToastIsland(
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([])
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const lastHandledKeyRef = useRef<string | null>(null)
+  const lastSonnerKeyRef = useRef<string | null>(null)
+  const lastRadixKeyRef = useRef<string | null>(null)
   const activePayloadRef = useRef<ActiveToastPayload | null>(null)
+  const prevPathnameRef = useRef<string | null>(pathname)
 
   const clearAnimationTimers = useCallback(() => {
     timersRef.current.forEach((t) => clearTimeout(t))
@@ -232,6 +254,34 @@ export function useNavbarToastIsland(
     startBackspaceExit(displayedText || fullText)
   }, [phase, displayedText, fullText, startBackspaceExit])
 
+  // Otomatis hilangkan semua notifikasi yang sedang berjalan saat user berpindah halaman (route change)
+  const isRouteChanging = prevPathnameRef.current !== pathname
+  if (isRouteChanging) {
+    markToastsDismissedOnRouteChange(
+      sonnerToasts.map((t) => t.id),
+      radixToasts.map((t) => String(t.id))
+    )
+  }
+
+  useEffect(() => {
+    if (prevPathnameRef.current !== pathname) {
+      prevPathnameRef.current = pathname
+      clearAnimationTimers()
+      setPhase('idle')
+      setDisplayedText('')
+      setFullText('')
+      setIconsHidden(false)
+      lastHandledKeyRef.current = null
+      activePayloadRef.current = null
+      try {
+        sonnerToast.dismiss()
+      } catch {}
+      try {
+        dismissRadix()
+      } catch {}
+    }
+  }, [pathname, clearAnimationTimers, dismissRadix])
+
   // Jika komponen dinonaktifkan (misal fallback berhenti karena header ter-mount), reset bersih
   useEffect(() => {
     if (!enabled && phase !== 'idle') {
@@ -245,55 +295,68 @@ export function useNavbarToastIsland(
     }
   }, [enabled, phase, clearAnimationTimers])
 
-  // Pilih toast aktif terbaru (Sonner atau Radix)
+  // Pilih toast TERBARU (Sonner v2 me-prepend toast terbaru di index 0: [newest, ...older])
+  const latestSonnerPayload: ActiveToastPayload | null = (() => {
+    if (!enabled || isRouteChanging) return null
+    const newestSonner = sonnerToasts.find(
+      (t) => !dismissedOnNavigationIds.has(`sonner:${t.id}`)
+    )
+    if (!newestSonner) return null
+    const titleText = extractNodeText(newestSonner.title).trim()
+    const descText = extractNodeText(newestSonner.description).trim()
+    const combined =
+      titleText && descText
+        ? `${titleText} · ${descText}`
+        : titleText || descText
+    if (!combined) return null
+    return {
+      key: `sonner:${newestSonner.id}:${newestSonner.type || 'default'}:${combined}`,
+      text: combined,
+      type: normalizeSonnerType(newestSonner.type),
+      source: 'sonner',
+      rawId: newestSonner.id,
+    }
+  })()
+
+  const latestRadixPayload: ActiveToastPayload | null = (() => {
+    if (!enabled || isRouteChanging) return null
+    const newestRadix = radixToasts.find(
+      (t) => t.open !== false && !dismissedOnNavigationIds.has(`radix:${t.id}`)
+    )
+    if (!newestRadix) return null
+    const titleText = extractNodeText(newestRadix.title).trim()
+    const descText = extractNodeText(newestRadix.description).trim()
+    const combined =
+      titleText && descText
+        ? `${titleText} · ${descText}`
+        : titleText || descText
+    if (!combined) return null
+    const mappedType: NavbarToastType =
+      newestRadix.variant === 'destructive'
+        ? 'error'
+        : newestRadix.variant === 'success'
+          ? 'success'
+          : 'success'
+    return {
+      key: `radix:${newestRadix.id}:${mappedType}:${combined}`,
+      text: combined,
+      type: mappedType,
+      source: 'radix',
+      rawId: newestRadix.id,
+    }
+  })()
+
+  // Prioritaskan sumber mana pun yang baru saja berubah (instant interrupt saat spam)
   const latestPayload: ActiveToastPayload | null = (() => {
-    if (!enabled) return null
+    const hasNewSonner =
+      latestSonnerPayload &&
+      latestSonnerPayload.key !== lastSonnerKeyRef.current
+    const hasNewRadix =
+      latestRadixPayload && latestRadixPayload.key !== lastRadixKeyRef.current
 
-    const activeSonner = sonnerToasts[sonnerToasts.length - 1]
-    if (activeSonner) {
-      const titleText = extractNodeText(activeSonner.title).trim()
-      const descText = extractNodeText(activeSonner.description).trim()
-      const combined =
-        titleText && descText
-          ? `${titleText} · ${descText}`
-          : titleText || descText
-      if (combined) {
-        return {
-          key: `sonner:${activeSonner.id}:${activeSonner.type || 'default'}:${combined}`,
-          text: combined,
-          type: normalizeSonnerType(activeSonner.type),
-          source: 'sonner',
-          rawId: activeSonner.id,
-        }
-      }
-    }
-
-    const activeRadix = radixToasts.find((t) => t.open !== false)
-    if (activeRadix) {
-      const titleText = extractNodeText(activeRadix.title).trim()
-      const descText = extractNodeText(activeRadix.description).trim()
-      const combined =
-        titleText && descText
-          ? `${titleText} · ${descText}`
-          : titleText || descText
-      if (combined) {
-        const mappedType: NavbarToastType =
-          activeRadix.variant === 'destructive'
-            ? 'error'
-            : activeRadix.variant === 'success'
-              ? 'success'
-              : 'success'
-        return {
-          key: `radix:${activeRadix.id}:${mappedType}:${combined}`,
-          text: combined,
-          type: mappedType,
-          source: 'radix',
-          rawId: activeRadix.id,
-        }
-      }
-    }
-
-    return null
+    if (hasNewSonner) return latestSonnerPayload
+    if (hasNewRadix) return latestRadixPayload
+    return latestSonnerPayload || latestRadixPayload
   })()
 
   useEffect(() => {
@@ -315,6 +378,26 @@ export function useNavbarToastIsland(
 
     if (latestPayload.key === lastHandledKeyRef.current) {
       return
+    }
+
+    // Jika ada notifikasi baru saat spam, segera hapus seluruh toast lama dari antrean Sonner/Radix
+    // agar notifikasi lama tidak muncul balik setelah notifikasi terbaru selesai
+    if (latestPayload.source === 'sonner') {
+      lastSonnerKeyRef.current = latestPayload.key
+      sonnerToasts.forEach((t) => {
+        if (t.id !== latestPayload.rawId) {
+          try {
+            sonnerToast.dismiss(t.id)
+          } catch {}
+        }
+      })
+    } else {
+      lastRadixKeyRef.current = latestPayload.key
+      sonnerToasts.forEach((t) => {
+        try {
+          sonnerToast.dismiss(t.id)
+        } catch {}
+      })
     }
 
     lastHandledKeyRef.current = latestPayload.key

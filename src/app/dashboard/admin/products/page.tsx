@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { usePageGuard } from '@/hooks/use-page-guard'
 import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 import {
   Search,
   Plus,
@@ -728,11 +729,14 @@ export default function ProductsPage() {
     const productIds = getSelectedProductIds()
     if (productIds.length === 0) return
 
-    if (
-      !confirm(
-        `Apakah Anda yakin ingin menghapus ${productIds.length} produk terpilih secara permanen?`
-      )
-    ) {
+    const confirmed = await confirmDialog({
+      title: `Hapus ${productIds.length} Produk?`,
+      description: 'Produk terpilih akan dihapus permanen dari katalog.',
+      confirmText: 'Ya, Hapus',
+      cancelText: 'Batal',
+      variant: 'danger',
+    })
+    if (!confirmed) {
       return
     }
 

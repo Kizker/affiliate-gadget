@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { usePageGuard } from '@/hooks/use-page-guard'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 import {
   Shield,
   Search,
@@ -95,12 +96,15 @@ export default function TechniciansPage() {
 
   // Delete technician
   const handleDeleteTechnician = async (id: string, name: string) => {
-    if (
-      !confirm(
-        `Apakah Anda yakin ingin menghapus teknisi "${name}"?\n\nData akan PERMANEN dihapus dari database dan tidak dapat dikembalikan!`
-      )
-    )
-      return
+    const confirmed = await confirmDialog({
+      title: `Hapus Teknisi "${name}"?`,
+      description:
+        'Data akan dihapus permanen dari database dan tidak dapat dikembalikan.',
+      confirmText: 'Ya, Hapus',
+      cancelText: 'Batal',
+      variant: 'danger',
+    })
+    if (!confirmed) return
 
     try {
       const res = await fetch(`/api/admin/technicians/${id}`, {

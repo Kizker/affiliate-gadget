@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { usePageGuard } from '@/hooks/use-page-guard'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 import {
   Search,
   Plus,
@@ -301,11 +302,14 @@ export default function AdminEtalasePage() {
     const etalaseIds = Array.from(selectedEtalaseIds)
     if (etalaseIds.length === 0) return
 
-    if (
-      !confirm(
-        `Apakah Anda yakin ingin menghapus ${etalaseIds.length} etalase terpilih secara permanen?`
-      )
-    ) {
+    const confirmed = await confirmDialog({
+      title: `Hapus ${etalaseIds.length} Etalase?`,
+      description: 'Etalase terpilih akan dihapus permanen.',
+      confirmText: 'Ya, Hapus',
+      cancelText: 'Batal',
+      variant: 'danger',
+    })
+    if (!confirmed) {
       return
     }
 

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 import {
   ArrowLeft,
   Star,
@@ -139,11 +140,14 @@ export default function TechnicianDetailPage({
   const handleDelete = async () => {
     if (!technician) return
 
-    if (
-      !confirm(
-        `Are you sure you want to delete technician "${technician.user.name}"? This will set the user as inactive.`
-      )
-    ) {
+    const confirmed = await confirmDialog({
+      title: `Hapus Teknisi "${technician.user.name}"?`,
+      description: 'Akun teknisi ini akan dinonaktifkan.',
+      confirmText: 'Ya, Hapus',
+      cancelText: 'Batal',
+      variant: 'danger',
+    })
+    if (!confirmed) {
       return
     }
 

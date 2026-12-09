@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useSession } from 'next-auth/react'
 import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 import {
   Layers,
   Plus,
@@ -161,7 +162,14 @@ export default function SuperAdminGroupsPage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Apakah Anda yakin ingin menghapus grup ini?')) return
+    const confirmed = await confirmDialog({
+      title: 'Hapus Grup?',
+      description: 'Grup cabang ini akan dihapus dari sistem.',
+      confirmText: 'Ya, Hapus',
+      cancelText: 'Batal',
+      variant: 'danger',
+    })
+    if (!confirmed) return
     try {
       setDeletingId(id)
       const res = await fetch(`/api/admin/groups/${id}`, { method: 'DELETE' })

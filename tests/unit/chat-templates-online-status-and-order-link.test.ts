@@ -41,21 +41,38 @@ describe('Chat Templates, Accurate Online/Offline Status, Simple Header, & Order
     expect(adminChatContent).toContain('Template Chat')
   })
 
-  it('2. Image 2 - Online/Offline Status Akurat: Menjadi abu-abu jika tidak aktif dan hijau hanya jika aktif', () => {
-    const pageContent = fs.readFileSync(customerChatPagePath, 'utf8')
-    // Memeriksa waktu pesan terakhir < 10 menit
-    expect(pageContent).toContain('10 * 60 * 1000')
+  it('2. Image 2 - Online/Idle/Offline Status Dot 3-Level di Kanan Atas Avatar (tanpa pill teks Online/Offline)', () => {
+    const statusContent = fs.readFileSync(
+      path.resolve('src/lib/chat-status.ts'),
+      'utf8'
+    )
+    expect(statusContent).toContain('10 * 60 * 1000')
+    expect(statusContent).toContain('60 * 60 * 1000')
+
+    const emptyAndDotContent = fs.readFileSync(
+      path.resolve('src/components/chat/brand-chat-empty-state.tsx'),
+      'utf8'
+    )
+    expect(emptyAndDotContent).toContain('-right-0.5 -top-0.5')
+    expect(emptyAndDotContent).toContain('bg-emerald-500')
+    expect(emptyAndDotContent).toContain('bg-amber-400')
+    expect(emptyAndDotContent).toContain('bg-slate-400')
 
     const cardContent = fs.readFileSync(chatRoomCardPath, 'utf8')
-    expect(cardContent).toContain('10 * 60 * 1000')
-    expect(cardContent).toContain(
-      "roomIsOnline ? 'bg-emerald-500' : 'bg-slate-300"
-    )
+    expect(cardContent).toContain('getChatPresenceStatus')
+    expect(cardContent).toContain('<ChatPresenceDot')
 
     const headerContent = fs.readFileSync(chatHeaderPath, 'utf8')
-    expect(headerContent).toContain('Offline')
-    expect(headerContent).toContain('bg-slate-100')
-    expect(headerContent).toContain('bg-slate-400')
+    expect(headerContent).toContain('<ChatPresenceDot')
+    expect(headerContent).not.toContain('>Online<')
+    expect(headerContent).not.toContain('>Offline<')
+
+    const msgListContent = fs.readFileSync(
+      path.resolve('src/components/customer/chat/chat-message-list.tsx'),
+      'utf8'
+    )
+    expect(msgListContent).toContain('<BrandChatEmptyState />')
+    expect(msgListContent).not.toContain('Mulai Percakapan Langsung')
   })
 
   it('3. Image 3 - Header Chat Purna Jual: Langsung menampilkan nama penanggung jawab tanpa deskripsi bertele-tele', () => {

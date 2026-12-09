@@ -10,16 +10,22 @@ import { MobileBottomNav } from '@/components/layouts/mobile-bottom-nav'
 import { CustomerWishlistView } from '@/components/customer/customer-wishlist-view'
 import { MobileToastIslandCapsule } from '@/components/ui/mobile-toast-island-capsule'
 import { useWishlistSafe } from '@/lib/store/wishlist-store'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 import { toast } from 'sonner'
 
 export default function WishlistClient() {
   const router = useRouter()
   const { totalCount, clearWishlist } = useWishlistSafe()
 
-  const handleClearAll = () => {
-    if (
-      confirm('Apakah Anda yakin ingin menghapus semua item dari Wishlist?')
-    ) {
+  const handleClearAll = async () => {
+    const confirmed = await confirmDialog({
+      title: 'Kosongkan Wishlist?',
+      description: 'Semua gadget yang tersimpan di wishlist akan dihapus.',
+      confirmText: 'Kosongkan',
+      cancelText: 'Batal',
+      variant: 'danger',
+    })
+    if (confirmed) {
       clearWishlist()
       toast.success('Semua item Wishlist berhasil dikosongkan')
     }

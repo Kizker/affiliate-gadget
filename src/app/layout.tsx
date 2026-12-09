@@ -3,6 +3,7 @@ import { Poppins } from 'next/font/google'
 import '@/styles/globals.css'
 import { Toaster } from '@/components/ui/toaster'
 import { BrandSonnerToaster } from '@/components/ui/brand-sonner-toaster'
+import { BrandConfirmDialogHost } from '@/components/ui/brand-confirm-dialog'
 import { SessionProvider } from '@/components/providers/session-provider'
 import { IosScrollGuard } from '@/components/shared/ios-scroll-guard'
 import { RouteTransitionLoader } from '@/components/shared/route-transition-loader'
@@ -126,6 +127,7 @@ export default function RootLayout({
           visibleToasts={1}
           expand={false}
         />
+        <BrandConfirmDialogHost />
       </body>
     </html>
   )

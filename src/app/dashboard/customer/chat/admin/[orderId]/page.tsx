@@ -19,6 +19,7 @@ import {
 import { toast } from 'sonner'
 import { validateAndCompressImage } from '@/lib/media-upload-client'
 import { playChatNotificationSound } from '@/lib/chat-notification-sound'
+import { BrandChatEmptyState } from '@/components/chat/brand-chat-empty-state'
 
 interface Message {
   id: string
@@ -302,17 +303,7 @@ export default function CustomerAdminChatPage({
         {/* Messages Area */}
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 md:h-[500px] md:flex-none">
           {messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
-                <MessageCircle className="h-8 w-8 text-green-600" />
-              </div>
-              <h3 className="mt-4 font-semibold text-gray-900">
-                Mulai percakapan
-              </h3>
-              <p className="mt-1 max-w-xs text-sm text-gray-500">
-                Tanyakan seputar pesanan Anda kepada admin kami
-              </p>
-            </div>
+            <BrandChatEmptyState />
           ) : (
             messages.map((msg) => {
               const isMe = msg.sender.id === session?.user?.id

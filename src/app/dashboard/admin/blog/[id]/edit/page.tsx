@@ -8,6 +8,7 @@ import dynamic from 'next/dynamic'
 import TemplateSelector from '@/components/blog/template-selector'
 import type { BlogTemplate } from '@/lib/blog-templates'
 import { CustomSelect } from '@/components/ui/custom-select'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 import { usePageGuard } from '@/hooks/use-page-guard'
 
 const TinyMCEEditor = dynamic(
@@ -78,8 +79,15 @@ export default function EditBlogPage({
     }
   }
 
-  const handleTemplateSelect = (template: BlogTemplate) => {
-    if (confirm('This will replace your current content. Continue?')) {
+  const handleTemplateSelect = async (template: BlogTemplate) => {
+    const confirmed = await confirmDialog({
+      title: 'Ganti Konten Artikel?',
+      description: 'Template akan menggantikan isi konten Anda saat ini.',
+      confirmText: 'Lanjutkan',
+      cancelText: 'Batal',
+      variant: 'warning',
+    })
+    if (confirmed) {
       setFormData({
         ...formData,
         content: template.content,

@@ -1,7 +1,15 @@
 'use client'
 
-import React from 'react'
-import { Toaster as SonnerToaster, type ToasterProps } from 'sonner'
+import React, { useEffect, useRef } from 'react'
+import { usePathname } from 'next/navigation'
+import {
+  Toaster as SonnerToaster,
+  toast as sonnerToast,
+  useSonner,
+  type ToasterProps,
+} from 'sonner'
+import { useToast } from '@/hooks/use-toast'
+import { markToastsDismissedOnRouteChange } from '@/hooks/use-navbar-toast-island'
 import {
   BrandToastSuccessIcon,
   BrandToastErrorIcon,
@@ -24,6 +32,32 @@ export function BrandSonnerToaster({
   expand = false,
   ...props
 }: ToasterProps) {
+  const pathname = usePathname()
+  const prevPathnameRef = useRef<string | null>(pathname)
+  const { toasts: sonnerToasts } = useSonner()
+  const { toasts: radixToasts, dismiss: dismissRadix } = useToast()
+
+  // Tandai toast lama secara sinkron sebelum efek render halaman baru agar 0ms flash
+  if (prevPathnameRef.current !== pathname) {
+    markToastsDismissedOnRouteChange(
+      sonnerToasts.map((t) => t.id),
+      radixToasts.map((t) => String(t.id))
+    )
+  }
+
+  // Otomatis bersihkan semua toast aktif (Sonner & Radix) setiap kali berpindah halaman
+  useEffect(() => {
+    if (prevPathnameRef.current !== pathname) {
+      prevPathnameRef.current = pathname
+      try {
+        sonnerToast.dismiss()
+      } catch {}
+      try {
+        dismissRadix()
+      } catch {}
+    }
+  }, [pathname, dismissRadix])
+
   return (
     <>
       <GlobalMobileCameraToastFallback />

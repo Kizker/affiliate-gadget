@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useToast } from '@/hooks/use-toast'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 import Link from 'next/link'
 import {
   ArrowLeft,
@@ -167,7 +168,14 @@ export default function ServicesPage() {
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation() // Prevent card click
-    if (!confirm('Apakah Anda yakin ingin menghapus layanan ini?')) return
+    const confirmed = await confirmDialog({
+      title: 'Hapus Layanan?',
+      description: 'Layanan ini akan dihapus dari daftar servis Anda.',
+      confirmText: 'Ya, Hapus',
+      cancelText: 'Batal',
+      variant: 'danger',
+    })
+    if (!confirmed) return
 
     try {
       const res = await fetch(`/api/technicians/me/services/${id}`, {
