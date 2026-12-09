@@ -23,7 +23,7 @@ export function ChatOrderContextBar({
 }: ChatOrderContextBarProps) {
   return (
     <div
-      className={`flex shrink-0 items-center justify-between gap-3 border-t px-4 py-2.5 ${
+      className={`flex shrink-0 items-center justify-between gap-2.5 border-t px-3.5 py-2 ${
         activeOrderContext.returnRequest
           ? 'border-purple-200/80 bg-gradient-to-r from-purple-50/90 via-orange-50/40 to-white dark:border-purple-900/40 dark:from-purple-950/40 dark:via-slate-900 dark:to-slate-900'
           : 'border-blue-100 bg-blue-50/80 dark:border-blue-900/40 dark:bg-blue-950/30'
@@ -120,7 +120,7 @@ export function ChatOrderContextBar({
               </p>
             )}
             {activeOrderContext.total ? (
-              <p className="font-mono text-[11px] font-bold text-orange-600 dark:text-orange-400">
+              <p className="whitespace-nowrap font-mono text-[11px] font-bold text-orange-600 dark:text-orange-400">
                 Rp {activeOrderContext.total.toLocaleString('id-ID')}
               </p>
             ) : null}
@@ -304,8 +304,8 @@ export function ChatProductContextBar({
   onDismiss,
 }: ChatProductContextBarProps) {
   return (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-t border-orange-100 bg-orange-50/80 px-4 py-2.5 dark:border-orange-900/40 dark:bg-orange-950/30">
-      <div className="flex min-w-0 items-center gap-2.5">
+    <div className="flex shrink-0 items-center justify-between gap-2.5 border-t border-orange-100 bg-orange-50/80 px-3.5 py-2 dark:border-orange-900/40 dark:bg-orange-950/30">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
         {activeProductContext.productImage ? (
           <img
             src={activeProductContext.productImage}
@@ -321,27 +321,25 @@ export function ChatProductContextBar({
             <Package className="h-5 w-5 text-orange-600" />
           </div>
         )}
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="text-[10px] font-black uppercase text-orange-600 dark:text-orange-400">
+            <span className="shrink-0 text-[10px] font-black uppercase text-orange-600 dark:text-orange-400">
               Membahas:
             </span>
-            <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
+            <span className="truncate text-xs font-bold leading-tight text-slate-900 dark:text-white">
               {activeProductContext.productName}
             </span>
           </div>
-          <div className="flex items-center gap-2 text-[11px]">
-            {activeProductContext.variantName && (
-              <span className="truncate text-slate-500 dark:text-slate-400">
-                Varian: {activeProductContext.variantName}
-              </span>
-            )}
-            {activeProductContext.productPrice !== undefined && (
-              <span className="font-mono font-bold text-orange-600 dark:text-orange-400">
-                Rp {activeProductContext.productPrice.toLocaleString('id-ID')}
-              </span>
-            )}
-          </div>
+          {activeProductContext.variantName && (
+            <p className="truncate text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+              Varian: {activeProductContext.variantName}
+            </p>
+          )}
+          {activeProductContext.productPrice !== undefined && (
+            <p className="whitespace-nowrap font-mono text-[11px] font-bold leading-snug text-orange-600 dark:text-orange-400">
+              Rp {activeProductContext.productPrice.toLocaleString('id-ID')}
+            </p>
+          )}
         </div>
       </div>
 

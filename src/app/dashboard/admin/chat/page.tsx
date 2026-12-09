@@ -2821,68 +2821,70 @@ function AdminChatContent() {
                 </div>
               </div>
 
-              {/* Dynamic Pinned Order Context Banner (Changes on Scroll like WhatsApp Pinned) */}
-              {activePinnedOrder && (
-                <div
-                  onClick={() =>
-                    handleScrollToContextMessage(activePinnedOrder.messageId)
-                  }
-                  className="flex shrink-0 cursor-pointer items-center justify-between border-b border-blue-100/80 bg-blue-50/70 px-4 py-2 text-xs transition-all hover:bg-blue-100/60 dark:border-blue-900/40 dark:bg-blue-950/40"
-                  title="Klik untuk melompat ke kartu pesanan ini di chat"
-                >
-                  <div className="flex min-w-0 items-center gap-2 truncate">
-                    {activePinnedOrder.isReturn ? (
-                      <RotateCcw className="h-3.5 w-3.5 shrink-0 text-purple-600 dark:text-purple-400" />
-                    ) : (
-                      <Package className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
-                    )}
-                    <span className="truncate font-mono font-bold text-blue-950 dark:text-blue-200">
-                      Order #{activePinnedOrder.orderNumber}
-                    </span>
-                    {(activePinnedOrder.total ?? 0) > 0 && (
-                      <>
-                        <span className="hidden text-slate-400 sm:inline">
-                          •
-                        </span>
-                        <span className="hidden font-medium text-slate-600 dark:text-slate-300 sm:inline">
-                          Rp {activePinnedOrder.total!.toLocaleString('id-ID')}
-                        </span>
-                      </>
-                    )}
-                    {activePinnedOrder.isReturn ? (
-                      <span className="py-0.2 rounded bg-purple-100 px-1.5 text-[9.5px] font-bold text-purple-800 dark:bg-purple-900/60 dark:text-purple-300">
-                        Retur:{' '}
-                        {activePinnedOrder.returnStatus === 'APPROVED'
-                          ? 'Disetujui'
-                          : activePinnedOrder.returnStatus === 'REJECTED'
-                            ? 'Ditolak'
-                            : 'Verifikasi'}
+              {/* Dynamic Pinned Order Context Banner (auto-hide saat keyboard mobile terbuka agar ruang chat lega) */}
+              {activePinnedOrder &&
+                !(isMobileChatViewport && isKeyboardOpen) && (
+                  <div
+                    onClick={() =>
+                      handleScrollToContextMessage(activePinnedOrder.messageId)
+                    }
+                    className="flex shrink-0 cursor-pointer items-center justify-between border-b border-blue-100/80 bg-blue-50/70 px-4 py-2 text-xs transition-all hover:bg-blue-100/60 dark:border-blue-900/40 dark:bg-blue-950/40"
+                    title="Klik untuk melompat ke kartu pesanan ini di chat"
+                  >
+                    <div className="flex min-w-0 items-center gap-2 truncate">
+                      {activePinnedOrder.isReturn ? (
+                        <RotateCcw className="h-3.5 w-3.5 shrink-0 text-purple-600 dark:text-purple-400" />
+                      ) : (
+                        <Package className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
+                      )}
+                      <span className="truncate font-mono font-bold text-blue-950 dark:text-blue-200">
+                        Order #{activePinnedOrder.orderNumber}
                       </span>
-                    ) : statusConfig[activePinnedOrder.status || ''] ? (
-                      <span className="py-0.2 rounded bg-blue-100/80 px-1.5 text-[9.5px] font-bold text-blue-800 dark:bg-blue-900/60 dark:text-blue-300">
-                        {statusConfig[activePinnedOrder.status!].label}
-                      </span>
-                    ) : null}
-                  </div>
+                      {(activePinnedOrder.total ?? 0) > 0 && (
+                        <>
+                          <span className="hidden text-slate-400 sm:inline">
+                            •
+                          </span>
+                          <span className="hidden font-medium text-slate-600 dark:text-slate-300 sm:inline">
+                            Rp{' '}
+                            {activePinnedOrder.total!.toLocaleString('id-ID')}
+                          </span>
+                        </>
+                      )}
+                      {activePinnedOrder.isReturn ? (
+                        <span className="py-0.2 rounded bg-purple-100 px-1.5 text-[9.5px] font-bold text-purple-800 dark:bg-purple-900/60 dark:text-purple-300">
+                          Retur:{' '}
+                          {activePinnedOrder.returnStatus === 'APPROVED'
+                            ? 'Disetujui'
+                            : activePinnedOrder.returnStatus === 'REJECTED'
+                              ? 'Ditolak'
+                              : 'Verifikasi'}
+                        </span>
+                      ) : statusConfig[activePinnedOrder.status || ''] ? (
+                        <span className="py-0.2 rounded bg-blue-100/80 px-1.5 text-[9.5px] font-bold text-blue-800 dark:bg-blue-900/60 dark:text-blue-300">
+                          {statusConfig[activePinnedOrder.status!].label}
+                        </span>
+                      ) : null}
+                    </div>
 
-                  <div className="flex shrink-0 items-center gap-2.5">
-                    <span className="hidden items-center gap-1 text-[10.5px] font-semibold text-blue-600/80 dark:text-blue-400/80 md:inline-flex">
-                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" />
-                      Konteks Pinned
-                    </span>
-                    <a
-                      href={`/dashboard/admin/orders?search=${activePinnedOrder.orderNumber}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-blue-600 transition hover:text-blue-700 hover:underline dark:text-blue-400"
-                    >
-                      <span>Lihat Rincian</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
+                    <div className="flex shrink-0 items-center gap-2.5">
+                      <span className="hidden items-center gap-1 text-[10.5px] font-semibold text-blue-600/80 dark:text-blue-400/80 md:inline-flex">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" />
+                        Konteks Pinned
+                      </span>
+                      <a
+                        href={`/dashboard/admin/orders?search=${activePinnedOrder.orderNumber}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-blue-600 transition hover:text-blue-700 hover:underline dark:text-blue-400"
+                      >
+                        <span>Lihat Rincian</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
               {/* Chat Canvas (Messages Bubble Area) */}
               <div
@@ -3215,18 +3217,17 @@ function AdminChatContent() {
                             </span>
                           ) : null}
                         </div>
-                        <div className="flex items-center gap-2 text-[11px]">
+                        <div className="mt-0.5 flex flex-col text-[11px] leading-snug">
                           <span className="truncate text-slate-600 dark:text-slate-300">
                             {activeOrderContext.productName}
                           </span>
                           {activeOrderContext.returnRequest?.reason ? (
                             <span className="truncate font-semibold text-purple-700 dark:text-purple-300">
-                              • Kendala:{' '}
-                              {activeOrderContext.returnRequest.reason}
+                              Kendala: {activeOrderContext.returnRequest.reason}
                             </span>
                           ) : activeOrderContext.total > 0 ? (
-                            <span className="font-mono font-bold text-slate-900 dark:text-white">
-                              • Rp{' '}
+                            <span className="whitespace-nowrap font-mono font-bold text-slate-900 dark:text-white">
+                              Rp{' '}
                               {activeOrderContext.total.toLocaleString('id-ID')}
                             </span>
                           ) : null}
@@ -3274,41 +3275,43 @@ function AdminChatContent() {
                   </div>
                 )}
 
-                {/* Action Shortcuts (khusus chat yang bisa dibalas, sembunyikan di Bantuan Superadmin & Mode Pantau) */}
-                {!isSelectedStoreHelpChat && canReply && (
-                  <div className="no-scrollbar flex w-full items-center gap-2 overflow-x-auto pb-0.5">
-                    {userRole !== 'MITRA' && (
-                      <>
-                        <button
-                          onClick={openCatalogModal}
-                          type="button"
-                          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                        >
-                          <Package className="h-3 w-3 text-orange-500" />
-                          <span>Rekomendasikan Gadget</span>
-                        </button>
+                {/* Action Shortcuts (auto-hide saat keyboard mobile terbuka agar ruang chat lega) */}
+                {!isSelectedStoreHelpChat &&
+                  canReply &&
+                  !(isMobileChatViewport && isKeyboardOpen) && (
+                    <div className="no-scrollbar flex w-full items-center gap-2 overflow-x-auto pb-0.5">
+                      {userRole !== 'MITRA' && (
+                        <>
+                          <button
+                            onClick={openCatalogModal}
+                            type="button"
+                            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                          >
+                            <Package className="h-3 w-3 text-orange-500" />
+                            <span>Rekomendasikan Gadget</span>
+                          </button>
 
-                        <button
-                          onClick={openOrderModal}
-                          type="button"
-                          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                        >
-                          <ShoppingBag className="h-3 w-3 text-blue-500" />
-                          <span>Bagikan Order</span>
-                        </button>
-                      </>
-                    )}
+                          <button
+                            onClick={openOrderModal}
+                            type="button"
+                            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                          >
+                            <ShoppingBag className="h-3 w-3 text-blue-500" />
+                            <span>Bagikan Order</span>
+                          </button>
+                        </>
+                      )}
 
-                    <button
-                      onClick={() => setShowTemplateModal(true)}
-                      type="button"
-                      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                    >
-                      <Zap className="h-3 w-3 text-amber-500" />
-                      <span>Template Chat</span>
-                    </button>
-                  </div>
-                )}
+                      <button
+                        onClick={() => setShowTemplateModal(true)}
+                        type="button"
+                        className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      >
+                        <Zap className="h-3 w-3 text-amber-500" />
+                        <span>Template Chat</span>
+                      </button>
+                    </div>
+                  )}
 
                 {/* Input & Send Button or Mode Pantau Banner */}
                 {!canReply ? (

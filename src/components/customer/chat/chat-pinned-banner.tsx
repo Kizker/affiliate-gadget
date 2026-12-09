@@ -34,7 +34,7 @@ export function ChatPinnedBanner({
         {(activePinnedOrder.total ?? 0) > 0 && (
           <>
             <span className="hidden text-slate-400 sm:inline">•</span>
-            <span className="hidden font-medium text-slate-600 dark:text-slate-300 sm:inline">
+            <span className="hidden shrink-0 whitespace-nowrap font-medium text-slate-600 dark:text-slate-300 sm:inline">
               Rp {activePinnedOrder.total!.toLocaleString('id-ID')}
             </span>
           </>

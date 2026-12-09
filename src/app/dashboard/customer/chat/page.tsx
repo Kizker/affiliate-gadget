@@ -1894,11 +1894,13 @@ function CustomerChatContent() {
                     selectedRoom={selectedRoom}
                   />
 
-                  {/* Dynamic Pinned Order Context Banner */}
-                  <ChatPinnedBanner
-                    activePinnedOrder={activePinnedOrder}
-                    onScrollToContextMessage={handleScrollToContextMessage}
-                  />
+                  {/* Dynamic Pinned Order Context Banner (auto-hide saat keyboard mobile terbuka agar ruang chat lega) */}
+                  {!(isMobileViewport && isKeyboardOpen) && (
+                    <ChatPinnedBanner
+                      activePinnedOrder={activePinnedOrder}
+                      onScrollToContextMessage={handleScrollToContextMessage}
+                    />
+                  )}
 
                   {/* Messages Bubble Canvas */}
                   <ChatMessageList

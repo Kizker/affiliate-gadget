@@ -4,7 +4,6 @@ import React from 'react'
 import Link from 'next/link'
 import {
   Store,
-  Sparkles,
   ShieldCheck,
   Building2,
   Phone,
@@ -173,8 +172,7 @@ export function StoreTable({
                           {storeName}
                         </p>
                         {isApplicant && (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-amber-200/80 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300">
-                            <Sparkles className="h-2.5 w-2.5" />
+                          <span className="inline-flex shrink-0 items-center rounded-md border border-amber-200/80 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300">
                             Baru
                           </span>
                         )}

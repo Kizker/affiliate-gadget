@@ -36,10 +36,11 @@ describe('OpenWA Self-Healing Auto-Reconnect & Anti-Spam Protection', () => {
     expect(content).toContain('AbortController')
   })
 
-  it('3. admin whatsapp page shows anti-spam & auto-reconnect protection metrics and recovery button', () => {
+  it('3. admin whatsapp page keeps UI clean (no verbose info box) while retaining recovery button', () => {
     const content = fs.readFileSync(adminPagePath, 'utf-8')
-    expect(content).toContain('Mode Khusus OTP &amp; Proteksi Anti-Spam Aktif')
-    expect(content).toContain('queueMetrics')
+    expect(content).not.toContain(
+      'Mode Khusus OTP &amp; Proteksi Anti-Spam Aktif'
+    )
     expect(content).toContain('Muat Ulang Sesi Sekarang')
   })
 

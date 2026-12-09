@@ -10,7 +10,6 @@ import {
   RefreshCw,
   Send,
   Smartphone,
-  ShieldCheck,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePageGuard } from '@/hooks/use-page-guard'
@@ -424,50 +423,6 @@ export default function WhatsAppGatewayPage() {
               )}
             </button>
           </form>
-
-          {/* Proteksi Anti-Spam & Auto-Heal Status */}
-          <div className="mt-5 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 text-xs text-emerald-950 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300">
-            <div className="flex items-center gap-1.5 font-bold">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Mode Khusus OTP &amp; Proteksi Anti-Spam Aktif</span>
-            </div>
-            <p className="mt-1 text-[11px] text-emerald-800 dark:text-emerald-400">
-              WhatsApp dikhususkan murni untuk OTP (notifikasi pesanan &amp;
-              keamanan dialihkan ke Email), dengan antrean ber-jeda acak 1.8–3.5
-              dtk, batas burst per nomor, variasi teks natural, dan
-              auto-reconnect otomatis.
-            </p>
-            {data?.queueMetrics && (
-              <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-emerald-200/70 pt-2 text-[10.5px] dark:border-emerald-900/50">
-                <div>
-                  <span className="block text-emerald-700/80 dark:text-emerald-400/80">
-                    OTP (1 Jam)
-                  </span>
-                  <strong className="font-mono text-xs text-emerald-950 dark:text-emerald-200">
-                    {data.queueMetrics.sentOtpLastHour} terkirim
-                  </strong>
-                </div>
-                <div>
-                  <span className="block text-emerald-700/80 dark:text-emerald-400/80">
-                    Mode Order WA
-                  </span>
-                  <strong className="font-mono text-xs text-emerald-950 dark:text-emerald-200">
-                    {data.queueMetrics.maxTransactionalPerHour === 0
-                      ? 'Email Only'
-                      : `${data.queueMetrics.sentTransactionalLastHour}/${data.queueMetrics.maxTransactionalPerHour}`}
-                  </strong>
-                </div>
-                <div>
-                  <span className="block text-emerald-700/80 dark:text-emerald-400/80">
-                    Auto-Heal
-                  </span>
-                  <strong className="font-mono text-xs text-emerald-950 dark:text-emerald-200">
-                    {data.queueMetrics.autoReconnectCount}x
-                  </strong>
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </div>
