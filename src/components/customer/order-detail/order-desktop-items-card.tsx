@@ -35,6 +35,8 @@ interface OrderDesktopItemsCardProps {
   onOpenReturnForItem?: (item: OrderDetailItem) => void
   onOpenRatingForItem?: (item: OrderDetailItem) => void
   onOpenResiModal?: (waybill: string, courier: string) => void
+  onViewReturnThermalLabel?: (awb?: string) => void
+  viewingLabel?: boolean
 }
 
 export function OrderDesktopItemsCard({
@@ -46,6 +48,8 @@ export function OrderDesktopItemsCard({
   onOpenReturnForItem,
   onOpenRatingForItem,
   onOpenResiModal,
+  onViewReturnThermalLabel,
+  viewingLabel,
 }: OrderDesktopItemsCardProps) {
   const [openTrackingItemId, setOpenTrackingItemId] = useState<string | null>(
     null
@@ -378,6 +382,8 @@ export function OrderDesktopItemsCard({
                       order={order}
                       storeName={order.store?.name}
                       onOpenResiModal={onOpenResiModal}
+                      onViewThermalLabel={onViewReturnThermalLabel}
+                      viewingThermalLabel={viewingLabel}
                       hideTrigger
                       isOpen={true}
                     />

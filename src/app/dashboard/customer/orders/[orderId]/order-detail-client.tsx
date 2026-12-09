@@ -103,9 +103,54 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
     }
   }
 
-  const handleViewReturnThermalLabel = async () => {
-    const awb = latestReturnRequest?.returnTrackingNumber
+  const handleViewReturnThermalLabel = async (customAwb?: string) => {
+    const matchedRet = customAwb
+      ? order.returnRequests?.find((r) => r.returnTrackingNumber === customAwb)
+      : latestReturnRequest
+    const awb = customAwb || matchedRet?.returnTrackingNumber
     if (!awb) return
+    const buildUnmaskedReturnLabel = (baseData?: any) => ({
+      ...(baseData || {}),
+      trackingNumber: awb,
+      orderNumber: `RET-${order.orderNumber}`,
+      courierCode: baseData?.courierCode || matchedRet?.returnCourier || 'JNE',
+      courierService: baseData?.courierService || 'REG',
+      shippingCost: baseData?.shippingCost ?? 0,
+      insuranceFee: baseData?.insuranceFee ?? 0,
+      hasInsurance: true,
+      weightGram: baseData?.weightGram || 500,
+      originStore: {
+        ...(baseData?.originStore || {}),
+        name: baseData?.originStore?.name || 'Pembeli (Pengirim Retur)',
+        companyName: 'Pengirim Retur (Customer)',
+        address: baseData?.originStore?.address || 'Alamat Pembeli',
+        city: baseData?.originStore?.city || '',
+        phone: baseData?.originStore?.phone || '-',
+      },
+      destinationCustomer: {
+        ...(baseData?.destinationCustomer || {}),
+        name:
+          order.store?.name ||
+          baseData?.destinationCustomer?.name ||
+          'Toko Cabang Tujuan Retur',
+        address:
+          order.store?.address ||
+          baseData?.destinationCustomer?.address ||
+          'Alamat Toko Cabang',
+        city: order.store?.city || baseData?.destinationCustomer?.city || '',
+        province: baseData?.destinationCustomer?.province || '',
+        phone:
+          order.store?.phone || baseData?.destinationCustomer?.phone || '-',
+      },
+      items:
+        baseData?.items ||
+        order.items.map((it) => ({
+          name: it.product?.name || it.variantName || 'Unit Gadget Retur',
+          quantity: it.quantity || 1,
+          price: it.price || 0,
+        })),
+    })
+
     try {
       setViewingLabel(true)
       const res = await fetch(
@@ -114,13 +159,13 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
       if (res.ok) {
         const json = await res.json()
         if (json.data) {
-          setActiveThermalLabel(json.data)
+          setActiveThermalLabel(buildUnmaskedReturnLabel(json.data))
           return
         }
       }
-      toast.info('Menyiapkan label pengiriman retur...')
+      setActiveThermalLabel(buildUnmaskedReturnLabel())
     } catch {
-      toast.error('Gagal memuat label pengiriman retur')
+      setActiveThermalLabel(buildUnmaskedReturnLabel())
     } finally {
       setViewingLabel(false)
     }
@@ -529,10 +574,15 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
     latestReturnRequest.status === 'REJECTED'
   )
 
+  // Pada pesanan multi-item/multi-varian, klaim retur/refund aktif pada 1 varian TIDAK BOLEH menghilangkan
+  // opsi retur/refund untuk varian lainnya (setiap varian dievaluasi secara independen).
+  const isMultiItemOrder =
+    (order.items && order.items.length > 1) || displayItems.length > 1
+
   const canRequestReturnOrComplaint =
     isReceived &&
     !isCompleted &&
-    !hasActiveClaim &&
+    (isMultiItemOrder || !hasActiveClaim) &&
     !isWarrantyOver &&
     hasReturnableItems &&
     !isWholeOrderReturnRejected
@@ -763,6 +813,8 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
                     handleOpenRating(item)
                   }}
                   onOpenResiModal={handleOpenResiModal}
+                  onViewReturnThermalLabel={handleViewReturnThermalLabel}
+                  viewingLabel={viewingLabel}
                 />
                 <OrderDesktopShippingCard
                   order={order}

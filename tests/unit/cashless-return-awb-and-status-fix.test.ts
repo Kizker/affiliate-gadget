@@ -75,11 +75,17 @@ describe('Arsitektur Retur Terpadu: Eliminasi Glitch Menunggu Pembayaran & Otoma
     expect(mobileCode).toContain('Tunjukkan no. resi ini ke gerai')
   })
 
-  it('6. Meja Kerja After Sales: Menampilkan tombol "Setujui Kirim Balik (Terbitkan AWB)" saat PENDING, dan tracking saat paket bergerak', () => {
+  it('6. Meja Kerja After Sales: Menampilkan tombol "Setujui Kirim Balik (Terbitkan AWB)" saat PENDING, dan InlinePackageTimeline saat paket bergerak', () => {
     const afterSalesCode = fs.readFileSync(afterSalesPagePath, 'utf8')
     expect(afterSalesCode).toContain('Setujui Kirim Balik (Terbitkan AWB)')
     expect(afterSalesCode).toContain('Tolak Pengajuan')
-    expect(afterSalesCode).toContain('Lacak Resi ({item.returnTrackingNumber})')
+    expect(afterSalesCode).toContain('<InlinePackageTimeline')
+    expect(afterSalesCode).not.toContain(
+      'Unit Retur Sedang Dikirim Balik oleh Pembeli'
+    )
+    expect(afterSalesCode).not.toContain(
+      'Lacak Resi ({item.returnTrackingNumber})'
+    )
     expect(afterSalesCode).toContain('Barang Diterima &amp; Mulai QC')
   })
 })

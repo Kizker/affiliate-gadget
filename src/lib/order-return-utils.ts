@@ -429,6 +429,7 @@ export function getRemainingReturnableQuantityForItem(
     customerConfirmedAt?: Date | string | null
     completedAt?: Date | string | null
     status?: string
+    items?: MatchableOrderItem[] | null
   }
 ): number {
   const totalQty = item.quantity || 1
@@ -436,24 +437,16 @@ export function getRemainingReturnableQuantityForItem(
     return totalQty
   }
 
+  const totalOrderItemsCount =
+    order?.items && order.items.length > 0 ? order.items.length : 1
+
   // Cari seluruh pengajuan retur yang menargetkan item ini
   const matchingReturns = returnRequests.filter((r) =>
-    doesReturnMatchOrderItem(r, item)
+    doesReturnMatchOrderItem(r, item, totalOrderItemsCount)
   )
 
   if (matchingReturns.length === 0) {
     return totalQty
-  }
-
-  // Jika produk ini sudah memiliki pengajuan refund yang disetujui / selesai atau sedang diproses,
-  // maka barang tersebut tidak bisa diajukan pengembalian lagi!
-  const hasRefundOnThisItem = matchingReturns.some(
-    (r) =>
-      r.type === 'REFUND' &&
-      ['COMPLETED', 'APPROVED', 'IN_REVIEW', 'PENDING'].includes(r.status)
-  )
-  if (hasRefundOnThisItem) {
-    return 0
   }
 
   let nonReturnableQty = 0
@@ -480,7 +473,7 @@ export function getRemainingReturnableQuantityForItem(
     // 3. COMPLETED
     if (ret.status === 'COMPLETED') {
       if (ret.type === 'REFUND') {
-        // Refund selesai: dana sudah cair, tidak dapat diretur lagi
+        // Refund selesai: dana sudah cair, unit tersebut tidak dapat diretur lagi
         nonReturnableQty += qtyInRet
       } else if (ret.type === 'REPLACEMENT') {
         // Tukar unit selesai: Hanya dapat diretur lagi jika unit pengganti telah diterima pembeli dan belum diselesaikan
@@ -511,21 +504,14 @@ export function isOrderItemReturnEligible(
   if (order.status === 'COMPLETED' && order.completedAt) return false
   if (isWarrantyExpired(order)) return false
 
-  // Jika item ini sudah pernah terefund atau sedang diproses refund, tidak bisa diajukan pengembalian lagi
-  const matchingReturns = order.returnRequests?.filter((r) =>
-    doesReturnMatchOrderItem(r, item, totalOrderItemsCount)
-  )
-  const isRefundedOrInRefund = matchingReturns?.some(
-    (r) =>
-      r.type === 'REFUND' &&
-      ['COMPLETED', 'APPROVED', 'IN_REVIEW', 'PENDING'].includes(r.status)
-  )
-  if (isRefundedOrInRefund) return false
-
   const remainingQty = getRemainingReturnableQuantityForItem(
     item,
     order.returnRequests,
-    order
+    {
+      ...order,
+      items:
+        order.items || Array.from({ length: totalOrderItemsCount }, () => item),
+    }
   )
   return remainingQty > 0
 }

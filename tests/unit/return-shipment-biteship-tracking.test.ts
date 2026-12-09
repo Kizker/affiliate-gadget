@@ -68,18 +68,18 @@ describe('Pelacakan Biteship Real-Time Pengiriman Balik Retur (Customer, After S
     expect(code).toContain('onOpenResiModal')
   })
 
-  it('5. Meja Kerja After Sales: Mengintegrasikan CheckResiModal dan tombol "Lacak Biteship" pada resi pembeli', () => {
+  it('5. Meja Kerja After Sales: Menampilkan langsung InlinePackageTimeline (Riwayat Perjalanan Paket) tanpa banner/tombol lacak berlebihan', () => {
     const code = fs
       .readFileSync(afterSalesPagePath, 'utf8')
       .replace(/\r\n/g, '\n')
 
     expect(code).toContain(
-      "import { CheckResiModal } from '@/components/shipping/check-resi-modal'"
+      "import { InlinePackageTimeline } from '@/components/shipping/inline-package-timeline'"
     )
     expect(code).toContain('item.returnTrackingNumber')
-    expect(code).toContain('Lacak Biteship')
-    expect(code).toContain('CheckResiModal')
-    expect(code).toContain('initialQuery={activeTrackingQuery}')
+    expect(code).toContain('<InlinePackageTimeline')
+    expect(code).not.toContain('Unit Retur Sedang Dikirim Balik oleh Pembeli')
+    expect(code).not.toContain('Lacak Biteship')
   })
 
   it('6. Meja Kerja Superadmin: Menampilkan banner resi kirim balik dan tombol "Lacak Biteship" terintegrasi', () => {

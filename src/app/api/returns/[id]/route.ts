@@ -1980,16 +1980,24 @@ export async function PUT(
           updateData.resolvedAt = new Date()
         }
 
-        // If completed as refund by default
+        // If completed as refund by default (hanya ubah order ke RETURNED jika bukan partial multi-item refund)
         if (
           status === 'COMPLETED' &&
           existing.orderId &&
           existing.type === 'REFUND'
         ) {
-          await prisma.order.update({
-            where: { id: existing.orderId },
-            data: { status: 'RETURNED' },
-          })
+          const isPartialOrderRefund = Boolean(
+            (existing.order.items && existing.order.items.length > 1) ||
+            (existing.refundAmount &&
+              existing.order.subtotal &&
+              existing.refundAmount < existing.order.subtotal)
+          )
+          if (!isPartialOrderRefund) {
+            await prisma.order.update({
+              where: { id: existing.orderId },
+              data: { status: 'RETURNED' },
+            })
+          }
 
           try {
             const { sendOrderRefundedEmail } = await import('@/lib/email')

@@ -58,7 +58,7 @@ interface OrderMobileViewProps {
   isSavingReturnTracking: boolean
   onOpenResiModal: (waybill: string, courier: string) => void
   handleViewThermalLabel: () => void
-  handleViewReturnThermalLabel?: () => void
+  handleViewReturnThermalLabel?: (awb?: string) => void
   viewingLabel: boolean
   auditTimeline: AuditTimelineStep[]
   chatParams: URLSearchParams
@@ -455,6 +455,8 @@ export function OrderMobileView({
                         order={order}
                         storeName={order.store?.name}
                         onOpenResiModal={onOpenResiModal}
+                        onViewThermalLabel={handleViewReturnThermalLabel}
+                        viewingThermalLabel={viewingLabel}
                         hideTrigger
                         isOpen={true}
                       />
@@ -791,7 +793,12 @@ export function OrderMobileView({
                         {handleViewReturnThermalLabel && (
                           <button
                             type="button"
-                            onClick={handleViewReturnThermalLabel}
+                            onClick={() =>
+                              handleViewReturnThermalLabel(
+                                latestReturnRequest.returnTrackingNumber ||
+                                  undefined
+                              )
+                            }
                             disabled={viewingLabel}
                             className="shadow-2xs flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white py-2 text-xs font-bold text-slate-800 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           >

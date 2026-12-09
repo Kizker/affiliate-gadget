@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ProductGalleryLightbox } from '@/components/gadget/product-gallery-lightbox'
+import { InlinePackageTimeline } from '@/components/shipping/inline-package-timeline'
 import { formatPrice } from './order-detail-types'
 
 export interface OrderItemReturnTrackingDropdownProps {
@@ -61,7 +62,7 @@ export interface OrderItemReturnTrackingDropdownProps {
   }
   storeName?: string
   onOpenResiModal?: (waybill: string, courier: string) => void
-  onViewThermalLabel?: () => void
+  onViewThermalLabel?: (awb?: string) => void
   viewingThermalLabel?: boolean
   onSaveReturnTracking?: (
     courier: string,
@@ -490,47 +491,46 @@ export function OrderItemReturnTrackingDropdown({
               )}
             </div>
           ) : (
-            <div className="space-y-2.5 rounded-xl border border-blue-200/90 bg-blue-50/70 p-3 text-xs text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-bold text-blue-950 dark:text-blue-100">
-                  <Truck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                  <span>Unit Rusak Sedang Dikirim Balik ke Toko</span>
-                </div>
-                <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-blue-900 dark:text-blue-200">
-                  <span>
-                    {matchedReturn.returnCourier || 'JNE'} —{' '}
-                    {matchedReturn.returnTrackingNumber}
-                  </span>
+            <div className="space-y-2.5">
+              {onViewThermalLabel && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate font-mono text-xs font-bold text-slate-900 dark:text-white">
+                      {matchedReturn.returnTrackingNumber}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyResi(matchedReturn.returnTrackingNumber!)
+                      }
+                      aria-label="Salin nomor AWB"
+                      className="shrink-0 rounded border border-slate-200 bg-slate-50 p-1 text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    >
+                      {copiedResi ? (
+                        <Check className="h-3 w-3 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-3 w-3" />
+                      )}
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() =>
-                      copyResi(matchedReturn.returnTrackingNumber!)
+                      onViewThermalLabel(matchedReturn.returnTrackingNumber!)
                     }
-                    className="rounded border border-blue-200 bg-white px-1.5 py-0.5 text-[10px] text-blue-700 hover:bg-blue-50"
+                    disabled={viewingThermalLabel}
+                    className="shadow-2xs inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-slate-800 active:scale-95 disabled:opacity-50 dark:bg-white dark:text-slate-900"
                   >
-                    {copiedResi ? (
-                      <Check className="h-3 w-3 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-3 w-3" />
-                    )}
+                    <Printer className="h-3.5 w-3.5" />
+                    <span>
+                      {viewingThermalLabel ? 'Menyiapkan...' : 'Cetak AWB'}
+                    </span>
                   </button>
                 </div>
-              </div>
-              {onOpenResiModal && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onOpenResiModal(
-                      matchedReturn.returnTrackingNumber!,
-                      matchedReturn.returnCourier || 'JNE'
-                    )
-                  }
-                  className="shadow-2xs inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-blue-700"
-                >
-                  <Search className="h-3.5 w-3.5" />
-                  <span>Lacak Resi (Biteship)</span>
-                </button>
               )}
+              <InlinePackageTimeline
+                trackingNumber={matchedReturn.returnTrackingNumber}
+              />
             </div>
           )
         ) : (
@@ -543,81 +543,53 @@ export function OrderItemReturnTrackingDropdown({
           </div>
         ))}
 
-      {/* APPROVED: Instruksi & Input Resi / Resi Resmi */}
+      {/* APPROVED: Cetak AWB & Langsung Tampilkan Riwayat Perjalanan Paket */}
       {matchedReturn.status === 'APPROVED' && (
-        <div className="space-y-3 rounded-xl border border-slate-200/90 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            <span>Pengajuan Disetujui — Silakan Kirim Unit Rusak</span>
-          </div>
-          {matchedReturn.storeResponse && (
-            <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
-              {matchedReturn.storeResponse}
-            </p>
-          )}
-
-          {/* Alamat Toko */}
-          <div className="rounded-lg border border-slate-200/80 bg-slate-50/80 p-2.5 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-200">
-            <div className="flex items-center gap-1.5 font-bold">
-              <MapPin className="h-3.5 w-3.5 text-slate-500" />
-              <span>Alamat Toko Tujuan Pengembalian:</span>
+        <div className="space-y-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex min-w-0 items-center gap-2 font-bold text-slate-900 dark:text-white">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <span className="truncate">
+                Pengajuan Disetujui — Silakan Kirim Unit Rusak
+              </span>
             </div>
-            <p className="mt-1 font-semibold">
-              {order.store?.name || effectiveStoreName}
-            </p>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400">
-              {order.store?.address || 'Alamat fisik toko cabang'}
-              {order.store?.city ? `, ${order.store.city}` : ''}
-            </p>
-            {order.store?.phone && (
-              <p className="text-[11px] text-slate-500">
-                Kontak: {order.store.phone}
-              </p>
+            {matchedReturn.returnTrackingNumber && onViewThermalLabel && (
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => copyResi(matchedReturn.returnTrackingNumber!)}
+                  aria-label="Salin nomor AWB"
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  title="Salin nomor AWB"
+                >
+                  <span>{matchedReturn.returnTrackingNumber}</span>
+                  {copiedResi ? (
+                    <Check className="h-3 w-3 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3 w-3 text-slate-400" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onViewThermalLabel(matchedReturn.returnTrackingNumber!)
+                  }
+                  disabled={viewingThermalLabel}
+                  className="shadow-2xs inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-slate-800 active:scale-95 disabled:opacity-50 dark:bg-white dark:text-slate-900"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  <span>
+                    {viewingThermalLabel ? 'Menyiapkan...' : 'Cetak AWB'}
+                  </span>
+                </button>
+              </div>
             )}
           </div>
 
           {matchedReturn.returnTrackingNumber ? (
-            <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50/50 p-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <span className="text-[10.5px] text-slate-400">
-                  Resi Pengembalian:
-                </span>
-                <p className="font-mono text-xs font-bold text-slate-900 dark:text-white">
-                  {matchedReturn.returnCourier || 'JNE'} —{' '}
-                  {matchedReturn.returnTrackingNumber}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {onViewThermalLabel && (
-                  <button
-                    type="button"
-                    onClick={onViewThermalLabel}
-                    disabled={viewingThermalLabel}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
-                  >
-                    <Printer className="mr-1 inline h-3 w-3" />
-                    <span>
-                      {viewingThermalLabel ? 'Menyiapkan...' : 'Cetak Label'}
-                    </span>
-                  </button>
-                )}
-                {onOpenResiModal && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onOpenResiModal(
-                        matchedReturn.returnTrackingNumber!,
-                        matchedReturn.returnCourier || 'JNE'
-                      )
-                    }
-                    className="rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900"
-                  >
-                    <Search className="mr-1 inline h-3 w-3" />
-                    <span>Lacak Kurir Live</span>
-                  </button>
-                )}
-              </div>
-            </div>
+            <InlinePackageTimeline
+              trackingNumber={matchedReturn.returnTrackingNumber}
+            />
           ) : (
             <div className="rounded-lg border border-orange-200 bg-orange-50/60 p-2.5">
               <span className="font-semibold text-orange-950 dark:text-orange-200">
