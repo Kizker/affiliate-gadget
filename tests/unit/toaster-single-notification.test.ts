@@ -105,4 +105,40 @@ describe('Toaster Non-Stacking Configuration', () => {
     expect(cssContent).toContain('@keyframes ag-toast-check-draw')
     expect(cssContent).toContain('@keyframes ag-toast-progress')
   })
+
+  it('should morph MobileTopNav into Dynamic Camera Island Toast with camera flash, typewriter, backspace, and sliding right icons', () => {
+    const mobileTopNavContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src',
+        'components',
+        'layouts',
+        'mobile-top-nav.tsx'
+      ),
+      'utf-8'
+    )
+    const hookContent = fs.readFileSync(
+      path.join(process.cwd(), 'src', 'hooks', 'use-navbar-toast-island.ts'),
+      'utf-8'
+    )
+    const cssContent = fs.readFileSync(
+      path.join(process.cwd(), 'src', 'styles', 'globals.css'),
+      'utf-8'
+    )
+
+    expect(mobileTopNavContent).toContain('useNavbarToastIsland')
+    expect(mobileTopNavContent).toContain('ag-nav-flash-burst')
+    expect(mobileTopNavContent).toContain('ag-nav-flash-sweep')
+    expect(mobileTopNavContent).toContain('ag-typewriter-caret')
+    expect(mobileTopNavContent).toContain('ag-nav-icons-hidden')
+    expect(mobileTopNavContent).toContain('ag-nav-icons-visible')
+    expect(hookContent).toContain('mobile-top-nav-mounted')
+    expect(hookContent).toContain("setPhase('typing')")
+    expect(hookContent).toContain("setPhase('backspacing')")
+    expect(cssContent).toContain(
+      'body.mobile-top-nav-mounted [data-sonner-toaster]'
+    )
+    expect(cssContent).toContain('@keyframes ag-nav-flash-burst')
+    expect(cssContent).toContain('@keyframes ag-nav-flash-sweep')
+  })
 })

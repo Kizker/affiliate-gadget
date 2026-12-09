@@ -47,7 +47,7 @@ describe('Spesifikasi Terpadu: Klaim Garansi, Resolusi Refund & Replacement, dan
     expect(content).toContain('processMediaUploadFile')
     expect(content).toContain('images')
     expect(content).toContain('videoUrl')
-    expect(content).toContain('Unggah Bukti Cacat Produk (Foto/Video)')
+    expect(content).toContain('Bukti Foto / Video')
     expect(content).toContain('Admin After Sales Terpusat')
   })
 

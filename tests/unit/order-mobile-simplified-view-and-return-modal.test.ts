@@ -93,13 +93,17 @@ describe('Mobile Order Detail & Return Modal Simplified Layout Suite', () => {
     expect(content).toMatch(/Retur.*Refund/)
     expect(content).toContain('Tukar Unit Baru')
 
-    // Kategori Alasan
+    // Kategori Alasan (1 baris ringkas tanpa wrap)
     expect(content).toContain('Kategori Kendala Unit')
-    expect(content).toContain('Cacat Fisik / Layar Pecah')
-    expect(content).toContain('Mati Total (DOA)')
-    expect(content).toContain('Salah Varian')
-    expect(content).toContain('Aksesoris / Bonus Kurang')
-    expect(content).toContain('Kendala Lainnya')
+    expect(content).toContain("label: 'Cacat Fisik'")
+    expect(content).toContain("label: 'Mati Total (DOA)'")
+    expect(content).toContain("label: 'Salah Varian'")
+    expect(content).toContain("label: 'Fungsi Rusak'")
+    expect(content).toContain("label: 'Bonus Kurang'")
+    expect(content).toContain("label: 'Lainnya'")
+    expect(content).toContain('Bukti Foto / Video')
+    expect(content).toContain('!initialSelectedItemId && items.length > 1')
+    expect(content).not.toContain('Pilih berapa unit yang ingin')
 
     // Penjelasan Sederhana & Rekening
     expect(content).toContain('Penjelasan Detail Kendala')

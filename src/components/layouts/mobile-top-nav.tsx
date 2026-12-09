@@ -9,6 +9,7 @@ import { useSession } from 'next-auth/react'
 import { MessageSquare, ShoppingBag, ArrowLeft, Search, X } from 'lucide-react'
 import { useCartStore } from '@/lib/store/cart-store'
 import { toast } from 'sonner'
+import { useNavbarToastIsland } from '@/hooks/use-navbar-toast-island'
 
 interface MobileTopNavProps {
   chatHref?: string
@@ -50,6 +51,7 @@ export function MobileTopNav({
   const searchInputRef = useRef<HTMLInputElement>(null)
   const navCapsuleRef = useRef<HTMLDivElement>(null)
   const { items } = useCartStore()
+  const navToast = useNavbarToastIsland()
 
   useEffect(() => {
     setMounted(true)
@@ -214,15 +216,70 @@ export function MobileTopNav({
     }
   }
 
+  const isToastMode = navToast.isActive
+  const isCompactLogo = isSearchOpen || isToastMode
+
+  const toastRingClass = !isToastMode
+    ? 'border-white/75 ring-slate-900/[0.07] dark:border-white/10 dark:ring-white/10'
+    : navToast.toastType === 'error'
+      ? 'border-rose-200/85 ring-rose-500/15 dark:border-rose-500/30 dark:ring-rose-500/20'
+      : navToast.toastType === 'warning'
+        ? 'border-amber-200/85 ring-amber-500/15 dark:border-amber-500/30 dark:ring-amber-500/20'
+        : navToast.toastType === 'success'
+          ? 'border-emerald-200/85 ring-emerald-500/15 dark:border-emerald-500/30 dark:ring-emerald-500/20'
+          : 'border-orange-200/85 ring-orange-500/15 dark:border-orange-500/30 dark:ring-orange-500/20'
+
+  const toastCaretClass =
+    navToast.toastType === 'error'
+      ? 'bg-rose-500'
+      : navToast.toastType === 'warning'
+        ? 'bg-amber-500'
+        : navToast.toastType === 'success'
+          ? 'bg-emerald-500'
+          : 'bg-orange-500'
+
+  const toastTextClass =
+    navToast.toastType === 'error'
+      ? 'text-rose-700 dark:text-rose-300'
+      : 'text-slate-900 dark:text-white'
+
   return (
     <>
       <header className="pointer-events-none fixed left-0 right-0 top-1.5 z-40 px-3 pb-2.5 pt-1.5">
-        {/* Floating Glass Top Capsule (Seirama dengan Floating Glass Bottom Dock) */}
+        {/* Floating Glass Top Capsule (Bertransformasi jadi Dynamic Camera Island Toast saat ada notifikasi) */}
         <div
           ref={navCapsuleRef}
-          className="pointer-events-auto mx-auto flex h-12 w-full max-w-md items-center gap-2 rounded-full border border-white/75 bg-white/75 px-2 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/75 dark:ring-white/10"
+          className={`pointer-events-auto relative mx-auto flex h-12 w-full max-w-md items-center gap-2 overflow-hidden rounded-full border bg-white/75 px-2 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 backdrop-blur-xl backdrop-saturate-150 transition-colors duration-300 dark:bg-slate-900/75 ${toastRingClass}`}
         >
-          {showBack ? (
+          {/* Camera Flash Light Sweep across glass capsule saat notifikasi muncul */}
+          {isToastMode && (
+            <span
+              key={`sweep-${navToast.flashKey}`}
+              aria-hidden="true"
+              className="ag-nav-flash-sweep pointer-events-none absolute inset-y-0 left-0 z-30 w-28"
+            />
+          )}
+
+          {/* Hairline progress bar tipis di tepi bawah kapsul selama notifikasi tampil */}
+          {isToastMode && (
+            <span
+              key={`prog-${navToast.flashKey}`}
+              aria-hidden="true"
+              className={`pointer-events-none absolute bottom-0 left-5 right-5 z-30 h-[2px] origin-left rounded-full ${
+                navToast.toastType === 'loading'
+                  ? 'ag-nav-toast-progress-loading right-auto w-2/5 bg-gradient-to-r from-orange-500 to-amber-400'
+                  : navToast.toastType === 'error'
+                    ? 'ag-nav-toast-progress bg-gradient-to-r from-rose-500 to-rose-400'
+                    : navToast.toastType === 'warning'
+                      ? 'ag-nav-toast-progress bg-gradient-to-r from-amber-500 to-orange-500'
+                      : navToast.toastType === 'success'
+                        ? 'ag-nav-toast-progress bg-gradient-to-r from-emerald-500 to-orange-500'
+                        : 'ag-nav-toast-progress bg-gradient-to-r from-orange-600 to-orange-400'
+              }`}
+            />
+          )}
+
+          {showBack && !isToastMode ? (
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <button
                 type="button"
@@ -240,41 +297,63 @@ export function MobileTopNav({
             </div>
           ) : (
             <>
-              {/* 1. Paling Kiri: Brand Lockup v4 ("Affiliate Gadget" sama seperti desktop; ringkas jadi icon saat search terbuka) */}
+              {/* 1. Paling Kiri: Brand Lockup v4 / Ikon Kamera Retro dengan Efek Flash saat notifikasi */}
               <Link
                 href="/gadget"
                 prefetch={true}
                 onClick={(e) => {
+                  if (isToastMode) {
+                    e.preventDefault()
+                    navToast.dismissNow()
+                    return
+                  }
                   if (pathname === '/' || pathname === '/gadget') {
                     e.preventDefault()
                     window.scrollTo({ top: 0, behavior: 'smooth' })
                   }
                 }}
                 aria-label="AffiliateGadget Beranda"
-                className={`flex h-9 shrink-0 items-center justify-center rounded-full transition-all duration-300 active:scale-90 ${
-                  isSearchOpen ? 'w-9 p-0.5' : 'pl-1.5 pr-1'
+                className={`relative flex h-9 shrink-0 items-center justify-center rounded-full transition-all duration-300 active:scale-90 ${
+                  isCompactLogo ? 'w-9 p-0.5' : 'pl-1.5 pr-1'
                 }`}
               >
-                {isSearchOpen ? (
+                {isCompactLogo ? (
                   <>
-                    <Image
-                      src="/brand/logo-mark-light.svg"
-                      alt=""
-                      width={32}
-                      height={32}
-                      unoptimized
-                      className="h-8 w-8 object-contain dark:hidden"
-                      priority
-                    />
-                    <Image
-                      src="/brand/logo-mark-dark.svg"
-                      alt=""
-                      width={32}
-                      height={32}
-                      unoptimized
-                      className="hidden h-8 w-8 object-contain dark:block"
-                      priority
-                    />
+                    <span
+                      key={
+                        isToastMode ? `cam-${navToast.flashKey}` : 'cam-idle'
+                      }
+                      className={`inline-flex items-center justify-center ${
+                        isToastMode ? 'ag-nav-camera-recoil' : ''
+                      }`}
+                    >
+                      <Image
+                        src="/brand/logo-mark-light.svg"
+                        alt=""
+                        width={32}
+                        height={32}
+                        unoptimized
+                        className="h-8 w-8 object-contain dark:hidden"
+                        priority
+                      />
+                      <Image
+                        src="/brand/logo-mark-dark.svg"
+                        alt=""
+                        width={32}
+                        height={32}
+                        unoptimized
+                        className="hidden h-8 w-8 object-contain dark:block"
+                        priority
+                      />
+                    </span>
+                    {/* Efek kilatan flash cahaya keluar dari viewfinder kanan atas ikon kamera */}
+                    {isToastMode && (
+                      <span
+                        key={`burst-${navToast.flashKey}`}
+                        aria-hidden="true"
+                        className="ag-nav-flash-burst pointer-events-none absolute -right-1 -top-1 z-20 h-6 w-6 rounded-full"
+                      />
+                    )}
                   </>
                 ) : (
                   <>
@@ -300,15 +379,43 @@ export function MobileTopNav({
                 )}
               </Link>
 
-              {/* 2. Tengah -> Kanan: Expandable Animated Smart Search Bar (Melebar ke kiri saat magnifier diklik) */}
+              {/* Layer Typewriter Notifikasi: diketik dari kiri -> kanan lalu dihapus backspace kanan -> kiri */}
+              {isToastMode && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  onClick={navToast.dismissNow}
+                  className="flex min-w-0 flex-1 cursor-pointer items-center overflow-hidden pr-1"
+                >
+                  <span
+                    className={`truncate whitespace-nowrap text-[12px] font-semibold leading-tight tracking-tight ${toastTextClass}`}
+                  >
+                    {navToast.displayedText}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`ag-typewriter-caret ml-0.5 inline-block h-3.5 w-[1.5px] shrink-0 rounded-full ${toastCaretClass}`}
+                  />
+                </div>
+              )}
+
+              {/* 2. Tengah -> Kanan: Expandable Animated Smart Search Bar (Ikut bergeser keluar ke kanan saat notifikasi aktif) */}
               {searchable ? (
-                <div className="flex min-w-0 flex-1 items-center justify-end">
+                <div
+                  className={`ag-nav-icons-group flex min-w-0 items-center justify-end ${
+                    isToastMode
+                      ? navToast.iconsHidden
+                        ? 'ag-nav-icons-hidden shrink-0'
+                        : 'ag-nav-icons-visible w-9 shrink-0'
+                      : 'flex-1'
+                  }`}
+                >
                   <form
                     role="search"
                     action=""
                     onSubmit={handleSubmit}
                     className={`group relative ml-auto flex h-9 items-center overflow-hidden rounded-full transition-all duration-300 ease-out ${
-                      isSearchOpen
+                      isSearchOpen && !isToastMode
                         ? 'w-full border border-slate-900/[0.07] bg-slate-900/[0.055] focus-within:border-orange-500/60 focus-within:bg-white/95 dark:border-white/10 dark:bg-white/10 dark:focus-within:bg-slate-900/95'
                         : 'w-9 border border-transparent bg-transparent'
                     }`}
@@ -351,12 +458,12 @@ export function MobileTopNav({
                       placeholder=""
                       aria-label="Cari gadget, layanan servis, atau toko"
                       className={`h-full min-w-0 flex-1 appearance-none bg-transparent text-left text-xs font-medium outline-none [&::-webkit-search-cancel-button]:hidden ${
-                        isSearchOpen
+                        isSearchOpen && !isToastMode
                           ? 'pl-3.5 pr-1 text-slate-900 dark:text-white'
                           : 'w-full cursor-pointer p-0 text-transparent caret-transparent'
                       }`}
                     />
-                    {isSearchOpen && effectiveSearchValue && (
+                    {isSearchOpen && !isToastMode && effectiveSearchValue && (
                       <button
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
@@ -368,7 +475,7 @@ export function MobileTopNav({
                         <X className="h-3.5 w-3.5" />
                       </button>
                     )}
-                    {isSearchOpen ? (
+                    {isSearchOpen && !isToastMode ? (
                       <button
                         type="submit"
                         aria-label="Cari produk smartphone"
@@ -400,13 +507,19 @@ export function MobileTopNav({
                   </form>
                 </div>
               ) : (
-                <div className="min-w-0 flex-1" />
+                !isToastMode && <div className="min-w-0 flex-1" />
               )}
             </>
           )}
 
-          {/* 3 & 4. Kanan: Logo Chat & Logo Keranjang */}
-          <div className="flex shrink-0 items-center gap-1">
+          {/* 3 & 4. Kanan: Logo Chat & Logo Keranjang (Bergeser keluar ke kanan saat notifikasi aktif, lalu masuk kembali ke kiri saat backspace) */}
+          <div
+            className={`ag-nav-icons-group flex shrink-0 items-center gap-1 overflow-hidden ${
+              navToast.iconsHidden
+                ? 'ag-nav-icons-hidden'
+                : 'ag-nav-icons-visible'
+            }`}
+          >
             <Link
               href={chatHref}
               prefetch={false}

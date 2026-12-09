@@ -40,7 +40,7 @@ interface ReturnModalProps {
 const COMMON_REASONS = [
   {
     id: 'CACAT_FISIK',
-    label: 'Cacat Fisik / Layar Pecah',
+    label: 'Cacat Fisik',
     fullText:
       'Unit mengalami cacat fisik, baret dalam, atau layar retak saat unboxing',
   },
@@ -52,24 +52,24 @@ const COMMON_REASONS = [
   },
   {
     id: 'SALAH_VARIAN',
-    label: 'Salah Varian / Warna / Memori',
+    label: 'Salah Varian',
     fullText:
       'Varian warna, kapasitas RAM, atau memori penyimpanan tidak sesuai pesanan',
   },
   {
     id: 'FUNGSI_RUSAK',
-    label: 'Kerusakan Komponen / Fungsi',
+    label: 'Fungsi Rusak',
     fullText:
       'Kendala fungsi kamera, speaker, wifi, sinyal, atau touchscreen error',
   },
   {
     id: 'AKSESORIS_KURANG',
-    label: 'Aksesoris / Bonus Kurang',
+    label: 'Bonus Kurang',
     fullText: 'Aksesoris kelengkapan atau paket bonus 3-in-1 tidak lengkap',
   },
   {
     id: 'LAINNYA',
-    label: 'Kendala Lainnya',
+    label: 'Lainnya',
     fullText: 'Ada kendala spesifik lainnya pada unit gadget yang diterima',
   },
 ]
@@ -400,7 +400,7 @@ export function ReturnModal({
                 <label className="block text-[11px] font-bold text-slate-800 dark:text-slate-200">
                   Unit Produk yang Ingin Diretur / Diklaim Garansi *
                 </label>
-                {items.length > 1 && (
+                {!initialSelectedItemId && items.length > 1 && (
                   <div className="relative">
                     <select
                       value={selectedItemId}
@@ -451,12 +451,12 @@ export function ReturnModal({
                       </p>
                       <div className="flex items-center gap-1.5 text-[10.5px] text-slate-500">
                         {selectedItem.variantName && (
-                          <span className="truncate">
+                          <span className="min-w-0 truncate">
                             Varian: {selectedItem.variantName}
                           </span>
                         )}
-                        <span>•</span>
-                        <span className="font-mono font-bold text-orange-600 dark:text-orange-400">
+                        <span className="shrink-0">•</span>
+                        <span className="shrink-0 whitespace-nowrap font-mono font-bold text-orange-600 dark:text-orange-400">
                           {formatPrice(selectedItem.price * safeReturnQty)}
                         </span>
                       </div>
@@ -466,17 +466,11 @@ export function ReturnModal({
 
                 {/* Pemilih Jumlah Unit yang Diretur jika beli > 1 unit barang yang sama */}
                 {selectedItem && maxItemQty > 1 && (
-                  <div className="rounded-xl border border-slate-200/90 bg-white p-3 dark:border-slate-800 dark:bg-slate-800">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100">
-                          Jumlah Unit Diretur:
-                        </span>
-                        <p className="text-[10px] text-slate-500">
-                          Beli {maxItemQty} unit • Pilih berapa unit yang ingin
-                          diretur
-                        </p>
-                      </div>
+                  <div className="rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-800">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="whitespace-nowrap text-[11px] font-bold text-slate-800 dark:text-slate-100">
+                        Jumlah Unit Diretur:
+                      </span>
 
                       {/* Stepper Manual */}
                       <div className="flex items-center gap-1.5">
@@ -561,7 +555,7 @@ export function ReturnModal({
                       key={preset.id}
                       type="button"
                       onClick={() => handleSelectPreset(preset)}
-                      className={`cursor-pointer rounded-xl px-2.5 py-2 text-center text-[11px] font-semibold transition ${
+                      className={`cursor-pointer truncate whitespace-nowrap rounded-xl px-2.5 py-2 text-center text-[11px] font-semibold transition ${
                         selectedPreset === preset.id
                           ? 'border-2 border-orange-500 bg-orange-50 font-bold text-orange-600 dark:bg-orange-950/30 dark:text-orange-400'
                           : 'border border-slate-200 bg-white font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
@@ -577,7 +571,7 @@ export function ReturnModal({
                       key={preset.id}
                       type="button"
                       onClick={() => handleSelectPreset(preset)}
-                      className={`cursor-pointer rounded-xl px-2.5 py-2 text-center text-[11px] font-semibold transition ${
+                      className={`cursor-pointer truncate whitespace-nowrap rounded-xl px-2.5 py-2 text-center text-[11px] font-semibold transition ${
                         selectedPreset === preset.id
                           ? 'border-2 border-orange-500 bg-orange-50 font-bold text-orange-600 dark:bg-orange-950/30 dark:text-orange-400'
                           : 'border border-slate-200 bg-white font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
@@ -606,11 +600,11 @@ export function ReturnModal({
 
             {/* 4. Unggah Bukti Cacat Produk (Foto & Video) */}
             <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-xs font-bold text-slate-800 dark:text-white">
-                  Unggah Bukti Cacat Produk (Foto/Video)
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="truncate whitespace-nowrap text-xs font-bold text-slate-800 dark:text-white">
+                  Bukti Foto / Video
                 </label>
-                <span className="text-[10px] text-slate-400">
+                <span className="shrink-0 whitespace-nowrap text-[10px] text-slate-400">
                   Maks. 5 Foto &bull; 1 Video
                 </span>
               </div>
