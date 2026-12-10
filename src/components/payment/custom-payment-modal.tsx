@@ -413,8 +413,6 @@ export function CustomPaymentModal({
       id: 'qris' as CustomPaymentMethod,
       name: 'QRIS Instan (Semua Pembayaran)',
       desc: 'BCA Mobile, Livin, GoPay, OVO, Dana, ShopeePay',
-      badge: 'Rekomendasi',
-      badgeColor: 'bg-emerald-500 text-white',
       icon: <QrCode className="h-6 w-6 text-orange-500" />,
     },
     {
@@ -843,13 +841,6 @@ export function CustomPaymentModal({
                             <span className="text-xs font-bold text-slate-900 dark:text-white">
                               {opt.name}
                             </span>
-                            {opt.badge && (
-                              <span
-                                className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${opt.badgeColor}`}
-                              >
-                                {opt.badge}
-                              </span>
-                            )}
                           </div>
                           <p className="text-[11px] text-slate-400">
                             {opt.desc}

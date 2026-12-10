@@ -21,7 +21,6 @@ export const MIDTRANS_PAYMENT_CHANNELS: PaymentChannelOption[] = [
     name: 'QRIS Instan',
     shortName: 'QRIS',
     desc: 'BCA Mobile, Livin, GoPay, OVO, Dana, ShopeePay',
-    badge: 'Rekomendasi',
     iconType: 'qris',
     iconColorClass: 'text-orange-500',
   },
