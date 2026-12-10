@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import {
   Package,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react'
 import { MobileTopNav } from '@/components/layouts/mobile-top-nav'
 import { MobileBottomNav } from '@/components/layouts/mobile-bottom-nav'
+import { LiveCourierTracker } from '@/components/shipping/live-courier-tracker'
 import {
   ORDER_STATUS_MAP as STATUS_MAP,
   isReturnOrder,
@@ -204,6 +206,7 @@ export function MobileOrdersView({
   const [expandedOrders, setExpandedOrders] = useState<Record<string, boolean>>(
     {}
   )
+  const [trackingOrder, setTrackingOrder] = useState<MobileOrder | null>(null)
 
   const toggleExpandOrder = (orderId: string) => {
     setExpandedOrders((prev) => ({
@@ -774,6 +777,16 @@ export function MobileOrdersView({
                       </>
                     )}
 
+                    {order.status === 'SHIPPED' && (
+                      <button
+                        type="button"
+                        onClick={() => setTrackingOrder(order)}
+                        className="shadow-2xs shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 active:scale-95 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300"
+                      >
+                        Lacak
+                      </button>
+                    )}
+
                     {order.status === 'PENDING_PAYMENT' ? (
                       <Link
                         href={getOrderDetailHref(order.id)}
@@ -843,6 +856,55 @@ export function MobileOrdersView({
 
       {/* 5. Standard Universal Mobile Bottom Navigation */}
       <MobileBottomNav activeTab="akun" />
+
+      {/* 6. Modal Pelacakan Kurir Real-Time */}
+      {isMounted &&
+        trackingOrder &&
+        createPortal(
+          <div
+            className="backdrop-blur-xs fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/60 p-3 animate-in fade-in"
+            onClick={() => setTrackingOrder(null)}
+          >
+            <div
+              className="relative flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3.5 dark:border-slate-800">
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                    Pelacakan Kurir Real-Time
+                  </h3>
+                  <p className="truncate font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    #{trackingOrder.orderNumber}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTrackingOrder(null)}
+                  aria-label="Tutup pelacakan"
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-3.5">
+                <LiveCourierTracker orderId={trackingOrder.id} />
+              </div>
+
+              <div className="flex shrink-0 justify-end border-t border-slate-100 px-4 py-3 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setTrackingOrder(null)}
+                  className="cursor-pointer rounded-full border border-slate-200 bg-white px-5 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   )
 }
