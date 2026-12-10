@@ -46,6 +46,7 @@ interface MutationsViewProps {
   mobileSentinelRef: React.RefObject<HTMLDivElement | null>
   store: StoreInfo | null
   onOpenWithdrawModal: () => void
+  showCommissionTab?: boolean
 }
 
 export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
@@ -542,6 +543,7 @@ export function MutationsView({
   mobileSentinelRef,
   store,
   onOpenWithdrawModal,
+  showCommissionTab = false,
 }: MutationsViewProps) {
   // Desktop pagination calculations
   const totalPages = Math.max(
@@ -631,8 +633,9 @@ export function MutationsView({
               {[
                 { key: 'ALL', label: 'Semua Arus' },
                 { key: 'SALE', label: 'Penjualan' },
-                { key: 'COMMISSION', label: 'Bagi Hasil' },
-                { key: 'GATEWAY', label: 'Biaya Gateway' },
+                ...(showCommissionTab
+                  ? [{ key: 'COMMISSION', label: 'Bagi Hasil' }]
+                  : []),
                 { key: 'WITHDRAWAL', label: 'Pencairan' },
                 { key: 'ESCROW', label: 'Dana Tertahan' },
               ].map((tab) => (

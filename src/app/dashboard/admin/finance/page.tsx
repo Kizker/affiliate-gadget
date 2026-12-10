@@ -758,6 +758,7 @@ export default function UnifiedFinanceAndReportsPage() {
             loadMoreMobile={loadMoreMobile}
             mobileSentinelRef={mobileSentinelRef}
             store={store}
+            showCommissionTab={isConsolidated || isPlatformCommissionOnly}
             onOpenWithdrawModal={() => {
               setWithdrawStep('STEP_1_INPUT')
               setIsWithdrawModalOpen(true)

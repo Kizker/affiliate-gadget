@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useRef, useState, useEffect, useCallback } from 'react'
+import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
 import { Printer, X } from 'lucide-react'
@@ -12,6 +12,16 @@ export interface TaxInvoiceOrderData {
   createdAt: string | Date
   subtotal: number
   tax?: number
+  taxDetails?: Array<{
+    id: string
+    code?: string
+    name?: string
+    shortName: string
+    rate: number
+    isFlatAmount?: boolean
+    amount: number
+    ebillingKapKjs?: string
+  }> | null
   dppAmount?: number
   vatRate?: number
   taxTypeApplied?: string
@@ -130,18 +140,52 @@ export default function TaxInvoiceModal({
       .filter(Boolean)
       .join(', ') || 'Alamat Terdaftar di Aplikasi'
 
-  // Perhitungan Pajak Sesuai UU HPP No. 7 Tahun 2021 & PER-03/PJ/2022
+  // Perhitungan Pajak Sesuai Snapshot Transaksi (tidak pernah memalsukan PPN 11% jika pajak nonaktif)
   const subtotalGross = order?.subtotal || 0
   const discount = order?.discountAmount || 0
   const subtotalNet = Math.max(0, subtotalGross - discount)
-  const vatRate = order?.vatRate || 11.0
 
-  const dppAmount =
-    order?.dppAmount && order.dppAmount > 0
-      ? order.dppAmount
-      : Math.round(subtotalNet / (1 + vatRate / 100))
-  const vatAmount =
-    order?.tax && order.tax > 0 ? order.tax : subtotalNet - dppAmount
+  const { vatRate, vatAmount, dppAmount, otherTaxLines, hasAnyTax } =
+    useMemo(() => {
+      const list = Array.isArray(order?.taxDetails) ? order.taxDetails : null
+      const ppn = list ? list.find((t) => t.id === 'PPN_PMSE') : null
+      const others = list
+        ? list.filter((t) => t.id !== 'PPN_PMSE' && (t.amount || 0) > 0)
+        : []
+
+      let rate = 0
+      let amount = 0
+      let dpp = subtotalNet
+
+      if (list !== null) {
+        if (ppn && (ppn.amount || 0) > 0) {
+          rate = ppn.rate || order?.vatRate || 11.0
+          amount = ppn.amount
+          dpp =
+            order?.dppAmount &&
+            order.dppAmount > 0 &&
+            order.dppAmount < subtotalNet
+              ? order.dppAmount
+              : Math.max(0, subtotalNet - amount)
+        }
+      } else if ((order?.tax ?? 0) > 0 && (order?.vatRate ?? 0) > 0) {
+        rate = order!.vatRate!
+        amount = order!.tax!
+        dpp =
+          order?.dppAmount && order.dppAmount > 0
+            ? order.dppAmount
+            : Math.max(0, subtotalNet - amount)
+      }
+
+      const othersTotal = others.reduce((sum, t) => sum + (t.amount || 0), 0)
+      return {
+        vatRate: rate,
+        vatAmount: amount,
+        dppAmount: dpp,
+        otherTaxLines: others,
+        hasAnyTax: amount > 0 || othersTotal > 0,
+      }
+    }, [order, subtotalNet])
 
   // Reset scroll on beforeprint
   useEffect(() => {
@@ -409,9 +453,18 @@ export default function TaxInvoiceModal({
                   <td style="text-align: right; font-family: monospace;">Rp ${formatNumber(dppAmount)}</td>
                 </tr>
                 <tr style="font-weight: bold;">
-                  <td>PPN = ${vatRate}% × Dasar Pengenaan Pajak</td>
+                  <td>PPN = ${vatRate}% × Dasar Pengenaan Pajak${vatAmount === 0 ? ' (Tidak Dikenakan Pajak)' : ''}</td>
                   <td style="text-align: right; font-family: monospace;">Rp ${formatNumber(vatAmount)}</td>
                 </tr>
+                ${otherTaxLines
+                  .map(
+                    (t) => `
+                <tr style="font-weight: bold;">
+                  <td>${escapeHtml(t.shortName || t.code || t.id)}</td>
+                  <td style="text-align: right; font-family: monospace;">Rp ${formatNumber(t.amount)}</td>
+                </tr>`
+                  )
+                  .join('')}
                 <tr>
                   <td>Total PPnBM (Pajak Penjualan atas Barang Mewah)</td>
                   <td style="text-align: right; font-family: monospace;">Rp 0</td>
@@ -518,6 +571,7 @@ export default function TaxInvoiceModal({
     dppAmount,
     vatRate,
     vatAmount,
+    otherTaxLines,
     formattedDate,
     nsfp,
     qrCodeDataUrl,
@@ -621,9 +675,12 @@ export default function TaxInvoiceModal({
         {/* Top Control Bar (Hidden on Print) */}
         <div className="print-hide flex shrink-0 items-center justify-between border-b border-slate-200 bg-slate-100/90 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/90">
           <div className="flex items-center gap-2">
-            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-600" />
+            <span
+              className={`inline-block h-2 w-2 rounded-full ${hasAnyTax ? 'animate-pulse bg-emerald-600' : 'bg-slate-400'}`}
+            />
             <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
               Format Standar DJP RI (PER-03/PJ/2022)
+              {!hasAnyTax ? ' · Tidak Ada Pajak (0%)' : ''}
             </span>
           </div>
 
@@ -902,6 +959,11 @@ export default function TaxInvoiceModal({
                   <tr className="font-bold">
                     <td className="px-3 py-1 text-black">
                       PPN = {vatRate}% × Dasar Pengenaan Pajak
+                      {vatAmount === 0 && (
+                        <span className="ml-1.5 text-[10px] font-medium text-slate-500">
+                          (Tidak Dikenakan Pajak)
+                        </span>
+                      )}
                     </td>
                     <td
                       style={{ width: '210px' }}
@@ -910,6 +972,19 @@ export default function TaxInvoiceModal({
                       Rp {formatNumber(vatAmount)}
                     </td>
                   </tr>
+                  {otherTaxLines.map((t) => (
+                    <tr key={t.id} className="font-bold">
+                      <td className="px-3 py-1 text-black">
+                        {t.shortName || t.code || t.id}
+                      </td>
+                      <td
+                        style={{ width: '210px' }}
+                        className="px-3 py-1 text-right font-mono text-black"
+                      >
+                        Rp {formatNumber(t.amount)}
+                      </td>
+                    </tr>
+                  ))}
                   <tr>
                     <td className="px-3 py-1 font-medium text-black">
                       Total PPnBM (Pajak Penjualan atas Barang Mewah)

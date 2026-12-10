@@ -961,19 +961,13 @@ export async function POST(request: NextRequest) {
               const detectedStoreItem = verifiedItems.find((vi) => vi.storeId)
               const detectedStoreId = detectedStoreItem?.storeId || null
               const commissionRate = detectedStoreItem?.commissionRate ?? 2.0
-              const isPkp = detectedStoreItem?.isPkp ?? false
               const vatRate = detectedStoreItem?.vatRate ?? 11.0
               const commissionAmount = (subtotal * commissionRate) / 100
 
-              // Silent Inclusive VAT Extraction
               const subtotalAfterDiscount = Math.max(
                 0,
                 subtotal - appliedDiscountAmount
               )
-              const vatResult = calculateOrderVat(subtotalAfterDiscount, {
-                isPkp: orderType === 'PRODUCT' ? isPkp : false,
-                vatRate,
-              })
 
               // Snapshot pajak negara aktif saat transaksi dibuat (immutable: tidak berubah retroaktif)
               const taxConfig = getTaxConfigData()
@@ -981,6 +975,19 @@ export async function POST(request: NextRequest) {
                 subtotalAfterDiscount,
                 platformCommissionAmount: commissionAmount,
                 activeTaxes: taxConfig.taxes,
+              })
+
+              // PPN hanya dihitung bila kebijakan PPN_PMSE aktif di pengaturan pajak
+              const ppnTaxPolicy = taxConfig.taxes.find(
+                (t) => t.id === 'PPN_PMSE'
+              )
+              const isPpnEnabled = Boolean(ppnTaxPolicy?.isEnabled)
+              const effectiveVatRate = isPpnEnabled
+                ? Number(ppnTaxPolicy?.rate ?? vatRate ?? 11.0)
+                : 0
+              const vatResult = calculateOrderVat(subtotalAfterDiscount, {
+                isPkp: orderType === 'PRODUCT' && isPpnEnabled,
+                vatRate: effectiveVatRate,
               })
 
               // Dynamic 3-in-1 bonus based on product schema flags (BONUS-01)
@@ -1022,10 +1029,7 @@ export async function POST(request: NextRequest) {
                       : null,
                   status: 'PENDING_PAYMENT',
                   subtotal,
-                  tax:
-                    activeTaxCalc.totalTaxAmount > 0
-                      ? activeTaxCalc.totalTaxAmount
-                      : vatResult.vatAmount,
+                  tax: activeTaxCalc.totalTaxAmount,
                   taxDetails: (activeTaxCalc.items || []) as any,
                   dppAmount: vatResult.dppAmount,
                   vatRate: vatResult.vatRate,

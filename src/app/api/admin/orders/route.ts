@@ -220,7 +220,11 @@ export async function GET(request: Request) {
           id: true,
           name: true,
           companyName: true,
+          taxId: true,
+          address: true,
           city: true,
+          province: true,
+          postalCode: true,
         },
       },
       payment: {

@@ -789,29 +789,13 @@ export async function GET(request: NextRequest) {
             breakdown: financialBreakdown,
           })
 
-          // 3. Biaya Payment Gateway Transaksi Toko (Flat Rp 4.000 per transaksi)
-          const gatewayFeeAmount = GATEWAY_FEE_PER_TRANSACTION
-          totalGatewayFees += gatewayFeeAmount
-          mutations.push({
-            id: `gw-${order.id}`,
-            refNumber: `GW-${order.orderNumber.replace(/^(ORD|SPR)-/, '')}`,
-            title: 'Biaya Gateway Midtrans (Flat)',
-            subtitle: `Rp 4.000 per transaksi · Beban Toko (#${order.orderNumber})`,
-            type: 'EXPENSE',
-            category: 'GATEWAY',
-            categoryLabel: 'Biaya Transaksi',
-            amount: gatewayFeeAmount,
-            date: formattedDate,
-            rawDate: effectiveDate,
-            status: 'SETTLED',
-            statusLabel: 'Dipotong dari Toko',
-            orderStatus: order.status,
-            items: itemsDetail,
-            breakdown: financialBreakdown,
-          })
+          // Biaya Payment Gateway tetap dihitung ke statistik tanpa memisahkan baris mutasi beban toko
+          totalGatewayFees += gatewayFee
         } else {
           // Bagi Toko Cabang (Store Admin):
-          // 1. Mutasi Penjualan Masuk Saldo Toko (INCOME)
+          // Semua potongan (komisi platform, biaya gateway Midtrans, pajak) digabung langsung di dalam mutasi penjualan
+          // sehingga nilai mutasi adalah hak bersih toko (netStoreAmount) dan detail potongan tampil di dropdown.
+          totalGatewayFees += gatewayFee
           mutations.push({
             id: `sale-${order.id}`,
             refNumber: order.orderNumber,
@@ -830,72 +814,6 @@ export async function GET(request: NextRequest) {
             trackingNumber: order.trackingNumber,
             items: itemsDetail,
             breakdown: financialBreakdown,
-          })
-
-          // 2. Mutasi Bagi Hasil Platform Dipotong (EXPENSE)
-          if (commission > 0) {
-            mutations.push({
-              id: `fee-${order.id}`,
-              refNumber: `FEE-${order.orderNumber.replace(/^(ORD|SPR)-/, '')}`,
-              title: `Bagi Hasil Platform (${order.commissionRate || 1.5}% Komisi)`,
-              subtitle: `Dipotong otomatis untuk pesanan #${order.orderNumber}`,
-              type: 'EXPENSE',
-              category: 'COMMISSION',
-              categoryLabel: 'Komisi Platform',
-              amount: commission,
-              date: formattedDate,
-              rawDate: effectiveDate,
-              status: 'SETTLED',
-              statusLabel: 'Terpotong',
-              orderStatus: order.status,
-              items: itemsDetail,
-              breakdown: financialBreakdown,
-            })
-          }
-
-          // 3. Potongan Biaya Payment Gateway Toko (Flat Rp 4.000 per transaksi)
-          const gatewayFeeAmount = GATEWAY_FEE_PER_TRANSACTION
-          totalGatewayFees += gatewayFeeAmount
-          mutations.push({
-            id: `gw-${order.id}`,
-            refNumber: `GW-${order.orderNumber.replace(/^(ORD|SPR)-/, '')}`,
-            title: 'Biaya Gateway Midtrans (Flat)',
-            subtitle: `Rp 4.000 per transaksi · Beban Toko (#${order.orderNumber})`,
-            type: 'EXPENSE',
-            category: 'GATEWAY',
-            categoryLabel: 'Biaya Transaksi',
-            amount: gatewayFeeAmount,
-            date: formattedDate,
-            rawDate: effectiveDate,
-            status: 'SETTLED',
-            statusLabel: 'Terpotong',
-            orderStatus: order.status,
-            items: itemsDetail,
-            breakdown: financialBreakdown,
-          })
-
-          // 4. Potongan Pajak Riil Pesanan (hanya jika saat transaksi dibuat ada pajak aktif yang dikenakan)
-          orderTaxItems.forEach((taxItem) => {
-            mutations.push({
-              id: `tax-${taxItem.id}-${order.id}`,
-              refNumber: `TAX-${order.orderNumber.replace(/^(ORD|SPR)-/, '')}`,
-              title: `Pemungutan ${taxItem.shortName}`,
-              subtitle: `Masuk Kas Penampungan Pajak Platform (#${order.orderNumber})`,
-              type: 'EXPENSE',
-              category: 'PPH23',
-              categoryLabel: 'Pajak Negara',
-              amount: taxItem.amount,
-              date: formattedDate,
-              rawDate: effectiveDate,
-              status: 'SETTLED',
-              statusLabel: 'Terpotong',
-              orderStatus: order.status,
-              items: itemsDetail,
-              breakdown: {
-                ...financialBreakdown,
-                taxItem,
-              },
-            })
           })
         }
       } else if (

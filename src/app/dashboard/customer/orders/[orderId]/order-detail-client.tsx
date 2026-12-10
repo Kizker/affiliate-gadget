@@ -27,6 +27,7 @@ import {
 } from '@/lib/order-date-utils'
 import {
   isReturnOrder,
+  isReceivedOrder,
   isReplacementInTransit,
   isReplacementReceived,
   isWarrantyExpired,
@@ -646,6 +647,8 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
     }
     if (isReturnOrder(order))
       return '/dashboard/customer/orders?status=RETURNED'
+    if (isReceivedOrder(order))
+      return '/dashboard/customer/orders?status=RECEIVED'
     if (order.status === 'SHIPPED' || order.status === 'IN_PROGRESS') {
       return '/dashboard/customer/orders?status=SHIPPED'
     }
@@ -662,7 +665,7 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
       return '/dashboard/customer/orders?status=CANCELLED'
     }
     return '/dashboard/customer/orders'
-  }, [fromStatus, order.status, order.returnRequests])
+  }, [fromStatus, order])
 
   const handleNavigateBack = (e?: React.MouseEvent) => {
     if (e) {

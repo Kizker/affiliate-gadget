@@ -9,8 +9,6 @@ import {
   MapPin,
   Clock,
   ShieldCheck,
-  CheckCircle2,
-  Navigation,
   RefreshCw,
   User,
   AlertTriangle,
@@ -20,7 +18,6 @@ import {
 import Link from 'next/link'
 import { ShippingBookingRecord } from '@/lib/shipping/biteship-client'
 import { ShippingException } from '@/lib/shipping/exception-detector'
-import { BiteshipLogo } from '@/components/shipping/biteship-logo'
 
 interface LiveCourierTrackerProps {
   orderId: string
@@ -168,8 +165,7 @@ export function LiveCourierTracker({
               </span>
             </div>
             <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              {data.statusLabel} • Estimasi:{' '}
-              {data.estimatedDelivery || '1-2 Jam'}
+              Estimasi: {data.estimatedDelivery || '1-2 Jam'}
             </p>
           </div>
         </div>
@@ -347,24 +343,6 @@ export function LiveCourierTracker({
               )
             })}
           </div>
-        </div>
-
-        {/* Mandatory Insurance Footer Notice */}
-        <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-3 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span className="text-xs font-semibold leading-tight">
-            Paket ini diproteksi 100% asuransi kehilangan & kerusakan fisik
-            selama pengiriman.
-          </span>
-        </div>
-
-        {/* Biteship Gateway Integration Badge */}
-        <div className="mt-3 flex items-center justify-between px-1 text-[11px] text-slate-400 dark:text-slate-500">
-          <div className="flex items-center gap-1.5">
-            <BiteshipLogo iconOnly width={14} height={14} />
-            <span>Terhubung via Biteship Logistics Gateway</span>
-          </div>
-          <span className="font-mono text-[10px]">Real-Time Sync</span>
         </div>
       </div>
     </div>

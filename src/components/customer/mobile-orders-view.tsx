@@ -19,10 +19,10 @@ import { LiveCourierTracker } from '@/components/shipping/live-courier-tracker'
 import {
   ORDER_STATUS_MAP as STATUS_MAP,
   isReturnOrder,
+  isReceivedOrder,
   isReplacementInTransit,
   isReplacementReceived,
   getOrderStatusMeta,
-  isReturnEligible,
   splitOrderItemsForDisplay,
 } from '@/lib/order-return-utils'
 import {
@@ -270,8 +270,11 @@ export function MobileOrdersView({
         (o) =>
           isReplacementInTransit(o) ||
           ((o.status === 'SHIPPED' || o.status === 'IN_PROGRESS') &&
+            !o.customerConfirmedAt &&
+            !o.completedAt &&
             !isReturnOrder(o))
       ).length,
+      RECEIVED: orders.filter(isReceivedOrder).length,
       COMPLETED: orders.filter(
         (o) => o.status === 'COMPLETED' && !isReturnOrder(o)
       ).length,
@@ -289,6 +292,7 @@ export function MobileOrdersView({
     },
     { key: 'PROCESSING', label: 'Diproses', count: counts.PROCESSING },
     { key: 'SHIPPED', label: 'Dikirim', count: counts.SHIPPED },
+    { key: 'RECEIVED', label: 'Diterima', count: counts.RECEIVED },
     { key: 'COMPLETED', label: 'Selesai', count: counts.COMPLETED },
     { key: 'CANCELLED', label: 'Dibatalkan', count: counts.CANCELLED },
     { key: 'RETURNED', label: 'Dikembalikan', count: counts.RETURNED },
@@ -309,9 +313,13 @@ export function MobileOrdersView({
           if (
             !isReplacementInTransit(order) &&
             (isReturnOrder(order) ||
+              Boolean(order.customerConfirmedAt) ||
+              Boolean(order.completedAt) ||
               (order.status !== 'SHIPPED' && order.status !== 'IN_PROGRESS'))
           )
             return false
+        } else if (activeTab === 'RECEIVED') {
+          if (!isReceivedOrder(order)) return false
         } else if (order.status !== activeTab) {
           return false
         } else if (activeTab === 'COMPLETED' && isReturnOrder(order)) {
@@ -764,28 +772,20 @@ export function MobileOrdersView({
                             </Link>
                           )
                         })()}
-
-                        {isReturnEligible(order) && onOpenReturnModal && (
-                          <button
-                            type="button"
-                            onClick={() => onOpenReturnModal(order)}
-                            className="rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs font-semibold text-orange-700 transition active:scale-95 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300"
-                          >
-                            Retur
-                          </button>
-                        )}
                       </>
                     )}
 
-                    {order.status === 'SHIPPED' && (
-                      <button
-                        type="button"
-                        onClick={() => setTrackingOrder(order)}
-                        className="shadow-2xs shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 active:scale-95 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300"
-                      >
-                        Lacak
-                      </button>
-                    )}
+                    {order.status === 'SHIPPED' &&
+                      !order.customerConfirmedAt &&
+                      !order.completedAt && (
+                        <button
+                          type="button"
+                          onClick={() => setTrackingOrder(order)}
+                          className="shadow-2xs shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 active:scale-95 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300"
+                        >
+                          Lacak
+                        </button>
+                      )}
 
                     {order.status === 'PENDING_PAYMENT' ? (
                       <Link

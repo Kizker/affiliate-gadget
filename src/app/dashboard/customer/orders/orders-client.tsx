@@ -33,12 +33,11 @@ import { ReturnModal } from '@/components/customer/return-modal'
 import { MobileOrdersView } from '@/components/customer/mobile-orders-view'
 import {
   isReturnOrder,
+  isReceivedOrder,
   isReplacementInTransit,
   isReplacementReceived,
-  isReturnEligible,
   isWarrantyExpired,
   findReturnForOrderItem,
-  isOrderItemReturnEligible,
   getWarrantyRemainingBadgeText,
   getWarrantyRemainingDays,
   splitOrderItemsForDisplay,
@@ -458,8 +457,11 @@ export default function OrdersClient({
         (o) =>
           isReplacementInTransit(o) ||
           ((o.status === 'SHIPPED' || o.status === 'IN_PROGRESS') &&
+            !o.customerConfirmedAt &&
+            !o.completedAt &&
             !isReturnOrder(o))
       ).length,
+      RECEIVED: initialOrders.filter(isReceivedOrder).length,
       COMPLETED: initialOrders.filter(
         (o) => o.status === 'COMPLETED' && !isReturnOrder(o)
       ).length,
@@ -481,6 +483,7 @@ export default function OrdersClient({
       label: 'Sedang Dikirim',
       count: counts.SHIPPED,
     },
+    { value: 'RECEIVED', label: 'Diterima', count: counts.RECEIVED },
     { value: 'COMPLETED', label: 'Selesai', count: counts.COMPLETED },
     { value: 'CANCELLED', label: 'Dibatalkan', count: counts.CANCELLED },
     {
@@ -504,9 +507,13 @@ export default function OrdersClient({
           if (
             !isReplacementInTransit(order) &&
             (isReturnOrder(order) ||
+              Boolean(order.customerConfirmedAt) ||
+              Boolean(order.completedAt) ||
               (order.status !== 'SHIPPED' && order.status !== 'IN_PROGRESS'))
           )
             return false
+        } else if (selectedStatus === 'RECEIVED') {
+          if (!isReceivedOrder(order)) return false
         } else if (order.status !== selectedStatus) {
           return false
         } else if (selectedStatus === 'COMPLETED' && isReturnOrder(order)) {
@@ -994,35 +1001,6 @@ export default function OrdersClient({
                                         <MessageSquare className="h-3 w-3 text-blue-600 dark:text-blue-400" />
                                         <span>Chat Toko</span>
                                       </Link>
-
-                                      {isOrderItemReturnEligible(
-                                        order,
-                                        firstItem,
-                                        order.items.length
-                                      ) && (
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.preventDefault()
-                                            e.stopPropagation()
-                                            setReturnModal({
-                                              isOpen: true,
-                                              orderId: order.id,
-                                              orderNumber: order.orderNumber,
-                                              totalAmount:
-                                                (firstItem.price || 0) *
-                                                (firstItem.quantity || 1),
-                                              items: order.items as any,
-                                              initialSelectedItemId:
-                                                firstItem.id,
-                                            })
-                                          }}
-                                          className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200/90 bg-orange-50/70 px-3 py-1.5 text-[11px] font-bold text-orange-700 transition hover:bg-orange-100 active:scale-95 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300"
-                                        >
-                                          <RotateCcw className="h-3 w-3 text-orange-600" />
-                                          <span>Ajukan Pengembalian</span>
-                                        </button>
-                                      )}
                                     </div>
                                   )
                                 })()}
@@ -1265,36 +1243,6 @@ export default function OrdersClient({
                                               <MessageSquare className="h-3 w-3 text-blue-600 dark:text-blue-400" />
                                               <span>Chat Toko</span>
                                             </Link>
-
-                                            {isOrderItemReturnEligible(
-                                              order,
-                                              extraItem,
-                                              order.items.length
-                                            ) && (
-                                              <button
-                                                type="button"
-                                                onClick={(e) => {
-                                                  e.preventDefault()
-                                                  e.stopPropagation()
-                                                  setReturnModal({
-                                                    isOpen: true,
-                                                    orderId: order.id,
-                                                    orderNumber:
-                                                      order.orderNumber,
-                                                    totalAmount:
-                                                      (extraItem.price || 0) *
-                                                      (extraItem.quantity || 1),
-                                                    items: order.items as any,
-                                                    initialSelectedItemId:
-                                                      extraItem.id,
-                                                  })
-                                                }}
-                                                className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200/90 bg-orange-50/70 px-3 py-1.5 text-[11px] font-bold text-orange-700 transition hover:bg-orange-100 active:scale-95 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300"
-                                              >
-                                                <RotateCcw className="h-3 w-3 text-orange-600" />
-                                                <span>Ajukan Pengembalian</span>
-                                              </button>
-                                            )}
                                           </div>
                                         )
                                       })()}
@@ -1517,27 +1465,6 @@ export default function OrdersClient({
                                     </Link>
                                   )
                                 })()}
-
-                                {/* Ajukan Pengembalian for COMPLETED orders with active 30-day warranty */}
-                                {isReturnEligible(order) && (
-                                  <button
-                                    onClick={() =>
-                                      setReturnModal({
-                                        isOpen: true,
-                                        orderId: order.id,
-                                        orderNumber: order.orderNumber,
-                                        totalAmount: order.total,
-                                        items: order.items as any,
-                                        initialSelectedItemId:
-                                          order.items?.[0]?.id || null,
-                                      })
-                                    }
-                                    className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-orange-200/90 bg-orange-50/70 px-3.5 py-2 text-xs font-bold text-orange-700 transition hover:bg-orange-100 active:scale-95 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300"
-                                  >
-                                    <RotateCcw className="h-3.5 w-3.5 text-orange-600" />
-                                    <span>Ajukan Pengembalian</span>
-                                  </button>
-                                )}
                               </>
                             )}
 

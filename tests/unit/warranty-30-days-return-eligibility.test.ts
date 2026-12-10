@@ -109,30 +109,31 @@ describe('30-Day Warranty Expiration & Return Eligibility', () => {
   })
 
   describe('UI Component Guards Validation', () => {
-    it('memvalidasi mobile-orders-view.tsx menyembunyikan tombol Retur ketika garansi habis', () => {
+    it('memvalidasi mobile-orders-view.tsx menyembunyikan tombol Retur di kartu luar dan hanya menampilkan Lacak jika pesanan belum diterima', () => {
       const filePath = path.resolve(
         process.cwd(),
         'src/components/customer/mobile-orders-view.tsx'
       )
       const content = fs.readFileSync(filePath, 'utf-8')
 
-      expect(content).toContain('isReturnEligible')
-      expect(content).toContain(
-        '{isReturnEligible(order) && onOpenReturnModal && ('
+      // Tombol Retur tidak ditampilkan di luar kartu (cukup Chat dan Rincian)
+      expect(content).not.toContain(
+        '{isReturnEligible(order) && onOpenReturnModal'
       )
-      expect(content).toContain('Retur')
+      // Tombol Lacak hanya muncul jika SHIPPED dan belum dikonfirmasi diterima / selesai
+      expect(content).toContain("order.status === 'SHIPPED' &&")
+      expect(content).toContain('!order.customerConfirmedAt &&')
+      expect(content).toContain('!order.completedAt')
     })
 
-    it('memvalidasi orders-client.tsx menyembunyikan tombol Ajukan Pengembalian ketika garansi habis', () => {
+    it('memvalidasi orders-client.tsx menyembunyikan tombol Ajukan Pengembalian di kartu luar (aksi komplain terpusat di Rincian)', () => {
       const filePath = path.resolve(
         process.cwd(),
         'src/app/dashboard/customer/orders/orders-client.tsx'
       )
       const content = fs.readFileSync(filePath, 'utf-8')
 
-      expect(content).toContain('isReturnEligible')
-      expect(content).toContain('{isReturnEligible(order) && (')
-      expect(content).toContain('Ajukan Pengembalian')
+      expect(content).not.toContain('<span>Ajukan Pengembalian</span>')
     })
 
     it('memvalidasi order-detail-client.tsx memblokir tombol retur dan klaim garansi jika garansi lewat', () => {

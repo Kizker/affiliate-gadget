@@ -109,6 +109,18 @@ export function isReturnOrder(order: BaseOrderForReturn): boolean {
 }
 
 /**
+ * Determines if an order has been confirmed received by the customer
+ * (garansi masih aktif / belum diselesaikan), and is not in return/cancelled/completed state.
+ */
+export function isReceivedOrder(order: BaseOrderForReturn): boolean {
+  if (order.status === 'CANCELLED' || order.status === 'RETURNED') return false
+  if (order.status === 'COMPLETED' || Boolean(order.completedAt)) return false
+  if (!order.customerConfirmedAt) return false
+  if (isReturnOrder(order)) return false
+  return true
+}
+
+/**
  * Returns contextual status metadata (label, textClass, badge) for mobile order view
  */
 export function getOrderStatusMeta(order: BaseOrderForReturn): {

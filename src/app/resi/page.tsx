@@ -5,16 +5,13 @@ import { useSearchParams } from 'next/navigation'
 import {
   Search,
   Package,
-  Truck,
-  CheckCircle2,
+  AlertTriangle,
   MapPin,
   Clock,
-  AlertTriangle,
   Shield,
   ExternalLink,
 } from 'lucide-react'
 import Link from 'next/link'
-import { BiteshipLogo } from '@/components/shipping/biteship-logo'
 
 interface CheckpointItem {
   id: string
@@ -170,12 +167,6 @@ function CekResiContent() {
               Lacak Paket
             </span>
           </div>
-          <div className="hidden items-center gap-1.5 sm:flex">
-            <span className="text-[11px] font-medium text-slate-600">
-              Powered by
-            </span>
-            <BiteshipLogo height={16} width={68} className="opacity-90" />
-          </div>
         </div>
       </header>
 
@@ -185,10 +176,6 @@ function CekResiContent() {
       >
         {/* Title */}
         <div className="space-y-2 text-center">
-          <div className="shadow-xs inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50/80 px-4 py-1.5 text-xs font-bold text-violet-900">
-            <BiteshipLogo iconOnly width={16} height={16} />
-            <span>Integrasi Resmi Biteship Gateway</span>
-          </div>
           <h1 className="text-2xl font-black text-slate-900">
             Lacak Status Pengiriman
           </h1>
@@ -348,7 +335,7 @@ function CekResiContent() {
                 {data.estimatedDelivery && (
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-slate-500">
-                      Estimasi Tiba
+                      Estimasi
                     </span>
                     <span className="flex items-center gap-1 text-xs font-bold text-slate-800">
                       <Clock className="h-3.5 w-3.5 text-orange-500" />
