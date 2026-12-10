@@ -158,6 +158,13 @@ describe('Finance Today Filter: Return & Refund Activity on Previous-Day Orders'
     expect(json.success).toBe(true)
     expect(json.transactions.length).toBeGreaterThanOrEqual(2)
 
+    // Security regression guard: storeWhereClause OR must NOT be overwritten by dateWhereClause OR
+    const findManyCall = (prisma.order.findMany as any).mock.calls[0][0]
+    expect(findManyCall.where.AND).toBeDefined()
+    expect(findManyCall.where.AND).toHaveLength(2)
+    expect(JSON.stringify(findManyCall.where.AND)).toContain('store-hafiyan')
+    expect(JSON.stringify(findManyCall.where.AND)).toContain('returnRequests')
+
     const refundTx = json.transactions.find((t: any) =>
       String(t.id).startsWith('refund-')
     )

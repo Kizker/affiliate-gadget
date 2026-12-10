@@ -229,6 +229,14 @@ export async function GET(request: NextRequest) {
           }
         : {}
 
+    const orderAndConditions: any[] = []
+    if (Object.keys(storeWhereClause).length > 0) {
+      orderAndConditions.push(storeWhereClause)
+    }
+    if (Object.keys(dateWhereClause).length > 0) {
+      orderAndConditions.push(dateWhereClause)
+    }
+
     // Ambil semua order terkait yang relevan secara paralel
     const [
       orders,
@@ -239,8 +247,7 @@ export async function GET(request: NextRequest) {
       prisma.order.findMany({
         where: {
           status: { in: [...ACTIVE_ORDER_STATUSES, 'RETURNED'] },
-          ...storeWhereClause,
-          ...dateWhereClause,
+          ...(orderAndConditions.length > 0 ? { AND: orderAndConditions } : {}),
         },
         include: {
           user: {
