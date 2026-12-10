@@ -328,7 +328,8 @@ export async function PUT(
         decision === 'APPROVE' || decision === 'ACCEPT'
           ? 'Pemeriksaan fisik (QC) selesai dan memenuhi syarat garansi.'
           : 'Pemeriksaan fisik (QC) tidak memenuhi kriteria klaim garansi.'
-      const noteContent = rawNotes || defaultDecisionNote
+      const noteContent =
+        rawNotes || existing.qcNotes?.trim() || defaultDecisionNote
       const imagesMarker =
         qcImages.length > 0 ? ` [Foto QC: ${qcImages.join(',')}]` : ''
 
@@ -485,10 +486,25 @@ export async function PUT(
       // Jika After Sales merekomendasikan DITOLAK, dan Superadmin MENYETUJUI (APPROVE) rekomendasi penolakan tersebut:
       // Status pengajuan menjadi REJECTED (Ditolak Final), dan dana escrow TIDAK dicairkan.
       if (isSuperAdmin && isApprove && isAfterSalesRecommendingReject) {
-        const finalRejectNote =
-          body.adminNotes?.trim() ||
-          body.rejectionReason?.trim() ||
-          '[ACC Superadmin: Penolakan Disetujui] Superadmin mengonfirmasi rekomendasi penolakan dari After Sales. Klaim garansi / pengembalian ditolak final.'
+        const cleanedExistingNote = (existing.storeResponse || '')
+          .replace(/\[Foto QC:\s*[^\]]+\]/g, '')
+          .replace(/\[Rekomendasi After Sales:\s*DITOLAK\]\s*/gi, '')
+          .trim()
+        const rawAdminNote =
+          body.adminNotes?.trim() || body.rejectionReason?.trim() || ''
+        const isGenericBoilerplate =
+          !rawAdminNote ||
+          rawAdminNote.includes('[ACC Superadmin: Penolakan Disetujui]') ||
+          /^Superadmin mengonfirmasi rekomendasi penolakan/i.test(rawAdminNote)
+
+        const afterSalesReason =
+          existing.qcNotes?.trim() ||
+          cleanedExistingNote ||
+          'Pengajuan pengembalian tidak memenuhi kriteria klaim garansi.'
+
+        const finalRejectNote = isGenericBoilerplate
+          ? afterSalesReason
+          : rawAdminNote
 
         const updatedReturn = await prisma.returnRequest.update({
           where: { id },
@@ -496,6 +512,7 @@ export async function PUT(
             status: 'REJECTED',
             resolvedAt: new Date(),
             storeResponse: finalRejectNote,
+            qcNotes: existing.qcNotes || afterSalesReason,
           },
           include: {
             order: true,

@@ -24,6 +24,7 @@ import {
 import { toast } from 'sonner'
 import { ProductGalleryLightbox } from '@/components/gadget/product-gallery-lightbox'
 import { InlinePackageTimeline } from '@/components/shipping/inline-package-timeline'
+import { formatCustomerRejectionNote } from '@/lib/order-return-utils'
 import { formatPrice } from './order-detail-types'
 
 export interface OrderItemReturnTrackingDropdownProps {
@@ -643,15 +644,13 @@ export function OrderItemReturnTrackingDropdown({
             <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
             <div className="flex-1">
               <p className="font-bold text-rose-950 dark:text-rose-100">
-                Pengajuan Retur / Klaim Garansi Ditolak
+                Pengajuan Retur Ditolak
               </p>
               <p className="mt-1 leading-relaxed text-rose-800/90 dark:text-rose-300/90">
-                {matchedReturn.storeResponse
-                  ? matchedReturn.storeResponse.replace(
-                      /\[Ditolak After Sales\]\s*/g,
-                      ''
-                    )
-                  : 'Pengajuan pengembalian belum memenuhi syarat verifikasi toko.'}
+                {formatCustomerRejectionNote(
+                  matchedReturn.storeResponse,
+                  matchedReturn.qcNotes
+                )}
               </p>
             </div>
           </div>
@@ -786,11 +785,13 @@ export function OrderItemReturnTrackingDropdown({
 
       {/* Footer Coordination Link (disembunyikan saat unit pengganti sudah dikirim karena tombol Chat sudah ada di atas) */}
       {!isReplacementShipped && (
-        <div className="flex items-center justify-between border-t border-slate-200/60 pt-2 text-[11px] text-slate-500">
-          <span>Perlu koordinasi langsung seputar status klaim unit?</span>
+        <div className="flex items-center justify-between gap-2 border-t border-slate-200/60 pt-2 text-[11px] text-slate-500">
+          <span className="min-w-0 truncate whitespace-nowrap">
+            Perlu bantuan klaim?
+          </span>
           <Link
             href={`/dashboard/customer/chat?orderId=${order.id}&storeId=${order.store?.id || ''}&type=after_sales`}
-            className="inline-flex items-center gap-1 font-bold text-orange-600 hover:underline dark:text-orange-400"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-bold text-orange-600 hover:underline dark:text-orange-400"
           >
             <MessageCircle className="h-3 w-3" />
             <span>Chat Toko &rarr;</span>

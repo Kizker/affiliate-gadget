@@ -84,14 +84,15 @@ describe('Mobile Order Detail & Return Modal Simplified Layout Suite', () => {
     const content = fs.readFileSync(filePath, 'utf-8')
 
     // Header
-    expect(content).toContain('Ajukan Komplain / Klaim Garansi')
-    expect(content).toContain('ID Pesanan:')
-    expect(content).toContain('#{orderNumber}')
+    expect(content).toContain('Ajukan Komplain')
+    expect(content).not.toContain('ID Pesanan:')
 
     // Resolusi yang Diinginkan
     expect(content).toContain('Bentuk Resolusi Garansi yang Diinginkan')
-    expect(content).toMatch(/Retur.*Refund/)
-    expect(content).toContain('Tukar Unit Baru')
+    expect(content).toContain('1. Refund')
+    expect(content).toContain('2. Tukar Unit Baru')
+    expect(content).not.toContain('Pengembalian dana ke rekening bank')
+    expect(content).not.toContain('Pengiriman unit gadget pengganti')
 
     // Kategori Alasan (1 baris ringkas tanpa wrap)
     expect(content).toContain('Kategori Kendala Unit')

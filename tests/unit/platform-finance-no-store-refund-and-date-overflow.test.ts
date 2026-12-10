@@ -15,7 +15,9 @@ describe('Platform Finance No Store Refund & Date Input Anti-Overflow Test Suite
     expect(content).toContain('completedRefundRequests.length > 0')
 
     // Pada status RETURNED juga harus diblokir dari isPlatformCommissionOnly
-    expect(content).toContain('!isCreatedInPeriod || isPlatformCommissionOnly')
+    expect(content).toContain(
+      '!isReturnActivityInPeriod || isPlatformCommissionOnly'
+    )
 
     // Pada escrow platform, deduction komisi adalah proporsional (refundedCommission), bukan harga HP penuh
     expect(content).toContain('const refundedCommission = Math.round(')

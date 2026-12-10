@@ -199,13 +199,19 @@ export default function SuperAdminReturnsPage() {
       const isRecRejected = Boolean(
         item.storeResponse?.includes('[Rekomendasi After Sales: DITOLAK]')
       )
+      const afterSalesRejectReason =
+        item.qcNotes?.trim() ||
+        (item.storeResponse || '')
+          .replace(/\[Foto QC:\s*[^\]]+\]/g, '')
+          .replace(/\[Rekomendasi After Sales:\s*DITOLAK\]\s*/gi, '')
+          .trim()
       const res = await fetch(`/api/returns/${item.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'APPROVE',
           adminNotes: isRecRejected
-            ? '[ACC Superadmin: Penolakan Disetujui] Superadmin mengonfirmasi rekomendasi penolakan After Sales. Klaim ditolak final.'
+            ? afterSalesRejectReason || undefined
             : item.type === 'REFUND'
               ? '[Disetujui Superadmin] ACC Final Refund disetujui.'
               : '[Disetujui Superadmin] ACC Final Tukar Unit disetujui.',
@@ -841,36 +847,9 @@ export default function SuperAdminReturnsPage() {
                         <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                           {item.type === 'REPLACEMENT'
-                            ? 'Resi Pengganti Terbit'
+                            ? 'Retur Selesai'
                             : 'Refund Selesai'}
                         </span>
-                        {item.type === 'REPLACEMENT' &&
-                          item.order.trackingNumber && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => handleViewThermalLabel(item)}
-                                disabled={loadingThermalLabel}
-                                className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                              >
-                                <Printer className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
-                                <span>Cetak Air Waybill</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveTrackingQuery(
-                                    item.order.trackingNumber || ''
-                                  )
-                                  setResiModalOpen(true)
-                                }}
-                                className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-slate-800 active:scale-95 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
-                              >
-                                <Search className="h-3.5 w-3.5" />
-                                <span>Lacak Unit Pengganti</span>
-                              </button>
-                            </>
-                          )}
                       </div>
                     )}
 

@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ProductGalleryLightbox } from '@/components/gadget/product-gallery-lightbox'
+import { formatCustomerRejectionNote } from '@/lib/order-return-utils'
 import {
   OrderData,
   OrderReturnRequest,
@@ -666,15 +667,13 @@ export function OrderDesktopReturnCard({
               <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
               <div className="flex-1">
                 <p className="font-bold text-rose-950 dark:text-rose-100">
-                  Pengajuan Retur / Klaim Garansi Ditolak
+                  Pengajuan Retur Ditolak
                 </p>
                 <p className="mt-1 leading-relaxed text-rose-800/90 dark:text-rose-300/90">
-                  {latestReturnRequest.storeResponse
-                    ? latestReturnRequest.storeResponse.replace(
-                        /\[Ditolak After Sales\]\s*/g,
-                        ''
-                      )
-                    : 'Pengajuan pengembalian belum memenuhi syarat verifikasi toko.'}
+                  {formatCustomerRejectionNote(
+                    latestReturnRequest.storeResponse,
+                    latestReturnRequest.qcNotes
+                  )}
                 </p>
               </div>
             </div>
@@ -820,13 +819,13 @@ export function OrderDesktopReturnCard({
 
         {/* Live Chat Purna Jual Bar (disembunyikan saat unit pengganti sudah dikirim agar simpel) */}
         {!isReplacementShipped && (
-          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-            <span className="text-[11px] text-slate-500">
-              Perlu koordinasi langsung seputar status klaim unit?
+          <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+            <span className="min-w-0 truncate whitespace-nowrap text-[11px] text-slate-500">
+              Perlu bantuan klaim?
             </span>
             <Link
               href={`/dashboard/customer/chat?orderId=${order.id}&storeId=${order.store?.id || ''}&type=after_sales`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50/70 px-3 py-1.5 text-xs font-bold text-orange-600 transition hover:bg-orange-100 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-400"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-orange-200 bg-orange-50/70 px-3 py-1.5 text-xs font-bold text-orange-600 transition hover:bg-orange-100 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-400"
             >
               <MessageSquare className="h-3.5 w-3.5 text-orange-600 dark:text-orange-500" />
               <span>Chat Toko</span>

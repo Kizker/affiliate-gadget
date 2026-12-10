@@ -361,21 +361,12 @@ export function ReturnModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex shrink-0 items-start justify-between border-b border-slate-100 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
-          <div>
-            <div className="flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-orange-500" />
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Ajukan Komplain / Klaim Garansi
-              </h3>
-            </div>
-            <p className="mt-0.5 text-xs text-slate-400">
-              ID Pesanan:{' '}
-              <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
-                #{orderNumber}
-              </span>{' '}
-              • Garansi 30 Hari
-            </p>
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4 text-orange-500" />
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              Ajukan Komplain
+            </h3>
           </div>
 
           <button
@@ -521,10 +512,7 @@ export function ReturnModal({
                       : 'border border-slate-200 bg-white font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                   }`}
                 >
-                  <p className="font-bold">1. Retur &amp; Refund</p>
-                  <p className="mt-0.5 text-[10px] font-normal text-slate-500">
-                    Pengembalian dana ke rekening bank
-                  </p>
+                  <p className="text-center font-bold">1. Refund</p>
                 </button>
                 <button
                   type="button"
@@ -535,10 +523,7 @@ export function ReturnModal({
                       : 'border border-slate-200 bg-white font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                   }`}
                 >
-                  <p className="font-bold">2. Tukar Unit Baru</p>
-                  <p className="mt-0.5 text-[10px] font-normal text-slate-500">
-                    Pengiriman unit gadget pengganti
-                  </p>
+                  <p className="text-center font-bold">2. Tukar Unit Baru</p>
                 </button>
               </div>
             </div>
@@ -641,12 +626,18 @@ export function ReturnModal({
 
                 {/* Media Previews Grid */}
                 {(images.length > 0 || videoUrl) && (
-                  <div className="flex flex-wrap gap-2 pt-1">
+                  <div
+                    className={`grid gap-1.5 pt-1 ${
+                      images.length + (videoUrl ? 1 : 0) > 5
+                        ? 'grid-cols-6'
+                        : 'grid-cols-5'
+                    }`}
+                  >
                     {/* Images Previews */}
                     {images.map((imgUrl, idx) => (
                       <div
                         key={idx}
-                        className="group relative h-16 w-16 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800"
+                        className="group relative aspect-square w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800"
                       >
                         <img
                           src={imgUrl}
@@ -656,26 +647,26 @@ export function ReturnModal({
                         <button
                           type="button"
                           onClick={() => removeImage(idx)}
-                          className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-slate-900/80 text-white transition hover:bg-rose-600"
+                          className="absolute right-0.5 top-0.5 flex h-4 w-4 cursor-pointer items-center justify-center rounded-full bg-slate-900/80 text-white transition hover:bg-rose-600"
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 className="h-2.5 w-2.5" />
                         </button>
                       </div>
                     ))}
 
                     {/* Video Preview */}
                     {videoUrl && (
-                      <div className="group relative flex h-16 w-24 items-center justify-center overflow-hidden rounded-xl border border-orange-300 bg-slate-900 text-white">
-                        <Video className="h-5 w-5 text-orange-400" />
-                        <span className="absolute bottom-1 left-1.5 font-mono text-[9px] text-slate-300">
-                          MP4 Video
+                      <div className="group relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border border-orange-300 bg-slate-900 text-white">
+                        <Video className="h-4 w-4 text-orange-400" />
+                        <span className="absolute bottom-0.5 left-1 font-mono text-[8px] text-slate-300">
+                          MP4
                         </span>
                         <button
                           type="button"
                           onClick={removeVideo}
-                          className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-slate-900/80 text-white transition hover:bg-rose-600"
+                          className="absolute right-0.5 top-0.5 flex h-4 w-4 cursor-pointer items-center justify-center rounded-full bg-slate-900/80 text-white transition hover:bg-rose-600"
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 className="h-2.5 w-2.5" />
                         </button>
                       </div>
                     )}

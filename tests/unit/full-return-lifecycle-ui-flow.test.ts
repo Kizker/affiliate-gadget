@@ -1,15 +1,16 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'fs'
 import path from 'path'
+import { formatCustomerRejectionNote } from '@/lib/order-return-utils'
 
 describe('End-to-End Return, QC, Replacement & Review Flow Verification', () => {
   const desktopReturnCardPath = path.join(
     process.cwd(),
     'src/components/customer/order-detail/order-desktop-return-card.tsx'
   )
-  const mobileViewPath = path.join(
+  const itemReturnDropdownPath = path.join(
     process.cwd(),
-    'src/components/customer/order-detail/order-mobile-view.tsx'
+    'src/components/customer/order-detail/order-item-return-tracking-dropdown.tsx'
   )
   const adminOrdersRoutePath = path.join(
     process.cwd(),
@@ -28,27 +29,40 @@ describe('End-to-End Return, QC, Replacement & Review Flow Verification', () => 
     'src/app/api/orders/[orderId]/confirm/route.ts'
   )
 
-  it('1. Penolakan Retur: Menampilkan alasan penolakan secara jelas di Desktop & Mobile tanpa raw prefix', () => {
+  it('1. Penolakan Retur: Menampilkan judul "Pengajuan Retur Ditolak" dan alasan asli After Sales di Desktop & Dropdown Varian', () => {
     const desktop = fs
       .readFileSync(desktopReturnCardPath, 'utf8')
       .replace(/\r\n/g, '\n')
-    const mobile = fs
-      .readFileSync(mobileViewPath, 'utf8')
+    const dropdown = fs
+      .readFileSync(itemReturnDropdownPath, 'utf8')
       .replace(/\r\n/g, '\n')
 
     // Desktop
     expect(desktop).toContain("latestReturnRequest.status === 'REJECTED'")
-    expect(desktop).toContain('Pengajuan Retur / Klaim Garansi Ditolak')
-    expect(desktop).toContain('Ditolak After Sales')
-    expect(desktop).toContain('/dashboard/customer/chat?')
-    expect(desktop).toContain('type=after_sales')
+    expect(desktop).toContain('Pengajuan Retur Ditolak')
+    expect(desktop).not.toContain('Pengajuan Retur / Klaim Garansi Ditolak')
+    expect(desktop).toContain('formatCustomerRejectionNote')
 
-    // Mobile
-    expect(mobile).toContain("latestReturnRequest.status === 'REJECTED'")
-    expect(mobile).toContain('Pengajuan Retur Ditolak')
-    expect(mobile).toContain('Ditolak After Sales')
-    expect(mobile).toContain('/dashboard/customer/chat?')
-    expect(mobile).toContain('type=after_sales')
+    // Dropdown per varian (Mobile & Desktop item)
+    expect(dropdown).toContain("matchedReturn.status === 'REJECTED'")
+    expect(dropdown).toContain('Pengajuan Retur Ditolak')
+    expect(dropdown).not.toContain('Pengajuan Retur / Klaim Garansi Ditolak')
+    expect(dropdown).toContain('formatCustomerRejectionNote')
+
+    // Unit test helper formatCustomerRejectionNote
+    expect(
+      formatCustomerRejectionNote(
+        '[ACC Superadmin: Penolakan Disetujui] Superadmin mengonfirmasi rekomendasi penolakan After Sales. Klaim ditolak final.',
+        'Boong ajg ni orang!'
+      )
+    ).toBe('Boong ajg ni orang!')
+
+    expect(
+      formatCustomerRejectionNote(
+        '[Rekomendasi After Sales: DITOLAK] Segel rusak tidak sesuai garansi [Foto QC: /uploads/qc.jpg]',
+        null
+      )
+    ).toBe('Segel rusak tidak sesuai garansi')
   })
 
   it('2. Admin Toko Cabang: Endpoint API memuat returnRequests & UI menampilkan badge Tukar Unit & rincian banner', () => {

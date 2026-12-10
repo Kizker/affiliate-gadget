@@ -686,3 +686,38 @@ export function isReturnEligible(order: OrderWarrantyInfo): boolean {
 
   return true
 }
+
+/**
+ * Membersihkan catatan penolakan internal (tag [Rekomendasi After Sales...], [ACC Superadmin...], [Foto QC...])
+ * dan memprioritaskan catatan alasan nyata dari After Sales (qcNotes / storeResponse).
+ */
+export function formatCustomerRejectionNote(
+  storeResponse?: string | null,
+  qcNotes?: string | null
+): string {
+  const cleanedResponse = (storeResponse || '')
+    .replace(/\[Foto QC:\s*[^\]]+\]/g, '')
+    .replace(/\[Rekomendasi After Sales:\s*(DITOLAK|DISETUJUI)\]\s*/gi, '')
+    .replace(/\[Ditolak After Sales\]\s*/gi, '')
+    .replace(/\[Ditolak Superadmin\]\s*/gi, '')
+    .replace(/\[ACC Superadmin:\s*Penolakan Disetujui\]\s*/gi, '')
+    .replace(/\[Divalidasi After Sales\]\s*/gi, '')
+    .trim()
+
+  const isGenericSuperadminBoilerplate =
+    !cleanedResponse ||
+    /^Superadmin mengonfirmasi rekomendasi penolakan/i.test(cleanedResponse) ||
+    /^Pengajuan pengembalian ditolak oleh (Superadmin|After Sales)\.?$/i.test(
+      cleanedResponse
+    )
+
+  if (isGenericSuperadminBoilerplate && qcNotes?.trim()) {
+    return qcNotes.trim()
+  }
+
+  return (
+    cleanedResponse ||
+    qcNotes?.trim() ||
+    'Pengajuan pengembalian belum memenuhi syarat verifikasi toko.'
+  )
+}

@@ -62,6 +62,19 @@ export async function GET(request: NextRequest) {
         userStoreId = u?.storeId || undefined
       }
 
+      if (!userStoreId && session.user.email) {
+        const s = await prisma.store.findFirst({
+          where: {
+            OR: [
+              { email: session.user.email },
+              { users: { some: { id: session.user.id } } },
+            ],
+          },
+          select: { id: true },
+        })
+        userStoreId = s?.id || undefined
+      }
+
       if (!userStoreId) {
         return NextResponse.json(
           { error: 'Toko cabang belum terhubung' },
@@ -153,7 +166,14 @@ export async function GET(request: NextRequest) {
     }
 
     // Filter order berdasarkan storeId (isolasi ketat per PT Toko Cabang)
-    const storeWhereClause = targetStoreId ? { storeId: targetStoreId } : {}
+    const storeWhereClause = targetStoreId
+      ? {
+          OR: [
+            { storeId: targetStoreId },
+            { items: { some: { product: { storeId: targetStoreId } } } },
+          ],
+        }
+      : {}
 
     // Filter tanggal (Periode: hari ini, minggu ini, bulan ini, tahun ini, per bulan)
     const startDateParam = searchParams.get('startDate')
@@ -179,10 +199,31 @@ export async function GET(request: NextRequest) {
               { createdAt: { gte: s, lte: e } },
               // Pesanan yang diselesaikan pada rentang tanggal
               { completedAt: { gte: s, lte: e } },
-              // Fallback pesanan COMPLETED yang diupdate pada rentang tanggal
+              // Pesanan aktif / selesai / retur / dikirim yang diupdate pada rentang tanggal
               {
-                status: 'COMPLETED' as const,
+                status: {
+                  in: [
+                    'PAID' as const,
+                    'IN_PROGRESS' as const,
+                    'SHIPPED' as const,
+                    'COMPLETED' as const,
+                    'RETURNED' as const,
+                    'COMPLAINED' as const,
+                  ],
+                },
                 updatedAt: { gte: s, lte: e },
+              },
+              // Pesanan dengan aktivitas pengajuan/QC/penyelesaian retur atau refund pada rentang tanggal
+              {
+                returnRequests: {
+                  some: {
+                    OR: [
+                      { createdAt: { gte: s, lte: e } },
+                      { resolvedAt: { gte: s, lte: e } },
+                      { updatedAt: { gte: s, lte: e } },
+                    ],
+                  },
+                },
               },
             ],
           }
@@ -250,7 +291,15 @@ export async function GET(request: NextRequest) {
           },
           returnRequests: {
             where: {
-              status: { in: ['PENDING', 'IN_REVIEW', 'APPROVED', 'COMPLETED'] },
+              status: {
+                in: [
+                  'PENDING',
+                  'IN_REVIEW',
+                  'APPROVED',
+                  'COMPLETED',
+                  'REJECTED',
+                ],
+              },
             },
             select: {
               id: true,
@@ -262,6 +311,8 @@ export async function GET(request: NextRequest) {
               bankAccountNumber: true,
               bankAccountName: true,
               createdAt: true,
+              updatedAt: true,
+              resolvedAt: true,
             },
           },
         },
@@ -299,12 +350,18 @@ export async function GET(request: NextRequest) {
           _all: true,
         },
       }),
-      // All-time completed refunds
+      // All-time completed refunds (hanya dari order berstatus COMPLETED agar tidak memotong saldo dari order RETURNED/ESCROW)
       prisma.returnRequest.aggregate({
         where: {
           status: 'COMPLETED',
           type: 'REFUND',
           order: {
+            status: 'COMPLETED',
+            returnRequests: {
+              none: {
+                status: { in: ['PENDING', 'IN_REVIEW', 'APPROVED'] },
+              },
+            },
             ...storeWhereClause,
           },
         },
@@ -474,20 +531,13 @@ export async function GET(request: NextRequest) {
         .filter(Boolean)
         .join(' ')
 
-      const orderCompletionDate =
-        order.completedAt ||
-        (order.status === 'COMPLETED' ? order.updatedAt : null)
-
-      const isCompletedInPeriod =
-        order.status === 'COMPLETED' &&
-        (!s ||
-          !e ||
-          (orderCompletionDate &&
-            orderCompletionDate >= s &&
-            orderCompletionDate <= e))
-
-      const isCreatedInPeriod =
-        !s || !e || (order.createdAt >= s && order.createdAt <= e)
+      const isInPeriod = (d?: Date | string | null): boolean => {
+        if (!d) return false
+        const dt = d instanceof Date ? d : new Date(d)
+        if (isNaN(dt.getTime())) return false
+        if (!s || !e) return true
+        return dt >= s && dt <= e
+      }
 
       const allReturns = (order as any).returnRequests || []
       const activeReturn =
@@ -501,6 +551,28 @@ export async function GET(request: NextRequest) {
         order.status !== 'RETURNED'
       )
 
+      const orderCompletionDate =
+        order.completedAt ||
+        (order.status === 'COMPLETED' ? order.updatedAt : null)
+
+      const latestRejectedReturnDate = allReturns
+        .filter((r: any) => r.status === 'REJECTED' && r.resolvedAt)
+        .map((r: any) => new Date(r.resolvedAt))
+        .sort((a: Date, b: Date) => b.getTime() - a.getTime())[0]
+
+      const effectiveCompletionDate =
+        latestRejectedReturnDate &&
+        (!orderCompletionDate ||
+          latestRejectedReturnDate > new Date(orderCompletionDate))
+          ? latestRejectedReturnDate
+          : orderCompletionDate
+
+      const isCompletedInPeriod =
+        order.status === 'COMPLETED' &&
+        (!s || !e || isInPeriod(effectiveCompletionDate))
+
+      const isCreatedInPeriod = !s || !e || isInPeriod(order.createdAt)
+
       // Identifikasi seluruh tiket refund yang telah disetujui / dicairkan (selesai)
       const completedRefundRequests = allReturns.filter(
         (r: any) => r.status === 'COMPLETED' && r.type === 'REFUND'
@@ -510,22 +582,25 @@ export async function GET(request: NextRequest) {
         0
       )
 
-      // Pancarkan mutasi pengembalian dana (Refund Payout) jika ada refund yang selesai
+      // Pancarkan mutasi pengembalian dana (Refund Payout) jika ada refund yang selesai pada rentang tanggal periode
       // PENTING: Pengembalian dana refund barang diambil dari dana escrow toko,
       // BUKAN dari kas pendapatan komisi platform!
       // Oleh karena itu, mutasi refund payout barang toko HANYA muncul pada buku kas Toko Cabang atau Konsolidasi Toko,
       // dan TIDAK PERNAH masuk ke buku kas Pendapatan Platform Saja (Kas Komisi).
-      if (
-        !isPlatformCommissionOnly &&
-        completedRefundRequests.length > 0 &&
-        isCreatedInPeriod
-      ) {
+      if (!isPlatformCommissionOnly && completedRefundRequests.length > 0) {
         completedRefundRequests.forEach((refundReq: any) => {
           const refundAmount = refundReq.refundAmount || orderTotal
           if (refundAmount <= 0) return
 
           const refundDate =
-            refundReq.createdAt || order.updatedAt || order.createdAt
+            refundReq.resolvedAt ||
+            refundReq.updatedAt ||
+            order.updatedAt ||
+            refundReq.createdAt ||
+            order.createdAt
+          const isRefundInPeriod = isInPeriod(refundDate) || isCreatedInPeriod
+          if (!isRefundInPeriod) return
+
           const formattedRefundDate = new Intl.DateTimeFormat('id-ID', {
             day: 'numeric',
             month: 'short',
@@ -565,10 +640,19 @@ export async function GET(request: NextRequest) {
       if (order.status === 'RETURNED') {
         // Transaksi Retur Selesai jika belum ada mutasi refund dari completedRefundRequests
         // PENTING: Mutasi refund payout barang toko tidak masuk ke buku kas Pendapatan Platform Saja
-        if (!isCreatedInPeriod || isPlatformCommissionOnly) return
+        const latestReturnDate =
+          allReturns[0]?.resolvedAt ||
+          allReturns[0]?.updatedAt ||
+          order.updatedAt ||
+          order.createdAt
+        const isReturnActivityInPeriod =
+          isCreatedInPeriod ||
+          isInPeriod(latestReturnDate) ||
+          isInPeriod(order.updatedAt)
+        if (!isReturnActivityInPeriod || isPlatformCommissionOnly) return
 
         if (completedRefundRequests.length === 0) {
-          const effectiveDate = order.updatedAt || order.createdAt
+          const effectiveDate = latestReturnDate
           const formattedDate = new Intl.DateTimeFormat('id-ID', {
             day: 'numeric',
             month: 'short',
@@ -623,7 +707,7 @@ export async function GET(request: NextRequest) {
         totalUnitsSold += unitsCount
         completedNetRevenue += settledNetRevenue
 
-        const effectiveDate = orderCompletionDate || order.createdAt
+        const effectiveDate = effectiveCompletionDate || order.createdAt
         const formattedDate = new Intl.DateTimeFormat('id-ID', {
           day: 'numeric',
           month: 'short',
@@ -811,7 +895,17 @@ export async function GET(request: NextRequest) {
         ESCROW_STATUSES.includes(order.status as any) ||
         isUnderReturnDispute
       ) {
-        if (!isCreatedInPeriod) return
+        const latestEscrowActivityDate =
+          activeReturn?.updatedAt ||
+          activeReturn?.createdAt ||
+          order.updatedAt ||
+          order.createdAt
+        const isEscrowActivityInPeriod =
+          isCreatedInPeriod ||
+          isInPeriod(order.updatedAt) ||
+          isInPeriod(activeReturn?.updatedAt) ||
+          isInPeriod(activeReturn?.createdAt)
+        if (!isEscrowActivityInPeriod) return
 
         const refundedCommission = Math.round(
           (totalRefundedAmount * (order.commissionRate || 1.5)) / 100
@@ -853,13 +947,22 @@ export async function GET(request: NextRequest) {
           subtitleStatus = 'Pembayaran Terverifikasi'
         }
 
+        const effectiveEscrowDate =
+          (s && e && isInPeriod(order.updatedAt)
+            ? order.updatedAt
+            : s && e && isInPeriod(latestEscrowActivityDate)
+              ? latestEscrowActivityDate
+              : order.createdAt) ||
+          order.updatedAt ||
+          new Date()
+
         const formattedDate = new Intl.DateTimeFormat('id-ID', {
           day: 'numeric',
           month: 'short',
           year: 'numeric',
           hour: '2-digit',
           minute: '2-digit',
-        }).format(new Date(order.createdAt))
+        }).format(new Date(effectiveEscrowDate))
 
         // Mutasi Escrow Tertahan (hanya dipush jika masih ada sisa dana yang tertahan)
         if (escrowAmount > 0) {
@@ -883,7 +986,7 @@ export async function GET(request: NextRequest) {
               : 'Dana Tertahan (Escrow)',
             amount: escrowAmount,
             date: formattedDate,
-            rawDate: order.createdAt,
+            rawDate: effectiveEscrowDate,
             status: 'PENDING',
             statusLabel: isPlatformCommissionOnly
               ? 'Menunggu Pesanan Selesai'

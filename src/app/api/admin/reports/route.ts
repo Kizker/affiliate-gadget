@@ -67,8 +67,28 @@ export async function GET(request: NextRequest) {
               { createdAt: { gte: startDate, lte: endDate } },
               { completedAt: { gte: startDate, lte: endDate } },
               {
-                status: 'COMPLETED' as const,
+                status: {
+                  in: [
+                    'PAID' as const,
+                    'IN_PROGRESS' as const,
+                    'SHIPPED' as const,
+                    'COMPLETED' as const,
+                    'RETURNED' as const,
+                    'COMPLAINED' as const,
+                  ],
+                },
                 updatedAt: { gte: startDate, lte: endDate },
+              },
+              {
+                returnRequests: {
+                  some: {
+                    OR: [
+                      { createdAt: { gte: startDate, lte: endDate } },
+                      { resolvedAt: { gte: startDate, lte: endDate } },
+                      { updatedAt: { gte: startDate, lte: endDate } },
+                    ],
+                  },
+                },
               },
             ],
           }
@@ -457,7 +477,7 @@ export async function GET(request: NextRequest) {
             },
           },
         },
-        orderBy: [{ completedAt: 'desc' }, { createdAt: 'desc' }],
+        orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }],
         take: 100,
       }),
     ])

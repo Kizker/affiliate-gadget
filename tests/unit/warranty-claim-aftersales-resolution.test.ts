@@ -40,7 +40,7 @@ describe('Spesifikasi Terpadu: Klaim Garansi, Resolusi Refund & Replacement, dan
     expect(content).toContain('Bentuk Resolusi Garansi yang Diinginkan')
     expect(content).toContain("setReturnType('REFUND')")
     expect(content).toContain("setReturnType('REPLACEMENT')")
-    expect(content).toMatch(/Retur.*Refund/)
+    expect(content).toContain('1. Refund')
     expect(content).toContain('Tukar Unit Baru')
 
     // Unggah bukti cacat produk (foto & video)
