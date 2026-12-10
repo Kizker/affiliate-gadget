@@ -308,14 +308,12 @@ export default function StoreDetailClient({
         )}
 
         {/* ─────────────────────────────────────────────────────────────
-          1B. MOBILE HERO VIEWPORT: LUXURY FLAGSHIP MOBILE EXPERIENCE
-          Selalu penuh 100% sampai dasar layar (100lvh / min-h-100dvh) pada semua jenis HP
-          baik saat navbar browser muncul maupun tersembunyi agar seksi di bawah tidak mengintip
+          1B. MOBILE HERO VIEWPORT: STATIC NATURAL FLOW (NO PARALLAX/MASK)
       ───────────────────────────────────────────────────────────── */}
         {showMobile && (
-          <section className="relative flex h-[100lvh] min-h-[100dvh] w-full flex-col justify-between overflow-hidden bg-gradient-to-b from-[#F5F6F8] via-[#FAFBFD] to-white pt-5 dark:from-neutral-950 dark:via-neutral-900 dark:to-neutral-950 md:hidden">
+          <section className="relative w-full bg-gradient-to-b from-[#F5F6F8] via-[#FAFBFD] to-white pb-6 pt-5 dark:from-neutral-950 dark:via-neutral-900 dark:to-neutral-950 md:hidden">
             {/* Top: Clean Editorial Typography */}
-            <div className="z-10 shrink-0 space-y-2 px-5 text-center">
+            <div className="space-y-2 px-5 text-center">
               {/* Kicker Tag */}
               <div className="inline-flex items-center gap-1 pt-1 text-[11px] font-bold uppercase tracking-widest text-[#0070F3] dark:text-sky-400">
                 <span>{content.hero.mobileKicker}</span>
@@ -365,20 +363,21 @@ export default function StoreDetailClient({
               </div>
             </div>
 
-            {/* Center/Bottom: Full-Width Edge-to-Edge Flagship Phones Image */}
-            <div className="relative min-h-[280px] w-full flex-1 overflow-hidden">
-              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-24 bg-gradient-to-b from-[#FAFBFD] via-[#FAFBFD]/70 to-transparent dark:from-neutral-950 dark:via-neutral-950/70 sm:h-32" />
-
-              <Image
-                src={content.hero.mobileImage}
-                alt={content.hero.title}
-                fill
-                priority
-                fetchPriority="high"
-                loading="eager"
-                sizes="100vw"
-                className="object-cover object-center [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_30%,black_100%)] [mask-image:linear-gradient(to_bottom,transparent_0%,black_30%,black_100%)]"
-              />
+            {/* Static Natural-Flow Hero Banner Image (tanpa efek mask/parallax saat scroll) */}
+            <div className="mt-5 px-4">
+              <div className="overflow-hidden rounded-2xl border border-neutral-200/70 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+                <Image
+                  src={content.hero.mobileImage}
+                  alt={content.hero.title}
+                  width={1080}
+                  height={1080}
+                  priority
+                  fetchPriority="high"
+                  loading="eager"
+                  sizes="100vw"
+                  className="block h-auto w-full object-cover"
+                />
+              </div>
             </div>
           </section>
         )}

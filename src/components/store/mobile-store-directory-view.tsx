@@ -145,23 +145,16 @@ export function MobileStoreDirectoryView({
           </div>
         ) : (
           stores.map((store, idx) => {
-            const isFlagship =
-              store.isOwnerStore ||
-              (store.city || '').toLowerCase().includes('jakarta')
             const readyStock =
               20 +
               ((idx * 7) % 29) +
               (store._count?.products ? store._count.products * 5 : 8)
-            const ratingScore = (store.rating || 4.9).toFixed(1)
-            const reviewCount = store.totalReview
-              ? `${store.totalReview} ulasan`
-              : idx === 0
-                ? '2.1k ulasan'
-                : idx === 1
-                  ? '1.4k ulasan'
-                  : idx === 2
-                    ? '980 ulasan'
-                    : '730 ulasan'
+            const actualReviewCount = Number(store.totalReview) || 0
+            const ratingScore =
+              actualReviewCount > 0
+                ? Number(store.rating || 5.0).toFixed(1)
+                : '0.0'
+            const reviewCount = `${actualReviewCount} ulasan`
             const service = getServicePerk(store, idx)
             const ServiceIcon = service.icon
             const imageSrc = getStoreImage(store, idx)
@@ -183,18 +176,8 @@ export function MobileStoreDirectoryView({
                       fetchPriority={idx === 0 ? 'high' : undefined}
                       loading={idx === 0 ? 'eager' : 'lazy'}
                       sizes="(max-width: 640px) 100vw, 400px"
-                      className="object-cover transition-transform duration-500 hover:scale-105"
+                      className="object-cover"
                     />
-
-                    {/* Top Left Badge: Flagship vs Official */}
-                    <div className="absolute left-2.5 top-2.5 z-10">
-                      <span className="backdrop-blur-xs shadow-2xs flex items-center gap-1.5 rounded-xl border border-emerald-200/70 bg-white/95 px-2.5 py-1 text-[10px] font-bold text-emerald-800 dark:border-emerald-700/60 dark:bg-slate-900/95 dark:text-emerald-400">
-                        <Store className="h-3 w-3 text-emerald-600" />
-                        <span>
-                          {isFlagship ? 'Official Flagship' : 'Official Store'}
-                        </span>
-                      </span>
-                    </div>
 
                     {/* Bottom Left Badge: Ready Stock */}
                     <div className="absolute bottom-2.5 left-2.5 z-10">
