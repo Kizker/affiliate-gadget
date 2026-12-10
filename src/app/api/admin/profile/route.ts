@@ -44,6 +44,8 @@ export async function GET() {
             city: true,
             province: true,
             postalCode: true,
+            latitude: true,
+            longitude: true,
             phone: true,
             whatsapp: true,
             bankAccounts: true,
@@ -58,15 +60,7 @@ export async function GET() {
     }
 
     const userStore = (user as any).store
-    let enrichedStore = userStore
-      ? {
-          ...userStore,
-          isPkp: userStore.isPkp ?? true,
-          vatRate: userStore.vatRate ?? 11.0,
-          kppName: userStore.kppName ?? 'KPP Pratama Terdaftar',
-          taxType: userStore.taxType ?? 'INCLUSIVE',
-        }
-      : null
+    let enrichedStore = userStore ? { ...userStore } : null
 
     // Jika store admin belum terhubung ke toko, cek data storeApplication untuk prefill form
     if (
@@ -78,13 +72,7 @@ export async function GET() {
         include: { bankAccounts: true, schedules: true },
       })
       if (storeByEmail) {
-        enrichedStore = {
-          ...storeByEmail,
-          isPkp: storeByEmail.isPkp ?? true,
-          vatRate: storeByEmail.vatRate ?? 11.0,
-          kppName: storeByEmail.kppName ?? 'KPP Pratama Terdaftar',
-          taxType: storeByEmail.taxType ?? 'INCLUSIVE',
-        }
+        enrichedStore = { ...storeByEmail }
         await prisma.user
           .update({
             where: { id: user.id },
@@ -119,16 +107,12 @@ export async function GET() {
                       id: 'temp-bank',
                       bankName: app.bankName,
                       accountNumber: app.accountNumber,
-                      accountName: app.accountName || app.companyName,
+                      accountName: app.companyName,
                       isPrimary: true,
                     },
                   ]
                 : [],
             schedules: [],
-            isPkp: true,
-            vatRate: 11.0,
-            kppName: 'KPP Pratama Terdaftar',
-            taxType: 'INCLUSIVE',
             isNewlyAppointed: true,
           }
         }
@@ -512,14 +496,25 @@ export async function PATCH(request: NextRequest) {
                 city: storeData.city || 'Tangerang',
                 province: storeData.province || 'Banten',
                 postalCode: storeData.postalCode || null,
+                latitude:
+                  storeData.latitude !== undefined &&
+                  storeData.latitude !== null &&
+                  storeData.latitude !== '' &&
+                  !isNaN(Number(storeData.latitude))
+                    ? Number(storeData.latitude)
+                    : null,
+                longitude:
+                  storeData.longitude !== undefined &&
+                  storeData.longitude !== null &&
+                  storeData.longitude !== '' &&
+                  !isNaN(Number(storeData.longitude))
+                    ? Number(storeData.longitude)
+                    : null,
                 phone: storeData.phone || user.email || '081200000000',
                 email: user.email,
                 isActive: true,
                 rating: 5.0,
                 commissionRate: 2.0,
-                isPkp: Boolean(storeData.isPkp ?? true),
-                vatRate: parseFloat(String(storeData.vatRate)) || 11.0,
-                kppName: storeData.kppName || null,
               },
             })
             targetStoreId = createdStore.id
@@ -559,14 +554,13 @@ export async function PATCH(request: NextRequest) {
           city,
           province,
           postalCode,
+          latitude,
+          longitude,
           phone: storePhone,
           whatsapp,
           bankName,
           accountNumber,
           accountName,
-          isPkp,
-          vatRate,
-          kppName,
           schedules,
         } = storeData
 
@@ -599,6 +593,20 @@ export async function PATCH(request: NextRequest) {
             ...(postalCode !== undefined && {
               postalCode: postalCode ? String(postalCode).trim() : null,
             }),
+            ...(latitude !== undefined && {
+              latitude:
+                latitude !== null && latitude !== '' && !isNaN(Number(latitude))
+                  ? Number(latitude)
+                  : null,
+            }),
+            ...(longitude !== undefined && {
+              longitude:
+                longitude !== null &&
+                longitude !== '' &&
+                !isNaN(Number(longitude))
+                  ? Number(longitude)
+                  : null,
+            }),
             ...(storePhone && {
               phone: normalizeToLocalPhone(String(storePhone)),
             }),
@@ -607,17 +615,6 @@ export async function PATCH(request: NextRequest) {
                 ? normalizeToLocalPhone(String(whatsapp))
                 : null,
             }),
-            ...(isPkp !== undefined && { isPkp: Boolean(isPkp) }),
-            ...(vatRate !== undefined && {
-              vatRate: Math.max(
-                0,
-                Math.min(20, parseFloat(String(vatRate)) || 11.0)
-              ),
-            }),
-            ...(kppName !== undefined && {
-              kppName: kppName ? String(kppName).trim() : null,
-            }),
-            taxType: 'INCLUSIVE',
           },
           select: {
             id: true,
@@ -629,13 +626,12 @@ export async function PATCH(request: NextRequest) {
             logo: true,
             banner: true,
             taxId: true,
-            isPkp: true,
-            vatRate: true,
-            kppName: true,
             address: true,
             city: true,
             province: true,
             postalCode: true,
+            latitude: true,
+            longitude: true,
             phone: true,
             whatsapp: true,
             bankAccounts: true,

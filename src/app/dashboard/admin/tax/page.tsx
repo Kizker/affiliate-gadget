@@ -17,6 +17,7 @@ import {
   ArrowDownToLine,
   X,
   CreditCard,
+  ChevronDown,
 } from 'lucide-react'
 import {
   IndonesianTaxConfig,
@@ -76,6 +77,16 @@ export default function AdminTaxManagementPage() {
   const [data, setData] = useState<TaxApiResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [updatingTaxId, setUpdatingTaxId] = useState<string | null>(null)
+  const [expandedTaxIds, setExpandedTaxIds] = useState<Record<string, boolean>>(
+    {}
+  )
+
+  const toggleTaxExpand = (id: string) => {
+    setExpandedTaxIds((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }))
+  }
 
   // Modal Tarik Dana Pajak (Withdrawal Eksklusif Pajak)
   const [showWithdrawModal, setShowWithdrawModal] = useState(false)
@@ -386,9 +397,10 @@ export default function AdminTaxManagementPage() {
       {/* TAB 1: KONFIGURASI & DASAR HUKUM UU */}
       {activeTab === 'CONFIG' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
             {data?.taxes.map((tax) => {
               const isUpdating = updatingTaxId === tax.id
+              const isExpanded = Boolean(expandedTaxIds[tax.id])
               return (
                 <div
                   key={tax.id}
@@ -401,7 +413,7 @@ export default function AdminTaxManagementPage() {
                   <div>
                     {/* Header Kartu Pajak */}
                     <div className="flex items-start justify-between gap-3">
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className="rounded-md bg-slate-900 px-2 py-0.5 text-[10px] font-black text-white dark:bg-white dark:text-slate-900">
                             {tax.code}
@@ -424,65 +436,90 @@ export default function AdminTaxManagementPage() {
                         </p>
                       </div>
 
-                      {/* Toggle Button (Superadmin Only) */}
-                      {data.canManageConfig && (
+                      <div className="flex shrink-0 items-center gap-2">
+                        {/* Toggle Button (Superadmin Only) */}
+                        {data.canManageConfig && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleTax(tax)}
+                            disabled={isUpdating}
+                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                              tax.isEnabled
+                                ? 'bg-orange-500'
+                                : 'bg-slate-300 dark:bg-slate-700'
+                            } ${isUpdating ? 'cursor-not-allowed opacity-50' : ''}`}
+                          >
+                            <span
+                              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                                tax.isEnabled
+                                  ? 'translate-x-5'
+                                  : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                        )}
+
+                        {/* Icon-Only Dropdown Toggle */}
                         <button
                           type="button"
-                          onClick={() => handleToggleTax(tax)}
-                          disabled={isUpdating}
-                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                            tax.isEnabled
-                              ? 'bg-orange-500'
-                              : 'bg-slate-300 dark:bg-slate-700'
-                          } ${isUpdating ? 'cursor-not-allowed opacity-50' : ''}`}
+                          onClick={() => toggleTaxExpand(tax.id)}
+                          aria-expanded={isExpanded}
+                          aria-label={
+                            isExpanded
+                              ? 'Tutup detail kebijakan pajak'
+                              : 'Lihat detail kebijakan pajak'
+                          }
+                          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-white"
                         >
-                          <span
-                            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                              tax.isEnabled ? 'translate-x-5' : 'translate-x-0'
+                          <ChevronDown
+                            className={`h-4 w-4 transition-transform duration-200 ${
+                              isExpanded ? 'rotate-180' : ''
                             }`}
                           />
                         </button>
-                      )}
-                    </div>
-
-                    {/* Rincian Edukasi Perpajakan */}
-                    <div className="mt-4 space-y-2.5 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
-                      <div>
-                        <span className="font-bold text-slate-700 dark:text-slate-300">
-                          Dasar Hukum:
-                        </span>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
-                          {tax.legalBasis}
-                        </p>
-                      </div>
-
-                      <div>
-                        <span className="font-bold text-slate-700 dark:text-slate-300">
-                          Tujuan &amp; Penjelasan:
-                        </span>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
-                          {tax.purposeExplanation}
-                        </p>
-                      </div>
-
-                      <div>
-                        <span className="font-bold text-slate-700 dark:text-slate-300">
-                          Alur Dana:
-                        </span>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
-                          {tax.moneyFlowExplanation}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl bg-slate-100/70 p-2.5 text-[11px] dark:bg-slate-800/50">
-                        <span className="font-bold text-slate-700 dark:text-slate-300">
-                          Kode e-Billing DJP:
-                        </span>
-                        <p className="mt-0.5 font-mono font-bold text-slate-900 dark:text-white">
-                          {tax.ebillingKapKjs}
-                        </p>
                       </div>
                     </div>
+
+                    {/* Rincian Edukasi Perpajakan (Dropdown) */}
+                    {isExpanded && (
+                      <div className="mt-4 space-y-2.5 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+                        <div>
+                          <span className="font-bold text-slate-700 dark:text-slate-300">
+                            Dasar Hukum:
+                          </span>
+                          <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+                            {tax.legalBasis}
+                          </p>
+                        </div>
+
+                        <div>
+                          <span className="font-bold text-slate-700 dark:text-slate-300">
+                            Tujuan &amp; Penjelasan:
+                          </span>
+                          <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+                            {tax.purposeExplanation}
+                          </p>
+                        </div>
+
+                        <div>
+                          <span className="font-bold text-slate-700 dark:text-slate-300">
+                            Alur Dana:
+                          </span>
+                          <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+                            {tax.moneyFlowExplanation}
+                          </p>
+                        </div>
+
+                        <div className="rounded-xl bg-slate-100/70 p-2.5 text-[11px] dark:bg-slate-800/50">
+                          <span className="font-bold text-slate-700 dark:text-slate-300">
+                            Kode e-Billing DJP:
+                          </span>
+                          <p className="mt-0.5 font-mono font-bold text-slate-900 dark:text-white">
+                            {tax.ebillingKapKjs}
+                          </p>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Statistik Pemotongan Real-Time */}

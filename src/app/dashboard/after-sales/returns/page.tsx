@@ -536,12 +536,6 @@ export default function AfterSalesReturnsPage() {
     session?.user?.role === 'STORE_ADMIN' ||
     session?.user?.role === 'STORE_SALES'
   const isStoreMonitoringMode = isStoreAdminRole
-  const assignedGroupNameSample =
-    returns.find((r) => r.assignedGroupName)?.assignedGroupName ||
-    'Layanan After Sales Terpusat'
-  const assignedAfterSalesNameSample =
-    returns.find((r) => r.assignedAfterSalesName)?.assignedAfterSalesName ||
-    'Admin After Sales'
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-12">
@@ -567,23 +561,6 @@ export default function AfterSalesReturnsPage() {
             </span>
           )}
         </div>
-
-        {isStoreMonitoringMode && (
-          <div className="flex items-center gap-2.5 rounded-2xl border border-blue-200/90 bg-blue-50/70 p-3.5 text-xs text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-blue-600" />
-            <p>
-              <strong className="font-semibold">Mode Monitoring:</strong> Toko
-              Anda berada di bawah naungan{' '}
-              <strong className="font-bold">{assignedGroupNameSample}</strong>.
-              Pengelolaan fisik paket retur, pemeriksaan QC, dan putusan klaim
-              ditangani langsung secara terpusat oleh Admin After Sales (
-              <strong className="font-bold">
-                {assignedAfterSalesNameSample}
-              </strong>
-              ).
-            </p>
-          </div>
-        )}
       </div>
 
       {/* Metric Tabs */}

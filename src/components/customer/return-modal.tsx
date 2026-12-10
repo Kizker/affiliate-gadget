@@ -212,22 +212,48 @@ export function ReturnModal({
 
   // Handle media file upload
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (!files || files.length === 0) return
+    const fileList = e.target.files
+    if (!fileList || fileList.length === 0) return
 
-    const totalAllowed = 5
-    if (images.length + files.length > totalAllowed) {
-      toast.error(`Maksimal ${totalAllowed} foto bukti yang dapat diunggah.`)
+    const allFiles = Array.from(fileList)
+    const isVideoFile = (f: File) =>
+      f.type.startsWith('video/') || f.name.toLowerCase().endsWith('.mp4')
+
+    const selectedImages = allFiles.filter((f) => !isVideoFile(f))
+    const selectedVideos = allFiles.filter((f) => isVideoFile(f))
+
+    const remainingPhotoSlots = Math.max(0, 5 - images.length)
+    const allowedImages = selectedImages.slice(0, remainingPhotoSlots)
+    const allowedVideo = !videoUrl ? selectedVideos[0] : undefined
+
+    if (selectedImages.length > remainingPhotoSlots) {
+      if (remainingPhotoSlots === 0) {
+        toast.error('Maksimal 5 foto bukti sudah tercapai.')
+      } else {
+        toast.info(
+          `Maksimal 5 foto bukti. Hanya ${remainingPhotoSlots} foto pertama yang diunggah.`
+        )
+      }
+    }
+
+    if (selectedVideos.length > 1 || (videoUrl && selectedVideos.length > 0)) {
+      toast.info('Maksimal 1 video bukti yang dapat diunggah.')
+    }
+
+    const filesToProcess: File[] = [
+      ...allowedImages,
+      ...(allowedVideo ? [allowedVideo] : []),
+    ]
+
+    if (filesToProcess.length === 0) {
+      if (fileInputRef.current) fileInputRef.current.value = ''
       return
     }
 
     setUploading(true)
     try {
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i]
-        const isVideo =
-          file.type.startsWith('video/') ||
-          file.name.toLowerCase().endsWith('.mp4')
+      for (const file of filesToProcess) {
+        const isVideo = isVideoFile(file)
 
         // Validasi dan kompresi otomatis
         let fileToUpload = file
@@ -263,7 +289,7 @@ export function ReturnModal({
           setVideoUrl(data.url)
           toast.success('Video unboxing berhasil diunggah')
         } else {
-          setImages((prev) => [...prev, data.url])
+          setImages((prev) => (prev.length < 5 ? [...prev, data.url] : prev))
           toast.success('Foto bukti cacat berhasil diunggah')
         }
       }
@@ -607,7 +633,9 @@ export function ReturnModal({
 
                 <button
                   type="button"
-                  disabled={uploading || images.length >= 5}
+                  disabled={
+                    uploading || (images.length >= 5 && Boolean(videoUrl))
+                  }
                   onClick={() => fileInputRef.current?.click()}
                   className="active:scale-98 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-orange-300 bg-orange-50/50 py-3 text-xs font-semibold text-orange-600 transition hover:bg-orange-100/60 disabled:opacity-50 dark:border-orange-500/30 dark:bg-orange-950/20 dark:text-orange-400"
                 >

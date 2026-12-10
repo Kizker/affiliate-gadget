@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -11,6 +11,14 @@ import { usePageGuard } from '@/hooks/use-page-guard'
 import { BrandLottieLoader } from '@/components/ui/brand-lottie-loader'
 import { validateAndCompressImage } from '@/lib/media-upload-client'
 import { normalizeToLocalPhone } from '@/lib/utils'
+import AddressMapPicker, {
+  GeocodeAddressData,
+} from '@/components/maps/address-map-picker'
+import {
+  SearchableCombobox,
+  ComboboxOption,
+} from '@/components/ui/searchable-combobox'
+import { INDONESIA_PROVINCES } from '@/data/indonesia-regions'
 import {
   User,
   Phone,
@@ -21,6 +29,7 @@ import {
   Lock,
   Building2,
   MapPin,
+  Crosshair,
   MessageSquare,
   ShieldCheck,
   Store,
@@ -32,7 +41,6 @@ import {
   Layers,
   Camera,
   Trash2,
-  Receipt,
   ExternalLink,
   Eye,
   EyeOff,
@@ -186,19 +194,330 @@ export default function AdminSettingsPage() {
     tagline: '',
     description: '',
     taxId: '',
-    isPkp: true,
-    vatRate: 11.0,
-    kppName: '',
     address: '',
     city: 'Jakarta Pusat',
     province: 'DKI Jakarta',
+    district: '',
+    village: '',
     postalCode: '',
+    latitude: null as number | null,
+    longitude: null as number | null,
     phone: '',
     whatsapp: '',
     bankName: 'Bank Mandiri',
     accountNumber: '',
     accountName: '',
   })
+
+  // 4-Level Indonesian Region & GPS States
+  const [provinceList, setProvinceList] = useState<ComboboxOption[]>([])
+  const [cityList, setCityList] = useState<ComboboxOption[]>([])
+  const [districtList, setDistrictList] = useState<ComboboxOption[]>([])
+  const [villageList, setVillageList] = useState<ComboboxOption[]>([])
+  const [loadingProvinces, setLoadingProvinces] = useState(false)
+  const [loadingCities, setLoadingCities] = useState(false)
+  const [loadingDistricts, setLoadingDistricts] = useState(false)
+  const [loadingVillages, setLoadingVillages] = useState(false)
+  const [isDetectingGps, setIsDetectingGps] = useState(false)
+
+  const fetchCities = useCallback(async (provId: string) => {
+    if (!provId) {
+      setCityList([])
+      return
+    }
+    setLoadingCities(true)
+    try {
+      const res = await fetch(
+        `/api/regions?type=regencies&provinceId=${provId}`
+      )
+      if (res.ok) {
+        const data = await res.json()
+        setCityList(data.map((c: any) => ({ id: c.id, name: c.name })))
+      }
+    } catch (err) {
+      console.error('Error loading cities:', err)
+    } finally {
+      setLoadingCities(false)
+    }
+  }, [])
+
+  const fetchDistricts = useCallback(async (regId: string) => {
+    if (!regId) {
+      setDistrictList([])
+      return
+    }
+    setLoadingDistricts(true)
+    try {
+      const res = await fetch(`/api/regions?type=districts&regencyId=${regId}`)
+      if (res.ok) {
+        const data = await res.json()
+        setDistrictList(data.map((d: any) => ({ id: d.id, name: d.name })))
+      }
+    } catch (err) {
+      console.error('Error loading districts:', err)
+    } finally {
+      setLoadingDistricts(false)
+    }
+  }, [])
+
+  const fetchVillages = useCallback(async (distId: string) => {
+    if (!distId) {
+      setVillageList([])
+      return
+    }
+    setLoadingVillages(true)
+    try {
+      const res = await fetch(`/api/regions?type=villages&districtId=${distId}`)
+      if (res.ok) {
+        const data = await res.json()
+        setVillageList(data.map((v: any) => ({ id: v.id, name: v.name })))
+      }
+    } catch (err) {
+      console.error('Error loading villages:', err)
+    } finally {
+      setLoadingVillages(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const loadProvinces = async () => {
+      setLoadingProvinces(true)
+      try {
+        const res = await fetch('/api/regions?type=provinces')
+        if (res.ok) {
+          const data = await res.json()
+          setProvinceList(data.map((p: any) => ({ id: p.id, name: p.name })))
+        } else {
+          setProvinceList(
+            INDONESIA_PROVINCES.map((p, idx) => ({
+              id: String(idx + 1),
+              name: p.name,
+            }))
+          )
+        }
+      } catch {
+        setProvinceList(
+          INDONESIA_PROVINCES.map((p, idx) => ({
+            id: String(idx + 1),
+            name: p.name,
+          }))
+        )
+      } finally {
+        setLoadingProvinces(false)
+      }
+    }
+    loadProvinces()
+  }, [])
+
+  // Sinkronkan opsi dropdown wilayah berjenjang saat profil toko atau GPS terisi
+  useEffect(() => {
+    if (!storeForm.province || provinceList.length === 0) return
+    const provQuery = storeForm.province.toLowerCase().trim()
+    const matched =
+      provinceList.find((p) => p.name.toLowerCase() === provQuery) ||
+      provinceList.find(
+        (p) =>
+          p.name.toLowerCase().includes(provQuery) ||
+          provQuery.includes(p.name.toLowerCase())
+      )
+    if (matched?.id) fetchCities(matched.id)
+  }, [storeForm.province, provinceList, fetchCities])
+
+  useEffect(() => {
+    if (!storeForm.city || cityList.length === 0) return
+    const cityQuery = storeForm.city.toLowerCase().trim()
+    const matched =
+      cityList.find((c) => c.name.toLowerCase() === cityQuery) ||
+      cityList.find(
+        (c) =>
+          c.name.toLowerCase().includes(cityQuery) ||
+          cityQuery.includes(c.name.toLowerCase())
+      )
+    if (matched?.id) fetchDistricts(matched.id)
+  }, [storeForm.city, cityList, fetchDistricts])
+
+  useEffect(() => {
+    if (!storeForm.district || districtList.length === 0) return
+    const distQuery = storeForm.district.toLowerCase().trim()
+    const matched =
+      districtList.find((d) => d.name.toLowerCase() === distQuery) ||
+      districtList.find(
+        (d) =>
+          d.name.toLowerCase().includes(distQuery) ||
+          distQuery.includes(d.name.toLowerCase())
+      )
+    if (matched?.id) fetchVillages(matched.id)
+  }, [storeForm.district, districtList, fetchVillages])
+
+  const handleProvinceChange = (name: string, opt?: ComboboxOption) => {
+    setStoreForm((prev) => ({
+      ...prev,
+      province: name,
+      city: '',
+      district: '',
+      village: '',
+    }))
+    setDistrictList([])
+    setVillageList([])
+
+    const matchedId =
+      opt?.id ||
+      provinceList.find((p) => p.name.toLowerCase() === name.toLowerCase())?.id
+    if (matchedId) {
+      fetchCities(matchedId)
+    } else {
+      setCityList([])
+    }
+  }
+
+  const handleCityChange = (name: string, opt?: ComboboxOption) => {
+    let autoPostal = ''
+    for (const prov of INDONESIA_PROVINCES) {
+      const foundCity = prov.cities.find(
+        (c) => c.name.toLowerCase() === name.toLowerCase()
+      )
+      if (foundCity?.postalCode) {
+        autoPostal = foundCity.postalCode
+        break
+      }
+    }
+
+    setStoreForm((prev) => ({
+      ...prev,
+      city: name,
+      district: '',
+      village: '',
+      postalCode: prev.postalCode || autoPostal,
+    }))
+    setVillageList([])
+
+    const matchedId =
+      opt?.id ||
+      cityList.find((c) => c.name.toLowerCase() === name.toLowerCase())?.id
+    if (matchedId) {
+      fetchDistricts(matchedId)
+    } else {
+      setDistrictList([])
+    }
+  }
+
+  const handleDistrictChange = (name: string, opt?: ComboboxOption) => {
+    setStoreForm((prev) => ({
+      ...prev,
+      district: name,
+      village: '',
+    }))
+
+    const matchedId =
+      opt?.id ||
+      districtList.find((d) => d.name.toLowerCase() === name.toLowerCase())?.id
+    if (matchedId) {
+      fetchVillages(matchedId)
+    } else {
+      setVillageList([])
+    }
+  }
+
+  const handleVillageChange = (name: string) => {
+    setStoreForm((prev) => ({
+      ...prev,
+      village: name,
+    }))
+  }
+
+  const applyGeocodedLocation = useCallback(
+    (lat: number, lng: number, addrData?: string | GeocodeAddressData) => {
+      setStoreForm((prev) => {
+        const next = {
+          ...prev,
+          latitude: Number(lat.toFixed(6)),
+          longitude: Number(lng.toFixed(6)),
+        }
+
+        if (!addrData) return next
+        if (typeof addrData === 'string') {
+          return { ...next, address: addrData }
+        }
+
+        if (addrData.fullAddress) next.address = addrData.fullAddress
+        if (addrData.province) {
+          const provQuery = addrData.province.toLowerCase().trim()
+          const matched =
+            provinceList.find((p) => p.name.toLowerCase() === provQuery) ||
+            provinceList.find(
+              (p) =>
+                p.name.toLowerCase().includes(provQuery) ||
+                provQuery.includes(p.name.toLowerCase())
+            )
+          if (matched) {
+            next.province = matched.name
+            if (matched.id) fetchCities(matched.id)
+          } else {
+            next.province = addrData.province
+          }
+        }
+        if (addrData.city) next.city = addrData.city
+        if (addrData.district) next.district = addrData.district
+        if (addrData.village) next.village = addrData.village
+        if (addrData.postalCode) {
+          next.postalCode = addrData.postalCode
+        } else if (addrData.city) {
+          for (const prov of INDONESIA_PROVINCES) {
+            const foundCity = prov.cities.find(
+              (c) =>
+                c.name.toLowerCase().includes(addrData.city!.toLowerCase()) ||
+                addrData.city!.toLowerCase().includes(c.name.toLowerCase())
+            )
+            if (foundCity?.postalCode) {
+              next.postalCode = foundCity.postalCode
+              break
+            }
+          }
+        }
+
+        return next
+      })
+    },
+    [provinceList, fetchCities]
+  )
+
+  const handleDetectStoreGps = () => {
+    if (!navigator.geolocation) {
+      toast.error('Browser Anda tidak mendukung fitur geolokasi GPS.')
+      return
+    }
+    setIsDetectingGps(true)
+    toast.info('Mendeteksi lokasi & alamat toko saat ini...')
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude
+        const lng = pos.coords.longitude
+        try {
+          const revRes = await fetch(`/api/geo/reverse?lat=${lat}&lng=${lng}`)
+          const revData = await revRes.json()
+          if (revRes.ok && revData) {
+            applyGeocodedLocation(lat, lng, revData)
+            toast.success('Lokasi terkini & detail alamat berhasil diambil!')
+          } else {
+            applyGeocodedLocation(lat, lng)
+            toast.success('Koordinat GPS berhasil diperbarui!')
+          }
+        } catch {
+          applyGeocodedLocation(lat, lng)
+          toast.success('Koordinat GPS berhasil diperbarui!')
+        } finally {
+          setIsDetectingGps(false)
+        }
+      },
+      () => {
+        setIsDetectingGps(false)
+        toast.error(
+          'Gagal mengakses GPS. Pastikan izin lokasi di browser diaktifkan.'
+        )
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    )
+  }
 
   const isStoreAdmin =
     userRole === 'STORE_ADMIN' || sessionRole === 'STORE_ADMIN'
@@ -267,6 +586,10 @@ export default function AdminSettingsPage() {
 
           setStoreSlug(store.slug || '')
 
+          const rawAddr = store.address || ''
+          const parsedVillageMatch = rawAddr.match(/Kel\.\s*([^,\n]+)/i)
+          const parsedDistrictMatch = rawAddr.match(/Kec\.\s*([^,\n]+)/i)
+
           setStoreForm({
             storeName: store.name || '',
             companyName: store.companyName || '',
@@ -289,13 +612,16 @@ export default function AdminSettingsPage() {
             tagline: store.tagline || '',
             description: store.description || '',
             taxId: store.taxId || '',
-            isPkp: true,
-            vatRate: store.vatRate ?? 11.0,
-            kppName: store.kppName || '',
-            address: store.address || '',
+            address: rawAddr,
             city: store.city || 'Jakarta Pusat',
             province: store.province || 'DKI Jakarta',
+            district: parsedDistrictMatch?.[1]?.trim() || '',
+            village: parsedVillageMatch?.[1]?.trim() || '',
             postalCode: store.postalCode || '',
+            latitude:
+              typeof store.latitude === 'number' ? store.latitude : null,
+            longitude:
+              typeof store.longitude === 'number' ? store.longitude : null,
             phone: normalizeToLocalPhone(store.phone || ''),
             whatsapp: normalizeToLocalPhone(
               store.whatsapp || store.phone || ''
@@ -442,7 +768,31 @@ export default function AdminSettingsPage() {
 
       // Hanya sertakan data toko jika role STORE_ADMIN
       if (isStoreAdmin) {
-        payload.storeData = storeForm
+        let composedAddress = storeForm.address.trim()
+        if (
+          storeForm.village.trim() &&
+          !composedAddress
+            .toLowerCase()
+            .includes(storeForm.village.trim().toLowerCase())
+        ) {
+          composedAddress = composedAddress
+            ? `${composedAddress}, Kel. ${storeForm.village.trim()}`
+            : `Kel. ${storeForm.village.trim()}`
+        }
+        if (
+          storeForm.district.trim() &&
+          !composedAddress
+            .toLowerCase()
+            .includes(storeForm.district.trim().toLowerCase())
+        ) {
+          composedAddress = composedAddress
+            ? `${composedAddress}, Kec. ${storeForm.district.trim()}`
+            : `Kec. ${storeForm.district.trim()}`
+        }
+        payload.storeData = {
+          ...storeForm,
+          address: composedAddress,
+        }
       }
 
       const res = await fetch('/api/admin/profile', {
@@ -1363,31 +1713,6 @@ export default function AdminSettingsPage() {
                 </div>
               </div>
 
-              {/* Link Callout ke Tab Halaman Detail Toko */}
-              <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-sky-200/90 bg-sky-50/70 p-4 dark:border-sky-900/60 dark:bg-sky-950/20 sm:flex-row sm:items-center">
-                <div className="flex items-center gap-3">
-                  <div className="shadow-xs flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500 text-white">
-                    <Sparkles className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-sky-950 dark:text-sky-200">
-                      Kustomisasi Banner & Tampilan Publik Toko
-                    </h4>
-                    <p className="text-[11px] text-sky-800/80 dark:text-sky-300/80">
-                      Pengaturan banner hero, kampanye editorial, dan layanan
-                      gerai telah dipisahkan ke tab khusus.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('STORE_PAGE')}
-                  className="shadow-xs inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-sky-700 active:scale-95"
-                >
-                  <span>Buka Tab Halaman Detail Toko</span>
-                </button>
-              </div>
-
               {/* Grid 2 Bento Columns for Store Admin */}
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 {/* Left Column (8 cols): Legalitas PT & Lokasi Toko */}
@@ -1526,247 +1851,82 @@ export default function AdminSettingsPage() {
                     </div>
                   </div>
 
-                  {/* 1b. Konfigurasi Perpajakan Toko (PPN Inklusif) */}
+                  {/* 2. Alamat Fisik Toko & Titik GPS */}
                   <div className="shadow-2xs space-y-5 rounded-3xl border border-slate-200/80 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-7">
-                    <div className="flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50">
-                        <Receipt className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-slate-950 dark:text-white">
-                          Konfigurasi Perpajakan Toko (PPN Inklusif)
-                        </h3>
-                        <p className="text-xs text-slate-400">
-                          Pengaturan status Pengusaha Kena Pajak (PKP) dan tarif
-                          PPN untuk pembukuan internal toko.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="space-y-4">
-                      {/* Toggle PKP */}
-                      {/* Status Kepatuhan Pajak Otomatis (Entitas CV / Multi-PT) */}
-                      <div className="rounded-2xl border border-blue-200/80 bg-blue-50/50 p-4 dark:border-blue-900/60 dark:bg-blue-950/20">
-                        <div className="flex items-start gap-3">
-                          <div className="shadow-xs mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
-                            <Receipt className="h-4 w-4" />
-                          </div>
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h4 className="text-xs font-bold text-blue-950 dark:text-blue-200">
-                                Kepatuhan Pajak Otomatis (Entitas CV / Multi-PT)
-                              </h4>
-                              <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800 dark:bg-blue-900/80 dark:text-blue-300">
-                                Wajib PKP & PPh 23 Aktif
-                              </span>
-                            </div>
-                            <p className="text-[11px] leading-relaxed text-blue-800/80 dark:text-blue-300/80">
-                              Seluruh cabang toko berbadan hukum CV di platform
-                              terdaftar sebagai Pengusaha Kena Pajak (PKP).
-                              Sistem secara otomatis mengalokasikan PPN 11%
-                              inklusif pada setiap penjualan dan mencatat
-                              pemotongan PPh 23 (2%) atas jasa komisi platform
-                              untuk disetorkan via e-Billing DJP.
-                            </p>
-                          </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/50">
+                          <MapPin className="h-4 w-4" />
                         </div>
-                      </div>
-
-                      {/* Tarif PPN & Skema */}
-                      <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
-                        <div className="space-y-1.5">
-                          <label className="font-bold text-slate-700 dark:text-slate-300">
-                            Tarif PPN (%)
-                          </label>
-                          <div className="relative">
-                            <input
-                              type="number"
-                              step="0.1"
-                              min="0"
-                              max="20"
-                              value={storeForm.vatRate}
-                              onChange={(e) =>
-                                setStoreForm({
-                                  ...storeForm,
-                                  vatRate: parseFloat(e.target.value) || 0,
-                                })
-                              }
-                              className="w-full rounded-2xl border border-slate-200/90 bg-white px-4 py-2.5 pr-8 font-medium outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                            />
-                            <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs font-bold text-slate-400">
-                              %
-                            </div>
-                          </div>
-                          <p className="text-[11px] text-slate-400">
-                            Standar Indonesia: 11.0% (UU HPP). Siap dinaikkan
-                            fleksibel jika regulasi berubah.
-                          </p>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label className="font-bold text-slate-700 dark:text-slate-300">
-                            Skema Pajak Ritel
-                          </label>
-                          <div className="rounded-2xl border border-slate-200/90 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                            Inklusif Otomatis (Termasuk Pajak)
-                          </div>
-                          <p className="text-[11px] text-slate-400">
-                            Silent accounting: mencatat DPP & PPN di pembukuan
-                            tanpa menampilkan istilah pajak ke customer.
+                        <div>
+                          <h3 className="text-sm font-bold text-slate-950 dark:text-white">
+                            Alamat Fisik Toko &amp; Logistik Penjemputan
+                          </h3>
+                          <p className="text-xs text-slate-400">
+                            Lokasi titik penjemputan paket kurir JNE, Gojek
+                            Instant &amp; arah Google Maps.
                           </p>
                         </div>
                       </div>
 
-                      {/* KPP Pratama Terdaftar */}
-                      <div className="space-y-1.5 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
-                        <label className="font-bold text-slate-700 dark:text-slate-300">
-                          Nama KPP Pratama Terdaftar
-                        </label>
-                        <input
-                          type="text"
-                          value={storeForm.kppName}
-                          onChange={(e) =>
-                            setStoreForm({
-                              ...storeForm,
-                              kppName: e.target.value,
-                            })
-                          }
-                          placeholder="KPP Pratama Terdaftar"
-                          className="w-full rounded-2xl border border-slate-200/90 bg-white px-4 py-2.5 font-medium outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                        />
-                        <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
-                          <AlertCircle className="h-3.5 w-3.5" />
-                          Laporan pajak akan menyertakan header KPP:{' '}
-                          {storeForm.kppName.trim() || 'KPP Pratama Terdaftar'}
-                        </p>
-                        <p className="text-[11px] text-slate-400">
-                          Dicantumkan pada header laporan pajak dan arsip faktur
-                          elektronik cabang.
-                        </p>
-                      </div>
-
-                      {/* Simulasi Dedicated PPh 23 & Beban Platform */}
-                      <div className="rounded-2xl border border-dashed border-amber-300/80 bg-amber-50/30 p-4 text-xs dark:border-amber-800/80 dark:bg-amber-950/20">
-                        <div className="mb-2.5 flex items-center justify-between">
-                          <span className="flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-200">
-                            <Receipt className="h-4 w-4 text-amber-600" />
-                            Simulasi PPh 23 & Beban Jasa Toko (Asumsi Penjualan
-                            Rp 22.000.000)
-                          </span>
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">
-                            PPh 23 2% Permanen
-                          </span>
-                        </div>
-                        <div className="divide-y divide-amber-200/50 rounded-xl border border-amber-200/60 bg-white/80 dark:divide-amber-800/50 dark:border-amber-800/60 dark:bg-slate-900/80">
-                          <div className="flex items-center justify-between px-3 py-2">
-                            <span className="text-slate-600 dark:text-slate-400">
-                              Komisi Platform Bruto (2%)
-                            </span>
-                            <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                              Rp 440.000
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between px-3 py-2">
-                            <span className="text-slate-600 dark:text-slate-400">
-                              PPN Jasa Platform (11%)
-                            </span>
-                            <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                              Rp 48.400
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between bg-amber-50/50 px-3 py-2 dark:bg-amber-950/30">
-                            <span className="font-semibold text-amber-800 dark:text-amber-300">
-                              Potongan PPh 23 (2% Wajib Setor e-Billing)
-                            </span>
-                            <span className="font-mono font-bold text-amber-700 dark:text-amber-400">
-                              - Rp 8.800
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between bg-slate-50 px-3 py-2 font-bold dark:bg-slate-800/60">
-                            <span className="text-slate-900 dark:text-white">
-                              Beban Bersih Komisi Toko
-                            </span>
-                            <span className="font-mono text-emerald-600 dark:text-emerald-400">
-                              Rp 479.600
-                            </span>
-                          </div>
-                        </div>
-                        <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
-                          * Beban Bersih = Komisi (Rp 440.000) + PPN Jasa (Rp
-                          48.400) - PPh 23 Disetor Toko (Rp 8.800).
-                        </p>
-                      </div>
-
-                      {/* Live Preview Box Pembukuan Internal */}
-                      <div className="rounded-2xl border border-emerald-200/60 bg-emerald-50/50 p-3.5 text-xs text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-emerald-300">
-                        <div className="mb-1 flex items-center gap-1.5 font-semibold text-emerald-900 dark:text-emerald-200">
-                          <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-                          Simulasi Pembukuan Unit Gadget (Contoh Unit Rp
-                          10.000.000)
-                        </div>
-                        <div className="space-y-2 border-t border-emerald-200/60 pt-1 font-mono text-[11px] dark:border-emerald-800/60">
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              DPP (Omzet Dasar Toko):{' '}
-                              <span className="font-bold">
-                                Rp{' '}
-                                {Math.round(
-                                  10_000_000 /
-                                    (1 + (storeForm.vatRate || 11) / 100)
-                                ).toLocaleString('id-ID')}
-                              </span>
-                            </div>
-                            <div>
-                              PPN Keluaran ({storeForm.vatRate}%):{' '}
-                              <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                                Rp{' '}
-                                {(
-                                  10_000_000 -
-                                  Math.round(
-                                    10_000_000 /
-                                      (1 + (storeForm.vatRate || 11) / 100)
-                                  )
-                                ).toLocaleString('id-ID')}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="border-t border-emerald-200/40 pt-1 dark:border-emerald-800/40">
-                            <div>
-                              PPh 23 Komisi Platform (2%):{' '}
-                              <span className="font-bold text-amber-600 dark:text-amber-400">
-                                Rp 4.000
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 2. Alamat Fisik Toko */}
-                  <div className="shadow-2xs space-y-5 rounded-3xl border border-slate-200/80 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-7">
-                    <div className="flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/50">
-                        <MapPin className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-slate-950 dark:text-white">
-                          Alamat Fisik Toko & Logistik Penjemputan
-                        </h3>
-                        <p className="text-xs text-slate-400">
-                          Lokasi titik penjemputan paket kurir JNE & Gojek
-                          Instant.
-                        </p>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={handleDetectStoreGps}
+                        disabled={isDetectingGps}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/70 px-3.5 py-1.5 text-[11px] font-bold text-blue-700 transition hover:bg-blue-100 active:scale-95 disabled:opacity-60 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300"
+                      >
+                        {isDetectingGps ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Crosshair className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {isDetectingGps
+                            ? 'Mendeteksi...'
+                            : 'Ambil Lokasi Terkini (GPS)'}
+                        </span>
+                      </button>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-3">
-                      <div className="space-y-1.5 sm:col-span-3">
+                    {/* Interactive Map Picker */}
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span className="font-bold text-slate-600 dark:text-slate-400">
+                          Pin Lokasi Toko di Peta
+                        </span>
+                        {storeForm.latitude !== null &&
+                          storeForm.longitude !== null && (
+                            <div className="flex items-center gap-2">
+                              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                {storeForm.latitude.toFixed(5)},{' '}
+                                {storeForm.longitude.toFixed(5)}
+                              </span>
+                              <a
+                                href={`https://maps.google.com/?q=${storeForm.latitude},${storeForm.longitude}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-bold text-blue-600 hover:underline dark:text-blue-400"
+                              >
+                                Cek Google Maps &#8599;
+                              </a>
+                            </div>
+                          )}
+                      </div>
+                      <AddressMapPicker
+                        initialLat={storeForm.latitude ?? undefined}
+                        initialLng={storeForm.longitude ?? undefined}
+                        onLocationSelect={applyGeocodedLocation}
+                        height="220px"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
+                      <div className="space-y-1.5 sm:col-span-2">
                         <label className="font-bold text-slate-700 dark:text-slate-300">
-                          Alamat Lengkap Toko / Mall Cabang *
+                          Alamat Lengkap Toko / Mall / Jalan / RT-RW *
                         </label>
                         <textarea
-                          rows={2}
+                          rows={3}
                           value={storeForm.address}
                           onChange={(e) =>
                             setStoreForm({
@@ -1774,44 +1934,59 @@ export default function AdminSettingsPage() {
                               address: e.target.value,
                             })
                           }
-                          placeholder="misal: ITC Roxy Mas Lt. 2 No. 45-47, Jl. KH. Hasyim Ashari No. 125, Cideng, Gambir"
+                          placeholder="Nama Gedung/Mall, Lantai, Nomor Ruko/Kios, Nama Jalan, No. Rumah, RT/RW, dan Patokan..."
                           className="w-full rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 font-medium leading-relaxed outline-none transition focus:border-orange-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           required
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="font-bold text-slate-700 dark:text-slate-300">
-                          Kota / Wilayah *
-                        </label>
-                        <input
-                          type="text"
-                          value={storeForm.city}
-                          onChange={(e) =>
-                            setStoreForm({ ...storeForm, city: e.target.value })
-                          }
-                          placeholder="misal: Jakarta Pusat"
-                          className="w-full rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 font-medium outline-none transition focus:border-orange-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        <SearchableCombobox
+                          label="Provinsi *"
+                          placeholder="Pilih Provinsi"
+                          searchPlaceholder="Cari provinsi..."
+                          options={provinceList}
+                          value={storeForm.province}
+                          onChange={handleProvinceChange}
+                          isLoading={loadingProvinces}
                           required
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="font-bold text-slate-700 dark:text-slate-300">
-                          Provinsi *
-                        </label>
-                        <input
-                          type="text"
-                          value={storeForm.province}
-                          onChange={(e) =>
-                            setStoreForm({
-                              ...storeForm,
-                              province: e.target.value,
-                            })
-                          }
-                          placeholder="misal: DKI Jakarta"
-                          className="w-full rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 font-medium outline-none transition focus:border-orange-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        <SearchableCombobox
+                          label="Kota / Kabupaten *"
+                          placeholder="Pilih Kota / Kabupaten"
+                          searchPlaceholder="Cari kota/kabupaten..."
+                          options={cityList}
+                          value={storeForm.city}
+                          onChange={handleCityChange}
+                          isLoading={loadingCities}
                           required
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <SearchableCombobox
+                          label="Kecamatan"
+                          placeholder="Pilih Kecamatan"
+                          searchPlaceholder="Cari kecamatan..."
+                          options={districtList}
+                          value={storeForm.district}
+                          onChange={handleDistrictChange}
+                          isLoading={loadingDistricts}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <SearchableCombobox
+                          label="Kelurahan / Desa"
+                          placeholder="Pilih Kelurahan / Desa"
+                          searchPlaceholder="Cari kelurahan/desa..."
+                          options={villageList}
+                          value={storeForm.village}
+                          onChange={handleVillageChange}
+                          isLoading={loadingVillages}
                         />
                       </div>
 
@@ -1828,9 +2003,62 @@ export default function AdminSettingsPage() {
                               postalCode: e.target.value,
                             })
                           }
-                          placeholder="misal: 10150"
-                          className="w-full rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 font-medium outline-none transition focus:border-orange-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          placeholder="misal: 12950"
+                          className="w-full rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 font-mono font-medium outline-none transition focus:border-orange-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                         />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1.5">
+                          <label className="font-bold text-slate-700 dark:text-slate-300">
+                            Latitude (GPS)
+                          </label>
+                          <input
+                            type="text"
+                            value={
+                              storeForm.latitude !== null
+                                ? String(storeForm.latitude)
+                                : ''
+                            }
+                            onChange={(e) => {
+                              const v = e.target.value.trim()
+                              setStoreForm({
+                                ...storeForm,
+                                latitude:
+                                  v === '' || isNaN(Number(v))
+                                    ? null
+                                    : Number(v),
+                              })
+                            }}
+                            placeholder="-6.23074"
+                            className="w-full rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2.5 font-mono font-medium outline-none transition focus:border-orange-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="font-bold text-slate-700 dark:text-slate-300">
+                            Longitude (GPS)
+                          </label>
+                          <input
+                            type="text"
+                            value={
+                              storeForm.longitude !== null
+                                ? String(storeForm.longitude)
+                                : ''
+                            }
+                            onChange={(e) => {
+                              const v = e.target.value.trim()
+                              setStoreForm({
+                                ...storeForm,
+                                longitude:
+                                  v === '' || isNaN(Number(v))
+                                    ? null
+                                    : Number(v),
+                              })
+                            }}
+                            placeholder="106.82154"
+                            className="w-full rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2.5 font-mono font-medium outline-none transition focus:border-orange-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1941,15 +2169,6 @@ export default function AdminSettingsPage() {
                           className="w-full rounded-2xl border border-slate-200/90 bg-white px-4 py-2.5 font-medium outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           required
                         />
-                      </div>
-
-                      <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-3.5 text-[11px] text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300">
-                        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                        <p className="leading-relaxed">
-                          Pencairan saldo penjualan otomatis ditransfer ke
-                          rekening di atas secara real-time H+0 setelah
-                          konfirmasi transaksi.
-                        </p>
                       </div>
                     </div>
                   </div>
