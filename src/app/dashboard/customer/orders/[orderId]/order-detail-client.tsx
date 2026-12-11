@@ -567,6 +567,13 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
     !isWarrantyOver &&
     !hasActiveClaim &&
     !replacementInTransit &&
+    !(
+      order.items &&
+      order.items.length <= 1 &&
+      !hasReturnableItems &&
+      latestReturnRequest &&
+      latestReturnRequest.status === 'REJECTED'
+    ) &&
     order.status !== 'COMPLETED' &&
     order.status !== 'CANCELLED' &&
     order.status !== 'RETURNED'
@@ -610,10 +617,11 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
     }
   }
 
-  // Jika retur sudah ditolak, tidak ada opsi untuk retur lagi (kecuali barang pengganti diterima dan rusak lagi)
+  // Jika retur sudah ditolak dan tidak ada lagi unit yang dapat diretur pada pesanan satuan
   const isWholeOrderReturnRejected = Boolean(
     order.items &&
     order.items.length <= 1 &&
+    !hasReturnableItems &&
     latestReturnRequest &&
     latestReturnRequest.status === 'REJECTED'
   )
@@ -803,6 +811,7 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
             canManuallyComplete={canManuallyComplete}
             canCancelReturn={canCancelReturn}
             isCancellingReturn={isCancellingReturn}
+            isWholeOrderReturnRejected={isWholeOrderReturnRejected}
             isCompleted={isCompleted}
             hasActiveClaim={Boolean(hasActiveClaim)}
             canRequestReturnOrComplaint={canRequestReturnOrComplaint}
@@ -884,6 +893,7 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
                   canManuallyComplete={canManuallyComplete}
                   canCancelReturn={canCancelReturn}
                   isCancellingReturn={isCancellingReturn}
+                  isWholeOrderReturnRejected={isWholeOrderReturnRejected}
                   isCompleted={isCompleted}
                   hasActiveClaim={Boolean(hasActiveClaim)}
                   canRequestReturnOrComplaint={canRequestReturnOrComplaint}

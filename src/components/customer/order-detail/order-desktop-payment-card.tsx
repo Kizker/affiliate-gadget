@@ -35,6 +35,7 @@ interface OrderDesktopPaymentCardProps {
   canManuallyComplete?: boolean
   canCancelReturn?: boolean
   isCancellingReturn?: boolean
+  isWholeOrderReturnRejected?: boolean
   isCompleted: boolean
   hasActiveClaim: boolean
   canRequestReturnOrComplaint: boolean
@@ -69,6 +70,7 @@ export function OrderDesktopPaymentCard({
   canManuallyComplete = false,
   canCancelReturn = false,
   isCancellingReturn = false,
+  isWholeOrderReturnRejected = false,
   isCompleted,
   hasActiveClaim,
   canRequestReturnOrComplaint,
@@ -216,6 +218,14 @@ export function OrderDesktopPaymentCard({
               />
             </div>
           )}
+
+        {/* Status Ditolak (saat pengajuan retur satuan ditolak oleh admin — bukan Selesaikan Pesanan) */}
+        {isWholeOrderReturnRejected && (
+          <div className="flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50/90 py-3 text-xs font-bold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+            <XCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+            <span>Ditolak</span>
+          </div>
+        )}
 
         {/* Tombol Selesaikan Pesanan */}
         {canManuallyComplete && onOpenCompleteModal && (

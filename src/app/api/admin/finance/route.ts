@@ -21,7 +21,10 @@ import {
   ACTIVE_ORDER_STATUSES,
   ESCROW_STATUSES,
 } from '@/lib/finance-constants'
-import { resolveOrderItemCostPrice } from '@/lib/order-return-utils'
+import {
+  resolveOrderItemCostPrice,
+  calculateRejectedReturnShareRatio,
+} from '@/lib/order-return-utils'
 import {
   getTaxConfigData,
   calculateActiveTaxesForOrder,
@@ -243,6 +246,7 @@ export async function GET(request: NextRequest) {
       allStores,
       allTimeCompletedAggResult,
       allTimeCompletedRefundsAggResult,
+      allTimeRejectedEscrowOrders,
     ] = await Promise.all([
       prisma.order.findMany({
         where: {
@@ -273,6 +277,8 @@ export async function GET(request: NextRequest) {
           },
           items: {
             select: {
+              id: true,
+              productId: true,
               quantity: true,
               price: true,
               costPrice: true,
@@ -281,6 +287,7 @@ export async function GET(request: NextRequest) {
               variantName: true,
               product: {
                 select: {
+                  id: true,
                   name: true,
                   costPrice: true,
                   images: true,
@@ -312,6 +319,7 @@ export async function GET(request: NextRequest) {
               id: true,
               status: true,
               type: true,
+              description: true,
               refundAmount: true,
               reason: true,
               bankName: true,
@@ -374,6 +382,43 @@ export async function GET(request: NextRequest) {
         },
         _sum: {
           refundAmount: true,
+        },
+      }),
+      // All-time escrow orders (e.g. SHIPPED / multi-item cart) yang memiliki tiket retur REJECTED:
+      // Porsi barang yang ditolak langsung dilepas dari Escrow ke Saldo Siap Cair!
+      prisma.order.findMany({
+        where: {
+          status: { in: ESCROW_STATUSES as any },
+          returnRequests: {
+            some: { status: 'REJECTED' },
+          },
+          ...storeWhereClause,
+        },
+        select: {
+          total: true,
+          subtotal: true,
+          discountAmount: true,
+          commissionAmount: true,
+          taxDetails: true,
+          payment: { select: { method: true } },
+          items: {
+            select: {
+              id: true,
+              productId: true,
+              quantity: true,
+              price: true,
+              variantName: true,
+              product: { select: { id: true, name: true } },
+            },
+          },
+          returnRequests: {
+            select: {
+              status: true,
+              type: true,
+              description: true,
+              refundAmount: true,
+            },
+          },
         },
       }),
     ])
@@ -835,13 +880,85 @@ export async function GET(request: NextRequest) {
         const refundedCommission = Math.round(
           (totalRefundedAmount * (order.commissionRate || 1.5)) / 100
         )
+        const rejectedShare = calculateRejectedReturnShareRatio({
+          subtotal: orderSubtotal,
+          items: order.items as any,
+          returnRequests: allReturns,
+        })
+        const rejectedCommission = Math.round(commission * rejectedShare.ratio)
+        const rejectedNetStore = Math.round(
+          netStoreAmount * rejectedShare.ratio
+        )
+
         const baseEscrowAmount = isPlatformCommissionOnly
           ? commission
           : netStoreAmount
         const escrowDeduction = isPlatformCommissionOnly
-          ? refundedCommission
-          : totalRefundedAmount
+          ? refundedCommission + rejectedCommission
+          : totalRefundedAmount + rejectedNetStore
         const escrowAmount = Math.max(0, baseEscrowAmount - escrowDeduction)
+
+        if (rejectedShare.ratio > 0) {
+          const releasedGross = Math.round(orderTotal * rejectedShare.ratio)
+          grossRevenue += releasedGross
+          platformCommission += rejectedCommission
+          completedNetRevenue += rejectedNetStore
+          if (rejectedShare.ratio >= 0.9999) {
+            totalUnitsSold += unitsCount
+          }
+
+          const rejectedRefDate =
+            latestRejectedReturnDate || order.updatedAt || order.createdAt
+          const formattedRejDate = new Intl.DateTimeFormat('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          }).format(new Date(rejectedRefDate))
+
+          if (isPlatformCommissionOnly) {
+            if (rejectedCommission > 0) {
+              mutations.push({
+                id: `fee-rej-${order.id}`,
+                refNumber: `FEE-${order.orderNumber.replace(/^(ORD|SPR)-/, '')}`,
+                title: `Bagi Hasil Platform (${order.commissionRate || 1.5}% Komisi)`,
+                subtitle: `Diterima dari ${order.store?.companyName || order.store?.name || 'Toko Cabang'} · Retur Ditolak (#${order.orderNumber})`,
+                type: 'INCOME',
+                category: 'COMMISSION',
+                categoryLabel: 'Komisi Platform',
+                amount: rejectedCommission,
+                date: formattedRejDate,
+                rawDate: rejectedRefDate,
+                status: 'SETTLED',
+                statusLabel: 'Masuk Kas Platform',
+                orderStatus: order.status,
+                items: itemsDetail,
+                breakdown: financialBreakdown,
+              })
+            }
+          } else if (!isConsolidated && rejectedNetStore > 0) {
+            mutations.push({
+              id: `sale-rej-${order.id}`,
+              refNumber: order.orderNumber,
+              title: productTitle,
+              subtitle: `Customer: ${customerName} · Retur Ditolak (Dana Dilepas dari Escrow)`,
+              type: 'INCOME',
+              category: 'SALE',
+              categoryLabel: 'Penjualan Gadget',
+              amount: rejectedNetStore,
+              date: formattedRejDate,
+              rawDate: rejectedRefDate,
+              status: 'SETTLED',
+              statusLabel: 'Masuk Saldo',
+              orderStatus: order.status,
+              courierInfo: courierDesc,
+              trackingNumber: order.trackingNumber,
+              items: itemsDetail,
+              breakdown: financialBreakdown,
+            })
+          }
+        }
 
         escrowBalance += escrowAmount
         if (escrowAmount > 0) {
@@ -943,9 +1060,44 @@ export async function GET(request: NextRequest) {
     let allTimeWithdrawn = 0
     let availableBalance = 0
 
+    // Hitung porsi dana yang otomatis lepas dari Escrow karena pengajuan retur ditolak (REJECTED)
+    let allTimeRejectedReleasedCommission = 0
+    let allTimeRejectedReleasedNetStore = 0
+    for (const rOrd of allTimeRejectedEscrowOrders || []) {
+      const rejShare = calculateRejectedReturnShareRatio({
+        subtotal: rOrd.subtotal,
+        items: rOrd.items as any,
+        returnRequests: rOrd.returnRequests as any,
+      })
+      if (rejShare.ratio <= 0) continue
+
+      const ordSubAfterDisc = Math.max(
+        0,
+        (rOrd.subtotal || 0) - (rOrd.discountAmount || 0)
+      )
+      const ordComm = rOrd.commissionAmount || 0
+      const ordTaxItems = (
+        Array.isArray((rOrd as any).taxDetails) ? (rOrd as any).taxDetails : []
+      ) as OrderTaxLineItem[]
+      const ordTax = ordTaxItems.reduce((acc, t) => acc + (t.amount || 0), 0)
+      const ordGatewayFee =
+        (rOrd.payment?.method as any) === 'QRIS'
+          ? Math.round((rOrd.total || rOrd.subtotal || 0) * 0.007)
+          : GATEWAY_FEE_PER_TRANSACTION
+      const ordNetStore = Math.max(
+        0,
+        ordSubAfterDisc - ordComm - ordTax - ordGatewayFee
+      )
+
+      allTimeRejectedReleasedCommission += Math.round(ordComm * rejShare.ratio)
+      allTimeRejectedReleasedNetStore += Math.round(
+        ordNetStore * rejShare.ratio
+      )
+    }
+
     if (isConsolidated || isPlatformCommissionOnly) {
       // Untuk Superadmin (Holding Platform):
-      // Saldo siap cair adalah seluruh komisi platform dari pesanan selesai dikurangi pencairan holding
+      // Saldo siap cair adalah seluruh komisi platform dari pesanan selesai + porsi retur ditolak dikurangi pencairan holding
       const holdingWithdrawals = (await getStoreWithdrawals()).filter(
         (w) =>
           ['ALL', 'holding-01', 'HOLDING', 'PLATFORM_COMMISSION'].includes(
@@ -956,7 +1108,9 @@ export async function GET(request: NextRequest) {
         (sum, w) => sum + w.amount,
         0
       )
-      const allTimeCommission = allTimeCompletedAgg._sum.commissionAmount || 0
+      const allTimeCommission =
+        (allTimeCompletedAgg._sum.commissionAmount || 0) +
+        allTimeRejectedReleasedCommission
       availableBalance = Math.max(0, allTimeCommission - allTimeWithdrawn)
     } else {
       // Untuk Toko Cabang:
@@ -1012,7 +1166,8 @@ export async function GET(request: NextRequest) {
         allTimeSubAfterDisc -
           allTimeComm -
           allTimeActualTaxDeducted -
-          allTimeRefundedAmount
+          allTimeRefundedAmount +
+          allTimeRejectedReleasedNetStore
       )
       const allTimeGatewayFees =
         allTimeCompletedOrdersCount * GATEWAY_FEE_PER_TRANSACTION

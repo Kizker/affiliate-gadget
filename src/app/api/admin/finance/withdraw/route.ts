@@ -11,6 +11,7 @@ import {
   getTotalWithdrawn,
 } from '@/lib/store-withdrawal-store'
 import { GATEWAY_FEE_PER_TRANSACTION } from '@/lib/finance-constants'
+import { calculateRejectedReturnShareRatio } from '@/lib/order-return-utils'
 import {
   checkBankAccountCooldown,
   validateAccountNameMatch,
@@ -188,24 +189,53 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      // Hitung saldo siap cair saat ini (kecualikan dispute retur aktif & potong refund selesai)
+      // Hitung saldo siap cair saat ini (kecualikan dispute retur aktif & potong refund selesai,
+      // serta lepas porsi dana barang yang pengajuan returnya ditolak REJECTED)
       const completedOrders = await prisma.order.findMany({
         where: {
-          status: 'COMPLETED',
-          OR: [
-            { storeId: store.id },
-            { items: { some: { product: { storeId: store.id } } } },
+          AND: [
+            {
+              OR: [
+                { status: 'COMPLETED' },
+                {
+                  status: {
+                    in: ['SHIPPED', 'IN_PROGRESS', 'PAID', 'COMPLAINED'],
+                  },
+                  returnRequests: {
+                    some: { status: 'REJECTED' },
+                  },
+                },
+              ],
+            },
+            {
+              OR: [
+                { storeId: store.id },
+                { items: { some: { product: { storeId: store.id } } } },
+              ],
+            },
           ],
         },
         select: {
+          status: true,
           subtotal: true,
           discountAmount: true,
           commissionAmount: true,
           taxDetails: true,
+          items: {
+            select: {
+              id: true,
+              productId: true,
+              quantity: true,
+              price: true,
+              variantName: true,
+              product: { select: { id: true, name: true } },
+            },
+          },
           returnRequests: {
             select: {
               status: true,
               type: true,
+              description: true,
               refundAmount: true,
             },
           },
@@ -218,15 +248,10 @@ export async function POST(request: NextRequest) {
           ? ((ord as any).returnRequests as Array<{
               status: string
               type: string
+              description?: string | null
               refundAmount?: number | null
             }>)
           : []
-        const hasActiveReturn = returns.some((r) =>
-          ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(r.status)
-        )
-        if (hasActiveReturn) return sum
-
-        eligibleOrderCount += 1
         const subtotalAfterDiscount = Math.max(
           0,
           (ord.subtotal || 0) - (ord.discountAmount || 0)
@@ -239,15 +264,44 @@ export async function POST(request: NextRequest) {
           (acc, t) => acc + (t.amount || 0),
           0
         )
-        const completedRefunds = returns
-          .filter((r) => r.status === 'COMPLETED' && r.type === 'REFUND')
-          .reduce((acc, r) => acc + (Number(r.refundAmount) || 0), 0)
 
-        const net = Math.max(
+        if (!ord.status || ord.status === 'COMPLETED') {
+          const hasActiveReturn = returns.some((r) =>
+            ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(r.status)
+          )
+          if (hasActiveReturn) return sum
+
+          eligibleOrderCount += 1
+          const completedRefunds = returns
+            .filter((r) => r.status === 'COMPLETED' && r.type === 'REFUND')
+            .reduce((acc, r) => acc + (Number(r.refundAmount) || 0), 0)
+
+          const net = Math.max(
+            0,
+            subtotalAfterDiscount -
+              commission -
+              orderTaxAmount -
+              completedRefunds
+          )
+          return sum + net
+        }
+
+        // Order masih di escrow (misal keranjang multi-item), tapi ada unit yang returnya ditolak REJECTED
+        const rejShare = calculateRejectedReturnShareRatio({
+          subtotal: ord.subtotal,
+          items: (ord as any).items || [],
+          returnRequests: returns,
+        })
+        if (rejShare.ratio <= 0) return sum
+
+        const netAfterGateway = Math.max(
           0,
-          subtotalAfterDiscount - commission - orderTaxAmount - completedRefunds
+          subtotalAfterDiscount -
+            commission -
+            orderTaxAmount -
+            GATEWAY_FEE_PER_TRANSACTION
         )
-        return sum + net
+        return sum + Math.round(netAfterGateway * rejShare.ratio)
       }, 0)
 
       const totalWithdrawn = await getTotalWithdrawn(store.id)

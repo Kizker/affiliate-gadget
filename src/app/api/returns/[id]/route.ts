@@ -5,7 +5,74 @@ import { bookShippingPickup } from '@/lib/shipping/biteship-client'
 import {
   doesReturnMatchOrderItem,
   extractReturnedQuantityFromDescription,
+  getRemainingReturnableQuantityForItem,
 } from '@/lib/order-return-utils'
+
+/**
+ * Ketika pengajuan retur ditolak (REJECTED), cek apakah seluruh unit dalam pesanan
+ * sudah tidak memiliki sisa kuantitas yang bisa diretur lagi (misal pembelian satuan 1 unit).
+ * Jika ya (dan tidak ada klaim aktif lain), otomatis selesaikan order (COMPLETED)
+ * agar dana langsung dilepas dari Escrow menjadi Saldo Siap Cair toko.
+ * Jika masih ada barang/varian lain di keranjang yang belum diretur, status order
+ * tetap dipertahankan agar item lain tetap bisa diretur/refund, sementara porsi item yang
+ * ditolak dilepas secara proporsional di kalkulasi finansial.
+ */
+async function releaseOrderFromEscrowIfRejectedFinal(orderId?: string | null) {
+  if (!orderId) return
+  try {
+    const ord = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: {
+          include: {
+            product: { select: { id: true, name: true } },
+            rentalItem: { select: { id: true, name: true } },
+            service: { select: { id: true, name: true } },
+          },
+        },
+        returnRequests: {
+          select: {
+            id: true,
+            status: true,
+            type: true,
+            description: true,
+          },
+        },
+      },
+    })
+    if (!ord) return
+    if (ord.status === 'CANCELLED' || ord.status === 'RETURNED') return
+
+    const hasActiveOther = ord.returnRequests.some((r) =>
+      ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(r.status)
+    )
+    if (hasActiveOther) return
+
+    const hasAnyReturnableLeft =
+      ord.items.length > 0 &&
+      ord.items.some(
+        (it) =>
+          getRemainingReturnableQuantityForItem(
+            it as any,
+            ord.returnRequests,
+            ord as any
+          ) > 0
+      )
+
+    if (!hasAnyReturnableLeft) {
+      await prisma.order.update({
+        where: { id: ord.id },
+        data: {
+          status: 'COMPLETED',
+          completedAt: ord.completedAt || new Date(),
+          updatedAt: new Date(),
+        },
+      })
+    }
+  } catch (err) {
+    console.warn('[releaseOrderFromEscrowIfRejectedFinal Warning]:', err)
+  }
+}
 
 // GET - Single return request details
 export async function GET(
@@ -519,6 +586,9 @@ export async function PUT(
             user: { select: { id: true, name: true, email: true } },
           },
         })
+
+        // Lepas dana dari Escrow jika seluruh unit pesanan sudah final (pembelian satuan atau semua item selesai/ditolak)
+        await releaseOrderFromEscrowIfRejectedFinal(existing.orderId)
 
         // Notifikasi ke pembeli bahwa klaim ditolak final
         await prisma.notification
@@ -1115,6 +1185,9 @@ export async function PUT(
             data: { updatedAt: new Date() },
           })
           .catch(() => {})
+        if (!isApprove) {
+          await releaseOrderFromEscrowIfRejectedFinal(existing.orderId)
+        }
       }
 
       // Send notification to customer
@@ -2040,6 +2113,10 @@ export async function PUT(
       where: { id },
       data: updateData,
     })
+
+    if (updateData.status === 'REJECTED' && existing.orderId) {
+      await releaseOrderFromEscrowIfRejectedFinal(existing.orderId)
+    }
 
     return NextResponse.json({
       success: true,

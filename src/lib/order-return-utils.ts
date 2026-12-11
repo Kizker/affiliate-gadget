@@ -733,3 +733,60 @@ export function formatCustomerRejectionNote(
     'Pengajuan pengembalian belum memenuhi syarat verifikasi toko.'
   )
 }
+
+/**
+ * Menghitung proporsi nilai kotor item/unit yang pengajuan returnya berstatus REJECTED
+ * agar dananya otomatis dilepas dari Escrow menjadi Saldo Siap Cair, sementara item lain
+ * di keranjang yang belum diretur tetap berada dalam perlindungan Escrow & garansi 30 hari.
+ */
+export function calculateRejectedReturnShareRatio(order: {
+  subtotal?: number | null
+  items?: MatchableOrderItem[] | null
+  returnRequests?: Array<{
+    status: string
+    description?: string | null
+  }> | null
+}): { ratio: number; rejectedGrossSubtotal: number } {
+  const returns = order.returnRequests || []
+  const rejectedReturns = returns.filter((r) => r.status === 'REJECTED')
+  if (rejectedReturns.length === 0) {
+    return { ratio: 0, rejectedGrossSubtotal: 0 }
+  }
+
+  const items = order.items || []
+  const totalGrossSubtotal =
+    Number(order.subtotal) ||
+    items.reduce(
+      (sum, it) => sum + (Number(it.price) || 0) * (it.quantity || 1),
+      0
+    )
+
+  if (totalGrossSubtotal <= 0) {
+    return { ratio: 0, rejectedGrossSubtotal: 0 }
+  }
+
+  if (items.length === 0) {
+    return { ratio: 1, rejectedGrossSubtotal: totalGrossSubtotal }
+  }
+
+  let rejectedGrossSubtotal = 0
+  for (const item of items) {
+    const itemQty = item.quantity || 1
+    const itemPrice = Number(item.price) || 0
+    const matchingRejected = rejectedReturns.filter((r) =>
+      doesReturnMatchOrderItem(r, item, items.length)
+    )
+    if (matchingRejected.length === 0) continue
+
+    const rejectedQtySum = matchingRejected.reduce(
+      (sum, r) =>
+        sum + extractReturnedQuantityFromDescription(r.description, 1),
+      0
+    )
+    const effectiveRejectedQty = Math.min(itemQty, Math.max(1, rejectedQtySum))
+    rejectedGrossSubtotal += effectiveRejectedQty * itemPrice
+  }
+
+  const ratio = Math.min(1, rejectedGrossSubtotal / totalGrossSubtotal)
+  return { ratio, rejectedGrossSubtotal }
+}

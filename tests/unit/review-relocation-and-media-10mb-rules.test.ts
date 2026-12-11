@@ -2,6 +2,10 @@ import { describe, it, expect } from 'vitest'
 import fs from 'fs'
 import path from 'path'
 import { MEDIA_LIMITS } from '@/lib/media-upload-client'
+import {
+  calculateRejectedReturnShareRatio,
+  getRemainingReturnableQuantityForItem,
+} from '@/lib/order-return-utils'
 
 function read(relPath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8')
@@ -117,5 +121,74 @@ describe('Media Upload 10MB Auto-Compress & Review Relocation Rules', () => {
 
     const dateUtils = read('src/lib/order-date-utils.ts')
     expect(dateUtils).toContain('isReplacementInTransitOrReceived')
+  })
+
+  it('6. Shows Ditolak instead of Selesaikan Pesanan when rejected, releases rejected share from escrow, and keeps other cart items/variants returnable', () => {
+    const mobileView = read(
+      'src/components/customer/order-detail/order-mobile-view.tsx'
+    )
+    expect(mobileView).toContain('isWholeOrderReturnRejected')
+    expect(mobileView).toContain('<span>Ditolak</span>')
+
+    const desktopPayment = read(
+      'src/components/customer/order-detail/order-desktop-payment-card.tsx'
+    )
+    expect(desktopPayment).toContain('isWholeOrderReturnRejected')
+    expect(desktopPayment).toContain('<span>Ditolak</span>')
+
+    const returnsApi = read('src/app/api/returns/[id]/route.ts')
+    expect(returnsApi).toContain('releaseOrderFromEscrowIfRejectedFinal')
+
+    const financeApi = read('src/app/api/admin/finance/route.ts')
+    expect(financeApi).toContain('calculateRejectedReturnShareRatio')
+    expect(financeApi).toContain('allTimeRejectedReleasedNetStore')
+
+    const withdrawApi = read('src/app/api/admin/finance/withdraw/route.ts')
+    expect(withdrawApi).toContain('calculateRejectedReturnShareRatio')
+
+    // Unit math check: multi-item cart with 1 rejected item & 1 unreturned item
+    const itemA = {
+      id: 'item-a',
+      quantity: 1,
+      price: 10000000,
+      productId: 'prod-a',
+      product: { id: 'prod-a', name: 'Galaxy S24' },
+    }
+    const itemB = {
+      id: 'item-b',
+      quantity: 1,
+      price: 5000000,
+      productId: 'prod-b',
+      product: { id: 'prod-b', name: 'Galaxy Buds' },
+    }
+    const returns = [
+      {
+        status: 'REJECTED',
+        description:
+          '[Unit yang Diretur: Galaxy S24 - 1 unit @ Rp 10.000.000 | ItemID:item-a | Qty:1]\n\nLayar retak',
+      },
+    ]
+
+    const share = calculateRejectedReturnShareRatio({
+      subtotal: 15000000,
+      items: [itemA, itemB],
+      returnRequests: returns,
+    })
+    expect(share.rejectedGrossSubtotal).toBe(10000000)
+    expect(share.ratio).toBeCloseTo(10 / 15, 5)
+
+    // Item A tidak bisa diretur lagi, tapi Item B masih 100% bisa diretur
+    expect(
+      getRemainingReturnableQuantityForItem(itemA, returns, {
+        items: [itemA, itemB],
+        customerConfirmedAt: new Date(),
+      })
+    ).toBe(0)
+    expect(
+      getRemainingReturnableQuantityForItem(itemB, returns, {
+        items: [itemA, itemB],
+        customerConfirmedAt: new Date(),
+      })
+    ).toBe(1)
   })
 })
