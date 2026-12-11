@@ -206,6 +206,9 @@ export function BrandChatEmptyState() {
           </g>
         </svg>
       </div>
+      <p className="mt-2 text-xs font-semibold text-slate-400 dark:text-slate-500">
+        Belum ada pesan
+      </p>
     </div>
   )
 }

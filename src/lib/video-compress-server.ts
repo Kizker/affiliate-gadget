@@ -7,12 +7,13 @@ import crypto from 'crypto'
 
 const execFileAsync = promisify(execFile)
 
-export const CHAT_VIDEO_TARGET_MAX_BYTES = 30 * 1024 * 1024 // 30 MB
+export const VIDEO_TARGET_MAX_BYTES = 10 * 1024 * 1024 // 10 MB
+export const CHAT_VIDEO_TARGET_MAX_BYTES = VIDEO_TARGET_MAX_BYTES // 10 MB
 export const CHAT_VIDEO_HARD_MAX_BYTES = 150 * 1024 * 1024 // 150 MB batas keras sebelum ditolak
 
 /**
  * Menghitung bitrate video dan audio optimal agar hasil kompresi
- * berada dengan aman di bawah target ukuran maksimal (default ~26.5 MB untuk batas 30 MB).
+ * berada dengan aman di bawah target ukuran maksimal (default ~8.6 MB untuk batas 10 MB).
  */
 export function calculateTargetVideoBitrates(
   durationSec: number,
@@ -109,7 +110,52 @@ async function runFfmpegCompress(params: {
 }
 
 /**
- * Mengompres buffer video hingga ukurannya <= maxBytes (default 30 MB).
+ * Membaca durasi dan dimensi video menggunakan ffprobe.
+ * Mengembalikan null apabila ffprobe belum tersedia di server.
+ */
+export async function probeVideoBufferMetadata(
+  inputBuffer: Buffer,
+  inputExt: string = 'mp4'
+): Promise<{ duration: number; width: number; height: number } | null> {
+  const safeExt = inputExt.replace(/[^a-z0-9]/gi, '').toLowerCase() || 'mp4'
+  const token = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}`
+  const inputPath = path.join(os.tmpdir(), `ag-probe-${token}.${safeExt}`)
+
+  try {
+    await writeFile(inputPath, inputBuffer)
+    const { stdout } = await execFileAsync(
+      'ffprobe',
+      [
+        '-v',
+        'error',
+        '-select_streams',
+        'v:0',
+        '-show_entries',
+        'stream=width,height:format=duration',
+        '-of',
+        'json',
+        inputPath,
+      ],
+      { timeout: 15000 }
+    )
+    const parsed = JSON.parse(stdout)
+    const stream = parsed?.streams?.[0] || {}
+    const durationRaw = parseFloat(parsed?.format?.duration)
+    const duration =
+      Number.isFinite(durationRaw) && durationRaw > 0 ? durationRaw : 0
+    const width = Number(stream.width) || 0
+    const height = Number(stream.height) || 0
+    return { duration, width, height }
+  } catch {
+    return null
+  } finally {
+    await unlink(inputPath).catch(() => undefined)
+  }
+}
+
+/**
+ * Mengompres buffer video hingga ukurannya <= maxBytes (default 10 MB)
+ * dan resolusi maksimal 1280 px (HD 720p).
  * Menggunakan hingga 2 tahap kompresi adaptif.
  */
 export async function compressVideoToUnderLimit(
@@ -136,7 +182,7 @@ export async function compressVideoToUnderLimit(
     await writeFile(inputPath, inputBuffer)
     const durationSec = await probeVideoDuration(inputPath)
 
-    // Tahap 1: Kompresi optimal hingga 1280p
+    // Tahap 1: Kompresi optimal hingga maksimal 1280px (HD 720p)
     const pass1 = calculateTargetVideoBitrates(durationSec, maxBytes, 0.85)
     await runFfmpegCompress({
       inputPath,
@@ -158,7 +204,7 @@ export async function compressVideoToUnderLimit(
       }
     }
 
-    // Tahap 2: Jika masih > 30 MB, kompres lebih agresif ke 720p dan bitrate 58%
+    // Tahap 2: Jika masih > 10 MB, kompres lebih agresif ke 720px dan bitrate 58%
     const pass2 = calculateTargetVideoBitrates(durationSec, maxBytes, 0.58)
     await runFfmpegCompress({
       inputPath,
@@ -181,12 +227,12 @@ export async function compressVideoToUnderLimit(
     }
 
     throw new Error(
-      'Video terlalu besar dan tidak dapat dikompres hingga di bawah 30 MB.'
+      'Video terlalu besar dan tidak dapat dikompres hingga di bawah 10 MB.'
     )
   } catch (err: any) {
     if (err?.code === 'ENOENT') {
       throw new Error(
-        'Layanan kompresi video (FFmpeg) belum tersedia di server. Gunakan video maksimal 30 MB.'
+        'Layanan kompresi video (FFmpeg) belum tersedia di server. Gunakan video maksimal 10 MB.'
       )
     }
     throw err

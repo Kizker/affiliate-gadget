@@ -370,6 +370,11 @@ export default function EditProductPage() {
         try {
           if (isVid) {
             await validateVideo(f)
+            if (f.size > 10 * 1024 * 1024) {
+              toast.info(
+                `Video "${f.name}" sedang dikompres otomatis ke bawah 10 MB, mohon tunggu...`
+              )
+            }
             processedFiles.push(f)
           } else {
             const compressed = await validateAndCompressImage(f)

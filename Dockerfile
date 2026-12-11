@@ -47,7 +47,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-# Install OpenSSL, curl, and FFmpeg (for chat video auto-compression under 30MB)
+# Install OpenSSL, curl, and FFmpeg (for video auto-compression under 10MB)
 RUN apk add --no-cache openssl curl ffmpeg
 
 # Create non-root user for security

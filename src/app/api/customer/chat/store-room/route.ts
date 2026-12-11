@@ -65,6 +65,15 @@ export async function POST(req: NextRequest) {
               group: {
                 select: {
                   afterSalesUserId: true,
+                  afterSalesUser: {
+                    select: {
+                      id: true,
+                      name: true,
+                      email: true,
+                      image: true,
+                      role: true,
+                    },
+                  },
                 },
               },
             },
@@ -266,64 +275,69 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Verify store exists (support ID or Slug)
-    const store =
-      (resolvedOrder?.storeId === storeId ? resolvedOrder.store : null) ||
-      (await prisma.store.findFirst({
-        where: {
-          OR: [{ id: storeId }, { slug: storeId }],
-        },
-        select: {
-          id: true,
-          name: true,
-          companyName: true,
-          email: true,
-          phone: true,
-          city: true,
-          logo: true,
-          isActive: true,
-          groupId: true,
-          group: {
-            select: {
-              afterSalesUserId: true,
+    // Verify store exists (support ID or Slug) & load product in parallel
+    const [fetchedStore, dbProduct] = await Promise.all([
+      resolvedOrder?.storeId === storeId && resolvedOrder?.store
+        ? Promise.resolve(resolvedOrder.store)
+        : prisma.store.findFirst({
+            where: {
+              OR: [{ id: storeId }, { slug: storeId }],
             },
-          },
-          schedules: {
             select: {
-              day: true,
-              openTime: true,
-              closeTime: true,
-              isClosed: true,
+              id: true,
+              name: true,
+              companyName: true,
+              email: true,
+              phone: true,
+              city: true,
+              logo: true,
+              isActive: true,
+              groupId: true,
+              group: {
+                select: {
+                  afterSalesUserId: true,
+                  afterSalesUser: {
+                    select: {
+                      id: true,
+                      name: true,
+                      email: true,
+                      image: true,
+                      role: true,
+                    },
+                  },
+                },
+              },
+              schedules: {
+                select: {
+                  day: true,
+                  openTime: true,
+                  closeTime: true,
+                  isClosed: true,
+                },
+              },
             },
-          },
-        },
-      }))
+          }),
+      productId &&
+      typeof productId === 'string' &&
+      !resolvedOrder?.items?.some((it: any) => it.product?.id === productId)
+        ? prisma.product.findUnique({
+            where: { id: productId },
+            select: {
+              id: true,
+              name: true,
+              price: true,
+              brand: true,
+              images: true,
+            },
+          })
+        : Promise.resolve(null),
+    ])
+    const store = fetchedStore
 
     if (!store) {
       return NextResponse.json({ error: 'Store not found' }, { status: 404 })
     }
     storeId = store.id
-
-    // Look up product from DB if productId is provided for richest data
-    let dbProduct: {
-      id: string
-      name: string
-      price: number
-      brand: string | null
-      images: string[]
-    } | null = null
-    if (productId && typeof productId === 'string') {
-      dbProduct = await prisma.product.findUnique({
-        where: { id: productId },
-        select: {
-          id: true,
-          name: true,
-          price: true,
-          brand: true,
-          images: true,
-        },
-      })
-    }
 
     const resolvedProductName = productName || dbProduct?.name || ''
     const resolvedProductPrice = Number(productPrice) || dbProduct?.price || 0
@@ -429,64 +443,60 @@ export async function POST(req: NextRequest) {
         }
       : null
 
-    // Find active store admin for regular store chat
+    // Find active store admin for regular store chat (single combined query)
+    const storeStaffList = await prisma.user.findMany({
+      where: {
+        OR: [
+          { storeId: store.id, role: { in: ['STORE_ADMIN', 'STORE_SALES'] } },
+          ...(store.email
+            ? [{ email: store.email, role: 'STORE_ADMIN' as const }]
+            : []),
+        ],
+        isActive: true,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        image: true,
+        role: true,
+      },
+      take: 5,
+    })
     const storeAdmin =
-      (await prisma.user.findFirst({
-        where: {
-          OR: [
-            { storeId: store.id },
-            ...(store.email ? [{ email: store.email }] : []),
-          ],
-          role: 'STORE_ADMIN',
-          isActive: true,
-        },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          image: true,
-          role: true,
-        },
-      })) ||
-      (await prisma.user.findFirst({
-        where: {
-          storeId: store.id,
-          role: 'STORE_SALES',
-          isActive: true,
-        },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          image: true,
-          role: true,
-        },
-      }))
+      storeStaffList.find((u) => u.role === 'STORE_ADMIN') ||
+      storeStaffList.find((u) => u.role === 'STORE_SALES') ||
+      null
 
     // Untuk percakapan retur / klaim garansi / pesanan selesai: Alihkan ke Admin After Sales jika ada group
     let assignedAdmin = storeAdmin
 
     if (isAfterSalesRoute) {
-      const storeWithGroup = await prisma.store.findUnique({
-        where: { id: store.id },
-        include: {
-          group: {
-            include: {
-              afterSalesUser: {
+      const groupAfterSales =
+        store.group?.afterSalesUser ||
+        (store.groupId
+          ? (
+              await prisma.store.findUnique({
+                where: { id: store.id },
                 select: {
-                  id: true,
-                  name: true,
-                  email: true,
-                  image: true,
-                  role: true,
+                  group: {
+                    select: {
+                      afterSalesUser: {
+                        select: {
+                          id: true,
+                          name: true,
+                          email: true,
+                          image: true,
+                          role: true,
+                        },
+                      },
+                    },
+                  },
                 },
-              },
-            },
-          },
-        },
-      })
+              })
+            )?.group?.afterSalesUser
+          : null)
 
-      const groupAfterSales = storeWithGroup?.group?.afterSalesUser
       // Jika toko tidak didaftarkan ke salah satu group, otomatis Admin Toko sendiri yang menjadi After Sales-nya
       const fallbackAfterSales = !storeAdmin
         ? await prisma.user.findFirst({
@@ -700,28 +710,31 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Fetch all messages for this room to return directly (avoiding extra client roundtrip)
-    const messages = await prisma.adminChatMessage.findMany({
-      where: { roomId: room.id },
-      select: {
-        id: true,
-        content: true,
-        messageType: true,
-        mediaUrl: true,
-        mediaType: true,
-        isRead: true,
-        createdAt: true,
-        sender: {
-          select: {
-            id: true,
-            name: true,
-            image: true,
-            role: true,
-          },
-        },
-      },
-      orderBy: { createdAt: 'asc' },
-    })
+    // Fetch all messages for this room to return directly (skip redundant query when brand-new non-return room)
+    const messages =
+      isNew && !isReturnInquiry
+        ? []
+        : await prisma.adminChatMessage.findMany({
+            where: { roomId: room.id },
+            select: {
+              id: true,
+              content: true,
+              messageType: true,
+              mediaUrl: true,
+              mediaType: true,
+              isRead: true,
+              createdAt: true,
+              sender: {
+                select: {
+                  id: true,
+                  name: true,
+                  image: true,
+                  role: true,
+                },
+              },
+            },
+            orderBy: { createdAt: 'asc' },
+          })
 
     const isGroupAfterSalesActive = Boolean(
       isAfterSalesRoute && assignedAdmin?.role === 'AFTER_SALES'

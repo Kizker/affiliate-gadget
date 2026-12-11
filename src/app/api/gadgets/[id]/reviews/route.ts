@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
 import { getUserLikedReviewsMap } from '@/lib/review-likes-store'
-import { getEtalaseSlugIndex } from '@/lib/etalase-db'
+import {
+  getEtalaseSlugIndex,
+  getEtalaseNamesByProductIds,
+} from '@/lib/etalase-db'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -333,10 +336,22 @@ export async function GET(
         )
       : {}
 
-    const reviewsWithLike = reviews.map((r) => ({
-      ...r,
-      isLiked: Boolean(userLikesMap[r.id]),
-    }))
+    const reviewProductIds = reviews
+      .map((r) => r.productId || r.product?.id)
+      .filter((id): id is string => Boolean(id))
+    const etalaseMap = await getEtalaseNamesByProductIds(
+      reviewProductIds,
+      resolvedStoreId || null
+    )
+
+    const reviewsWithLike = reviews.map((r) => {
+      const pid = r.productId || r.product?.id || ''
+      return {
+        ...r,
+        etalaseName: pid ? etalaseMap.get(pid) || null : null,
+        isLiked: Boolean(userLikesMap[r.id]),
+      }
+    })
 
     return NextResponse.json({
       success: true,

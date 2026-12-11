@@ -24,7 +24,7 @@ describe('Review Media (Photo & Video) End-to-End Implementation Suite', () => {
     expect(content).toContain('handleFileUpload')
     expect(content).toContain('fileInputRef')
     expect(content).toContain(
-      'body: JSON.stringify({ rating, comment, images, videos })'
+      'JSON.stringify({ rating, comment, images, videos'
     )
     expect(content).toContain('Lampirkan Foto & Video Unit')
     expect(content).toContain('+ Foto / Video')

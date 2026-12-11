@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import Image from 'next/image'
-import { processMediaUploadFile } from '@/lib/media-upload-client'
+import { processMediaUploadFile, MEDIA_LIMITS } from '@/lib/media-upload-client'
 
 interface ProductReviewModalProps {
   isOpen: boolean
@@ -149,9 +149,13 @@ export function ProductReviewModal({
         let fileToUpload = file
         try {
           fileToUpload = await processMediaUploadFile(file)
-          if (isImage && file.size > 2 * 1024 * 1024) {
+          if (isImage && file.size > MEDIA_LIMITS.IMAGE.MAX_SIZE_BYTES) {
             toast.info(
               `Foto "${file.name}" otomatis dikompres ke ukuran optimal (< 2 MB).`
+            )
+          } else if (isVideo && file.size > MEDIA_LIMITS.VIDEO.MAX_SIZE_BYTES) {
+            toast.info(
+              `Video "${file.name}" sedang dikompres otomatis ke bawah 10 MB, mohon tunggu...`
             )
           }
         } catch (validationErr: any) {
@@ -350,18 +354,12 @@ export function ProductReviewModal({
 
           {/* Photo & Video Attachment Section */}
           <div className="space-y-2">
-            <div className="flex flex-col gap-0.5">
-              <label className="flex items-center gap-1.5 whitespace-nowrap text-xs font-bold text-slate-700 dark:text-slate-300">
-                <span>Lampirkan Foto & Video Unit</span>
-                <span className="text-[11px] font-normal text-slate-400">
-                  ({images.length}/5 foto, {videos.length}/2 video)
-                </span>
-              </label>
-              <p className="text-[10px] text-slate-400 dark:text-slate-500">
-                Foto: JPG/PNG maks 2 MB (otomatis kompres) • Video: MP4 maks 30
-                MB (10–60 dtk, maks 1280x1280px)
-              </p>
-            </div>
+            <label className="flex items-center gap-1.5 whitespace-nowrap text-xs font-bold text-slate-700 dark:text-slate-300">
+              <span>Lampirkan Foto & Video Unit</span>
+              <span className="text-[11px] font-normal text-slate-400">
+                ({images.length}/5 foto, {videos.length}/2 video)
+              </span>
+            </label>
 
             <input
               ref={fileInputRef}

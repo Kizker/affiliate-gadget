@@ -69,7 +69,7 @@ describe('Multi-Item & Quantity-Based Return Flow Suite', () => {
     expect(desktopReturnCard).not.toContain('target="_blank"')
   })
 
-  it('3. order-desktop-items-card.tsx menampilkan Ajukan Retur Unit Ini saat garansi aktif dan menyembunyikan Beri Ulasan hingga pesanan diselesaikan', () => {
+  it('3. order-desktop-items-card.tsx menampilkan Ajukan Retur Unit Ini saat garansi aktif dan tidak menampilkan tombol Beri Ulasan di dalam rincian pesanan', () => {
     const filePath = path.join(
       process.cwd(),
       'src/components/customer/order-detail/order-desktop-items-card.tsx'
@@ -78,9 +78,7 @@ describe('Multi-Item & Quantity-Based Return Flow Suite', () => {
 
     expect(content).toContain('Ajukan Retur Unit Ini')
     expect(content).toContain('onOpenReturnForItem?.(item)')
-    expect(content).toMatch(
-      /isCompleted[\s\S]*!isItemClaimActive[\s\S]*!isItemRejected/
-    )
+    expect(content).not.toContain('Beri Ulasan')
   })
 
   it('4. ReturnModal menggunakan stepper angka (- / +) saja tanpa pill opsi tambahan dan tanpa box keterangan dana', () => {

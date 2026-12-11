@@ -14,13 +14,36 @@ import {
 } from 'lucide-react'
 import Image from 'next/image'
 import { toast } from 'sonner'
-import { processMediaUploadFile } from '@/lib/media-upload-client'
+import { processMediaUploadFile, MEDIA_LIMITS } from '@/lib/media-upload-client'
+
+interface RatingModalOrderItem {
+  id?: string
+  productId?: string | null
+  variantName?: string | null
+  product?: {
+    id: string
+    name: string
+    images?: string[]
+  } | null
+}
+
+interface RatingModalExistingReview {
+  id?: string
+  productId?: string | null
+  variantName?: string | null
+  rating: number
+  comment?: string | null
+  images?: string[]
+  videos?: string[]
+}
 
 interface RatingModalProps {
   isOpen: boolean
   onClose: () => void
   orderId: string
   orderNumber: string
+  items?: RatingModalOrderItem[]
+  existingReviews?: RatingModalExistingReview[]
   existingRating?: number
   existingComment?: string
   existingImages?: string[]
@@ -56,12 +79,26 @@ export function RatingModal({
   onClose,
   orderId,
   orderNumber,
+  items,
+  existingReviews,
   existingRating,
   existingComment,
   existingImages,
   existingVideos,
   onSuccess,
 }: RatingModalProps) {
+  const reviewableItems = (items || []).filter((it) =>
+    Boolean(it.product?.id || it.productId)
+  )
+  const [selectedItemIndex, setSelectedItemIndex] = useState(0)
+  const activeReviewItem =
+    reviewableItems.length > 0
+      ? reviewableItems[selectedItemIndex] || reviewableItems[0]
+      : null
+  const activeProductId =
+    activeReviewItem?.product?.id || activeReviewItem?.productId || null
+  const activeVariantName = activeReviewItem?.variantName || null
+
   const [rating, setRating] = useState(existingRating || 5)
   const [hoveredRating, setHoveredRating] = useState(0)
   const [comment, setComment] = useState(existingComment || '')
@@ -75,11 +112,31 @@ export function RatingModal({
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // Reset state or fetch existing review when modal opens
+  // Reset selected item when modal opens for a new order
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedItemIndex(0)
+    }
+  }, [isOpen, orderId])
+
+  // Reset state or fetch existing review when modal opens or selected item changes
   useEffect(() => {
     if (!isOpen) return
 
-    if (
+    const matchedFromList =
+      activeProductId && existingReviews && existingReviews.length > 0
+        ? existingReviews.find((r) => r.productId === activeProductId)
+        : existingReviews?.[0]
+
+    if (matchedFromList && matchedFromList.rating > 0) {
+      setRating(matchedFromList.rating)
+      setComment(matchedFromList.comment || '')
+      setImages(matchedFromList.images || [])
+      setVideos(matchedFromList.videos || [])
+      setIsEditing(true)
+      setHoveredRating(0)
+    } else if (
+      reviewableItems.length <= 1 &&
       existingRating !== undefined &&
       existingRating !== null &&
       existingRating > 0
@@ -90,7 +147,7 @@ export function RatingModal({
       setVideos(existingVideos || [])
       setIsEditing(true)
       setHoveredRating(0)
-    } else if (orderId) {
+    } else if (reviewableItems.length <= 1 && orderId && !existingReviews) {
       // Fallback: Fetch existing review for this order from server
       fetch(`/api/orders/${orderId}/review`)
         .then((res) => res.json())
@@ -130,6 +187,8 @@ export function RatingModal({
   }, [
     isOpen,
     orderId,
+    selectedItemIndex,
+    activeProductId,
     existingRating,
     existingComment,
     existingImages,
@@ -185,9 +244,13 @@ export function RatingModal({
         let fileToUpload = file
         try {
           fileToUpload = await processMediaUploadFile(file)
-          if (isImage && file.size > 2 * 1024 * 1024) {
+          if (isImage && file.size > MEDIA_LIMITS.IMAGE.MAX_SIZE_BYTES) {
             toast.info(
               `Foto "${file.name}" otomatis dikompres ke ukuran optimal (< 2 MB).`
+            )
+          } else if (isVideo && file.size > MEDIA_LIMITS.VIDEO.MAX_SIZE_BYTES) {
+            toast.info(
+              `Video "${file.name}" sedang dikompres otomatis ke bawah 10 MB, mohon tunggu...`
             )
           }
         } catch (validationErr: any) {
@@ -251,7 +314,16 @@ export function RatingModal({
       const res = await fetch(`/api/orders/${orderId}/review`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rating, comment, images, videos }),
+        body: activeProductId
+          ? JSON.stringify({
+              rating,
+              comment,
+              images,
+              videos,
+              productId: activeProductId,
+              variantName: activeVariantName,
+            })
+          : JSON.stringify({ rating, comment, images, videos }),
       })
 
       if (res.ok) {
@@ -303,6 +375,53 @@ export function RatingModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-5">
+          {/* Multi-Item Selector (jika order berisi lebih dari 1 produk) */}
+          {reviewableItems.length > 1 && (
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Pilih Produk yang Diulas ({reviewableItems.length} Produk):
+              </label>
+              <div className="max-h-36 space-y-1.5 overflow-y-auto pr-1">
+                {reviewableItems.map((it, idx) => {
+                  const pid = it.product?.id || it.productId || ''
+                  const isSelected = idx === selectedItemIndex
+                  const hasRev = Boolean(
+                    existingReviews?.some((r) => r.productId === pid)
+                  )
+                  return (
+                    <button
+                      key={`${pid}-${idx}`}
+                      type="button"
+                      onClick={() => setSelectedItemIndex(idx)}
+                      className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-2xl border p-2.5 text-left transition ${
+                        isSelected
+                          ? 'border-orange-500 bg-orange-50/70 dark:border-orange-500 dark:bg-orange-950/30'
+                          : 'border-slate-200/80 bg-slate-50/50 hover:bg-slate-100/80 dark:border-slate-800 dark:bg-slate-800/40'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                          {it.product?.name || 'Produk Gadget'}
+                        </p>
+                        {it.variantName && (
+                          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                            {it.variantName}
+                          </p>
+                        )}
+                      </div>
+                      {hasRev && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                          <Check className="h-2.5 w-2.5" />
+                          Diulas
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Interactive Star Rating Center */}
           <div className="flex flex-col items-center justify-center py-2 text-center">
             <div className="mb-2 flex items-center gap-1.5 sm:gap-2">
@@ -377,18 +496,12 @@ export function RatingModal({
 
           {/* Photo & Video Attachment Section */}
           <div className="space-y-2">
-            <div className="flex flex-col gap-0.5">
-              <label className="flex items-center gap-1.5 whitespace-nowrap text-xs font-bold text-slate-700 dark:text-slate-300">
-                <span>Lampirkan Foto & Video Unit</span>
-                <span className="text-[11px] font-normal text-slate-400">
-                  ({images.length}/5 foto, {videos.length}/2 video)
-                </span>
-              </label>
-              <p className="text-[10px] text-slate-400 dark:text-slate-500">
-                Foto: JPG/PNG maks 2 MB (otomatis kompres) • Video: MP4 maks 30
-                MB (10–60 dtk, maks 1280x1280px)
-              </p>
-            </div>
+            <label className="flex items-center gap-1.5 whitespace-nowrap text-xs font-bold text-slate-700 dark:text-slate-300">
+              <span>Lampirkan Foto & Video Unit</span>
+              <span className="text-[11px] font-normal text-slate-400">
+                ({images.length}/5 foto, {videos.length}/2 video)
+              </span>
+            </label>
 
             <input
               ref={fileInputRef}

@@ -2057,3 +2057,84 @@ export async function PUT(
 }
 
 export const PATCH = PUT
+
+// DELETE - Customer cancels their own active return request before package arrives at store
+export async function DELETE(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { id } = await params
+    const existing = await prisma.returnRequest.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        userId: true,
+        orderId: true,
+        status: true,
+        packageReceivedAt: true,
+        storeResponse: true,
+      },
+    })
+
+    if (!existing || existing.userId !== session.user.id) {
+      return NextResponse.json(
+        { error: 'Pengajuan pengembalian tidak ditemukan' },
+        { status: 404 }
+      )
+    }
+
+    if (existing.status === 'COMPLETED' || existing.status === 'REJECTED') {
+      return NextResponse.json(
+        {
+          error:
+            'Pengajuan retur yang sudah selesai atau ditolak tidak dapat dibatalkan.',
+        },
+        { status: 409 }
+      )
+    }
+
+    const isPackageArrived = Boolean(
+      existing.packageReceivedAt ||
+      existing.storeResponse?.includes('[Paket Fisik Tiba di Cabang]')
+    )
+    if (isPackageArrived) {
+      return NextResponse.json(
+        {
+          error:
+            'Paket retur sudah tiba di toko cabang untuk pemeriksaan (QC) dan tidak dapat dibatalkan.',
+        },
+        { status: 409 }
+      )
+    }
+
+    await prisma.returnRequest.delete({
+      where: { id: existing.id },
+    })
+
+    if (existing.orderId) {
+      await prisma.order
+        .update({
+          where: { id: existing.orderId },
+          data: { updatedAt: new Date() },
+        })
+        .catch(() => {})
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: 'Pengajuan retur berhasil dibatalkan.',
+    })
+  } catch (error) {
+    console.error('Error cancelling return request:', error)
+    return NextResponse.json(
+      { error: 'Gagal membatalkan pengajuan retur' },
+      { status: 500 }
+    )
+  }
+}

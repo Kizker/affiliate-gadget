@@ -5,6 +5,14 @@ import path from 'path'
 import { existsSync } from 'fs'
 import crypto from 'crypto'
 import sharp from 'sharp'
+import {
+  compressVideoToUnderLimit,
+  probeVideoBufferMetadata,
+  CHAT_VIDEO_HARD_MAX_BYTES,
+} from '@/lib/video-compress-server'
+
+export const runtime = 'nodejs'
+export const maxDuration = 300
 
 /**
  * POST /api/products/upload-images
@@ -66,8 +74,10 @@ export async function POST(request: NextRequest) {
   // Validate each file (supports images & videos)
   const processedFiles: { buffer: Buffer; filename: string }[] = []
   const IMAGE_MAX_SIZE = 2 * 1024 * 1024 // 2 MB
-  const IMAGE_HARD_LIMIT = 25 * 1024 * 1024 // 25 MB
-  const VIDEO_MAX_SIZE = 30 * 1024 * 1024 // 30 MB
+  const IMAGE_HARD_LIMIT = 50 * 1024 * 1024 // 50 MB
+  const VIDEO_MAX_SIZE = 10 * 1024 * 1024 // 10 MB
+  const VIDEO_MAX_RESOLUTION = 1280 // 720p HD (maks 1280 px)
+  const VIDEO_MAX_DURATION_SECONDS = 60 // Maksimal 60 detik
   const ALLOWED_IMAGE_EXTS = ['jpg', 'jpeg', 'png']
 
   for (const file of files) {
@@ -163,6 +173,20 @@ export async function POST(request: NextRequest) {
           }
 
           if (buffer.length > IMAGE_MAX_SIZE) {
+            const comp3 = await sharp(buffer)
+              .flatten({ background: '#ffffff' })
+              .resize({
+                width: 1200,
+                height: 1200,
+                fit: 'inside',
+                withoutEnlargement: true,
+              })
+              .jpeg({ quality: 50, progressive: true })
+              .toBuffer()
+            buffer = Buffer.from(comp3)
+          }
+
+          if (buffer.length > IMAGE_MAX_SIZE) {
             return NextResponse.json(
               {
                 error: `Foto "${file.name}" terlalu besar. Maksimal 2 MB per foto.`,
@@ -199,17 +223,17 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      if (file.size > VIDEO_MAX_SIZE) {
+      if (file.size > CHAT_VIDEO_HARD_MAX_BYTES) {
         return NextResponse.json(
           {
-            error: `Video "${file.name}" terlalu besar. Maksimal 30 MB.`,
+            error: `Video "${file.name}" terlalu besar. Maksimal 150 MB sebelum kompresi.`,
           },
           { status: 400 }
         )
       }
 
       const bytes = await file.arrayBuffer()
-      const buffer = Buffer.from(bytes)
+      let buffer: Buffer = Buffer.from(bytes)
 
       // Validasi Magic Bytes MP4: bytes 4..7 adalah 'ftyp'
       const isMp4Magic =
@@ -219,6 +243,42 @@ export async function POST(request: NextRequest) {
           { error: `File "${file.name}" bukan format video MP4 yang valid` },
           { status: 400 }
         )
+      }
+
+      const meta = await probeVideoBufferMetadata(buffer, 'mp4')
+      if (meta && meta.duration > VIDEO_MAX_DURATION_SECONDS + 0.5) {
+        return NextResponse.json(
+          {
+            error: `Durasi video "${file.name}" terlalu panjang. Maksimal 60 detik.`,
+          },
+          { status: 400 }
+        )
+      }
+
+      const needsCompression =
+        buffer.length > VIDEO_MAX_SIZE ||
+        (meta !== null &&
+          (meta.width > VIDEO_MAX_RESOLUTION ||
+            meta.height > VIDEO_MAX_RESOLUTION))
+
+      if (needsCompression) {
+        try {
+          const compressed = await compressVideoToUnderLimit(
+            buffer,
+            'mp4',
+            VIDEO_MAX_SIZE
+          )
+          buffer = compressed.buffer
+        } catch (compressErr: any) {
+          return NextResponse.json(
+            {
+              error:
+                compressErr?.message ||
+                `Video "${file.name}" gagal dikompres ke bawah 10 MB.`,
+            },
+            { status: 400 }
+          )
+        }
       }
 
       const timestamp = Date.now()

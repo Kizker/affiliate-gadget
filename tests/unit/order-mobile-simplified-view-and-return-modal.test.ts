@@ -60,10 +60,10 @@ describe('Mobile Order Detail & Return Modal Simplified Layout Suite', () => {
     expect(content).toContain('RIWAYAT TRANSAKSI')
     expect(content).toContain('Diterima')
 
-    // Tombol Aksi Utama
+    // Tombol Aksi Utama di Rincian (tombol Ulasan dipindah keluar ke Pesanan Saya)
     expect(content).toContain('Konfirmasi Pesanan Diterima')
     expect(content).toContain('canConfirmReceived && (')
-    expect(content).toContain('Beri Ulasan Produk')
+    expect(content).not.toContain('Beri Ulasan Produk')
     expect(content).toContain('Ajukan Komplain / Klaim Garansi')
 
     // Ulasan Anda & Media

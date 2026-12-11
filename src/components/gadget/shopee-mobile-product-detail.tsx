@@ -1296,6 +1296,7 @@ export function ShopeeMobileProductDetail({
                     storeId={storeId || product.store?.id}
                     etalaseId={etalaseId}
                     etalaseName={etalaseTitle || product.name}
+                    isSingleProductView={!etalaseId || etalaseItems.length <= 1}
                     onReviewModalChange={setIsReviewModalOpen}
                     onStatisticsLoaded={setLiveReviewStats}
                     className="mt-0 border-t-0 pt-0"

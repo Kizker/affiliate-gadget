@@ -11,7 +11,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { processMediaUploadFile } from '@/lib/media-upload-client'
+import { processMediaUploadFile, MEDIA_LIMITS } from '@/lib/media-upload-client'
 
 interface ComplaintModalProps {
   isOpen: boolean
@@ -131,9 +131,13 @@ export function ComplaintModal({
         let fileToUpload = file
         try {
           fileToUpload = await processMediaUploadFile(file)
-          if (isImage && file.size > 2 * 1024 * 1024) {
+          if (isImage && file.size > MEDIA_LIMITS.IMAGE.MAX_SIZE_BYTES) {
             toast.info(
               `Foto "${file.name}" otomatis dikompres ke ukuran optimal (< 2 MB).`
+            )
+          } else if (isVideo && file.size > MEDIA_LIMITS.VIDEO.MAX_SIZE_BYTES) {
+            toast.info(
+              `Video "${file.name}" sedang dikompres otomatis ke bawah 10 MB, mohon tunggu...`
             )
           }
         } catch (validationErr: any) {
@@ -405,10 +409,6 @@ export function ComplaintModal({
                 onChange={handleMediaUpload}
                 className="hidden"
               />
-              <p className="mt-1 text-center text-[10px] text-slate-400">
-                Foto: JPG/PNG maks 2 MB (otomatis kompres) • Video: MP4 maks 30
-                MB (10–60 dtk, maks 1280x1280px)
-              </p>
             </div>
           </div>
 

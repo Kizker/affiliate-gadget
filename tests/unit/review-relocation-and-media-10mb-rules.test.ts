@@ -1,0 +1,115 @@
+import { describe, it, expect } from 'vitest'
+import fs from 'fs'
+import path from 'path'
+import { MEDIA_LIMITS } from '@/lib/media-upload-client'
+
+function read(relPath: string): string {
+  return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8')
+}
+
+describe('Media Upload 10MB Auto-Compress & Review Relocation Rules', () => {
+  it('1. Enforces 10 MB max video target, no min duration, 60s max duration, 1280px recommended resolution', () => {
+    expect(MEDIA_LIMITS.VIDEO.MAX_SIZE_BYTES).toBe(10 * 1024 * 1024)
+    expect(MEDIA_LIMITS.CHAT_VIDEO.MAX_SIZE_BYTES).toBe(10 * 1024 * 1024)
+    expect(MEDIA_LIMITS.VIDEO.MIN_DURATION_SECONDS).toBe(0)
+    expect(MEDIA_LIMITS.VIDEO.MAX_DURATION_SECONDS).toBe(60)
+    expect(MEDIA_LIMITS.VIDEO.MAX_RESOLUTION).toBe(1280)
+  })
+
+  it('2. Removes media spec description text from rating, review, complaint, and ad modals', () => {
+    const files = [
+      'src/components/modals/rating-modal.tsx',
+      'src/components/gadget/product-review-modal.tsx',
+      'src/components/reviews/review-modal.tsx',
+      'src/components/reviews/review-form.tsx',
+      'src/components/customer/complaint-modal.tsx',
+      'src/components/admin/ads/modals/create-ad-modal.tsx',
+      'src/components/admin/ads/modals/change-media-modal.tsx',
+    ]
+    for (const file of files) {
+      const content = read(file)
+      expect(content).not.toContain('maks 1280x1280px')
+      expect(content).not.toContain('10–60 dtk')
+      expect(content).not.toContain('30 MB')
+      expect(content).not.toContain('30MB')
+    }
+  })
+
+  it('3. Removes Ulasan button from Rincian Pesanan and places it outside on Pesanan Saya', () => {
+    const mobileDetail = read(
+      'src/components/customer/order-detail/order-mobile-view.tsx'
+    )
+    expect(mobileDetail).not.toContain('<span>Ulasan</span>')
+    expect(mobileDetail).not.toContain('Beri Ulasan Produk')
+
+    const desktopItems = read(
+      'src/components/customer/order-detail/order-desktop-items-card.tsx'
+    )
+    expect(desktopItems).not.toContain('Beri Ulasan')
+
+    const desktopPayment = read(
+      'src/components/customer/order-detail/order-desktop-payment-card.tsx'
+    )
+    expect(desktopPayment).not.toContain('Beri Ulasan Produk')
+
+    const mobileOrders = read('src/components/customer/mobile-orders-view.tsx')
+    expect(mobileOrders).toContain('onOpenRatingModal')
+    expect(mobileOrders).toContain('<span>Ulasan</span>')
+
+    const desktopOrders = read(
+      'src/app/dashboard/customer/orders/orders-client.tsx'
+    )
+    expect(desktopOrders).toContain('<RatingModal')
+    expect(desktopOrders).toContain('openRatingModalForOrder')
+    expect(desktopOrders).toContain('<span>Ulasan</span>')
+  })
+
+  it('4. Renders Etalase, Produk, and Varian 1 line each with context-aware hiding', () => {
+    const reviewCard = read('src/components/reviews/review-card.tsx')
+    expect(reviewCard).toContain("displayContext === 'store'")
+    expect(reviewCard).toContain("displayContext === 'etalase'")
+    expect(reviewCard).toContain('Etalase:')
+    expect(reviewCard).toContain('Produk:')
+    expect(reviewCard).toContain('Varian:')
+
+    const storeReviews = read('src/components/store/store-reviews-section.tsx')
+    expect(storeReviews).toContain('displayContext="store"')
+    expect(storeReviews).toContain('etalaseName: rev.etalaseName')
+    expect(storeReviews).toContain('productName: rev.productName')
+    expect(storeReviews).toContain('variantName: rev.variantName')
+
+    const productReviews = read(
+      'src/components/gadget/product-reviews-section.tsx'
+    )
+    expect(productReviews).toContain('isSingleProductView')
+    expect(productReviews).toContain('showEtalase')
+    expect(productReviews).toContain('showProduct')
+    expect(productReviews).toContain('showVariant')
+  })
+
+  it('5. Shows Batalkan Retur instead of Selesaikan Pesanan when return is active, and reverts to Sedang Dikirim after Superadmin replacement AWB drops', () => {
+    const detailClient = read(
+      'src/app/dashboard/customer/orders/[orderId]/order-detail-client.tsx'
+    )
+    expect(detailClient).toContain('!hasActiveClaim')
+    expect(detailClient).toContain('!replacementInTransit')
+    expect(detailClient).toContain('canCancelReturn')
+    expect(detailClient).toContain('handleCancelReturn')
+
+    const mobileView = read(
+      'src/components/customer/order-detail/order-mobile-view.tsx'
+    )
+    expect(mobileView).toContain('Batalkan Retur')
+
+    const desktopPayment = read(
+      'src/components/customer/order-detail/order-desktop-payment-card.tsx'
+    )
+    expect(desktopPayment).toContain('Batalkan Retur')
+
+    const returnsApi = read('src/app/api/returns/[id]/route.ts')
+    expect(returnsApi).toContain('export async function DELETE')
+
+    const dateUtils = read('src/lib/order-date-utils.ts')
+    expect(dateUtils).toContain('isReplacementInTransitOrReceived')
+  })
+})

@@ -110,8 +110,16 @@ export default async function CustomerOrdersPage() {
         take: 1,
       },
       reviews: {
-        take: 1,
-        select: { id: true, rating: true, comment: true },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          rating: true,
+          comment: true,
+          productId: true,
+          variantName: true,
+          images: true,
+          videos: true,
+        },
       },
     },
     orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }],
@@ -181,6 +189,15 @@ export default async function CustomerOrdersPage() {
     review: order.reviews[0]
       ? { rating: order.reviews[0].rating, comment: order.reviews[0].comment }
       : null,
+    reviews: order.reviews.map((rev) => ({
+      id: rev.id,
+      rating: rev.rating,
+      comment: rev.comment,
+      productId: rev.productId,
+      variantName: rev.variantName,
+      images: rev.images,
+      videos: rev.videos,
+    })),
     complaints: order.complaints.map((c) => ({
       id: c.id,
       status: c.status as string,

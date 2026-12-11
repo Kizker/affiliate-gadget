@@ -12,7 +12,6 @@ import {
   Video,
   Play,
   Filter,
-  CheckCircle2,
   Building2,
   Store,
   ChevronDown,
@@ -34,6 +33,7 @@ interface ProductReviewsSectionProps {
   storeId?: string
   etalaseId?: string
   etalaseName?: string
+  isSingleProductView?: boolean
   onReviewModalChange?: (isOpen: boolean) => void
   onStatisticsLoaded?: (stats: {
     averageRating: number
@@ -51,6 +51,7 @@ interface ReviewItem {
   storeId?: string | null
   rating: number
   comment: string | null
+  etalaseName?: string | null
   variantName?: string | null
   product?: {
     id: string
@@ -98,6 +99,7 @@ export function ProductReviewsSection({
   storeId,
   etalaseId,
   etalaseName,
+  isSingleProductView = false,
   onReviewModalChange,
   onStatisticsLoaded,
   className,
@@ -407,23 +409,6 @@ export function ProductReviewsSection({
                     />
                   ))}
                 </div>
-
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  {statistics.totalReviews > 0
-                    ? `Berdasarkan ${statistics.totalReviews} Ulasan Pembeli`
-                    : 'Belum ada ulasan'}
-                </p>
-
-                {statistics.totalReviews > 0 && (
-                  <div className="pt-0.5">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/50 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                      <span>
-                        {statistics.satisfactionRate}% Pembeli Merekomendasikan
-                      </span>
-                    </span>
-                  </div>
-                )}
               </div>
 
               {/* Right Column: Star Breakdown Interactive Bars (7 cols) */}
@@ -785,7 +770,7 @@ export function ProductReviewsSection({
                       </div>
                     </div>
 
-                    {/* Varian & Produk Dibeli — Full Width di bawah bintang, maks 2 baris tanpa terpotong */}
+                    {/* Etalase, Produk, dan Varian — masing-masing 1 baris sesuai konteks tampilan */}
                     {(() => {
                       const rawVariant = review.variantName
                         ? review.variantName.replace(/^Varian:\s*/i, '').trim()
@@ -794,31 +779,48 @@ export function ProductReviewsSection({
                         review.product?.name ||
                         (reviewScope === 'ETALASE' ? '' : productName) ||
                         ''
+                      const etaName = review.etalaseName || etalaseName || ''
 
-                      let fullProductInfo = ''
-                      if (prodName && rawVariant) {
-                        if (
-                          rawVariant
-                            .toLowerCase()
-                            .includes(prodName.toLowerCase())
-                        ) {
-                          fullProductInfo = rawVariant
-                        } else {
-                          fullProductInfo = `${prodName} (${rawVariant})`
-                        }
-                      } else {
-                        fullProductInfo = prodName || rawVariant
+                      const isStoreView = reviewScope === 'STORE'
+                      const isProductOnlyView =
+                        !isStoreView && (isSingleProductView || !etalaseId)
+
+                      const showEtalase = isStoreView && Boolean(etaName)
+                      const showProduct =
+                        !isProductOnlyView && Boolean(prodName)
+                      const showVariant = Boolean(rawVariant)
+
+                      if (!showEtalase && !showProduct && !showVariant) {
+                        return null
                       }
 
-                      if (!fullProductInfo) return null
-
                       return (
-                        <p
-                          className="line-clamp-2 w-full break-words text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400"
-                          title={fullProductInfo}
-                        >
-                          {fullProductInfo}
-                        </p>
+                        <div className="w-full space-y-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                          {showEtalase && (
+                            <p className="truncate" title={etaName}>
+                              <span className="font-semibold text-slate-600 dark:text-slate-300">
+                                Etalase:
+                              </span>{' '}
+                              {etaName}
+                            </p>
+                          )}
+                          {showProduct && (
+                            <p className="truncate" title={prodName}>
+                              <span className="font-semibold text-slate-600 dark:text-slate-300">
+                                Produk:
+                              </span>{' '}
+                              {prodName}
+                            </p>
+                          )}
+                          {showVariant && (
+                            <p className="truncate" title={rawVariant}>
+                              <span className="font-semibold text-slate-600 dark:text-slate-300">
+                                Varian:
+                              </span>{' '}
+                              {rawVariant}
+                            </p>
+                          )}
+                        </div>
                       )
                     })()}
                   </div>

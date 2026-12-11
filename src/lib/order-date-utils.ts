@@ -93,9 +93,18 @@ export function getOrderContextualTimestamp(order: {
     type?: string | null
   }>
 }): OrderTimestampInfo {
-  // 1. Status Retur / Pengembalian (Prioritas utama sebelum Completed)
+  // 1. Status Retur / Pengembalian (Prioritas utama sebelum Completed, KECUALI replacement sudah selesai dikirim ulang / diterima kembali)
   const latestReturn = order.returnRequests?.[0]
-  if (order.status === 'RETURNED' || Boolean(latestReturn)) {
+  const isReplacementInTransitOrReceived = Boolean(
+    latestReturn?.status === 'COMPLETED' &&
+    latestReturn?.type === 'REPLACEMENT' &&
+    ((order.status === 'SHIPPED' && !order.customerConfirmedAt) ||
+      Boolean(order.customerConfirmedAt))
+  )
+  if (
+    !isReplacementInTransitOrReceived &&
+    (order.status === 'RETURNED' || Boolean(latestReturn))
+  ) {
     const isReturnResolved =
       latestReturn?.status === 'COMPLETED' ||
       latestReturn?.status === 'APPROVED'

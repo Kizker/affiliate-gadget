@@ -28,8 +28,10 @@ import {
   ChevronDown,
   Undo2,
   AlertCircle,
+  Star,
 } from 'lucide-react'
 import { ReturnModal } from '@/components/customer/return-modal'
+import { RatingModal } from '@/components/modals/rating-modal'
 import { MobileOrdersView } from '@/components/customer/mobile-orders-view'
 import {
   isReturnOrder,
@@ -101,6 +103,15 @@ interface Order {
     rentalItem?: { name: string; images?: string[] }
   }>
   review?: { rating: number; comment: string | null } | null
+  reviews?: Array<{
+    id?: string
+    rating: number
+    comment: string | null
+    productId?: string | null
+    variantName?: string | null
+    images?: string[]
+    videos?: string[]
+  }>
   completedAt?: string | null
   customerConfirmedAt?: string | null
   complaints?: Array<{
@@ -429,6 +440,40 @@ export default function OrdersClient({
     orderNumber: '',
   })
 
+  // Rating Modal state
+  const [ratingModal, setRatingModal] = useState<{
+    isOpen: boolean
+    orderId: string
+    orderNumber: string
+    items?: any[]
+    existingReviews?: any[]
+    existingRating?: number
+    existingComment?: string
+    existingImages?: string[]
+    existingVideos?: string[]
+  }>({
+    isOpen: false,
+    orderId: '',
+    orderNumber: '',
+  })
+
+  const openRatingModalForOrder = (
+    order: Pick<Order, 'id' | 'orderNumber' | 'items' | 'review' | 'reviews'>
+  ) => {
+    const firstRev = order.reviews?.[0] || order.review
+    setRatingModal({
+      isOpen: true,
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      items: order.items as any,
+      existingReviews: order.reviews as any,
+      existingRating: firstRev?.rating,
+      existingComment: firstRev?.comment || undefined,
+      existingImages: (firstRev as any)?.images,
+      existingVideos: (firstRev as any)?.videos,
+    })
+  }
+
   const formatPrice = (price: number) => {
     if (typeof price !== 'number' || isNaN(price)) return 'Rp 0'
     return `Rp ${price.toLocaleString('id-ID')}`
@@ -575,6 +620,7 @@ export default function OrdersClient({
               initialSelectedItemId: order.items?.[0]?.id || null,
             })
           }}
+          onOpenRatingModal={(order) => openRatingModalForOrder(order as any)}
         />
       </div>
 
@@ -1468,6 +1514,19 @@ export default function OrdersClient({
                               </>
                             )}
 
+                            {order.status === 'COMPLETED' &&
+                              !isReturnOrder(order) &&
+                              !isReturnedTab && (
+                                <button
+                                  type="button"
+                                  onClick={() => openRatingModalForOrder(order)}
+                                  className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                                >
+                                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                                  <span>Ulasan</span>
+                                </button>
+                              )}
+
                             {order.status === 'PENDING_PAYMENT' ? (
                               <Link
                                 href={`/dashboard/customer/orders/${order.id}?fromStatus=${selectedStatus}`}
@@ -1548,6 +1607,20 @@ export default function OrdersClient({
         insuranceFee={returnModal.insuranceFee}
         items={returnModal.items}
         initialSelectedItemId={returnModal.initialSelectedItemId}
+        onSuccess={() => router.refresh()}
+      />
+      {/* Rating & Review Modal (Shared) */}
+      <RatingModal
+        isOpen={ratingModal.isOpen}
+        onClose={() => setRatingModal((prev) => ({ ...prev, isOpen: false }))}
+        orderId={ratingModal.orderId}
+        orderNumber={ratingModal.orderNumber}
+        items={ratingModal.items}
+        existingReviews={ratingModal.existingReviews}
+        existingRating={ratingModal.existingRating}
+        existingComment={ratingModal.existingComment}
+        existingImages={ratingModal.existingImages}
+        existingVideos={ratingModal.existingVideos}
         onSuccess={() => router.refresh()}
       />
     </>

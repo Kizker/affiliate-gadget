@@ -7,6 +7,7 @@ import crypto from 'crypto'
 import sharp from 'sharp'
 import {
   compressVideoToUnderLimit,
+  probeVideoBufferMetadata,
   CHAT_VIDEO_HARD_MAX_BYTES,
 } from '@/lib/video-compress-server'
 import { checkRateLimit } from '@/lib/rate-limit'
@@ -16,8 +17,10 @@ export const maxDuration = 300
 
 // Batas ukuran dan spesifikasi media
 const IMAGE_MAX_SIZE = 2 * 1024 * 1024 // 2 MB
-const IMAGE_HARD_LIMIT = 25 * 1024 * 1024 // 25 MB
-const VIDEO_MAX_SIZE = 30 * 1024 * 1024 // 30 MB
+const IMAGE_HARD_LIMIT = 50 * 1024 * 1024 // 50 MB
+const VIDEO_MAX_SIZE = 10 * 1024 * 1024 // 10 MB
+const VIDEO_MAX_RESOLUTION = 1280 // 720p HD (maks 1280 px)
+const VIDEO_MAX_DURATION_SECONDS = 60 // Maksimal 60 detik (tanpa minimal durasi)
 
 const ALLOWED_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png']
 const ALLOWED_IMAGE_MIMES = ['image/jpeg', 'image/png']
@@ -213,6 +216,21 @@ export async function POST(req: NextRequest) {
             buffer = Buffer.from(comp2)
           }
 
+          // Tahap 3: Jika masih > 2MB, downscale ke 1200px dengan kualitas 50
+          if (buffer.length > IMAGE_MAX_SIZE) {
+            const comp3 = await sharp(buffer)
+              .flatten({ background: '#ffffff' })
+              .resize({
+                width: 1200,
+                height: 1200,
+                fit: 'inside',
+                withoutEnlargement: true,
+              })
+              .jpeg({ quality: 50, progressive: true })
+              .toBuffer()
+            buffer = Buffer.from(comp3)
+          }
+
           finalExtension = 'jpg'
           wasCompressed = true
 
@@ -257,7 +275,7 @@ export async function POST(req: NextRequest) {
 
       if (isChatUpload) {
         // Video khusus Chat: tanpa batas durasi/resolusi;
-        // > 150 MB ditolak; > 30 MB (atau format MOV/M4V) otomatis dikompres hingga < 30 MB.
+        // > 150 MB ditolak; > 10 MB (atau format MOV/M4V) otomatis dikompres hingga < 10 MB.
         const isAllowedChatExt =
           ALLOWED_CHAT_VIDEO_EXTENSIONS.includes(rawExtension)
         if (!isAllowedChatExt || isVp9OrWebm) {
@@ -302,7 +320,7 @@ export async function POST(req: NextRequest) {
         if (buffer.length > VIDEO_MAX_SIZE || rawExtension !== 'mp4') {
           const videoRl = await checkRateLimit(
             `upload:ffmpeg:${actorId}`,
-            3,
+            5,
             300
           )
           if (!videoRl.success) {
@@ -329,7 +347,7 @@ export async function POST(req: NextRequest) {
               {
                 error:
                   compressErr?.message ||
-                  'Gagal mengompres video hingga di bawah 30 MB.',
+                  'Gagal mengompres video hingga di bawah 10 MB.',
               },
               { status: 400 }
             )
@@ -337,7 +355,8 @@ export async function POST(req: NextRequest) {
         }
         finalExtension = 'mp4'
       } else {
-        // Validasi Video non-chat (ulasan/iklan/produk): MP4 (tidak mendukung format VP9), Maks 30 MB
+        // Validasi Video non-chat (ulasan/iklan/produk/komplain):
+        // Format MP4 (non-VP9), tanpa minimal durasi, maks 60 dtk, maks hasil akhir 10 MB & 1280px (auto-compress jika lebih besar)
         if (rawExtension !== 'mp4' || isVp9OrWebm) {
           return NextResponse.json(
             {
@@ -347,10 +366,11 @@ export async function POST(req: NextRequest) {
           )
         }
 
-        if (file.size > VIDEO_MAX_SIZE) {
+        if (file.size > CHAT_VIDEO_HARD_MAX_BYTES) {
+          const sizeMb = (file.size / (1024 * 1024)).toFixed(1)
           return NextResponse.json(
             {
-              error: 'Ukuran file terlalu besar. Maksimal 30 MB.',
+              error: `Ukuran video terlalu besar (${sizeMb} MB). Maksimal 150 MB sebelum kompresi.`,
             },
             { status: 400 }
           )
@@ -367,6 +387,59 @@ export async function POST(req: NextRequest) {
             { error: 'File bukan format video MP4 yang valid' },
             { status: 400 }
           )
+        }
+
+        const meta = await probeVideoBufferMetadata(buffer, 'mp4')
+        if (meta && meta.duration > VIDEO_MAX_DURATION_SECONDS + 0.5) {
+          return NextResponse.json(
+            {
+              error: `Durasi video terlalu panjang. Maksimal 60 detik (saat ini ${Math.round(meta.duration)} detik).`,
+            },
+            { status: 400 }
+          )
+        }
+
+        const needsCompression =
+          buffer.length > VIDEO_MAX_SIZE ||
+          (meta !== null &&
+            (meta.width > VIDEO_MAX_RESOLUTION ||
+              meta.height > VIDEO_MAX_RESOLUTION))
+
+        if (needsCompression) {
+          const videoRl = await checkRateLimit(
+            `upload:ffmpeg:${actorId}`,
+            5,
+            300
+          )
+          if (!videoRl.success) {
+            return NextResponse.json(
+              {
+                error:
+                  'Terlalu banyak kompresi video dalam waktu singkat. Silakan tunggu beberapa menit.',
+              },
+              { status: 429 }
+            )
+          }
+          try {
+            const compressedResult = await compressVideoToUnderLimit(
+              buffer,
+              'mp4',
+              VIDEO_MAX_SIZE
+            )
+            buffer = compressedResult.buffer
+            wasCompressed = compressedResult.compressed
+            originalSize = compressedResult.originalSize
+          } catch (compressErr: any) {
+            console.error('Video auto-compression error:', compressErr)
+            return NextResponse.json(
+              {
+                error:
+                  compressErr?.message ||
+                  'Gagal mengompres video hingga di bawah 10 MB.',
+              },
+              { status: 400 }
+            )
+          }
         }
         finalExtension = 'mp4'
       }

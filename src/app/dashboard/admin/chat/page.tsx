@@ -1505,7 +1505,7 @@ function AdminChatContent() {
     setUploadingMedia(true)
 
     try {
-      // Validasi spesifikasi media chat (foto > 2MB dikompres di client; video tanpa batas durasi/resolusi, > 30MB dikompres otomatis di server hingga < 30MB, > 150MB ditolak)
+      // Validasi spesifikasi media chat (foto > 2MB dikompres di client; video tanpa batas durasi/resolusi, > 10MB dikompres otomatis di server hingga < 10MB, > 150MB ditolak)
       let fileToUpload = file
       try {
         fileToUpload = await processMediaUploadFile(file, { context: 'chat' })
@@ -1518,7 +1518,7 @@ function AdminChatContent() {
           file.size > MEDIA_LIMITS.CHAT_VIDEO.MAX_SIZE_BYTES
         ) {
           toast.info(
-            `Video > 30 MB sedang dikompres otomatis ke bawah 30 MB, mohon tunggu...`
+            `Video > 10 MB sedang dikompres otomatis ke bawah 10 MB, mohon tunggu...`
           )
         }
       } catch (validationErr: any) {

@@ -95,7 +95,7 @@ describe('Product Detail Page Reviews Real Rating & Single-Line Card Layout', ()
     expect(content).toContain('Ulasan Toko')
   })
 
-  it('8. Product Reviews Section & API: Ulasan menyertakan nama produk bersama varian yang dibeli', () => {
+  it('8. Product Reviews Section & API: Ulasan menyertakan etalase, produk, dan varian masing-masing 1 baris sesuai konteks tampilan', () => {
     const content = fs.readFileSync(reviewsSectionPath, 'utf8')
     const apiPath = path.resolve(
       __dirname,
@@ -103,26 +103,31 @@ describe('Product Detail Page Reviews Real Rating & Single-Line Card Layout', ()
     )
     const apiContent = fs.readFileSync(apiPath, 'utf8')
 
-    // API meng-include product { id, name, brand }
+    // API meng-include product { id, name, brand } dan etalaseName
     expect(apiContent).toContain('product: {')
     expect(apiContent).toContain('select: {')
     expect(apiContent).toContain('name: true,')
+    expect(apiContent).toContain('etalaseName:')
 
-    // UI merender fullProductInfo menggabungkan prodName dan rawVariant
-    expect(content).toContain('prodName =')
-    expect(content).toContain('review.product?.name')
-    expect(content).toContain('fullProductInfo')
+    // UI merender masing-masing 1 baris dengan aturan konteks (Toko -> 3 baris; Etalase -> Produk & Varian; Produk -> Varian saja)
+    expect(content).toContain('showEtalase')
+    expect(content).toContain('showProduct')
+    expect(content).toContain('showVariant')
+    expect(content).toContain('isSingleProductView')
   })
 
-  it('9. Product Reviews Card: Hapus badge Pembeli Terverifikasi & jenis pengiriman, tampilkan varian full-width maks 2 baris', () => {
+  it('9. Product Reviews Card: Hapus badge Pembeli Terverifikasi & jenis pengiriman, tampilkan Etalase/Produk/Varian masing-masing 1 baris truncate', () => {
     const content = fs.readFileSync(reviewsSectionPath, 'utf8')
 
     // Tidak lagi menampilkan badge Pembeli Terverifikasi di kartu ulasan maupun kurir (Diterima)
     expect(content).not.toContain('<span>Pembeli Terverifikasi</span>')
+    expect(content).not.toContain('Pembeli Merekomendasikan')
     expect(content).not.toContain('(Diterima)')
     expect(content).not.toContain('<Truck')
 
-    // Varian tampil full-width dengan line-clamp-2 tanpa terpotong truncate 1 baris sempit
-    expect(content).toContain('line-clamp-2 w-full break-words')
+    // Masing-masing baris menggunakan truncate 1 baris
+    expect(content).toContain('<p className="truncate" title={etaName}>')
+    expect(content).toContain('<p className="truncate" title={prodName}>')
+    expect(content).toContain('<p className="truncate" title={rawVariant}>')
   })
 })

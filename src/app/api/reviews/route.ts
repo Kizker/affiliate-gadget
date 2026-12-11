@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import { getEtalaseNamesByProductIds } from '@/lib/etalase-db'
 
 // POST - Submit a review
 export async function POST(req: NextRequest) {
@@ -334,6 +335,23 @@ export async function GET(req: NextRequest) {
       const averageRating =
         totalReviews > 0 ? Number((sumRating / totalReviews).toFixed(1)) : 0
 
+      const reviewProductIds = reviews
+        .map((r) => r.productId || r.product?.id)
+        .filter((id): id is string => Boolean(id))
+      const etalaseMap = await getEtalaseNamesByProductIds(
+        reviewProductIds,
+        store.id
+      )
+
+      const enrichedReviews = reviews.map((r) => {
+        const pid = r.productId || r.product?.id || ''
+        return {
+          ...r,
+          etalaseName: pid ? etalaseMap.get(pid) || null : null,
+          productName: r.product?.name || null,
+        }
+      })
+
       return NextResponse.json({
         success: true,
         store: {
@@ -342,7 +360,7 @@ export async function GET(req: NextRequest) {
           slug: store.slug,
           companyName: store.companyName,
         },
-        reviews,
+        reviews: enrichedReviews,
         statistics: {
           totalReviews,
           averageRating,

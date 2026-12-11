@@ -14,7 +14,7 @@ import {
   Video,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { processMediaUploadFile } from '@/lib/media-upload-client'
+import { processMediaUploadFile, MEDIA_LIMITS } from '@/lib/media-upload-client'
 import { calculateNetRefundAmount } from '@/lib/returns/refund-calculator'
 import {
   OrderDetailItem,
@@ -259,9 +259,13 @@ export function ReturnModal({
         let fileToUpload = file
         try {
           fileToUpload = await processMediaUploadFile(file)
-          if (!isVideo && file.size > 2 * 1024 * 1024) {
+          if (!isVideo && file.size > MEDIA_LIMITS.IMAGE.MAX_SIZE_BYTES) {
             toast.info(
               `Foto "${file.name}" otomatis dikompres ke ukuran optimal (< 2 MB).`
+            )
+          } else if (isVideo && file.size > MEDIA_LIMITS.VIDEO.MAX_SIZE_BYTES) {
+            toast.info(
+              `Video "${file.name}" sedang dikompres otomatis ke bawah 10 MB, mohon tunggu...`
             )
           }
         } catch (validationErr: any) {

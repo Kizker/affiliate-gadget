@@ -21,10 +21,10 @@ function createMockFile(name: string, type: string, sizeBytes: number): File {
 describe('Chat Video Upload: No Duration/Resolution Limit, Auto-Compress > 30MB, Hard Reject > 150MB', () => {
   const rootDir = process.cwd()
 
-  it('defines 30 MB target limit and 150 MB hard reject limit for chat videos', () => {
-    expect(MEDIA_LIMITS.CHAT_VIDEO.MAX_SIZE_BYTES).toBe(30 * 1024 * 1024)
+  it('defines 10 MB target limit and 150 MB hard reject limit for chat videos', () => {
+    expect(MEDIA_LIMITS.CHAT_VIDEO.MAX_SIZE_BYTES).toBe(10 * 1024 * 1024)
     expect(MEDIA_LIMITS.CHAT_VIDEO.HARD_MAX_BYTES).toBe(150 * 1024 * 1024)
-    expect(CHAT_VIDEO_TARGET_MAX_BYTES).toBe(30 * 1024 * 1024)
+    expect(CHAT_VIDEO_TARGET_MAX_BYTES).toBe(10 * 1024 * 1024)
     expect(CHAT_VIDEO_HARD_MAX_BYTES).toBe(150 * 1024 * 1024)
   })
 

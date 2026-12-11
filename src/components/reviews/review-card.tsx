@@ -18,6 +18,9 @@ interface ReviewCardProps {
     rating: number
     comment: string | null
     createdAt: string
+    etalaseName?: string | null
+    productName?: string | null
+    variantName?: string | null
     images?: string[]
     videos?: string[]
     user: {
@@ -26,6 +29,7 @@ interface ReviewCardProps {
       image: string | null
     }
   }
+  displayContext?: 'store' | 'etalase' | 'product'
   currentUserId?: string
   compact?: boolean
   onClick?: () => void
@@ -41,6 +45,7 @@ interface ReviewCardProps {
 
 export default function ReviewCard({
   review,
+  displayContext = 'store',
   currentUserId,
   compact = false,
   onClick,
@@ -51,6 +56,15 @@ export default function ReviewCard({
   const [avatarError, setAvatarError] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const isOwnReview = currentUserId === review.user.id
+  const cleanVariantName = review.variantName
+    ? review.variantName.replace(/^Varian:\s*/i, '').trim()
+    : ''
+  const showEtalaseLine =
+    displayContext === 'store' && Boolean(review.etalaseName)
+  const showProductLine =
+    (displayContext === 'store' || displayContext === 'etalase') &&
+    Boolean(review.productName)
+  const showVariantLine = Boolean(cleanVariantName)
 
   const mediaList = useMemo<MediaItem[]>(() => {
     const list: MediaItem[] = []
@@ -180,7 +194,7 @@ export default function ReviewCard({
             {/* Rating Stars and Edit/Delete Buttons */}
             <div
               className={`flex items-center justify-between ${
-                compact ? 'mt-1' : 'mb-3 mt-2'
+                compact ? 'mt-1' : 'mb-2 mt-2'
               }`}
             >
               <div className="flex items-center gap-0.5">
@@ -220,6 +234,42 @@ export default function ReviewCard({
                 </div>
               )}
             </div>
+
+            {/* Etalase, Produk, Varian (masing-masing 1 baris sesuai konteks) */}
+            {(showEtalaseLine || showProductLine || showVariantLine) && (
+              <div className="mb-2 space-y-0.5 text-xs leading-snug text-neutral-500 dark:text-neutral-400">
+                {showEtalaseLine && (
+                  <p
+                    className="truncate"
+                    title={review.etalaseName || undefined}
+                  >
+                    <span className="font-semibold text-neutral-600 dark:text-neutral-300">
+                      Etalase:
+                    </span>{' '}
+                    {review.etalaseName}
+                  </p>
+                )}
+                {showProductLine && (
+                  <p
+                    className="truncate"
+                    title={review.productName || undefined}
+                  >
+                    <span className="font-semibold text-neutral-600 dark:text-neutral-300">
+                      Produk:
+                    </span>{' '}
+                    {review.productName}
+                  </p>
+                )}
+                {showVariantLine && (
+                  <p className="truncate" title={cleanVariantName}>
+                    <span className="font-semibold text-neutral-600 dark:text-neutral-300">
+                      Varian:
+                    </span>{' '}
+                    {cleanVariantName}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Comment */}
             {review.comment && (

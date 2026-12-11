@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Clock,
   AlertCircle,
+  Star,
 } from 'lucide-react'
 import { MobileTopNav } from '@/components/layouts/mobile-top-nav'
 import { MobileBottomNav } from '@/components/layouts/mobile-bottom-nav'
@@ -83,6 +84,15 @@ export interface MobileOrder {
     verifiedAt?: string | null
   } | null
   items: OrderItem[]
+  reviews?: Array<{
+    id?: string
+    rating: number
+    comment: string | null
+    productId?: string | null
+    variantName?: string | null
+    images?: string[]
+    videos?: string[]
+  }>
   returnRequests?: Array<{
     id: string
     status: string
@@ -98,6 +108,7 @@ export interface MobileOrder {
 interface MobileOrdersViewProps {
   orders: MobileOrder[]
   onOpenReturnModal?: (order: MobileOrder) => void
+  onOpenRatingModal?: (order: MobileOrder) => void
   initialTab?: string
   activeTab?: string
   onTabChange?: (tab: string) => void
@@ -191,6 +202,7 @@ export { STATUS_MAP, isReturnOrder, getOrderStatusMeta, getStatusBadgeClass }
 export function MobileOrdersView({
   orders,
   onOpenReturnModal,
+  onOpenRatingModal,
   initialTab,
   activeTab: controlledActiveTab,
   onTabChange,
@@ -784,6 +796,19 @@ export function MobileOrdersView({
                           className="shadow-2xs shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 active:scale-95 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300"
                         >
                           Lacak
+                        </button>
+                      )}
+
+                    {order.status === 'COMPLETED' &&
+                      !isReturnOrder(order) &&
+                      onOpenRatingModal && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenRatingModal(order)}
+                          className="shadow-2xs inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                          <span>Ulasan</span>
                         </button>
                       )}
 

@@ -9,7 +9,6 @@ import {
   Building2,
   Truck,
   RotateCcw,
-  Star,
   MessageCircle,
   ChevronDown,
 } from 'lucide-react'
@@ -224,21 +223,7 @@ export function OrderDesktopItemsCard({
                                 </button>
                               )}
 
-                              {/* 2. Beri Ulasan per Item (Hanya muncul setelah pesanan diselesaikan) */}
-                              {isCompleted &&
-                                !isItemClaimActive &&
-                                !isItemRejected && (
-                                  <button
-                                    type="button"
-                                    onClick={() => onOpenRatingForItem?.(item)}
-                                    className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                                  >
-                                    <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-                                    <span>Beri Ulasan</span>
-                                  </button>
-                                )}
-
-                              {/* 3. Chat Toko / After Sales per Item */}
+                              {/* 2. Chat Toko / After Sales per Item */}
                               {(() => {
                                 const prod =
                                   item.product ||

@@ -13,9 +13,9 @@ describe('Comprehensive Media Upload & System-Wide Verification Suite', () => {
 
   describe('1. Media Upload Client & Limits Specification', () => {
     it('strictly satisfies all system media requirements', () => {
-      // Foto: Maksimal 2 MB, JPG, JPEG, atau PNG
+      // Foto: Maksimal 2 MB, JPG, JPEG, atau PNG (auto kompres sampai 50 MB)
       expect(MEDIA_LIMITS.IMAGE.MAX_SIZE_BYTES).toBe(2 * 1024 * 1024)
-      expect(MEDIA_LIMITS.IMAGE.HARD_MAX_BYTES).toBe(25 * 1024 * 1024)
+      expect(MEDIA_LIMITS.IMAGE.HARD_MAX_BYTES).toBe(50 * 1024 * 1024)
       expect(MEDIA_LIMITS.IMAGE.ALLOWED_EXTENSIONS).toEqual([
         'jpg',
         'jpeg',
@@ -26,9 +26,10 @@ describe('Comprehensive Media Upload & System-Wide Verification Suite', () => {
         'image/png',
       ])
 
-      // Video: Maksimal 30 MB, MP4 non-VP9, durasi 10-60 detik, resolusi maks 1280x1280
-      expect(MEDIA_LIMITS.VIDEO.MAX_SIZE_BYTES).toBe(30 * 1024 * 1024)
-      expect(MEDIA_LIMITS.VIDEO.MIN_DURATION_SECONDS).toBe(10)
+      // Video: Maksimal 10 MB hasil akhir, MP4 non-VP9, tanpa minimal durasi, maks 60 detik, resolusi rekomendasi 1280px
+      expect(MEDIA_LIMITS.VIDEO.MAX_SIZE_BYTES).toBe(10 * 1024 * 1024)
+      expect(MEDIA_LIMITS.VIDEO.HARD_MAX_BYTES).toBe(150 * 1024 * 1024)
+      expect(MEDIA_LIMITS.VIDEO.MIN_DURATION_SECONDS).toBe(0)
       expect(MEDIA_LIMITS.VIDEO.MAX_DURATION_SECONDS).toBe(60)
       expect(MEDIA_LIMITS.VIDEO.MAX_RESOLUTION).toBe(1280)
       expect(MEDIA_LIMITS.VIDEO.ALLOWED_EXTENSIONS).toEqual(['mp4'])
@@ -50,11 +51,11 @@ describe('Comprehensive Media Upload & System-Wide Verification Suite', () => {
       }
     })
 
-    it('rejects oversized images exceeding hard limit (> 25MB)', async () => {
+    it('rejects oversized images exceeding hard limit (> 50MB)', async () => {
       const oversizedImage = {
         name: 'giant.jpg',
         type: 'image/jpeg',
-        size: 26 * 1024 * 1024,
+        size: 55 * 1024 * 1024,
       } as unknown as File
 
       await expect(validateAndCompressImage(oversizedImage)).rejects.toThrow(
@@ -87,15 +88,24 @@ describe('Comprehensive Media Upload & System-Wide Verification Suite', () => {
       }
     })
 
-    it('rejects oversized videos exceeding 30 MB', async () => {
-      const oversizedVideo = {
+    it('allows videos between 10 MB and 150 MB for auto-compression and rejects > 150 MB', async () => {
+      const compressableVideo = {
         name: 'video_35mb.mp4',
         type: 'video/mp4',
         size: 35 * 1024 * 1024,
       } as unknown as File
 
+      const meta = await validateVideo(compressableVideo)
+      expect(meta.needsCompression).toBe(true)
+
+      const oversizedVideo = {
+        name: 'video_180mb.mp4',
+        type: 'video/mp4',
+        size: 180 * 1024 * 1024,
+      } as unknown as File
+
       await expect(validateVideo(oversizedVideo)).rejects.toThrow(
-        'Ukuran file terlalu besar. Maksimal 30 MB.'
+        /Maksimal 150 MB sebelum kompresi/i
       )
     })
 
@@ -129,7 +139,7 @@ describe('Comprehensive Media Upload & System-Wide Verification Suite', () => {
       // Cek library & validasi dasar
       expect(content).toContain("import sharp from 'sharp'")
       expect(content).toContain('IMAGE_MAX_SIZE = 2 * 1024 * 1024')
-      expect(content).toContain('VIDEO_MAX_SIZE = 30 * 1024 * 1024')
+      expect(content).toContain('VIDEO_MAX_SIZE = 10 * 1024 * 1024')
       expect(content).toContain('!file || file.size === 0')
 
       // Cek transparansi PNG di-flatten ke latar belakang putih sebelum konversi JPEG
@@ -146,7 +156,7 @@ describe('Comprehensive Media Upload & System-Wide Verification Suite', () => {
       expect(content).toContain(
         'Format file harus MP4 (tidak mendukung format VP9).'
       )
-      expect(content).toContain('Ukuran file terlalu besar. Maksimal 30 MB.')
+      expect(content).toContain('compressVideoToUnderLimit')
     })
 
     it('verifies /api/products/upload-images has Sharp batch processing and white flatten', () => {
@@ -163,11 +173,11 @@ describe('Comprehensive Media Upload & System-Wide Verification Suite', () => {
 
       expect(content).toContain("import sharp from 'sharp'")
       expect(content).toContain('IMAGE_MAX_SIZE = 2 * 1024 * 1024')
-      expect(content).toContain('VIDEO_MAX_SIZE = 30 * 1024 * 1024')
+      expect(content).toContain('VIDEO_MAX_SIZE = 10 * 1024 * 1024')
       expect(content).toContain(".flatten({ background: '#ffffff' })")
       expect(content).toContain('Maksimal 2 MB per foto.')
       expect(content).toContain('harus MP4 (tidak mendukung format VP9).')
-      expect(content).toContain('Maksimal 30 MB.')
+      expect(content).toContain('compressVideoToUnderLimit')
     })
   })
 

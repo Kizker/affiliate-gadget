@@ -336,10 +336,6 @@ export function CreateAdModal({
                       ? 'Klik untuk Mengganti File Banner'
                       : 'Pilih File Foto atau Video Banner dari Komputer'}
                 </span>
-                <span className="mt-0.5 text-[10px] text-slate-400">
-                  Foto JPG, PNG (Maks 2MB, auto-kompres) atau Video MP4 (Maks
-                  30MB, 10–60 dtk)
-                </span>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,video/mp4"
@@ -359,6 +355,10 @@ export function CreateAdModal({
                           if (!isVid && file.size > 2 * 1024 * 1024) {
                             toast.info(
                               `Foto "${file.name}" otomatis dikompres ke ukuran optimal (< 2 MB).`
+                            )
+                          } else if (isVid && file.size > 10 * 1024 * 1024) {
+                            toast.info(
+                              `Video "${file.name}" sedang dikompres otomatis ke bawah 10 MB, mohon tunggu...`
                             )
                           }
                         } catch (validationErr: any) {

@@ -15,6 +15,14 @@ export async function POST(
     const { orderId } = await params
     const body = await request.json()
     const { rating, comment, images = [], videos = [] } = body
+    const requestedProductId: string | null =
+      typeof body.productId === 'string' && body.productId.trim()
+        ? body.productId.trim()
+        : null
+    const requestedVariantName: string | null =
+      typeof body.variantName === 'string' && body.variantName.trim()
+        ? body.variantName.trim()
+        : null
 
     // Validate rating
     if (!rating || rating < 1 || rating > 5) {
@@ -49,12 +57,16 @@ export async function POST(
       )
     }
 
-    const firstProductItem = order.items.find(
-      (i) => i.type === 'PRODUCT' && i.productId
-    )
-    const reviewType = firstProductItem ? 'PRODUCT' : 'TECHNICIAN'
-    const productId = firstProductItem?.productId || null
-    const variantName = firstProductItem?.variantName || null
+    const matchedProductItem =
+      (requestedProductId
+        ? order.items.find(
+            (i) => i.type === 'PRODUCT' && i.productId === requestedProductId
+          )
+        : null) || order.items.find((i) => i.type === 'PRODUCT' && i.productId)
+    const reviewType = matchedProductItem ? 'PRODUCT' : 'TECHNICIAN'
+    const productId = matchedProductItem?.productId || null
+    const variantName =
+      requestedVariantName || matchedProductItem?.variantName || null
 
     const isSafeMediaUrl = (u: unknown): u is string =>
       typeof u === 'string' &&
@@ -72,11 +84,12 @@ export async function POST(
           .slice(0, 3)
       : []
 
-    // Check if review already exists
+    // Check if review already exists (per product when productId is known)
     const existingReview = await prisma.review.findFirst({
       where: {
         userId: session.user.id,
         orderId: orderId,
+        ...(productId ? { productId } : {}),
       },
     })
 
@@ -135,6 +148,28 @@ export async function POST(
         data: {
           rating: Number(avg.toFixed(1)),
           totalReview: total,
+        },
+      })
+    }
+
+    // Recalculate store rating & totalReview if storeId exists
+    const targetStoreId = order.storeId || existingReview?.storeId
+    if (targetStoreId) {
+      const allStoreReviews = await prisma.review.findMany({
+        where: { storeId: targetStoreId, type: 'PRODUCT' },
+        select: { rating: true },
+      })
+      const storeTotalReview = allStoreReviews.length
+      const storeAverageRating =
+        storeTotalReview > 0
+          ? allStoreReviews.reduce((sum, r) => sum + r.rating, 0) /
+            storeTotalReview
+          : 5.0
+      await prisma.store.update({
+        where: { id: targetStoreId },
+        data: {
+          rating: Number(storeAverageRating.toFixed(1)),
+          totalReview: storeTotalReview,
         },
       })
     }

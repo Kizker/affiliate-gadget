@@ -15,6 +15,7 @@ import { CustomPaymentModal } from '@/components/payment/custom-payment-modal'
 import { ComplaintModal } from '@/components/customer/complaint-modal'
 import { ReturnModal } from '@/components/customer/return-modal'
 import { toast } from 'sonner'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 import { ThermalShippingLabel } from '@/components/shipping/thermal-shipping-label'
 import { CheckResiModal } from '@/components/shipping/check-resi-modal'
 import {
@@ -78,6 +79,7 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
     'Ingin mengubah alamat pengiriman / varian'
   )
   const [isCancelling, setIsCancelling] = useState(false)
+  const [isCancellingReturn, setIsCancellingReturn] = useState(false)
   const [isConfirming, setIsConfirming] = useState(false)
   const [confirmReceivedModalOpen, setConfirmReceivedModalOpen] =
     useState(false)
@@ -527,14 +529,12 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
     Boolean(order.completedAt) ||
     (Boolean(order.customerConfirmedAt) && isWarrantyOver)
   )
-  const canManuallyComplete = Boolean(
-    order.customerConfirmedAt &&
-    !order.completedAt &&
-    !isWarrantyOver &&
-    order.status !== 'COMPLETED' &&
-    order.status !== 'CANCELLED' &&
-    order.status !== 'RETURNED'
-  )
+  const hasActiveClaim =
+    latestReturnRequest &&
+    (latestReturnRequest.status === 'PENDING' ||
+      latestReturnRequest.status === 'IN_REVIEW' ||
+      latestReturnRequest.status === 'APPROVED')
+
   const returnEligibleItems = useMemo(() => {
     if (!order.items || order.items.length === 0) return []
     return order.items
@@ -561,11 +561,54 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
             latestReturnRequest.type === 'REPLACEMENT')
         )
 
-  const hasActiveClaim =
+  const canManuallyComplete = Boolean(
+    order.customerConfirmedAt &&
+    !order.completedAt &&
+    !isWarrantyOver &&
+    !hasActiveClaim &&
+    !replacementInTransit &&
+    order.status !== 'COMPLETED' &&
+    order.status !== 'CANCELLED' &&
+    order.status !== 'RETURNED'
+  )
+
+  const canCancelReturn = Boolean(
+    hasActiveClaim &&
     latestReturnRequest &&
-    (latestReturnRequest.status === 'PENDING' ||
-      latestReturnRequest.status === 'IN_REVIEW' ||
-      latestReturnRequest.status === 'APPROVED')
+    !latestReturnRequest.packageReceivedAt &&
+    !latestReturnRequest.storeResponse?.includes('[Paket Fisik Tiba di Cabang]')
+  )
+
+  const handleCancelReturn = async () => {
+    if (!latestReturnRequest?.id || isCancellingReturn) return
+    const confirmed = await confirmDialog({
+      title: 'Batalkan Pengajuan Retur?',
+      description:
+        'Pengajuan retur akan dibatalkan dan status pesanan kembali ke pesanan diterima.',
+      confirmText: 'Ya, Batalkan Retur',
+      cancelText: 'Kembali',
+      variant: 'danger',
+    })
+    if (!confirmed) return
+
+    setIsCancellingReturn(true)
+    try {
+      const res = await fetch(`/api/returns/${latestReturnRequest.id}`, {
+        method: 'DELETE',
+      })
+      const result = await res.json()
+      if (res.ok && result.success) {
+        toast.success(result.message || 'Pengajuan retur berhasil dibatalkan.')
+        router.refresh()
+      } else {
+        toast.error(result.error || 'Gagal membatalkan pengajuan retur')
+      }
+    } catch {
+      toast.error('Terjadi kesalahan saat membatalkan retur')
+    } finally {
+      setIsCancellingReturn(false)
+    }
+  }
 
   // Jika retur sudah ditolak, tidak ada opsi untuk retur lagi (kecuali barang pengganti diterima dan rusak lagi)
   const isWholeOrderReturnRejected = Boolean(
@@ -758,6 +801,8 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
             cancelRequest={cancelRequest}
             canConfirmReceived={canConfirmReceived}
             canManuallyComplete={canManuallyComplete}
+            canCancelReturn={canCancelReturn}
+            isCancellingReturn={isCancellingReturn}
             isCompleted={isCompleted}
             hasActiveClaim={Boolean(hasActiveClaim)}
             canRequestReturnOrComplaint={canRequestReturnOrComplaint}
@@ -768,6 +813,7 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
             onPayNow={() => setPaymentModalOpen(true)}
             onConfirmReceived={handleConfirmReceived}
             onOpenCompleteModal={() => setCompleteModalOpen(true)}
+            onCancelReturn={handleCancelReturn}
             onOpenReturn={() => {
               setSelectedReturnItem(effectiveOrderForDisplay.items[0] || null)
               setReturnModalOpen(true)
@@ -836,6 +882,8 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
                   cancelRequest={cancelRequest}
                   canConfirmReceived={canConfirmReceived}
                   canManuallyComplete={canManuallyComplete}
+                  canCancelReturn={canCancelReturn}
+                  isCancellingReturn={isCancellingReturn}
                   isCompleted={isCompleted}
                   hasActiveClaim={Boolean(hasActiveClaim)}
                   canRequestReturnOrComplaint={canRequestReturnOrComplaint}
@@ -847,6 +895,7 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
                   onPayNow={() => setPaymentModalOpen(true)}
                   onConfirmReceived={handleConfirmReceived}
                   onOpenCompleteModal={() => setCompleteModalOpen(true)}
+                  onCancelReturn={handleCancelReturn}
                   onOpenReturn={() => {
                     setSelectedReturnItem(
                       effectiveOrderForDisplay.items[0] || null

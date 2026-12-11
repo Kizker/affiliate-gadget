@@ -1765,6 +1765,10 @@ export default function GadgetDetailClient({
                   (product.isEtalase ? product.id : undefined)
                 }
                 etalaseName={product.etalaseName || product.name}
+                isSingleProductView={
+                  (!product.etalaseId && !product.isEtalase) ||
+                  (product.etalaseItems?.length || 0) <= 1
+                }
               />
 
               {/* Rekomendasi Gadget Lainnya (Desktop) */}

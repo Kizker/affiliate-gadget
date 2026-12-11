@@ -46,9 +46,10 @@ describe('Media Upload Size Limits, Auto-Compression, & Format Validation Suite'
         'image/png',
       ])
 
-      // Video: Maks 30 MB, MP4 (non-VP9), 10 - 60 detik, maks 1280x1280
-      expect(MEDIA_LIMITS.VIDEO.MAX_SIZE_BYTES).toBe(30 * 1024 * 1024)
-      expect(MEDIA_LIMITS.VIDEO.MIN_DURATION_SECONDS).toBe(10)
+      // Video: Maks 10 MB hasil akhir (auto-compress <= 150 MB), MP4 (non-VP9), tanpa minimal durasi, maks 60 detik, maks 1280px
+      expect(MEDIA_LIMITS.VIDEO.MAX_SIZE_BYTES).toBe(10 * 1024 * 1024)
+      expect(MEDIA_LIMITS.VIDEO.HARD_MAX_BYTES).toBe(150 * 1024 * 1024)
+      expect(MEDIA_LIMITS.VIDEO.MIN_DURATION_SECONDS).toBe(0)
       expect(MEDIA_LIMITS.VIDEO.MAX_DURATION_SECONDS).toBe(60)
       expect(MEDIA_LIMITS.VIDEO.MAX_RESOLUTION).toBe(1280)
       expect(MEDIA_LIMITS.VIDEO.ALLOWED_EXTENSIONS).toEqual(['mp4'])
@@ -66,12 +67,12 @@ describe('Media Upload Size Limits, Auto-Compression, & Format Validation Suite'
       )
     })
 
-    it('rejects oversized images exceeding hard threshold (> 25MB)', async () => {
-      // Mock File with 26 MB size
+    it('rejects oversized images exceeding hard threshold (> 50MB)', async () => {
+      // Mock File with 55 MB size
       const hugeFile = {
         name: 'huge_camera_raw.jpg',
         type: 'image/jpeg',
-        size: 26 * 1024 * 1024,
+        size: 55 * 1024 * 1024,
       } as unknown as File
 
       await expect(validateAndCompressImage(hugeFile)).rejects.toThrow(
@@ -106,15 +107,24 @@ describe('Media Upload Size Limits, Auto-Compression, & Format Validation Suite'
       )
     })
 
-    it('rejects videos exceeding 30 MB size limit', async () => {
-      const oversizedVideo = {
+    it('flags videos > 10 MB for auto-compression and rejects > 150 MB hard limit', async () => {
+      const compressableVideo = {
         name: 'large_recording.mp4',
         type: 'video/mp4',
-        size: 32 * 1024 * 1024, // 32 MB
+        size: 32 * 1024 * 1024, // 32 MB -> auto-compress
       } as unknown as File
 
-      await expect(validateVideo(oversizedVideo)).rejects.toThrow(
-        'Ukuran file terlalu besar. Maksimal 30 MB.'
+      const meta = await validateVideo(compressableVideo)
+      expect(meta.needsCompression).toBe(true)
+
+      const hugeVideo = {
+        name: 'giant_recording.mp4',
+        type: 'video/mp4',
+        size: 160 * 1024 * 1024, // 160 MB -> hard reject
+      } as unknown as File
+
+      await expect(validateVideo(hugeVideo)).rejects.toThrow(
+        /Maksimal 150 MB sebelum kompresi/i
       )
     })
   })
@@ -133,31 +143,29 @@ describe('Media Upload Size Limits, Auto-Compression, & Format Validation Suite'
       )
     })
 
-    it('enforces 30 MB video constraint and MP4 non-VP9 validation', () => {
-      expect(uploadRouteContent).toContain('VIDEO_MAX_SIZE = 30 * 1024 * 1024')
+    it('enforces 10 MB video constraint with auto-compression and MP4 non-VP9 validation', () => {
+      expect(uploadRouteContent).toContain('VIDEO_MAX_SIZE = 10 * 1024 * 1024')
       expect(uploadRouteContent).toContain(
         'Format file harus MP4 (tidak mendukung format VP9).'
       )
-      expect(uploadRouteContent).toContain(
-        'Ukuran file terlalu besar. Maksimal 30 MB.'
-      )
+      expect(uploadRouteContent).toContain('compressVideoToUnderLimit')
     })
   })
 
   describe('5. Products Batch Upload Route (/api/products/upload-images)', () => {
-    it('enforces 2 MB image limit with sharp auto-compression and 30 MB MP4 video limit', () => {
+    it('enforces 2 MB image limit with sharp auto-compression and 10 MB MP4 video limit with auto-compression', () => {
       expect(productUploadRouteContent).toContain("import sharp from 'sharp'")
       expect(productUploadRouteContent).toContain(
         'IMAGE_MAX_SIZE = 2 * 1024 * 1024'
       )
       expect(productUploadRouteContent).toContain(
-        'VIDEO_MAX_SIZE = 30 * 1024 * 1024'
+        'VIDEO_MAX_SIZE = 10 * 1024 * 1024'
       )
       expect(productUploadRouteContent).toContain('Maksimal 2 MB per foto.')
       expect(productUploadRouteContent).toContain(
         'harus MP4 (tidak mendukung format VP9).'
       )
-      expect(productUploadRouteContent).toContain('Maksimal 30 MB.')
+      expect(productUploadRouteContent).toContain('compressVideoToUnderLimit')
     })
   })
 })

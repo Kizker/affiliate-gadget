@@ -17,8 +17,8 @@ export async function GET(req: NextRequest) {
       } catch {}
     }
 
-    // Non-blocking cleanup of abandoned empty store/CS rooms for this customer (exclude Mitra & actively open empty room)
-    await prisma.adminChatRoom
+    // Fire-and-forget non-blocking cleanup of abandoned empty store/CS rooms for this customer (exclude Mitra & actively open empty room)
+    prisma.adminChatRoom
       .deleteMany({
         where: {
           customerId: session.user.id,
@@ -310,28 +310,20 @@ export async function GET(req: NextRequest) {
     }
 
     // Get unread message count per room (all unread in room)
-    const unreadStats = await prisma.adminChatMessage.groupBy({
-      by: ['roomId'],
-      where: {
-        roomId: { in: roomIds },
-        isRead: false,
-      },
-      _count: {
-        id: true,
-      },
-    })
+    const unreadStats =
+      roomIds.length > 0
+        ? await prisma.adminChatMessage.groupBy({
+            by: ['roomId'],
+            where: {
+              roomId: { in: roomIds },
+              isRead: false,
+            },
+            _count: {
+              id: true,
+            },
+          })
+        : []
     const unreadMap = new Map(unreadStats.map((s) => [s.roomId, s._count.id]))
-
-    const defaultAfterSalesUser = await prisma.user.findFirst({
-      where: { role: 'AFTER_SALES', isActive: true },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        image: true,
-        role: true,
-      },
-    })
 
     const enrichedRooms = rooms.map((room) => {
       const resolvedOrder = room.order || orderLookupMap[room.id] || null

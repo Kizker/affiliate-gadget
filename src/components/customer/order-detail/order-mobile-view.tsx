@@ -66,6 +66,8 @@ interface OrderMobileViewProps {
   cancelRequest?: OrderCancelRequestMetadata | null
   canConfirmReceived: boolean
   canManuallyComplete?: boolean
+  canCancelReturn?: boolean
+  isCancellingReturn?: boolean
   isCompleted: boolean
   hasActiveClaim: boolean
   canRequestReturnOrComplaint: boolean
@@ -81,6 +83,7 @@ interface OrderMobileViewProps {
   onPayNow: () => void
   onConfirmReceived: () => void
   onOpenCompleteModal?: () => void
+  onCancelReturn?: () => void
   onOpenReturn: () => void
   onOpenReturnForItem?: (item: OrderDetailItem) => void
   onOpenComplaint: () => void
@@ -113,6 +116,8 @@ export function OrderMobileView({
   cancelRequest,
   canConfirmReceived,
   canManuallyComplete = false,
+  canCancelReturn = false,
+  isCancellingReturn = false,
   isCompleted,
   hasActiveClaim,
   canRequestReturnOrComplaint,
@@ -128,6 +133,7 @@ export function OrderMobileView({
   onPayNow,
   onConfirmReceived,
   onOpenCompleteModal,
+  onCancelReturn,
   onOpenReturn,
   onOpenReturnForItem,
   onOpenComplaint,
@@ -327,21 +333,6 @@ export function OrderMobileView({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5">
-                      {isCompleted && !isItemClaimActive && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onOpenRatingForItem
-                              ? onOpenRatingForItem(item)
-                              : onOpenRating()
-                          }
-                          className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                        >
-                          <Star className="h-3 w-3 shrink-0 fill-amber-500 text-amber-500" />
-                          <span>Ulasan</span>
-                        </button>
-                      )}
-
                       {(() => {
                         const prod =
                           item.product || item.rentalItem || item.service
@@ -532,7 +523,15 @@ export function OrderMobileView({
             <span className="text-slate-500 dark:text-slate-400">
               Status Pengiriman
             </span>
-            <span className="shrink-0 whitespace-nowrap font-bold text-emerald-600 dark:text-emerald-400">
+            <span
+              className={`shrink-0 whitespace-nowrap font-bold ${
+                showCompletedBadge
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : currentStatus.label === 'Sedang Dikirim'
+                    ? 'text-orange-600 dark:text-orange-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+              }`}
+            >
               {showCompletedBadge ? 'Telah Diterima' : currentStatus.label}
             </span>
           </div>
@@ -726,7 +725,22 @@ export function OrderMobileView({
           </button>
         )}
 
-        {/* Tombol Selesaikan Pesanan (jika sudah diterima tapi belum diselesaikan) */}
+        {/* Tombol Batalkan Retur (saat customer sedang mengajukan retur & belum tiba di toko/ACC final) */}
+        {canCancelReturn && onCancelReturn && (
+          <button
+            type="button"
+            onClick={onCancelReturn}
+            disabled={isCancellingReturn}
+            className="shadow-2xs flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-sm font-bold text-rose-700 transition hover:bg-rose-100 active:scale-[0.99] disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+          >
+            <XCircle className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+            <span>
+              {isCancellingReturn ? 'Membatalkan Retur...' : 'Batalkan Retur'}
+            </span>
+          </button>
+        )}
+
+        {/* Tombol Selesaikan Pesanan (jika sudah diterima tapi belum diselesaikan & tidak sedang retur) */}
         {canManuallyComplete && onOpenCompleteModal && (
           <button
             type="button"
@@ -752,19 +766,9 @@ export function OrderMobileView({
             </button>
           )}
 
-        {/* Tombol ulasan dan chat di bawah HANYA tampil jika pembelian 1 produk (order.items.length <= 1 dan displayItems.length <= 1). Jika multi-produk (> 1), aksi berada di masing-masing produk */}
+        {/* Tombol chat di bawah HANYA tampil jika pembelian 1 produk (order.items.length <= 1 dan displayItems.length <= 1). Jika multi-produk (> 1), aksi chat berada di masing-masing produk */}
         {order.items.length <= 1 && displayItems.length <= 1 && (
           <>
-            {showCompletedBadge && (
-              <button
-                type="button"
-                onClick={onOpenRating}
-                className="flex w-full cursor-pointer items-center justify-center rounded-xl bg-[#0F172A] px-4 py-3.5 text-sm font-bold text-white transition hover:bg-slate-800 active:scale-[0.99] dark:bg-slate-900"
-              >
-                {currentReview ? 'Edit Ulasan Produk' : 'Beri Ulasan Produk'}
-              </button>
-            )}
-
             {/* Chat Action */}
             <Link
               href={`/dashboard/customer/chat?${chatParams.toString()}${

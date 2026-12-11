@@ -905,6 +905,58 @@ export async function getEtalaseByIdOrProductId(
   return evaluated
 }
 
+/**
+ * Mengambil peta productId -> nama Etalase dari tabel etalase_products & etalases
+ */
+export async function getEtalaseNamesByProductIds(
+  productIds: string[],
+  preferredStoreId?: string | null
+): Promise<Map<string, string>> {
+  const result = new Map<string, string>()
+  const uniqueIds = Array.from(new Set(productIds.filter(Boolean)))
+  if (
+    uniqueIds.length === 0 ||
+    typeof (prisma as any)?.$queryRawUnsafe !== 'function'
+  ) {
+    return result
+  }
+
+  try {
+    const rows: any[] = preferredStoreId
+      ? await prisma.$queryRawUnsafe(
+          `SELECT ep."productId",
+                  COALESCE(NULLIF(TRIM(e."customTitle"), ''), e."name") AS "etalaseName",
+                  e."storeId"
+           FROM "etalase_products" ep
+           INNER JOIN "etalases" e ON e."id" = ep."etalaseId"
+           WHERE ep."productId" = ANY($1)
+           ORDER BY (e."storeId" = $2) DESC, e."isActive" DESC, e."createdAt" ASC`,
+          uniqueIds,
+          preferredStoreId
+        )
+      : await prisma.$queryRawUnsafe(
+          `SELECT ep."productId",
+                  COALESCE(NULLIF(TRIM(e."customTitle"), ''), e."name") AS "etalaseName",
+                  e."storeId"
+           FROM "etalase_products" ep
+           INNER JOIN "etalases" e ON e."id" = ep."etalaseId"
+           WHERE ep."productId" = ANY($1)
+           ORDER BY e."isActive" DESC, e."createdAt" ASC`,
+          uniqueIds
+        )
+
+    for (const row of rows) {
+      if (row.productId && row.etalaseName && !result.has(row.productId)) {
+        result.set(String(row.productId), String(row.etalaseName))
+      }
+    }
+  } catch (err) {
+    console.warn('[getEtalaseNamesByProductIds Warning]:', err)
+  }
+
+  return result
+}
+
 export interface CreateOrUpdateEtalaseInput {
   storeId: string
   name: string

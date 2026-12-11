@@ -6,32 +6,34 @@
  *    - Ukuran file: Maksimal 2 MB per foto.
  *    - Format file: JPG, JPEG, atau PNG.
  *    - Auto-compress jika file > 2 MB menggunakan HTML5 Canvas.
- *    - Error handling jika file terlalu besar (> 25MB atau setelah kompresi masih > 2MB).
+ *    - Error handling jika file terlalu besar (> 50MB atau setelah kompresi masih > 2MB).
  *
  * 2. Video:
- *    - Ukuran file: Maksimal 30 MB.
+ *    - Ukuran file hasil akhir: Maksimal 10 MB (jika > 10 MB otomatis dikompres di server).
+ *    - Batas keras input: Maksimal 150 MB sebelum kompresi.
  *    - Format file: MP4 (tidak mendukung format VP9).
- *    - Durasi: 10 sampai 60 detik.
- *    - Resolusi: Maksimal 1280 x 1280 piksel.
+ *    - Durasi: Tanpa minimal durasi, maksimal 60 detik.
+ *    - Resolusi rekomendasi: Maksimal 1280 px (HD 720p; video > 1280 px otomatis di-downscale di server).
  */
 
 export const MEDIA_LIMITS = {
   IMAGE: {
     MAX_SIZE_BYTES: 2 * 1024 * 1024, // 2 MB
-    HARD_MAX_BYTES: 25 * 1024 * 1024, // 25 MB
+    HARD_MAX_BYTES: 50 * 1024 * 1024, // 50 MB
     ALLOWED_EXTENSIONS: ['jpg', 'jpeg', 'png'],
     ALLOWED_MIME_TYPES: ['image/jpeg', 'image/png'],
   },
   VIDEO: {
-    MAX_SIZE_BYTES: 30 * 1024 * 1024, // 30 MB
-    MIN_DURATION_SECONDS: 10,
-    MAX_DURATION_SECONDS: 60,
-    MAX_RESOLUTION: 1280, // 1280 x 1280
+    MAX_SIZE_BYTES: 10 * 1024 * 1024, // 10 MB target hasil akhir setelah kompresi
+    HARD_MAX_BYTES: 150 * 1024 * 1024, // 150 MB batas keras sebelum ditolak
+    MIN_DURATION_SECONDS: 0, // Tidak ada minimal durasi
+    MAX_DURATION_SECONDS: 60, // Maksimal 60 detik
+    MAX_RESOLUTION: 1280, // Rekomendasi HD 720p (sisi terpanjang maks 1280 px)
     ALLOWED_EXTENSIONS: ['mp4'],
     ALLOWED_MIME_TYPES: ['video/mp4'],
   },
   CHAT_VIDEO: {
-    MAX_SIZE_BYTES: 30 * 1024 * 1024, // 30 MB target hasil akhir setelah kompresi
+    MAX_SIZE_BYTES: 10 * 1024 * 1024, // 10 MB target hasil akhir setelah kompresi
     HARD_MAX_BYTES: 150 * 1024 * 1024, // 150 MB batas keras sebelum ditolak
     ALLOWED_EXTENSIONS: ['mp4', 'mov', 'm4v'],
     ALLOWED_MIME_TYPES: ['video/mp4', 'video/quicktime', 'video/x-m4v'],
@@ -121,25 +123,41 @@ export async function validateAndCompressImage(file: File): Promise<File> {
           finalBlob = blob
         }
 
-        // Jika masih lebih dari 2MB, lakukan scaling dimensi tambahan
+        // Jika masih lebih dari 2MB, lakukan scaling dimensi bertahap hingga <= 2MB
         if (finalBlob && finalBlob.size > MEDIA_LIMITS.IMAGE.MAX_SIZE_BYTES) {
-          const scaledCanvas = document.createElement('canvas')
-          scaledCanvas.width = Math.round(width * 0.7)
-          scaledCanvas.height = Math.round(height * 0.7)
-          const scaledCtx = scaledCanvas.getContext('2d')
-          if (scaledCtx) {
-            scaledCtx.fillStyle = '#ffffff'
-            scaledCtx.fillRect(0, 0, scaledCanvas.width, scaledCanvas.height)
-            scaledCtx.drawImage(
-              canvas,
-              0,
-              0,
-              scaledCanvas.width,
-              scaledCanvas.height
-            )
-            finalBlob = await new Promise<Blob | null>((res) =>
-              scaledCanvas.toBlob(res, 'image/jpeg', 0.6)
-            )
+          for (const scale of [0.7, 0.5, 0.35]) {
+            const scaledCanvas = document.createElement('canvas')
+            scaledCanvas.width = Math.max(1, Math.round(width * scale))
+            scaledCanvas.height = Math.max(1, Math.round(height * scale))
+            const scaledCtx = scaledCanvas.getContext('2d')
+            if (scaledCtx) {
+              scaledCtx.fillStyle = '#ffffff'
+              scaledCtx.fillRect(0, 0, scaledCanvas.width, scaledCanvas.height)
+              scaledCtx.drawImage(
+                canvas,
+                0,
+                0,
+                scaledCanvas.width,
+                scaledCanvas.height
+              )
+              for (const q of [0.65, 0.45]) {
+                const candidate = await new Promise<Blob | null>((res) =>
+                  scaledCanvas.toBlob(res, 'image/jpeg', q)
+                )
+                if (candidate) {
+                  finalBlob = candidate
+                  if (candidate.size <= MEDIA_LIMITS.IMAGE.MAX_SIZE_BYTES) {
+                    break
+                  }
+                }
+              }
+            }
+            if (
+              finalBlob &&
+              finalBlob.size <= MEDIA_LIMITS.IMAGE.MAX_SIZE_BYTES
+            ) {
+              break
+            }
           }
         }
 
@@ -176,16 +194,17 @@ export async function validateAndCompressImage(file: File): Promise<File> {
 }
 
 /**
- * Validasi spesifikasi video ulasan.
- * - Format: MP4 (tidak mendukung VP9)
- * - Ukuran: Maks 30 MB
- * - Durasi: 10 - 60 detik
- * - Resolusi: Maks 1280 x 1280 px
+ * Validasi spesifikasi video ulasan/produk/iklan/komplain.
+ * - Format: MP4 (tidak mendukung VP9/WebM)
+ * - Ukuran hasil akhir: Maks 10 MB (jika > 10 MB & <= 150 MB akan dikompres otomatis di server)
+ * - Durasi: Tanpa minimal durasi, maksimal 60 detik
+ * - Resolusi rekomendasi: Maks 1280 px (HD 720p; jika lebih besar otomatis di-downscale di server)
  */
 export async function validateVideo(file: File): Promise<{
   duration: number
   width: number
   height: number
+  needsCompression: boolean
 }> {
   const extension = file.name.split('.').pop()?.toLowerCase() || ''
   const isExtensionMp4 = extension === 'mp4'
@@ -198,14 +217,22 @@ export async function validateVideo(file: File): Promise<{
     throw new Error('Format file harus MP4 (tidak mendukung format VP9).')
   }
 
-  // Ukuran file: Maksimal 30 MB
-  if (file.size > MEDIA_LIMITS.VIDEO.MAX_SIZE_BYTES) {
-    throw new Error('Ukuran file terlalu besar. Maksimal 30 MB.')
+  // Batas keras ukuran sebelum kompresi: 150 MB
+  if (file.size > MEDIA_LIMITS.VIDEO.HARD_MAX_BYTES) {
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(1)
+    throw new Error(
+      `Ukuran video terlalu besar (${sizeMb} MB). Maksimal 150 MB sebelum kompresi.`
+    )
   }
 
-  // Validasi durasi dan resolusi di browser
+  // Validasi durasi di browser (tidak ada minimal durasi; maksimal 60 detik)
   if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return { duration: 0, width: 0, height: 0 }
+    return {
+      duration: 0,
+      width: 0,
+      height: 0,
+      needsCompression: file.size > MEDIA_LIMITS.VIDEO.MAX_SIZE_BYTES,
+    }
   }
 
   return new Promise((resolve, reject) => {
@@ -224,42 +251,26 @@ export async function validateVideo(file: File): Promise<{
       const height = video.videoHeight
       cleanup()
 
-      // Validasi durasi: 10 sampai 60 detik
-      if (
-        isNaN(duration) ||
-        duration < MEDIA_LIMITS.VIDEO.MIN_DURATION_SECONDS
-      ) {
-        reject(
-          new Error(
-            `Durasi video terlalu singkat. Durasi harus antara 10 sampai 60 detik (saat ini ${Math.round(duration || 0)} detik).`
-          )
-        )
+      if (isNaN(duration) || duration <= 0) {
+        reject(new Error('Gagal membaca durasi video. Pastikan file valid.'))
         return
       }
 
       if (duration > MEDIA_LIMITS.VIDEO.MAX_DURATION_SECONDS) {
         reject(
           new Error(
-            `Durasi video terlalu panjang. Durasi harus antara 10 sampai 60 detik (saat ini ${Math.round(duration)} detik).`
+            `Durasi video terlalu panjang. Maksimal 60 detik (saat ini ${Math.round(duration)} detik).`
           )
         )
         return
       }
 
-      // Validasi resolusi: Maksimal 1280 x 1280 piksel
-      if (
+      const needsCompression =
+        file.size > MEDIA_LIMITS.VIDEO.MAX_SIZE_BYTES ||
         width > MEDIA_LIMITS.VIDEO.MAX_RESOLUTION ||
         height > MEDIA_LIMITS.VIDEO.MAX_RESOLUTION
-      ) {
-        reject(
-          new Error(
-            `Resolusi video maksimal 1280 x 1280 piksel (saat ini ${width} x ${height} piksel).`
-          )
-        )
-        return
-      }
 
-      resolve({ duration, width, height })
+      resolve({ duration, width, height, needsCompression })
     }
 
     video.onerror = () => {
@@ -279,7 +290,7 @@ export async function validateVideo(file: File): Promise<{
  * Validasi video khusus untuk Chat (Customer & Admin).
  * - Tidak ada minimal durasi maupun maksimal durasi.
  * - Tidak ada pembatasan resolusi (mendukung video 1080x1920 / 4K dari kamera HP).
- * - Batas akhir hasil: 30 MB (jika > 30 MB akan dikompres otomatis di server).
+ * - Batas akhir hasil: 10 MB (jika > 10 MB akan dikompres otomatis di server).
  * - Batas keras ditolak: > 150 MB.
  * - Format didukung: MP4, MOV, M4V (tidak mendukung WebM/VP9).
  */

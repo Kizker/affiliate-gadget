@@ -27,6 +27,9 @@ interface StoreReviewItem {
   rating: number
   comment: string | null
   createdAt: string
+  variantName?: string | null
+  etalaseName?: string | null
+  productName?: string | null
   images: string[]
   videos: string[]
   user: {
@@ -362,11 +365,15 @@ export function StoreReviewsSection({
             {reviews.map((rev) => (
               <ReviewCard
                 key={rev.id}
+                displayContext="store"
                 review={{
                   id: rev.id,
                   rating: rev.rating,
                   comment: rev.comment,
                   createdAt: rev.createdAt,
+                  etalaseName: rev.etalaseName || null,
+                  productName: rev.productName || rev.product?.name || null,
+                  variantName: rev.variantName || null,
                   images: rev.images,
                   videos: rev.videos,
                   user: rev.user,
