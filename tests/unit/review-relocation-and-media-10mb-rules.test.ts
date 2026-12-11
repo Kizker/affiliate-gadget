@@ -104,6 +104,7 @@ describe('Media Upload 10MB Auto-Compress & Review Relocation Rules', () => {
     const dropdownView = read(
       'src/components/customer/order-detail/order-item-return-tracking-dropdown.tsx'
     )
+    expect(dropdownView).toContain('Batalkan Refund')
     expect(dropdownView).toContain('Batalkan Retur')
     expect(dropdownView).toContain('onCancelReturn(matchedReturn.id)')
     expect(dropdownView).toContain(

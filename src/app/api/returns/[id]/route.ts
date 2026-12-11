@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
 import { bookShippingPickup } from '@/lib/shipping/biteship-client'
+import { calculateBiteshipReturnShippingCost } from '@/lib/shipping/return-shipping'
 import {
   doesReturnMatchOrderItem,
   extractReturnedQuantityFromDescription,
@@ -790,6 +791,7 @@ export async function PUT(
           const courierCode = 'JNE'
           const courierService = 'REG'
           let tracking = ''
+          let computedRepShipCost = 0
 
           if (existing.order) {
             const originStore = {
@@ -851,6 +853,57 @@ export async function PUT(
                     },
                   ]
 
+            let replacementShippingCost = 0
+            const targetShipItems =
+              productItems.length > 0
+                ? productItems
+                : existing.order.items || []
+            const shippingItemsPayload =
+              targetShipItems.length > 0
+                ? targetShipItems.map((it: any) => ({
+                    name:
+                      it.product?.name ||
+                      it.rentalItem?.name ||
+                      it.service?.name ||
+                      'Unit Baru Pengganti',
+                    quantity: extractReturnedQuantityFromDescription(
+                      existing.description,
+                      it.quantity || 1
+                    ),
+                    weightGram: it.product?.weightGram || 500,
+                    price: it.price || existing.order.total,
+                  }))
+                : [
+                    {
+                      name: 'Unit Baru Pengganti (Garansi 30 Hari)',
+                      quantity: 1,
+                      weightGram: 500,
+                      price: existing.order.total,
+                    },
+                  ]
+
+            replacementShippingCost = await calculateBiteshipReturnShippingCost(
+              {
+                origin: {
+                  city: originStore.city,
+                  province: existing.order.store?.province || originStore.city,
+                  latitude: originStore.latitude,
+                  longitude: originStore.longitude,
+                  postalCode: originStore.postalCode,
+                },
+                destination: {
+                  city: destinationCustomer.city,
+                  province: destinationCustomer.province,
+                  latitude: destinationCustomer.latitude,
+                  longitude: destinationCustomer.longitude,
+                  postalCode: destinationCustomer.postalCode,
+                },
+                items: shippingItemsPayload,
+                courierCode,
+                courierService,
+              }
+            )
+
             try {
               const bookedShippingRecord = await bookShippingPickup({
                 orderId: existing.order.id,
@@ -867,6 +920,8 @@ export async function PUT(
                 await import('@/lib/shipping/biteship-client')
               tracking = generateWaybill(courierCode)
             }
+
+            computedRepShipCost = replacementShippingCost
           }
 
           const adminNote =
@@ -879,6 +934,7 @@ export async function PUT(
               type: 'REPLACEMENT',
               returnCourier: courierCode,
               returnTrackingNumber: tracking,
+              replacementShippingCost: computedRepShipCost,
               storeResponse: `${adminNote} Resi unit baru pengganti telah diterbitkan via Biteship (${courierCode} ${courierService}) dengan no. resi ${tracking}. Siap cetak label air waybill dan menunggu penjemputan/scan kurir.`,
               resolvedAt: new Date(),
             },
@@ -1096,25 +1152,84 @@ export async function PUT(
           : existing.order?.courierService || 'REG'
 
       let generatedTrackingNumber = existing.returnTrackingNumber
+      let calculatedReturnShippingCost =
+        Number((existing as any).returnShippingCost) || 0
       if (isApprove && !generatedTrackingNumber) {
         const orderUser = (existing.order as any)?.user
         const defaultAddr = orderUser?.addresses?.[0]
         const customerName = orderUser?.name || 'Customer'
         const userAddress = {
           address: defaultAddr?.fullAddress || 'Alamat Pelanggan',
-          city: defaultAddr?.city || 'Jakarta',
-          province: defaultAddr?.province || 'Indonesia',
+          city: defaultAddr?.city || orderUser?.city || 'Jakarta',
+          province:
+            defaultAddr?.province || orderUser?.province || 'DKI Jakarta',
           postalCode: defaultAddr?.postalCode || '10110',
           phone: defaultAddr?.phone || orderUser?.phone || '08123456789',
+          latitude: defaultAddr?.latitude,
+          longitude: defaultAddr?.longitude,
         }
         const storeAddress = existing.order?.store || {
           name: 'Toko Cabang Affiliate Gadget',
           companyName: 'Toko Cabang',
           address: 'Alamat Toko Cabang Pengirim',
           city: 'Jakarta',
+          province: 'DKI Jakarta',
           phone: '081299887766',
           postalCode: '10150',
+          latitude: null,
+          longitude: null,
         }
+
+        const allOrdItems = existing.order?.items || []
+        const matchedRetItems = allOrdItems.filter((it: any) =>
+          doesReturnMatchOrderItem(existing, it, allOrdItems.length)
+        )
+        const targetRetItems =
+          matchedRetItems.length > 0 ? matchedRetItems : allOrdItems
+        const retShippingItems =
+          targetRetItems.length > 0
+            ? targetRetItems.map((i: any) => ({
+                name:
+                  i.product?.name ||
+                  i.rentalItem?.name ||
+                  i.service?.name ||
+                  'Unit Gadget Retur',
+                quantity: extractReturnedQuantityFromDescription(
+                  existing.description,
+                  i.quantity || 1
+                ),
+                weightGram: i.product?.weightGram || 500,
+                price: i.price,
+              }))
+            : [
+                {
+                  name: 'Unit Gadget Retur',
+                  quantity: 1,
+                  weightGram: 500,
+                  price: existing.order?.total || 5_000_000,
+                },
+              ]
+
+        calculatedReturnShippingCost =
+          await calculateBiteshipReturnShippingCost({
+            origin: {
+              city: userAddress.city,
+              province: userAddress.province,
+              latitude: userAddress.latitude,
+              longitude: userAddress.longitude,
+              postalCode: userAddress.postalCode,
+            },
+            destination: {
+              city: storeAddress.city,
+              province: (storeAddress as any).province || storeAddress.city,
+              latitude: (storeAddress as any).latitude,
+              longitude: (storeAddress as any).longitude,
+              postalCode: storeAddress.postalCode,
+            },
+            items: retShippingItems,
+            courierCode: returnCourierCode,
+            courierService: returnCourierService,
+          })
 
         try {
           const booking = await bookShippingPickup({
@@ -1129,25 +1244,20 @@ export async function PUT(
               city: userAddress.city,
               phone: userAddress.phone,
               postalCode: userAddress.postalCode,
+              latitude: userAddress.latitude,
+              longitude: userAddress.longitude,
             },
             destinationCustomer: {
               name: `${storeAddress.name} (Penerima Retur Cabang)`,
               address: storeAddress.address,
               city: storeAddress.city,
-              province: storeAddress.city,
+              province: (storeAddress as any).province || storeAddress.city,
               postalCode: storeAddress.postalCode,
               phone: storeAddress.phone || '08123456789',
+              latitude: (storeAddress as any).latitude,
+              longitude: (storeAddress as any).longitude,
             },
-            items: (existing.order?.items || []).map((i: any) => ({
-              name:
-                i.product?.name ||
-                i.rentalItem?.name ||
-                i.service?.name ||
-                'Unit Gadget Retur',
-              quantity: i.quantity || 1,
-              weightGram: i.product?.weightGram || 500,
-              price: i.price,
-            })),
+            items: retShippingItems,
           })
           generatedTrackingNumber = booking.trackingNumber
         } catch {
@@ -1172,6 +1282,7 @@ export async function PUT(
           status: isApprove ? 'APPROVED' : 'REJECTED',
           returnCourier: isApprove ? returnCourierCode : null,
           returnTrackingNumber: isApprove ? generatedTrackingNumber : null,
+          returnShippingCost: isApprove ? calculatedReturnShippingCost : 0,
           resolvedAt: isApprove ? null : new Date(),
           storeResponse: isApprove
             ? body.adminNotes || defaultApproveNote
@@ -1719,6 +1830,27 @@ export async function PUT(
                     },
                   ]
 
+            updateData.replacementShippingCost =
+              await calculateBiteshipReturnShippingCost({
+                origin: {
+                  city: originStore.city,
+                  province: existing.order.store?.province || originStore.city,
+                  latitude: originStore.latitude,
+                  longitude: originStore.longitude,
+                  postalCode: originStore.postalCode,
+                },
+                destination: {
+                  city: destinationCustomer.city,
+                  province: destinationCustomer.province,
+                  latitude: destinationCustomer.latitude,
+                  longitude: destinationCustomer.longitude,
+                  postalCode: destinationCustomer.postalCode,
+                },
+                items,
+                courierCode,
+                courierService,
+              })
+
             try {
               bookedShippingRecord = await bookShippingPickup({
                 orderId: existing.order.id,
@@ -2005,6 +2137,27 @@ export async function PUT(
                     },
                   ]
 
+            updateData.replacementShippingCost =
+              await calculateBiteshipReturnShippingCost({
+                origin: {
+                  city: originStore.city,
+                  province: existing.order.store?.province || originStore.city,
+                  latitude: originStore.latitude,
+                  longitude: originStore.longitude,
+                  postalCode: originStore.postalCode,
+                },
+                destination: {
+                  city: destinationCustomer.city,
+                  province: destinationCustomer.province,
+                  latitude: destinationCustomer.latitude,
+                  longitude: destinationCustomer.longitude,
+                  postalCode: destinationCustomer.postalCode,
+                },
+                items,
+                courierCode,
+                courierService,
+              })
+
             try {
               bookedShippingRecord = await bookShippingPickup({
                 orderId: existing.order.id,
@@ -2158,6 +2311,7 @@ export async function DELETE(
         id: true,
         userId: true,
         orderId: true,
+        type: true,
         status: true,
         packageReceivedAt: true,
         storeResponse: true,
@@ -2208,9 +2362,12 @@ export async function DELETE(
         .catch(() => {})
     }
 
+    const isRefundReq = existing.type === 'REFUND'
     return NextResponse.json({
       success: true,
-      message: 'Pengajuan retur berhasil dibatalkan.',
+      message: isRefundReq
+        ? 'Pengajuan refund berhasil dibatalkan.'
+        : 'Pengajuan retur berhasil dibatalkan.',
     })
   } catch (error) {
     console.error('Error cancelling return request:', error)

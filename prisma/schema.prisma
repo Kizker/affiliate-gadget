@@ -1190,9 +1190,11 @@ model ReturnRequest {
   refundAmount         Float?
   status               ReturnStatus @default(PENDING)
   storeResponse        String?
-  returnCourier        String?
-  returnTrackingNumber String?
-  packageReceivedAt    DateTime?
+  returnCourier           String?
+  returnTrackingNumber    String?
+  returnShippingCost      Float        @default(0)
+  replacementShippingCost Float        @default(0)
+  packageReceivedAt       DateTime?
   qcStatus             String?
   qcNotes              String?
   resolvedAt           DateTime?

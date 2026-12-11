@@ -12,6 +12,7 @@ import {
   SUPERADMIN_HOLDING_BANK_ACCOUNT,
 } from '@/lib/finance-constants'
 import { calculateRejectedReturnShareRatio } from '@/lib/order-return-utils'
+import { resolveReturnShippingCosts } from '@/lib/shipping/return-shipping'
 import {
   checkBankAccountCooldown,
   validateAccountNameMatch,
@@ -224,6 +225,7 @@ export async function POST(request: NextRequest) {
         discountAmount: true,
         commissionAmount: true,
         commissionRate: true,
+        shippingCost: true,
         taxDetails: true,
         items: {
           select: {
@@ -241,6 +243,9 @@ export async function POST(request: NextRequest) {
             type: true,
             description: true,
             refundAmount: true,
+            returnTrackingNumber: true,
+            returnShippingCost: true,
+            replacementShippingCost: true,
           },
         },
       },
@@ -273,6 +278,14 @@ export async function POST(request: NextRequest) {
         ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(r.status)
       )
 
+      const ordReturnShipping = returns.reduce(
+        (acc, r) =>
+          acc +
+          resolveReturnShippingCosts(r, (ord as any).shippingCost)
+            .totalShippingCost,
+        0
+      )
+
       if ((!ord.status || ord.status === 'COMPLETED') && !hasActiveReturn) {
         eligibleOrderCount += 1
         const completedRefunds = returns
@@ -288,7 +301,11 @@ export async function POST(request: NextRequest) {
 
         const net = Math.max(
           0,
-          subtotalAfterDiscount - commission - orderTaxAmount - completedRefunds
+          subtotalAfterDiscount -
+            commission -
+            orderTaxAmount -
+            completedRefunds -
+            ordReturnShipping
         )
         return sum + net
       }

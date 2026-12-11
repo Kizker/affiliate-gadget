@@ -27,7 +27,10 @@ import {
   resolveOrderItemCostPrice,
   calculateRejectedReturnShareRatio,
   getRemainingReturnableQuantityForItem,
+  doesReturnMatchOrderItem,
+  extractReturnedQuantityFromDescription,
 } from '@/lib/order-return-utils'
+import { resolveReturnShippingCosts } from '@/lib/shipping/return-shipping'
 import {
   getTaxConfigData,
   calculateActiveTaxesForOrder,
@@ -320,6 +323,10 @@ export async function GET(request: NextRequest) {
               bankName: true,
               bankAccountNumber: true,
               bankAccountName: true,
+              returnCourier: true,
+              returnTrackingNumber: true,
+              returnShippingCost: true,
+              replacementShippingCost: true,
               createdAt: true,
               updatedAt: true,
               resolvedAt: true,
@@ -430,6 +437,10 @@ export async function GET(request: NextRequest) {
               type: true,
               description: true,
               refundAmount: true,
+              returnCourier: true,
+              returnTrackingNumber: true,
+              returnShippingCost: true,
+              replacementShippingCost: true,
             },
           },
         },
@@ -670,6 +681,85 @@ export async function GET(request: NextRequest) {
         0
       )
 
+      // Hitung seluruh ongkos kirim retur & unit pengganti (Biteship) yang ditanggung Escrow/Toko (bukan Customer)
+      let totalReturnShippingFee = 0
+      let totalReplacementShippingFee = 0
+      allReturns.forEach((retItem: any) => {
+        const sc = resolveReturnShippingCosts(retItem, order.shippingCost)
+        totalReturnShippingFee += sc.returnShippingCost
+        totalReplacementShippingFee += sc.replacementShippingCost
+      })
+      const totalReturnShippingCost =
+        totalReturnShippingFee + totalReplacementShippingFee
+
+      const resolveItemsForReturn = (retReq: any) => {
+        const matchedRaw = order.items.filter((it: any) =>
+          doesReturnMatchOrderItem(retReq, it, order.items.length)
+        )
+        const targetRaw =
+          matchedRaw.length > 0
+            ? matchedRaw
+            : order.items[0]
+              ? [order.items[0]]
+              : []
+        return targetRaw.map((it: any) => {
+          const retQty = Math.min(
+            it.quantity || 1,
+            Math.max(
+              1,
+              extractReturnedQuantityFromDescription(
+                retReq.description,
+                it.quantity || 1
+              )
+            )
+          )
+          const unitPrice = Number(it.price) || 0
+          const itemSub =
+            targetRaw.length === 1 && Number(retReq.refundAmount) > 0
+              ? Number(retReq.refundAmount)
+              : unitPrice * retQty
+          return {
+            productName: it.product?.name || 'Produk Gadget',
+            variantName: it.variantName || null,
+            quantity: retQty,
+            price: unitPrice,
+            costPrice: resolveOrderItemCostPrice(it as any),
+            subtotal: itemSub,
+            image:
+              (Array.isArray(it.product?.images) && it.product.images[0]) ||
+              null,
+          }
+        })
+      }
+
+      const refundBreakdownItems = completedRefundRequests.map((r: any) => {
+        const matchedItems = resolveItemsForReturn(r)
+        const sc = resolveReturnShippingCosts(r, order.shippingCost)
+        return {
+          returnId: r.id,
+          refundAmount: r.refundAmount || orderTotal,
+          returnShippingCost: sc.returnShippingCost,
+          replacementShippingCost: sc.replacementShippingCost,
+          totalShippingCost: sc.totalShippingCost,
+          courierCode: r.returnCourier || order.courierCode || 'JNE',
+          trackingNumber: r.returnTrackingNumber || null,
+          items: matchedItems,
+        }
+      })
+
+      const enrichedBreakdown = {
+        ...financialBreakdown,
+        refundedAmount: totalRefundedAmount,
+        refundItems: refundBreakdownItems,
+        returnShippingCost: totalReturnShippingFee,
+        replacementShippingCost: totalReplacementShippingFee,
+        totalReturnShippingCost,
+        returnCourierCode:
+          allReturns.find((r: any) => r.returnCourier)?.returnCourier ||
+          order.courierCode ||
+          'JNE',
+      }
+
       // Pancarkan mutasi pengembalian dana (Refund Payout) jika ada refund yang selesai pada rentang tanggal periode
       // PENTING: Pengembalian dana refund barang diambil dari dana escrow toko,
       // BUKAN dari kas pendapatan komisi platform!
@@ -697,10 +787,18 @@ export async function GET(request: NextRequest) {
             minute: '2-digit',
           }).format(new Date(refundDate))
 
+          const matchedRefundItems = resolveItemsForReturn(refundReq)
+          const reqShipping = resolveReturnShippingCosts(
+            refundReq,
+            order.shippingCost
+          )
+          const refundFirstProd =
+            matchedRefundItems[0]?.productName || firstProductName
+
           mutations.push({
             id: `refund-${refundReq.id || order.id}`,
             refNumber: `REFUND-${order.orderNumber.replace(/^(ORD|SPR)-/, '')}`,
-            title: `Pengembalian Dana Refund (${firstProductName})`,
+            title: `Pengembalian Dana Refund (${refundFirstProd})`,
             subtitle: `Dana escrow dikembalikan ke rekening ${refundReq.bankName || 'bank'} ${refundReq.bankAccountNumber ? `${refundReq.bankAccountNumber} ` : ''}a.n. ${refundReq.bankAccountName || customerName} (#${order.orderNumber})`,
             type: 'PAYOUT',
             category: 'ESCROW',
@@ -712,9 +810,24 @@ export async function GET(request: NextRequest) {
             statusLabel: 'Dana Dikembalikan ke Pembeli',
             orderStatus: order.status,
             courierInfo: courierDesc,
-            trackingNumber: order.trackingNumber,
-            items: itemsDetail,
-            breakdown: financialBreakdown,
+            trackingNumber:
+              refundReq.returnTrackingNumber || order.trackingNumber,
+            items: matchedRefundItems,
+            breakdown: {
+              ...enrichedBreakdown,
+              isRefundPayout: true,
+              refundAmount,
+              returnShippingCost: reqShipping.returnShippingCost,
+              replacementShippingCost: reqShipping.replacementShippingCost,
+              totalReturnShippingCost: reqShipping.totalShippingCost,
+              totalEscrowDeducted: refundAmount + reqShipping.totalShippingCost,
+              returnCourierCode:
+                refundReq.returnCourier || order.courierCode || 'JNE',
+              returnTrackingNumber: refundReq.returnTrackingNumber || null,
+              refundBankName: refundReq.bankName || null,
+              refundBankAccountNumber: refundReq.bankAccountNumber || null,
+              refundBankAccountName: refundReq.bankAccountName || null,
+            },
           })
         })
       }
@@ -752,11 +865,21 @@ export async function GET(request: NextRequest) {
 
           const refundRequest = allReturns[0]
           const refundAmount = refundRequest?.refundAmount || order.total || 0
+          const matchedRetItems = refundRequest
+            ? resolveItemsForReturn(refundRequest)
+            : itemsDetail
+          const retShipping = refundRequest
+            ? resolveReturnShippingCosts(refundRequest, order.shippingCost)
+            : {
+                returnShippingCost: 0,
+                replacementShippingCost: 0,
+                totalShippingCost: 0,
+              }
 
           mutations.push({
             id: `refund-${order.id}`,
             refNumber: `REFUND-${order.orderNumber.replace(/^(ORD|SPR)-/, '')}`,
-            title: `Pengembalian Dana Refund (${firstProductName})`,
+            title: `Pengembalian Dana Refund (${matchedRetItems[0]?.productName || firstProductName})`,
             subtitle: `Dana escrow dikembalikan ke rekening ${refundRequest?.bankName || 'bank'} ${refundRequest?.bankAccountNumber ? `${refundRequest.bankAccountNumber} ` : ''}a.n. ${refundRequest?.bankAccountName || customerName} (#${order.orderNumber})`,
             type: 'PAYOUT',
             category: 'ESCROW',
@@ -768,9 +891,24 @@ export async function GET(request: NextRequest) {
             statusLabel: 'Dana Dikembalikan ke Pembeli',
             orderStatus: order.status,
             courierInfo: courierDesc,
-            trackingNumber: order.trackingNumber,
-            items: itemsDetail,
-            breakdown: financialBreakdown,
+            trackingNumber:
+              refundRequest?.returnTrackingNumber || order.trackingNumber,
+            items: matchedRetItems,
+            breakdown: {
+              ...enrichedBreakdown,
+              isRefundPayout: true,
+              refundAmount,
+              returnShippingCost: retShipping.returnShippingCost,
+              replacementShippingCost: retShipping.replacementShippingCost,
+              totalReturnShippingCost: retShipping.totalShippingCost,
+              totalEscrowDeducted: refundAmount + retShipping.totalShippingCost,
+              returnCourierCode:
+                refundRequest?.returnCourier || order.courierCode || 'JNE',
+              returnTrackingNumber: refundRequest?.returnTrackingNumber || null,
+              refundBankName: refundRequest?.bankName || null,
+              refundBankAccountNumber: refundRequest?.bankAccountNumber || null,
+              refundBankAccountName: refundRequest?.bankAccountName || null,
+            },
           })
         }
       } else if (isOrderFullySettled) {
@@ -778,7 +916,7 @@ export async function GET(request: NextRequest) {
 
         const settledNetRevenue = Math.max(
           0,
-          netStoreAmount - totalRefundedAmount
+          netStoreAmount - totalRefundedAmount - totalReturnShippingCost
         )
         const settledOrderTotal = Math.max(0, orderTotal - totalRefundedAmount)
         const settledCommission = Math.max(
@@ -795,6 +933,11 @@ export async function GET(request: NextRequest) {
         totalVatOnCommission += Math.round(settledCommission * 0.11)
         totalUnitsSold += unitsCount
         completedNetRevenue += settledNetRevenue
+
+        const settledBreakdown = {
+          ...enrichedBreakdown,
+          netStoreAmount: settledNetRevenue,
+        }
 
         const effectiveDate = effectiveCompletionDate || order.createdAt
         const formattedDate = new Intl.DateTimeFormat('id-ID', {
@@ -824,7 +967,7 @@ export async function GET(request: NextRequest) {
               statusLabel: 'Masuk Kas Platform',
               orderStatus: order.status,
               items: itemsDetail,
-              breakdown: financialBreakdown,
+              breakdown: settledBreakdown,
             })
           }
         } else if (isConsolidated) {
@@ -846,11 +989,11 @@ export async function GET(request: NextRequest) {
               statusLabel: 'Masuk Kas Platform',
               orderStatus: order.status,
               items: itemsDetail,
-              breakdown: financialBreakdown,
+              breakdown: settledBreakdown,
             })
           }
 
-          // 2. Penjualan Gadget adalah transaksi milik mitra toko cabang
+          // 2. Penjualan Gadget adalah transaksi milik mitra toko cabang (sudah dipotong refund & ongkir retur)
           mutations.push({
             id: `sale-${order.id}`,
             refNumber: order.orderNumber,
@@ -859,7 +1002,7 @@ export async function GET(request: NextRequest) {
             type: 'ESCROW',
             category: 'SALE',
             categoryLabel: 'Penjualan Cabang',
-            amount: netStoreAmount,
+            amount: settledNetRevenue,
             date: formattedDate,
             rawDate: effectiveDate,
             status: 'SETTLED',
@@ -868,25 +1011,27 @@ export async function GET(request: NextRequest) {
             courierInfo: courierDesc,
             trackingNumber: order.trackingNumber,
             items: itemsDetail,
-            breakdown: financialBreakdown,
+            breakdown: settledBreakdown,
           })
 
           // Biaya Payment Gateway tetap dihitung ke statistik tanpa memisahkan baris mutasi beban toko
           totalGatewayFees += gatewayFee
         } else {
           // Bagi Toko Cabang (Store Admin):
-          // Semua potongan (komisi platform, biaya gateway Midtrans, pajak) digabung langsung di dalam mutasi penjualan
-          // sehingga nilai mutasi adalah hak bersih toko (netStoreAmount) dan detail potongan tampil di dropdown.
+          // Semua potongan (komisi platform, biaya gateway Midtrans, pajak, refund & ongkir retur) digabung langsung di dalam mutasi penjualan
+          // sehingga nilai mutasi adalah saldo akhir hak bersih toko (settledNetRevenue) dan detail potongan tampil di dropdown.
           totalGatewayFees += gatewayFee
+          const hasDeductionNote =
+            totalRefundedAmount > 0 || totalReturnShippingCost > 0
           mutations.push({
             id: `sale-${order.id}`,
             refNumber: order.orderNumber,
             title: productTitle,
-            subtitle: `Customer: ${customerName} · ${courierDesc} · Selesai`,
+            subtitle: `Customer: ${customerName} · ${courierDesc}${hasDeductionNote ? ' · Pasca Refund & Ongkir Retur' : ' · Selesai'}`,
             type: 'INCOME',
             category: 'SALE',
             categoryLabel: 'Penjualan Gadget',
-            amount: netStoreAmount,
+            amount: settledNetRevenue,
             date: formattedDate,
             rawDate: effectiveDate,
             status: 'SETTLED',
@@ -895,7 +1040,7 @@ export async function GET(request: NextRequest) {
             courierInfo: courierDesc,
             trackingNumber: order.trackingNumber,
             items: itemsDetail,
-            breakdown: financialBreakdown,
+            breakdown: settledBreakdown,
           })
         }
       } else if (
@@ -932,7 +1077,7 @@ export async function GET(request: NextRequest) {
           : netStoreAmount
         const escrowDeduction = isPlatformCommissionOnly
           ? refundedCommission + rejectedCommission
-          : totalRefundedAmount + rejectedNetStore
+          : totalRefundedAmount + totalReturnShippingCost + rejectedNetStore
         const escrowAmount = Math.max(0, baseEscrowAmount - escrowDeduction)
 
         if (rejectedShare.ratio > 0) {
@@ -1116,7 +1261,7 @@ export async function GET(request: NextRequest) {
             trackingNumber: order.trackingNumber,
             items: itemsDetail,
             breakdown: {
-              ...financialBreakdown,
+              ...enrichedBreakdown,
               refundedAmount: totalRefundedAmount,
             },
           })
@@ -1208,7 +1353,7 @@ export async function GET(request: NextRequest) {
       )
       const allTimeComm = allTimeCompletedAgg._sum.commissionAmount || 0
 
-      // Hitung pajak riil pesanan selesai yang benar-benar dikenakan saat transaksi dibuat
+      // Hitung pajak riil pesanan selesai & ongkos kirim retur yang dibebankan ke toko
       const allTimeCompletedOrdersForTax = await prisma.order.findMany({
         where: {
           status: 'COMPLETED',
@@ -1221,20 +1366,40 @@ export async function GET(request: NextRequest) {
         },
         select: {
           taxDetails: true,
+          shippingCost: true,
+          returnRequests: {
+            select: {
+              status: true,
+              type: true,
+              returnTrackingNumber: true,
+              returnShippingCost: true,
+              replacementShippingCost: true,
+            },
+          },
         },
       })
 
-      const allTimeActualTaxDeducted = allTimeCompletedOrdersForTax.reduce(
-        (sum, ord) => {
-          const items = (
-            Array.isArray((ord as any).taxDetails)
-              ? (ord as any).taxDetails
-              : []
-          ) as OrderTaxLineItem[]
-          return sum + items.reduce((acc, t) => acc + (t.amount || 0), 0)
-        },
-        0
-      )
+      let allTimeActualTaxDeducted = 0
+      let allTimeCompletedReturnShippingCost = 0
+      for (const ord of allTimeCompletedOrdersForTax) {
+        const items = (
+          Array.isArray((ord as any).taxDetails) ? (ord as any).taxDetails : []
+        ) as OrderTaxLineItem[]
+        allTimeActualTaxDeducted += items.reduce(
+          (acc, t) => acc + (t.amount || 0),
+          0
+        )
+
+        const ordRets = Array.isArray((ord as any).returnRequests)
+          ? (ord as any).returnRequests
+          : []
+        for (const r of ordRets) {
+          allTimeCompletedReturnShippingCost += resolveReturnShippingCosts(
+            r,
+            (ord as any).shippingCost
+          ).totalShippingCost
+        }
+      }
 
       const allTimeRefundedAmount =
         allTimeCompletedRefundsAgg._sum?.refundAmount || 0
@@ -1243,7 +1408,8 @@ export async function GET(request: NextRequest) {
         allTimeSubAfterDisc -
           allTimeComm -
           allTimeActualTaxDeducted -
-          allTimeRefundedAmount +
+          allTimeRefundedAmount -
+          allTimeCompletedReturnShippingCost +
           allTimeRejectedReleasedNetStore
       )
       const allTimeGatewayFees =

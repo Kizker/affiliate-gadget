@@ -318,6 +318,105 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                 ).
               </div>
             </div>
+          ) : (b as any)?.isRefundPayout || tx.id.startsWith('refund-') ? (
+            /* D. Tampilan Khusus Pengembalian Dana Refund: Hanya Varian yang Direfund & Ongkos Kirim Retur */
+            <div className="space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-200/60 pb-2.5 dark:border-slate-800">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Barang &amp; Varian yang Di-Refund
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  No. Order:{' '}
+                  <strong className="font-mono text-slate-700 dark:text-slate-300">
+                    #{tx.refNumber.replace(/^(TAX|FEE|GW|REFUND)-/, '')}
+                  </strong>
+                </span>
+              </div>
+
+              {tx.items && tx.items.length > 0 && (
+                <div className="divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-950">
+                  {tx.items.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between gap-3 p-3"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        {item.image ? (
+                          <img
+                            src={item.image}
+                            alt={item.productName}
+                            className="h-10 w-10 shrink-0 rounded-lg border border-slate-100 object-cover dark:border-slate-800"
+                          />
+                        ) : (
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400 dark:bg-slate-800">
+                            <Package className="h-4 w-4" />
+                          </div>
+                        )}
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                            {item.productName}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            {item.variantName && (
+                              <span className="rounded bg-orange-50 px-1.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:bg-orange-950/50 dark:text-orange-300">
+                                Varian: {item.variantName}
+                              </span>
+                            )}
+                            <span>•</span>
+                            <span>
+                              {item.quantity} unit @ {formatRupiah(item.price)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <span className="shrink-0 font-mono text-xs font-bold text-rose-600 dark:text-rose-400">
+                        - {formatRupiah(item.subtotal)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="rounded-xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-600 dark:text-slate-400">
+                      Nominal Refund ke Pembeli
+                    </span>
+                    <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
+                      - {formatRupiah((b as any)?.refundAmount ?? tx.amount)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-600 dark:text-slate-400">
+                      Ongkos Kirim Retur (
+                      {(b as any)?.returnCourierCode ||
+                        b?.courierCode ||
+                        'Biteship'}
+                      ) · Potong Escrow
+                    </span>
+                    <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
+                      {(b as any)?.totalReturnShippingCost > 0
+                        ? `- ${formatRupiah((b as any).totalReturnShippingCost)}`
+                        : 'Rp 0'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-2 font-bold dark:border-slate-800">
+                    <span className="text-slate-900 dark:text-white">
+                      Total Potongan Dana Escrow
+                    </span>
+                    <span className="font-mono text-sm font-black text-rose-600 dark:text-rose-400">
+                      -{' '}
+                      {formatRupiah(
+                        (b as any)?.totalEscrowDeducted ??
+                          ((b as any)?.refundAmount ?? tx.amount) +
+                            ((b as any)?.totalReturnShippingCost || 0)
+                      )}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
           ) : (
             <>
               {/* 1. Rincian Produk & Varian */}
@@ -472,6 +571,67 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                             </span>
                           </div>
                         ))}
+                      {Array.isArray((b as any).refundItems) &&
+                      (b as any).refundItems.length > 0
+                        ? (b as any).refundItems.map(
+                            (ri: any, rIdx: number) => {
+                              const firstRiItem = ri.items?.[0]
+                              const itemLabel = firstRiItem
+                                ? `${firstRiItem.productName}${firstRiItem.variantName ? ` (${firstRiItem.variantName})` : ''}`
+                                : 'Unit Varian'
+                              return (
+                                <div
+                                  key={ri.returnId || rIdx}
+                                  className="flex justify-between gap-2"
+                                >
+                                  <span className="min-w-0 truncate text-slate-600 dark:text-slate-400">
+                                    Refund: {itemLabel}
+                                  </span>
+                                  <span className="shrink-0 font-mono font-semibold text-rose-600 dark:text-rose-400">
+                                    - {formatRupiah(ri.refundAmount)}
+                                  </span>
+                                </div>
+                              )
+                            }
+                          )
+                        : Number((b as any).refundedAmount) > 0 && (
+                            <div className="flex justify-between">
+                              <span className="text-slate-600 dark:text-slate-400">
+                                Potongan Refund Pembeli
+                              </span>
+                              <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">
+                                - {formatRupiah((b as any).refundedAmount)}
+                              </span>
+                            </div>
+                          )}
+                      {Number((b as any).returnShippingCost) > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-slate-600 dark:text-slate-400">
+                            Ongkir Retur (
+                            {(b as any).returnCourierCode ||
+                              b.courierCode ||
+                              'Biteship'}
+                            )
+                          </span>
+                          <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">
+                            - {formatRupiah((b as any).returnShippingCost)}
+                          </span>
+                        </div>
+                      )}
+                      {Number((b as any).replacementShippingCost) > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-slate-600 dark:text-slate-400">
+                            Ongkir Kirim Ulang Unit (
+                            {(b as any).returnCourierCode ||
+                              b.courierCode ||
+                              'Biteship'}
+                            )
+                          </span>
+                          <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">
+                            - {formatRupiah((b as any).replacementShippingCost)}
+                          </span>
+                        </div>
+                      )}
                       <div className="flex justify-between border-t border-slate-100 pt-1.5 text-[11px] text-slate-500 dark:border-slate-800">
                         <span>Ongkos Kirim ({b.courierCode || 'Kurir'})</span>
                         <span className="font-mono">

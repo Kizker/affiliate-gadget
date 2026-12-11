@@ -607,11 +607,24 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
       (typeof targetReturnId === 'string' && targetReturnId) ||
       latestReturnRequest?.id
     if (!idToCancel || isCancellingReturn) return
+    const targetReq =
+      order.returnRequests?.find((r) => r.id === idToCancel) ||
+      latestReturnRequest
+    const isTargetRefund = Boolean(
+      targetReq &&
+      (targetReq.type === 'REFUND' ||
+        String(targetReq.reason || '')
+          .toLowerCase()
+          .includes('refund') ||
+        String(targetReq.reasonLabel || '')
+          .toLowerCase()
+          .includes('refund'))
+    )
+    const actionLabel = isTargetRefund ? 'Refund' : 'Retur'
     const confirmed = await confirmDialog({
-      title: 'Batalkan Pengajuan Retur?',
-      description:
-        'Pengajuan retur akan dibatalkan dan status unit kembali ke pesanan diterima.',
-      confirmText: 'Ya, Batalkan Retur',
+      title: `Batalkan Pengajuan ${actionLabel}?`,
+      description: `Pengajuan ${actionLabel.toLowerCase()} akan dibatalkan dan status unit kembali ke pesanan diterima.`,
+      confirmText: `Ya, Batalkan ${actionLabel}`,
       cancelText: 'Kembali',
       variant: 'danger',
     })
@@ -624,13 +637,21 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
       })
       const result = await res.json()
       if (res.ok && result.success) {
-        toast.success(result.message || 'Pengajuan retur berhasil dibatalkan.')
+        toast.success(
+          result.message ||
+            `Pengajuan ${actionLabel.toLowerCase()} berhasil dibatalkan.`
+        )
         router.refresh()
       } else {
-        toast.error(result.error || 'Gagal membatalkan pengajuan retur')
+        toast.error(
+          result.error ||
+            `Gagal membatalkan pengajuan ${actionLabel.toLowerCase()}`
+        )
       }
     } catch {
-      toast.error('Terjadi kesalahan saat membatalkan retur')
+      toast.error(
+        `Terjadi kesalahan saat membatalkan ${actionLabel.toLowerCase()}`
+      )
     } finally {
       setIsCancellingReturn(false)
     }
