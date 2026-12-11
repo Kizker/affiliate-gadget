@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
 import { getRedis } from '@/lib/redis'
-import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
+import {
+  checkSuperadminStepUp,
+  confirmSuperadminStepUpOtp,
+} from '@/lib/superadmin-stepup'
 import { isAdminStaffRole } from '@/lib/dashboard-utils'
 import { SUPERADMIN_HOLDING_BANK_ACCOUNT } from '@/lib/finance-constants'
 import { calculateRejectedReturnShareRatio } from '@/lib/order-return-utils'
@@ -359,22 +362,38 @@ export async function PATCH(req: NextRequest) {
       })
     }
 
-    // 2. Aksi Penarikan Dana Pajak (Withdrawal Kas Nyata Pajak - Krusial: Wajib Otorisasi Step-Up)
+    // 2. Aksi Penarikan Dana Pajak (Withdrawal Kas Nyata Pajak - Verifikasi OTP inline di dalam modal yang sama)
     if (body.action === 'WITHDRAW_TAX') {
-      const stepUp = await checkSuperadminStepUp(
-        req,
-        session.user.role,
-        session.user.id
-      )
-      if (!stepUp.allowed) {
-        return NextResponse.json(
-          {
-            error: stepUp.message,
-            code: stepUp.code,
-            maskedPhone: stepUp.maskedPhone,
-          },
-          { status: stepUp.status }
+      let inlineStepUpToken: string | undefined
+      const rawOtp = typeof body.otpCode === 'string' ? body.otpCode.trim() : ''
+
+      if (rawOtp) {
+        const verifyRes = await confirmSuperadminStepUpOtp(
+          session.user.id,
+          rawOtp
         )
+        if (!verifyRes.success || !verifyRes.token) {
+          return NextResponse.json(
+            { error: verifyRes.error || 'Kode OTP tidak valid' },
+            { status: 400 }
+          )
+        }
+        inlineStepUpToken = verifyRes.token
+      } else {
+        const stepUp = await checkSuperadminStepUp(
+          req,
+          session.user.role,
+          session.user.id
+        )
+        if (!stepUp.allowed) {
+          return NextResponse.json(
+            {
+              error:
+                'Masukkan kode OTP 6 digit yang dikirim ke WhatsApp untuk menarik saldo pajak.',
+            },
+            { status: 400 }
+          )
+        }
       }
 
       const { amount, notes } = body
@@ -560,12 +579,22 @@ export async function PATCH(req: NextRequest) {
           },
         })
 
-        return NextResponse.json({
+        const res = NextResponse.json({
           success: true,
           message: 'Penarikan dana kas pajak berhasil diproses!',
           withdrawals: updated.withdrawals,
           newWithdrawal: updated.withdrawals[0],
         })
+        if (inlineStepUpToken) {
+          res.cookies.set('ag_admin_stepup', inlineStepUpToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            path: '/',
+            maxAge: 600,
+          })
+        }
+        return res
       } finally {
         activeTaxWithdrawalLocks.delete(taxLockKey)
         if (redisTaxLockAcquired && redisClient && redisClient.isOpen) {

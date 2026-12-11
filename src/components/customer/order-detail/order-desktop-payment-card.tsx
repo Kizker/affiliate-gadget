@@ -171,21 +171,6 @@ export function OrderDesktopPaymentCard({
           </button>
         )}
 
-        {/* Tombol Batalkan Retur (HANYA saat status masih PENDING sebelum disetujui) */}
-        {canCancelReturn && onCancelReturn && (
-          <button
-            type="button"
-            onClick={onCancelReturn}
-            disabled={isCancellingReturn}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50/90 py-3 text-xs font-bold text-rose-700 shadow-sm transition hover:bg-rose-100 active:scale-95 disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
-          >
-            <XCircle className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-            <span>
-              {isCancellingReturn ? 'Membatalkan Retur...' : 'Batalkan Retur'}
-            </span>
-          </button>
-        )}
-
         {/* Cetak AWB Retur & Pelacakan Real-Time (saat retur sudah disetujui / dikirim & AWB sudah turun) */}
         {order.items.length <= 1 &&
           latestReturnRequest &&

@@ -160,4 +160,34 @@ describe('Admin Tax Management & Indonesian Tax Compliance Suite', () => {
     expect(content).toContain('Alur Dana:')
     expect(content).toContain('Kode e-Billing DJP:')
   })
+
+  it('8. verifies inline OTP form in both tax withdrawal modal and finance withdrawal modal (no stacked step-up modal)', () => {
+    const taxPage = fs.readFileSync(
+      path.join(rootDir, 'src/app/dashboard/admin/tax/page.tsx'),
+      'utf-8'
+    )
+    const taxApi = fs.readFileSync(
+      path.join(rootDir, 'src/app/api/admin/tax/route.ts'),
+      'utf-8'
+    )
+    const withdrawalModal = fs.readFileSync(
+      path.join(
+        rootDir,
+        'src/components/admin/finance/modals/withdrawal-modal.tsx'
+      ),
+      'utf-8'
+    )
+
+    // Tax page has inline OTP field right inside the withdrawal modal & auto-requests OTP without stacked dialog
+    expect(taxPage).toContain('Kode OTP WhatsApp (6 Digit)')
+    expect(taxPage).toContain('otpCode: withdrawOtpCode.trim()')
+    expect(taxPage).not.toContain('STEP_UP_REQUIRED')
+    expect(taxApi).toContain('confirmSuperadminStepUpOtp')
+
+    // Finance withdrawal modal has single-form inline OTP without multi-step Tahap 1/2 or extra description screen
+    expect(withdrawalModal).toContain('Kode OTP WhatsApp (6 Digit)')
+    expect(withdrawalModal).toContain('Konfirmasi Tarik Saldo')
+    expect(withdrawalModal).not.toContain('Tahap 1/2')
+    expect(withdrawalModal).not.toContain('Kirim OTP & Lanjutkan')
+  })
 })

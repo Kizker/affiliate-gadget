@@ -101,17 +101,35 @@ describe('Media Upload 10MB Auto-Compress & Review Relocation Rules', () => {
     expect(detailClient).toContain('canCancelReturn')
     expect(detailClient).toContain('handleCancelReturn')
 
+    const dropdownView = read(
+      'src/components/customer/order-detail/order-item-return-tracking-dropdown.tsx'
+    )
+    expect(dropdownView).toContain('Batalkan Retur')
+    expect(dropdownView).toContain('onCancelReturn(matchedReturn.id)')
+    expect(dropdownView).toContain(
+      'Cetak AWB (${matchedReturn.returnTrackingNumber})'
+    )
+    expect(dropdownView).toContain('<InlinePackageTimeline')
+
     const mobileView = read(
       'src/components/customer/order-detail/order-mobile-view.tsx'
     )
-    expect(mobileView).toContain('Batalkan Retur')
+    expect(mobileView).not.toContain(
+      '<span>\n              {isCancellingReturn'
+    )
+    expect(mobileView).toContain('onCancelReturn={onCancelReturn}')
     expect(mobileView).toContain('Cetak AWB')
     expect(mobileView).toContain('<InlinePackageTimeline')
+
+    const desktopItems = read(
+      'src/components/customer/order-detail/order-desktop-items-card.tsx'
+    )
+    expect(desktopItems).toContain('onCancelReturn={onCancelReturn}')
 
     const desktopPayment = read(
       'src/components/customer/order-detail/order-desktop-payment-card.tsx'
     )
-    expect(desktopPayment).toContain('Batalkan Retur')
+    expect(desktopPayment).not.toContain('Batalkan Retur')
     expect(desktopPayment).toContain('Cetak AWB')
     expect(desktopPayment).toContain('<InlinePackageTimeline')
 

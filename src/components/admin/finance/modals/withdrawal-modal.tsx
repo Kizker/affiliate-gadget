@@ -1,21 +1,13 @@
 'use client'
 
 import React from 'react'
-import {
-  X,
-  AlertCircle,
-  ShieldCheck,
-  KeyRound,
-  CheckCircle2,
-  Loader2,
-} from 'lucide-react'
+import { X, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   StoreInfo,
   WithdrawStep,
   WithdrawalSuccessData,
   WithdrawalErrorState,
-  maskPhone,
 } from '../types'
 
 interface WithdrawalModalProps {
@@ -45,7 +37,6 @@ export function WithdrawalModal({
   isOpen,
   onClose,
   withdrawStep,
-  setWithdrawStep,
   withdrawAmount,
   setWithdrawAmount,
   withdrawOtpCode,
@@ -58,8 +49,6 @@ export function WithdrawalModal({
   withdrawalError,
   availableBalance,
   store,
-  withdrawalTargetPhone,
-  onProceedToOtpStep,
   onResendWithdrawOtp,
   onSubmitWithdrawVerification,
 }: WithdrawalModalProps) {
@@ -70,27 +59,11 @@ export function WithdrawalModal({
       <div className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl duration-200 animate-in fade-in zoom-in-95 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                {withdrawStep === 'SUCCESS'
-                  ? 'Pencairan Berhasil'
-                  : withdrawStep === 'STEP_2_OTP'
-                    ? 'Verifikasi Keamanan OTP (2FA)'
-                    : 'Tarik Saldo ke Rekening PT'}
-              </h3>
-              {withdrawStep !== 'SUCCESS' && (
-                <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  {withdrawStep === 'STEP_1_INPUT' ? 'Tahap 1/2' : 'Tahap 2/2'}
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 text-[11px] text-slate-400">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               {withdrawStep === 'SUCCESS'
-                ? 'Bukti pencairan resmi telah diterbitkan'
-                : withdrawStep === 'STEP_2_OTP'
-                  ? 'Verifikasi WhatsApp resmi nomor terdaftar'
-                  : 'Pencairan ke rekening bank resmi cabang'}
-            </p>
+                ? 'Pencairan Berhasil'
+                : 'Tarik Saldo'}
+            </h3>
           </div>
           <button
             type="button"
@@ -123,8 +96,8 @@ export function WithdrawalModal({
           </div>
         )}
 
-        {/* STEP 1: Form Nominal & Rekening */}
-        {withdrawStep === 'STEP_1_INPUT' && (
+        {/* Single-Form Withdrawal + Inline OTP Input */}
+        {withdrawStep !== 'SUCCESS' && (
           <div className="mt-4 space-y-3.5">
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-slate-400">
@@ -132,13 +105,13 @@ export function WithdrawalModal({
               </label>
               <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
                 <p className="text-xs font-bold text-slate-900 dark:text-white">
-                  {store?.bankAccount?.bankName || 'Bank Mandiri'} ·{' '}
+                  {store?.bankAccount?.bankName || 'Bank Mandiri (Pusat)'} ·{' '}
                   {store?.bankAccount?.accountName ||
                     store?.companyName ||
-                    'PT Gadget Jaya Sentosa'}
+                    'PT Affiliate Gadget Nusantara'}
                 </p>
                 <p className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
-                  {store?.bankAccount?.accountNumber || '1180 0192 8374 1'}
+                  {store?.bankAccount?.accountNumber || '1180099887766'}
                 </p>
               </div>
             </div>
@@ -193,23 +166,53 @@ export function WithdrawalModal({
                 />
               </div>
               <p className="mt-1 text-[10px] text-slate-400">
-                Batas minimal penarikan Rp 50.000 (Bebas biaya transfer bank)
+                Batas minimal penarikan Rp 100.000 (Bebas biaya transfer bank)
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200/60 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-800/40">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                  Verifikasi 2FA OTP akan dikirimkan ke nomor WhatsApp:{' '}
-                  <strong className="text-slate-900 dark:text-white">
-                    {maskPhone(withdrawalTargetPhone)}
-                  </strong>
-                </p>
+            {/* Form Kode OTP WhatsApp Langsung di Bawah Input */}
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="block text-[11px] font-semibold text-slate-400">
+                  Kode OTP WhatsApp (6 Digit)
+                </label>
+                <div className="flex items-center gap-2 text-[11px]">
+                  {otpExpirySeconds > 0 && (
+                    <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
+                      {Math.floor(otpExpirySeconds / 60)}:
+                      {(otpExpirySeconds % 60).toString().padStart(2, '0')}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onResendWithdrawOtp}
+                    disabled={isSendingOtp || otpCooldownSeconds > 0}
+                    className="font-bold text-blue-600 hover:underline disabled:cursor-not-allowed disabled:text-slate-400 dark:text-blue-400"
+                  >
+                    {isSendingOtp
+                      ? 'Mengirim...'
+                      : otpCooldownSeconds > 0
+                        ? `Kirim Ulang (${otpCooldownSeconds}d)`
+                        : 'Kirim Ulang OTP'}
+                  </button>
+                </div>
               </div>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={withdrawOtpCode}
+                onChange={(e) =>
+                  setWithdrawOtpCode(
+                    e.target.value.replace(/[^0-9]/g, '').slice(0, 6)
+                  )
+                }
+                placeholder="000000"
+                className="w-full rounded-xl border border-slate-200 bg-white py-2 text-center font-mono text-base font-black tracking-widest text-slate-900 placeholder-slate-300 focus:border-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
               <button
                 type="button"
                 onClick={onClose}
@@ -219,90 +222,13 @@ export function WithdrawalModal({
               </button>
               <button
                 type="button"
-                onClick={onProceedToOtpStep}
-                disabled={
-                  isSendingOtp || !withdrawAmount || Number(withdrawAmount) <= 0
-                }
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-700 active:scale-95 disabled:opacity-50"
-              >
-                {isSendingOtp ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <KeyRound className="h-3.5 w-3.5" />
-                )}
-                <span>Kirim OTP & Lanjutkan</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 2: Input OTP */}
-        {withdrawStep === 'STEP_2_OTP' && (
-          <div className="mt-4 space-y-4">
-            <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-xs text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200">
-              <p className="font-semibold">
-                Kode OTP 6-Digit Terkirim via WhatsApp
-              </p>
-              <p className="mt-0.5 text-[11px] text-blue-800/80 dark:text-blue-300/80">
-                Masukkan kode keamanan yang diterima di{' '}
-                <strong>{maskPhone(withdrawalTargetPhone)}</strong> untuk
-                mencairkan nominal{' '}
-                <strong>
-                  Rp {Number(withdrawAmount).toLocaleString('id-ID')}
-                </strong>
-              </p>
-            </div>
-
-            <div>
-              <div className="mb-1 flex items-center justify-between">
-                <label className="block text-[11px] font-semibold text-slate-400">
-                  Kode Verifikasi (OTP)
-                </label>
-                <span className="font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400">
-                  {Math.floor(otpExpirySeconds / 60)}:
-                  {(otpExpirySeconds % 60).toString().padStart(2, '0')}
-                </span>
-              </div>
-              <input
-                type="text"
-                maxLength={6}
-                value={withdrawOtpCode}
-                onChange={(e) =>
-                  setWithdrawOtpCode(
-                    e.target.value.replace(/[^0-9]/g, '').slice(0, 6)
-                  )
-                }
-                placeholder="123456"
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 text-center font-mono text-xl font-black tracking-widest text-slate-900 placeholder-slate-300 focus:border-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-400">Tidak menerima kode?</span>
-              <button
-                type="button"
-                onClick={onResendWithdrawOtp}
-                disabled={isSendingOtp || otpCooldownSeconds > 0}
-                className="font-bold text-slate-800 hover:underline disabled:cursor-not-allowed disabled:text-slate-400 dark:text-slate-200"
-              >
-                {otpCooldownSeconds > 0
-                  ? `Kirim Ulang (${otpCooldownSeconds}d)`
-                  : 'Kirim Ulang OTP'}
-              </button>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => setWithdrawStep('STEP_1_INPUT')}
-                className="cursor-pointer rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-              >
-                Kembali
-              </button>
-              <button
-                type="button"
                 onClick={onSubmitWithdrawVerification}
-                disabled={isSubmittingWithdraw || withdrawOtpCode.length !== 6}
+                disabled={
+                  isSubmittingWithdraw ||
+                  !withdrawAmount ||
+                  Number(withdrawAmount) <= 0 ||
+                  withdrawOtpCode.trim().length !== 6
+                }
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-700 active:scale-95 disabled:opacity-50"
               >
                 {isSubmittingWithdraw ? (
@@ -310,7 +236,7 @@ export function WithdrawalModal({
                 ) : (
                   <CheckCircle2 className="h-3.5 w-3.5" />
                 )}
-                <span>Verifikasi & Cairkan Dana</span>
+                <span>Konfirmasi Tarik Saldo</span>
               </button>
             </div>
           </div>

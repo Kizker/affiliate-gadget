@@ -36,6 +36,8 @@ interface OrderDesktopItemsCardProps {
   onOpenResiModal?: (waybill: string, courier: string) => void
   onViewReturnThermalLabel?: (awb?: string) => void
   viewingLabel?: boolean
+  onCancelReturn?: (returnId?: string) => void
+  isCancellingReturn?: boolean
 }
 
 export function OrderDesktopItemsCard({
@@ -49,6 +51,8 @@ export function OrderDesktopItemsCard({
   onOpenResiModal,
   onViewReturnThermalLabel,
   viewingLabel,
+  onCancelReturn,
+  isCancellingReturn,
 }: OrderDesktopItemsCardProps) {
   const [openTrackingItemId, setOpenTrackingItemId] = useState<string | null>(
     null
@@ -369,6 +373,8 @@ export function OrderDesktopItemsCard({
                       onOpenResiModal={onOpenResiModal}
                       onViewThermalLabel={onViewReturnThermalLabel}
                       viewingThermalLabel={viewingLabel}
+                      onCancelReturn={onCancelReturn}
+                      isCancellingReturn={isCancellingReturn}
                       hideTrigger
                       isOpen={true}
                     />

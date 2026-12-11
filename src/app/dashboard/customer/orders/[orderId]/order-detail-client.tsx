@@ -33,6 +33,8 @@ import {
   isReplacementReceived,
   isWarrantyExpired,
   splitOrderItemsForDisplay,
+  doesReturnMatchOrderItem,
+  extractReturnedQuantityFromDescription,
   getWarrantyRemainingDays,
   getWarrantyRemainingBadgeText,
   getRemainingReturnableQuantityForItem,
@@ -147,11 +149,25 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
       },
       items:
         baseData?.items ||
-        order.items.map((it) => ({
-          name: it.product?.name || it.variantName || 'Unit Gadget Retur',
-          quantity: it.quantity || 1,
-          price: it.price || 0,
-        })),
+        (() => {
+          const matchedItems = matchedRet
+            ? order.items.filter((it) =>
+                doesReturnMatchOrderItem(matchedRet, it, order.items.length)
+              )
+            : order.items
+          const targetItems =
+            matchedItems.length > 0 ? matchedItems : order.items
+          return targetItems.map((it) => ({
+            name: it.product?.name || it.variantName || 'Unit Gadget Retur',
+            quantity: matchedRet
+              ? extractReturnedQuantityFromDescription(
+                  matchedRet.description,
+                  it.quantity || 1
+                )
+              : it.quantity || 1,
+            price: it.price || 0,
+          }))
+        })(),
     })
 
     try {
@@ -586,12 +602,15 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
     !latestReturnRequest.storeResponse?.includes('[Paket Fisik Tiba di Cabang]')
   )
 
-  const handleCancelReturn = async () => {
-    if (!latestReturnRequest?.id || isCancellingReturn) return
+  const handleCancelReturn = async (targetReturnId?: string) => {
+    const idToCancel =
+      (typeof targetReturnId === 'string' && targetReturnId) ||
+      latestReturnRequest?.id
+    if (!idToCancel || isCancellingReturn) return
     const confirmed = await confirmDialog({
       title: 'Batalkan Pengajuan Retur?',
       description:
-        'Pengajuan retur akan dibatalkan dan status pesanan kembali ke pesanan diterima.',
+        'Pengajuan retur akan dibatalkan dan status unit kembali ke pesanan diterima.',
       confirmText: 'Ya, Batalkan Retur',
       cancelText: 'Kembali',
       variant: 'danger',
@@ -600,7 +619,7 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
 
     setIsCancellingReturn(true)
     try {
-      const res = await fetch(`/api/returns/${latestReturnRequest.id}`, {
+      const res = await fetch(`/api/returns/${idToCancel}`, {
         method: 'DELETE',
       })
       const result = await res.json()
@@ -873,6 +892,8 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
                   onOpenResiModal={handleOpenResiModal}
                   onViewReturnThermalLabel={handleViewReturnThermalLabel}
                   viewingLabel={viewingLabel}
+                  onCancelReturn={handleCancelReturn}
+                  isCancellingReturn={isCancellingReturn}
                 />
                 <OrderDesktopShippingCard
                   order={order}

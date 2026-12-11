@@ -85,7 +85,7 @@ interface OrderMobileViewProps {
   onPayNow: () => void
   onConfirmReceived: () => void
   onOpenCompleteModal?: () => void
-  onCancelReturn?: () => void
+  onCancelReturn?: (returnId?: string) => void
   onOpenReturn: () => void
   onOpenReturnForItem?: (item: OrderDetailItem) => void
   onOpenComplaint: () => void
@@ -451,6 +451,8 @@ export function OrderMobileView({
                         onOpenResiModal={onOpenResiModal}
                         onViewThermalLabel={handleViewReturnThermalLabel}
                         viewingThermalLabel={viewingLabel}
+                        onCancelReturn={onCancelReturn}
+                        isCancellingReturn={isCancellingReturn}
                         hideTrigger
                         isOpen={true}
                       />
@@ -727,21 +729,6 @@ export function OrderMobileView({
               {isConfirming
                 ? 'Mengonfirmasi...'
                 : 'Konfirmasi Pesanan Diterima'}
-            </span>
-          </button>
-        )}
-
-        {/* Tombol Batalkan Retur (HANYA saat status masih PENDING sebelum disetujui) */}
-        {canCancelReturn && onCancelReturn && (
-          <button
-            type="button"
-            onClick={onCancelReturn}
-            disabled={isCancellingReturn}
-            className="shadow-2xs flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-sm font-bold text-rose-700 transition hover:bg-rose-100 active:scale-[0.99] disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
-          >
-            <XCircle className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-            <span>
-              {isCancellingReturn ? 'Membatalkan Retur...' : 'Batalkan Retur'}
             </span>
           </button>
         )}

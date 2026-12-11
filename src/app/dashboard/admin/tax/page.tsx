@@ -98,7 +98,57 @@ export default function AdminTaxManagementPage() {
   const [showWithdrawModal, setShowWithdrawModal] = useState(false)
   const [withdrawAmount, setWithdrawAmount] = useState('')
   const [withdrawNotes, setWithdrawNotes] = useState('')
+  const [withdrawOtpCode, setWithdrawOtpCode] = useState('')
+  const [sendingTaxOtp, setSendingTaxOtp] = useState(false)
+  const [taxOtpCooldown, setTaxOtpCooldown] = useState(0)
+  const [taxOtpExpiry, setTaxOtpExpiry] = useState(0)
   const [submittingWithdraw, setSubmittingWithdraw] = useState(false)
+
+  useEffect(() => {
+    if (!showWithdrawModal) return
+    const timer = setInterval(() => {
+      setTaxOtpCooldown((prev) => Math.max(0, prev - 1))
+      setTaxOtpExpiry((prev) => Math.max(0, prev - 1))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [showWithdrawModal])
+
+  const requestTaxOtpInline = useCallback(async () => {
+    try {
+      setSendingTaxOtp(true)
+      const res = await fetch('/api/admin/stepup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'request' }),
+      })
+      const json = await res.json()
+      if (res.ok && json.success) {
+        setTaxOtpCooldown(json.cooldown || 60)
+        setTaxOtpExpiry(json.expiresIn || 300)
+        if (json.devCode) {
+          toast.info(`[Dev OTP]: ${json.devCode}`)
+        }
+      } else {
+        toast.error(json.error || 'Gagal mengirim OTP WhatsApp')
+      }
+    } catch {
+      toast.error('Gagal mengirim kode OTP WhatsApp')
+    } finally {
+      setSendingTaxOtp(false)
+    }
+  }, [])
+
+  const openTaxWithdrawModal = useCallback(
+    (prefillAmount: number) => {
+      setWithdrawAmount(prefillAmount > 0 ? String(prefillAmount) : '')
+      setWithdrawOtpCode('')
+      setShowWithdrawModal(true)
+      if (prefillAmount > 0 && taxOtpCooldown <= 0) {
+        requestTaxOtpInline()
+      }
+    },
+    [taxOtpCooldown, requestTaxOtpInline]
+  )
 
   const superadminBank = data?.superadminBankAccount || {
     bankName: SUPERADMIN_HOLDING_BANK_ACCOUNT.bankName,
@@ -186,6 +236,11 @@ export default function AdminTaxManagementPage() {
         return
       }
 
+      if (!stepUpToken && withdrawOtpCode.trim().length !== 6) {
+        toast.error('Masukkan 6 digit kode OTP WhatsApp')
+        return
+      }
+
       try {
         setSubmittingWithdraw(true)
         const headers: Record<string, string> = {
@@ -205,6 +260,7 @@ export default function AdminTaxManagementPage() {
             accountNumber: superadminBank.accountNumber,
             accountName: superadminBank.accountName,
             notes: withdrawNotes.trim() || 'Penarikan Kas Penampungan Pajak',
+            otpCode: withdrawOtpCode.trim() || undefined,
           }),
         })
 
@@ -214,12 +270,9 @@ export default function AdminTaxManagementPage() {
           setShowWithdrawModal(false)
           setWithdrawAmount('')
           setWithdrawNotes('')
+          setWithdrawOtpCode('')
           setActiveTab('WITHDRAWALS')
           fetchTaxData()
-        } else if (json?.code === 'STEP_UP_REQUIRED') {
-          toast.info(
-            'Verifikasi OTP WhatsApp Superadmin diperlukan untuk pencairan kas pajak.'
-          )
         } else {
           toast.error(json.error || 'Gagal memproses penarikan saldo pajak')
         }
@@ -232,6 +285,7 @@ export default function AdminTaxManagementPage() {
     [
       withdrawAmount,
       withdrawNotes,
+      withdrawOtpCode,
       data?.summary.availableTaxBalance,
       superadminBank.bankName,
       superadminBank.accountNumber,
@@ -239,19 +293,6 @@ export default function AdminTaxManagementPage() {
       fetchTaxData,
     ]
   )
-
-  useEffect(() => {
-    const onStepUpGranted = (e: Event) => {
-      const customEvt = e as CustomEvent<{ token?: string }>
-      if (showWithdrawModal && Number(withdrawAmount) > 0) {
-        executeTaxWithdrawal(customEvt.detail?.token)
-      }
-    }
-    window.addEventListener('superadmin-stepup-granted', onStepUpGranted)
-    return () => {
-      window.removeEventListener('superadmin-stepup-granted', onStepUpGranted)
-    }
-  }, [showWithdrawModal, withdrawAmount, executeTaxWithdrawal])
 
   const handleWithdrawSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -296,12 +337,7 @@ export default function AdminTaxManagementPage() {
 
           {data?.canManageConfig && (
             <button
-              onClick={() => {
-                setWithdrawAmount(
-                  availableBalance > 0 ? String(availableBalance) : ''
-                )
-                setShowWithdrawModal(true)
-              }}
+              onClick={() => openTaxWithdrawModal(availableBalance)}
               className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/20 transition hover:bg-orange-600 active:scale-95"
               title="Tarik Saldo Pajak ke Rekening Superadmin"
             >
@@ -333,12 +369,7 @@ export default function AdminTaxManagementPage() {
             </span>
             {data?.canManageConfig && (
               <button
-                onClick={() => {
-                  setWithdrawAmount(
-                    availableBalance > 0 ? String(availableBalance) : ''
-                  )
-                  setShowWithdrawModal(true)
-                }}
+                onClick={() => openTaxWithdrawModal(availableBalance)}
                 className="text-[11px] font-bold text-orange-600 hover:underline dark:text-orange-400"
               >
                 Tarik Saldo &rarr;
@@ -685,12 +716,7 @@ export default function AdminTaxManagementPage() {
             </div>
             {data?.canManageConfig && (
               <button
-                onClick={() => {
-                  setWithdrawAmount(
-                    availableBalance > 0 ? String(availableBalance) : ''
-                  )
-                  setShowWithdrawModal(true)
-                }}
+                onClick={() => openTaxWithdrawModal(availableBalance)}
                 className="shadow-xs inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-orange-600"
               >
                 <Wallet className="h-3.5 w-3.5" />
@@ -847,6 +873,50 @@ export default function AdminTaxManagementPage() {
                 />
               </div>
 
+              {/* Kode OTP WhatsApp (Langsung di bawah catatan dalam modal yang sama) */}
+              <div>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Kode OTP WhatsApp (6 Digit):{' '}
+                    <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="flex items-center gap-2 text-[10.5px]">
+                    {taxOtpExpiry > 0 && (
+                      <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
+                        {Math.floor(taxOtpExpiry / 60)}:
+                        {(taxOtpExpiry % 60).toString().padStart(2, '0')}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={requestTaxOtpInline}
+                      disabled={sendingTaxOtp || taxOtpCooldown > 0}
+                      className="font-bold text-orange-600 hover:underline disabled:cursor-not-allowed disabled:text-slate-400 dark:text-orange-400"
+                    >
+                      {sendingTaxOtp
+                        ? 'Mengirim...'
+                        : taxOtpCooldown > 0
+                          ? `Kirim Ulang (${taxOtpCooldown}d)`
+                          : 'Kirim Ulang OTP'}
+                    </button>
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  maxLength={6}
+                  placeholder="000000"
+                  value={withdrawOtpCode}
+                  onChange={(e) =>
+                    setWithdrawOtpCode(
+                      e.target.value.replace(/[^0-9]/g, '').slice(0, 6)
+                    )
+                  }
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white py-2 text-center font-mono text-base font-black tracking-widest text-slate-900 placeholder-slate-300 focus:border-orange-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
+
               <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
                 <button
                   type="button"
@@ -857,7 +927,11 @@ export default function AdminTaxManagementPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={submittingWithdraw || availableBalance <= 0}
+                  disabled={
+                    submittingWithdraw ||
+                    availableBalance <= 0 ||
+                    withdrawOtpCode.trim().length !== 6
+                  }
                   className="shadow-xs inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white hover:bg-orange-600 disabled:opacity-50"
                 >
                   {submittingWithdraw ? (

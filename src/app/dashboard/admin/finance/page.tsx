@@ -15,7 +15,6 @@ import {
   WithdrawStep,
   WithdrawalSuccessData,
   WithdrawalErrorState,
-  maskPhone,
   getDateRange,
   FinanceHeader,
   FinanceKpiCards,
@@ -58,7 +57,7 @@ export default function UnifiedFinanceAndReportsPage() {
   // Timer countdown untuk kedaluwarsa OTP & cooldown kirim ulang
   useEffect(() => {
     let timer: NodeJS.Timeout
-    if (isWithdrawModalOpen && withdrawStep === 'STEP_2_OTP') {
+    if (isWithdrawModalOpen && withdrawStep !== 'SUCCESS') {
       timer = setInterval(() => {
         setOtpExpirySeconds((prev) => Math.max(0, prev - 1))
         setOtpCooldownSeconds((prev) => Math.max(0, prev - 1))
@@ -306,14 +305,82 @@ export default function UnifiedFinanceAndReportsPage() {
     return store?.whatsapp || store?.phone || '081289001122'
   }, [session, store])
 
+  const requestWithdrawOtpSilent = useCallback(
+    async (targetAmount: number, showToastSuccess = false) => {
+      try {
+        setIsSendingOtp(true)
+        setWithdrawalError(null)
+
+        const res = await fetch('/api/admin/finance/withdraw/request-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            amount: targetAmount,
+            storeId: store?.id,
+            identifier: withdrawalTargetPhone,
+          }),
+        })
+
+        let data: { code?: string; error?: string; devCode?: string } = {}
+        try {
+          data = await res.json()
+        } catch {
+          throw new Error(`Respon server tidak valid (HTTP ${res.status})`)
+        }
+
+        if (!res.ok) {
+          setWithdrawalError({
+            code: data.code,
+            message: data.error || 'Gagal mengirim kode verifikasi OTP',
+          })
+          return
+        }
+
+        setOtpExpirySeconds(300)
+        setOtpCooldownSeconds(60)
+        if (data.devCode) {
+          toast.info(`[Dev OTP]: ${data.devCode}`)
+        } else if (showToastSuccess) {
+          toast.success('Kode OTP baru telah dikirimkan ke WhatsApp')
+        }
+      } catch (err: unknown) {
+        console.error('Error sending withdraw OTP:', err)
+      } finally {
+        setIsSendingOtp(false)
+      }
+    },
+    [store?.id, withdrawalTargetPhone]
+  )
+
+  const handleOpenWithdrawModal = () => {
+    setWithdrawStep('STEP_1_INPUT')
+    setWithdrawOtpCode('')
+    setWithdrawalError(null)
+    setWithdrawalSuccessData(null)
+    setIsWithdrawModalOpen(true)
+
+    if (
+      !store?.cooldownStatus?.isLocked &&
+      stats.availableBalance >= 100000 &&
+      otpCooldownSeconds <= 0
+    ) {
+      const parsed = Number(withdrawAmount.replace(/[^0-9]/g, ''))
+      const targetAmt =
+        parsed >= 100000 && parsed <= stats.availableBalance
+          ? parsed
+          : stats.availableBalance
+      requestWithdrawOtpSilent(targetAmt, false)
+    }
+  }
+
   const handleProceedToOtpStep = async () => {
     const numericAmount = Number(withdrawAmount.replace(/[^0-9]/g, ''))
     if (isNaN(numericAmount) || numericAmount <= 0) {
       toast.error('Masukkan nominal penarikan yang valid')
       return
     }
-    if (numericAmount < 50000) {
-      toast.error('Batas minimum penarikan adalah Rp 50.000')
+    if (numericAmount < 100000) {
+      toast.error('Batas minimum penarikan adalah Rp 100.000')
       return
     }
     if (numericAmount > stats.availableBalance) {
@@ -329,104 +396,38 @@ export default function UnifiedFinanceAndReportsPage() {
       return
     }
 
-    try {
-      setIsSendingOtp(true)
-      setWithdrawalError(null)
-
-      const res = await fetch('/api/admin/finance/withdraw/request-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount: numericAmount,
-          storeId: store?.id,
-          identifier: withdrawalTargetPhone,
-        }),
-      })
-
-      let data: { code?: string; error?: string } = {}
-      try {
-        data = await res.json()
-      } catch {
-        throw new Error(`Respon server tidak valid (HTTP ${res.status})`)
-      }
-
-      if (!res.ok) {
-        setWithdrawalError({
-          code: data.code,
-          message: data.error || 'Gagal mengirim kode verifikasi OTP',
-        })
-        throw new Error(data.error || 'Gagal mengirim OTP')
-      }
-
-      toast.success(
-        `Kode OTP 6-digit berhasil dikirim via WhatsApp ke ${maskPhone(withdrawalTargetPhone)}`
-      )
-      setWithdrawStep('STEP_2_OTP')
-      setOtpExpirySeconds(300)
-      setOtpCooldownSeconds(60)
-    } catch (err: unknown) {
-      console.error('Error sending withdraw OTP:', err)
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Gagal mengirim kode verifikasi OTP'
-      toast.error(msg)
-    } finally {
-      setIsSendingOtp(false)
-    }
+    await requestWithdrawOtpSilent(numericAmount, true)
   }
 
   const handleResendWithdrawOtp = async () => {
     if (otpCooldownSeconds > 0) return
-    const numericAmount = Number(withdrawAmount.replace(/[^0-9]/g, ''))
-    if (!numericAmount) return
-
-    try {
-      setIsSendingOtp(true)
-      setWithdrawalError(null)
-
-      const res = await fetch('/api/admin/finance/withdraw/request-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount: numericAmount,
-          storeId: store?.id,
-          identifier: withdrawalTargetPhone,
-        }),
-      })
-
-      let data: any = {}
-      try {
-        data = await res.json()
-      } catch {
-        throw new Error(`Respon server tidak valid (HTTP ${res.status})`)
-      }
-
-      if (!res.ok) {
-        setWithdrawalError({
-          code: data.code,
-          message: data.error || 'Gagal mengirim ulang OTP',
-        })
-        throw new Error(data.error || 'Gagal mengirim ulang OTP')
-      }
-
-      toast.success('Kode OTP baru telah dikirimkan ke WhatsApp resmi PT')
-      setOtpExpirySeconds(300)
-      setOtpCooldownSeconds(60)
-    } catch (err: unknown) {
-      console.error('Error resending OTP:', err)
-      const msg =
-        err instanceof Error ? err.message : 'Gagal mengirim ulang kode OTP'
-      toast.error(msg)
-    } finally {
-      setIsSendingOtp(false)
+    const parsed = Number(withdrawAmount.replace(/[^0-9]/g, ''))
+    const numericAmount =
+      parsed >= 100000 && parsed <= stats.availableBalance
+        ? parsed
+        : stats.availableBalance
+    if (!numericAmount || numericAmount < 100000) {
+      toast.error('Minimal nominal penarikan Rp 100.000')
+      return
     }
+
+    await requestWithdrawOtpSilent(numericAmount, true)
   }
 
   const handleSubmitWithdrawVerification = async () => {
     const numericAmount = Number(withdrawAmount.replace(/[^0-9]/g, ''))
     if (!numericAmount || numericAmount <= 0) {
       toast.error('Nominal penarikan tidak valid')
+      return
+    }
+    if (numericAmount < 100000) {
+      toast.error('Batas minimum penarikan adalah Rp 100.000')
+      return
+    }
+    if (numericAmount > stats.availableBalance) {
+      toast.error(
+        `Saldo siap cair tidak mencukupi (Maks Rp ${stats.availableBalance.toLocaleString('id-ID')})`
+      )
       return
     }
     if (!withdrawOtpCode || withdrawOtpCode.trim().length !== 6) {
@@ -680,10 +681,7 @@ export default function UnifiedFinanceAndReportsPage() {
         reportData={reportData}
         dateRange={dateRange}
         setDateRange={setDateRange}
-        onOpenWithdrawModal={() => {
-          setWithdrawStep('STEP_1_INPUT')
-          setIsWithdrawModalOpen(true)
-        }}
+        onOpenWithdrawModal={handleOpenWithdrawModal}
         onExportFinancialExcel={handleExportFinancialExcel}
         isExportingExcel={isExportingExcel}
       />
@@ -695,10 +693,7 @@ export default function UnifiedFinanceAndReportsPage() {
           store={store}
           mainView={mainView}
           setMainView={setMainView}
-          onOpenWithdrawModal={() => {
-            setWithdrawStep('STEP_1_INPUT')
-            setIsWithdrawModalOpen(true)
-          }}
+          onOpenWithdrawModal={handleOpenWithdrawModal}
           onExportFinancialExcel={handleExportFinancialExcel}
           onExportOrdersExcel={handleExportOrdersExcel}
           isExportingExcel={isExportingExcel}
@@ -721,10 +716,7 @@ export default function UnifiedFinanceAndReportsPage() {
           reportData={reportData}
           isConsolidated={isConsolidated}
           isPlatformCommissionOnly={isPlatformCommissionOnly}
-          onOpenWithdrawModal={() => {
-            setWithdrawStep('STEP_1_INPUT')
-            setIsWithdrawModalOpen(true)
-          }}
+          onOpenWithdrawModal={handleOpenWithdrawModal}
         />
 
         {/* 3. MAIN TAB CONTENT: 1) LAPORAN LABA RUGI & ANALITIK */}
