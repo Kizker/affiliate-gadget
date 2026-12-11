@@ -4,6 +4,8 @@ import prisma from '@/lib/db'
 import { getRedis } from '@/lib/redis'
 import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
 import { isAdminStaffRole } from '@/lib/dashboard-utils'
+import { SUPERADMIN_HOLDING_BANK_ACCOUNT } from '@/lib/finance-constants'
+import { calculateRejectedReturnShareRatio } from '@/lib/order-return-utils'
 
 // In-process mutex fallback complementing Redis NX lock for tax withdrawals
 const activeTaxWithdrawalLocks = new Set<string>()
@@ -74,10 +76,12 @@ export async function GET(req: NextRequest) {
         ? qStoreId
         : undefined
 
-    // Fetch all valid orders (PAID, IN_PROGRESS, SHIPPED, COMPLETED) to compute tax pool & ledger
+    // Fetch all valid orders (PAID, IN_PROGRESS, SHIPPED, COMPLAINED, COMPLETED) to compute tax pool & ledger
     const orders = await prisma.order.findMany({
       where: {
-        status: { in: ['PAID', 'IN_PROGRESS', 'SHIPPED', 'COMPLETED'] },
+        status: {
+          in: ['PAID', 'IN_PROGRESS', 'SHIPPED', 'COMPLAINED', 'COMPLETED'],
+        },
         ...(targetStoreId
           ? {
               OR: [
@@ -99,6 +103,24 @@ export async function GET(req: NextRequest) {
         user: {
           select: {
             name: true,
+          },
+        },
+        items: {
+          select: {
+            id: true,
+            productId: true,
+            quantity: true,
+            price: true,
+            variantName: true,
+            product: { select: { id: true, name: true } },
+          },
+        },
+        returnRequests: {
+          select: {
+            status: true,
+            type: true,
+            description: true,
+            refundAmount: true,
           },
         },
       },
@@ -159,12 +181,57 @@ export async function GET(req: NextRequest) {
       )
 
       if (totalTaxDeducted > 0) {
-        const isSettled = order.status === 'COMPLETED'
-        if (isSettled) {
-          totalCollectedSettled += totalTaxDeducted
+        const returns = Array.isArray((order as any).returnRequests)
+          ? ((order as any).returnRequests as Array<{
+              status: string
+              type: string
+              description?: string | null
+              refundAmount?: number | null
+            }>)
+          : []
+        const hasActiveReturn = returns.some((r) =>
+          ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(r.status)
+        )
+        const completedRefunds = returns
+          .filter((r) => r.status === 'COMPLETED' && r.type === 'REFUND')
+          .reduce((acc, r) => acc + (Number(r.refundAmount) || 0), 0)
+        const nonRefundedRatio =
+          subtotalAfterDiscount > 0
+            ? Math.max(
+                0,
+                Math.min(
+                  1,
+                  (subtotalAfterDiscount - completedRefunds) /
+                    subtotalAfterDiscount
+                )
+              )
+            : 1
+        const effectiveTotalTax = Math.round(
+          totalTaxDeducted * nonRefundedRatio
+        )
+
+        let settledRatio = 0
+        if (order.status === 'COMPLETED' && !hasActiveReturn) {
+          settledRatio = 1
         } else {
-          totalInEscrowTax += totalTaxDeducted
+          const rejShare = calculateRejectedReturnShareRatio({
+            subtotal: order.subtotal,
+            items: (order as any).items || [],
+            returnRequests: returns,
+          })
+          if (rejShare.ratio > 0) {
+            settledRatio = Math.min(1, rejShare.ratio)
+          }
         }
+
+        const settledTaxForOrder = Math.round(effectiveTotalTax * settledRatio)
+        const escrowTaxForOrder = Math.max(
+          0,
+          effectiveTotalTax - settledTaxForOrder
+        )
+
+        totalCollectedSettled += settledTaxForOrder
+        totalInEscrowTax += escrowTaxForOrder
 
         orderTaxItems.forEach((item) => {
           if (!breakdownByTaxId[item.id]) {
@@ -174,11 +241,11 @@ export async function GET(req: NextRequest) {
               txCount: 0,
             }
           }
-          if (isSettled) {
-            breakdownByTaxId[item.id].settledAmount += item.amount
-          } else {
-            breakdownByTaxId[item.id].escrowAmount += item.amount
-          }
+          const itemEffective = Math.round(item.amount * nonRefundedRatio)
+          const itemSettled = Math.round(itemEffective * settledRatio)
+          const itemEscrow = Math.max(0, itemEffective - itemSettled)
+          breakdownByTaxId[item.id].settledAmount += itemSettled
+          breakdownByTaxId[item.id].escrowAmount += itemEscrow
           breakdownByTaxId[item.id].txCount += 1
         })
 
@@ -190,9 +257,12 @@ export async function GET(req: NextRequest) {
           companyName: order.store?.companyName || 'PT Mitra Toko',
           npwp: order.store?.taxId || 'Terdaftar KPP Pratama',
           customerName: order.user?.name || 'Pembeli',
-          orderStatus: order.status,
+          orderStatus:
+            settledRatio >= 0.9999 && order.status !== 'COMPLETED'
+              ? 'COMPLETED'
+              : order.status,
           subtotalAfterDiscount,
-          totalTaxDeducted,
+          totalTaxDeducted: effectiveTotalTax,
           taxItems: orderTaxItems.map((i) => ({
             id: i.id,
             shortName: i.shortName,
@@ -233,6 +303,11 @@ export async function GET(req: NextRequest) {
         availableTaxBalance,
       },
       taxLedger,
+      superadminBankAccount: {
+        bankName: SUPERADMIN_HOLDING_BANK_ACCOUNT.bankName,
+        accountNumber: SUPERADMIN_HOLDING_BANK_ACCOUNT.accountNumber,
+        accountName: SUPERADMIN_HOLDING_BANK_ACCOUNT.accountName,
+      },
       // Security: Only SUPER_ADMIN & FINANCE_ADMIN may see global platform tax withdrawals/bank accounts
       withdrawals:
         user.role === 'SUPER_ADMIN' || user.role === 'FINANCE_ADMIN'
@@ -302,21 +377,17 @@ export async function PATCH(req: NextRequest) {
         )
       }
 
-      const { amount, bankName, accountNumber, accountName, notes } = body
+      const { amount, notes } = body
+      const bankName = body.bankName || SUPERADMIN_HOLDING_BANK_ACCOUNT.bankName
+      const accountNumber =
+        body.accountNumber || SUPERADMIN_HOLDING_BANK_ACCOUNT.accountNumber
+      const accountName =
+        body.accountName || SUPERADMIN_HOLDING_BANK_ACCOUNT.accountName
       const numAmount = Math.round(Number(amount))
 
       if (!Number.isFinite(numAmount) || numAmount <= 0) {
         return NextResponse.json(
           { error: 'Nominal penarikan dana pajak tidak valid' },
-          { status: 400 }
-        )
-      }
-
-      if (!bankName || !accountNumber || !accountName) {
-        return NextResponse.json(
-          {
-            error: 'Rincian rekening bank tujuan penarikan wajib diisi lengkap',
-          },
           { status: 400 }
         )
       }
@@ -361,25 +432,101 @@ export async function PATCH(req: NextRequest) {
 
       try {
         // Hitung live settled tax pool murni dari snapshot pajak riil order.taxDetails (NON-retroaktif!)
+        // Mencakup pesanan COMPLETED (tanpa retur aktif) & porsi item dengan pengajuan retur ditolak (REJECTED)
         const configData = getTaxConfigData()
-        const completedOrders = await prisma.order.findMany({
-          where: { status: 'COMPLETED' },
+        const settledCandidateOrders = await prisma.order.findMany({
+          where: {
+            OR: [
+              { status: 'COMPLETED' },
+              {
+                status: {
+                  in: ['SHIPPED', 'IN_PROGRESS', 'PAID', 'COMPLAINED'],
+                },
+                returnRequests: {
+                  some: { status: 'REJECTED' },
+                },
+              },
+            ],
+          },
           select: {
+            status: true,
+            subtotal: true,
+            discountAmount: true,
             taxDetails: true,
+            items: {
+              select: {
+                id: true,
+                productId: true,
+                quantity: true,
+                price: true,
+                variantName: true,
+                product: { select: { id: true, name: true } },
+              },
+            },
+            returnRequests: {
+              select: {
+                status: true,
+                type: true,
+                description: true,
+                refundAmount: true,
+              },
+            },
           },
         })
 
         let totalSettled = 0
-        for (const order of completedOrders) {
+        for (const order of settledCandidateOrders) {
           const orderTaxItems = (
             Array.isArray((order as any).taxDetails)
               ? (order as any).taxDetails
               : []
           ) as OrderTaxLineItem[]
-          totalSettled += orderTaxItems.reduce(
+          const totalTax = orderTaxItems.reduce(
             (acc, t) => acc + (Number(t.amount) || 0),
             0
           )
+          if (totalTax <= 0) continue
+
+          const returns = Array.isArray((order as any).returnRequests)
+            ? ((order as any).returnRequests as Array<{
+                status: string
+                type: string
+                description?: string | null
+                refundAmount?: number | null
+              }>)
+            : []
+          const hasActiveReturn = returns.some((r) =>
+            ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(r.status)
+          )
+          const subAfterDisc = Math.max(
+            0,
+            (order.subtotal || 0) - (order.discountAmount || 0)
+          )
+          const completedRefunds = returns
+            .filter((r) => r.status === 'COMPLETED' && r.type === 'REFUND')
+            .reduce((acc, r) => acc + (Number(r.refundAmount) || 0), 0)
+          const nonRefundedRatio =
+            subAfterDisc > 0
+              ? Math.max(
+                  0,
+                  Math.min(1, (subAfterDisc - completedRefunds) / subAfterDisc)
+                )
+              : 1
+          const effectiveTax = Math.round(totalTax * nonRefundedRatio)
+
+          let settledRatio = 0
+          if (order.status === 'COMPLETED' && !hasActiveReturn) {
+            settledRatio = 1
+          } else {
+            const rejShare = calculateRejectedReturnShareRatio({
+              subtotal: order.subtotal,
+              items: (order as any).items || [],
+              returnRequests: returns,
+            })
+            settledRatio = Math.min(1, rejShare.ratio)
+          }
+
+          totalSettled += Math.round(effectiveTax * settledRatio)
         }
 
         const totalAlreadyWithdrawn = (configData.withdrawals || []).reduce(

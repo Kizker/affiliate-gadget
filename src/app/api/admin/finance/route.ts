@@ -20,10 +20,13 @@ import {
   GATEWAY_FEE_PER_TRANSACTION,
   ACTIVE_ORDER_STATUSES,
   ESCROW_STATUSES,
+  SUPERADMIN_HOLDING_STORE_IDS,
+  SUPERADMIN_HOLDING_BANK_ACCOUNT,
 } from '@/lib/finance-constants'
 import {
   resolveOrderItemCostPrice,
   calculateRejectedReturnShareRatio,
+  getRemainingReturnableQuantityForItem,
 } from '@/lib/order-return-utils'
 import {
   getTaxConfigData,
@@ -121,17 +124,13 @@ export async function GET(request: NextRequest) {
       targetStore = {
         id: 'PLATFORM_COMMISSION',
         name: 'Pendapatan Platform Saja (Kas Komisi)',
-        companyName: 'PT Affiliate Gadget Nusantara (Kas Komisi Platform)',
+        companyName: `${SUPERADMIN_HOLDING_BANK_ACCOUNT.companyName} (Kas Komisi Platform)`,
         taxId: '01.000.890.1-011.000',
         city: 'Holding Platform',
         bankAccounts: [
           {
-            id: 'bank-holding-01',
+            ...SUPERADMIN_HOLDING_BANK_ACCOUNT,
             storeId: 'PLATFORM_COMMISSION',
-            bankName: 'Bank Mandiri (Pusat)',
-            accountNumber: '1180099887766',
-            accountName: 'PT Affiliate Gadget Nusantara',
-            isPrimary: true,
             createdAt: new Date(),
             updatedAt: new Date(),
           },
@@ -150,17 +149,13 @@ export async function GET(request: NextRequest) {
       targetStore = {
         id: 'ALL',
         name: 'Konsolidasi Seluruh Toko',
-        companyName: 'PT Affiliate Gadget Nusantara (Holding Multi-PT)',
+        companyName: `${SUPERADMIN_HOLDING_BANK_ACCOUNT.companyName} (Holding Multi-PT)`,
         taxId: '01.000.890.1-011.000',
         city: 'Nasional (Seluruh Cabang)',
         bankAccounts: [
           {
-            id: 'bank-holding-01',
+            ...SUPERADMIN_HOLDING_BANK_ACCOUNT,
             storeId: 'ALL',
-            bankName: 'Bank Mandiri (Pusat)',
-            accountNumber: '1180099887766',
-            accountName: 'PT Affiliate Gadget Nusantara',
-            isPrimary: true,
             createdAt: new Date(),
             updatedAt: new Date(),
           },
@@ -388,11 +383,29 @@ export async function GET(request: NextRequest) {
       // Porsi barang yang ditolak langsung dilepas dari Escrow ke Saldo Siap Cair!
       prisma.order.findMany({
         where: {
-          status: { in: ESCROW_STATUSES as any },
-          returnRequests: {
-            some: { status: 'REJECTED' },
-          },
-          ...storeWhereClause,
+          AND: [
+            {
+              OR: [
+                { status: { in: ESCROW_STATUSES as any } },
+                {
+                  status: 'COMPLETED',
+                  returnRequests: {
+                    some: {
+                      status: { in: ['PENDING', 'IN_REVIEW', 'APPROVED'] },
+                    },
+                  },
+                },
+              ],
+            },
+            {
+              returnRequests: {
+                some: { status: 'REJECTED' },
+              },
+            },
+            ...(Object.keys(storeWhereClause).length > 0
+              ? [storeWhereClause]
+              : []),
+          ],
         },
         select: {
           total: true,
@@ -608,9 +621,32 @@ export async function GET(request: NextRequest) {
         (order.status === 'COMPLETED' ? order.updatedAt : null)
 
       const latestRejectedReturnDate = allReturns
-        .filter((r: any) => r.status === 'REJECTED' && r.resolvedAt)
-        .map((r: any) => new Date(r.resolvedAt))
+        .filter(
+          (r: any) => r.status === 'REJECTED' && (r.resolvedAt || r.updatedAt)
+        )
+        .map((r: any) => new Date(r.resolvedAt || r.updatedAt))
         .sort((a: Date, b: Date) => b.getTime() - a.getTime())[0]
+
+      const hasRejectedReturn = allReturns.some(
+        (r: any) => r.status === 'REJECTED'
+      )
+      const hasAnyReturnableLeft =
+        order.items.length > 0 &&
+        order.items.some(
+          (it: any) =>
+            getRemainingReturnableQuantityForItem(
+              it,
+              allReturns,
+              order as any
+            ) > 0
+        )
+      const isAllRejectedFinal = Boolean(
+        hasRejectedReturn &&
+        !isUnderReturnDispute &&
+        !hasAnyReturnableLeft &&
+        order.status !== 'CANCELLED' &&
+        order.status !== 'RETURNED'
+      )
 
       const effectiveCompletionDate =
         latestRejectedReturnDate &&
@@ -620,7 +656,7 @@ export async function GET(request: NextRequest) {
           : orderCompletionDate
 
       const isCompletedInPeriod =
-        order.status === 'COMPLETED' &&
+        (order.status === 'COMPLETED' || isAllRejectedFinal) &&
         (!s || !e || isInPeriod(effectiveCompletionDate))
 
       const isCreatedInPeriod = !s || !e || isInPeriod(order.createdAt)
@@ -684,9 +720,10 @@ export async function GET(request: NextRequest) {
       }
 
       // Pesanan yang benar-benar selesai (dananya cair ke Saldo Siap Cair):
-      // Pesanan berstatus COMPLETED dan TIDAK sedang dalam sengketa retur aktif!
+      // Pesanan berstatus COMPLETED (atau seluruh item retur sudah ditolak final) dan TIDAK sedang dalam sengketa retur aktif!
       const isOrderFullySettled = Boolean(
-        order.status === 'COMPLETED' && !isUnderReturnDispute
+        (order.status === 'COMPLETED' && !isUnderReturnDispute) ||
+        (isAllRejectedFinal && !isUnderReturnDispute)
       )
 
       if (order.status === 'RETURNED') {
@@ -937,7 +974,48 @@ export async function GET(request: NextRequest) {
                 breakdown: financialBreakdown,
               })
             }
-          } else if (!isConsolidated && rejectedNetStore > 0) {
+          } else if (isConsolidated) {
+            if (rejectedCommission > 0) {
+              mutations.push({
+                id: `fee-rej-${order.id}`,
+                refNumber: `FEE-${order.orderNumber.replace(/^(ORD|SPR)-/, '')}`,
+                title: `Bagi Hasil Platform (${order.commissionRate || 1.5}% Komisi)`,
+                subtitle: `Diterima dari ${order.store?.companyName || order.store?.name || 'Toko Cabang'} · Retur Ditolak (#${order.orderNumber})`,
+                type: 'INCOME',
+                category: 'COMMISSION',
+                categoryLabel: 'Komisi Platform',
+                amount: rejectedCommission,
+                date: formattedRejDate,
+                rawDate: rejectedRefDate,
+                status: 'SETTLED',
+                statusLabel: 'Masuk Kas Platform',
+                orderStatus: order.status,
+                items: itemsDetail,
+                breakdown: financialBreakdown,
+              })
+            }
+            if (rejectedNetStore > 0) {
+              mutations.push({
+                id: `sale-rej-${order.id}`,
+                refNumber: order.orderNumber,
+                title: productTitle,
+                subtitle: `Toko: ${order.store?.companyName || order.store?.name || 'Cabang'} · Customer: ${customerName} · Retur Ditolak`,
+                type: 'ESCROW',
+                category: 'SALE',
+                categoryLabel: 'Penjualan Cabang',
+                amount: rejectedNetStore,
+                date: formattedRejDate,
+                rawDate: rejectedRefDate,
+                status: 'SETTLED',
+                statusLabel: 'Hak Toko Cabang',
+                orderStatus: order.status,
+                courierInfo: courierDesc,
+                trackingNumber: order.trackingNumber,
+                items: itemsDetail,
+                breakdown: financialBreakdown,
+              })
+            }
+          } else if (rejectedNetStore > 0) {
             mutations.push({
               id: `sale-rej-${order.id}`,
               refNumber: order.orderNumber,
@@ -1100,9 +1178,8 @@ export async function GET(request: NextRequest) {
       // Saldo siap cair adalah seluruh komisi platform dari pesanan selesai + porsi retur ditolak dikurangi pencairan holding
       const holdingWithdrawals = (await getStoreWithdrawals()).filter(
         (w) =>
-          ['ALL', 'holding-01', 'HOLDING', 'PLATFORM_COMMISSION'].includes(
-            w.storeId
-          ) && w.status === 'SUCCESS'
+          SUPERADMIN_HOLDING_STORE_IDS.includes(w.storeId as any) &&
+          w.status === 'SUCCESS'
       )
       allTimeWithdrawn = holdingWithdrawals.reduce(
         (sum, w) => sum + w.amount,
@@ -1179,9 +1256,7 @@ export async function GET(request: NextRequest) {
 
     let withdrawals = (await getStoreWithdrawals(targetStoreId)).filter((w) =>
       isConsolidated || isPlatformCommissionOnly
-        ? ['ALL', 'holding-01', 'HOLDING', 'PLATFORM_COMMISSION'].includes(
-            w.storeId
-          )
+        ? SUPERADMIN_HOLDING_STORE_IDS.includes(w.storeId as any)
         : w.storeId === targetStoreId && allRealStoreIds.has(w.storeId)
     )
     if (s && e) {
@@ -1251,10 +1326,11 @@ export async function GET(request: NextRequest) {
       (b: { isPrimary: boolean }) => b.isPrimary
     ) ||
       targetStore?.bankAccounts?.[0] || {
-        bankName: 'Bank Mandiri',
-        accountNumber: '1180099887766',
+        bankName: SUPERADMIN_HOLDING_BANK_ACCOUNT.bankName,
+        accountNumber: SUPERADMIN_HOLDING_BANK_ACCOUNT.accountNumber,
         accountName:
-          targetStore?.companyName || 'PT Affiliate Gadget Nusantara',
+          targetStore?.companyName ||
+          SUPERADMIN_HOLDING_BANK_ACCOUNT.accountName,
       }
 
     const bankAccountCooldownStatus = checkBankAccountCooldown(

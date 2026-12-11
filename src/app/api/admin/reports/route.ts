@@ -5,7 +5,10 @@ import {
   calculatePaymentGatewayFee,
   calculateMaintenanceFee,
 } from '@/lib/tax/tax-engine'
-import { resolveOrderItemCostPrice } from '@/lib/order-return-utils'
+import {
+  resolveOrderItemCostPrice,
+  getRemainingReturnableQuantityForItem,
+} from '@/lib/order-return-utils'
 
 // Canonical revenue statuses — excludes CANCELLED, RETURNED, PENDING_PAYMENT
 const REVENUE_STATUSES = [
@@ -165,6 +168,13 @@ export async function GET(request: NextRequest) {
               rentalItem: true,
             },
           },
+          returnRequests: {
+            select: {
+              status: true,
+              type: true,
+              description: true,
+            },
+          },
         },
       }),
       prisma.order.groupBy({
@@ -236,6 +246,29 @@ export async function GET(request: NextRequest) {
       let orderItemGross = 0
       let orderItemCost = 0
 
+      const orderReturns = Array.isArray((order as any).returnRequests)
+        ? (order as any).returnRequests
+        : []
+      const hasActiveOrderReturn = orderReturns.some((r: any) =>
+        ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(r.status)
+      )
+      const hasRejectedOrderReturn = orderReturns.some(
+        (r: any) => r.status === 'REJECTED'
+      )
+      const hasAnyReturnableLeft =
+        order.items.length > 0 &&
+        order.items.some(
+          (it: any) =>
+            getRemainingReturnableQuantityForItem(
+              it,
+              orderReturns,
+              order as any
+            ) > 0
+        )
+      const isOrderSettledByReject = Boolean(
+        hasRejectedOrderReturn && !hasActiveOrderReturn && !hasAnyReturnableLeft
+      )
+
       order.items.forEach((item) => {
         const itemQuantity = item.quantity || 1
         const itemGross = item.price * itemQuantity
@@ -246,7 +279,7 @@ export async function GET(request: NextRequest) {
         totalGrossRevenue += itemGross
         totalCOGS += itemCost
 
-        if (order.status === 'COMPLETED') {
+        if (order.status === 'COMPLETED' || isOrderSettledByReject) {
           totalCompletedUnits += itemQuantity
         }
 

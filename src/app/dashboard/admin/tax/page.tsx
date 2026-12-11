@@ -23,6 +23,7 @@ import {
   IndonesianTaxConfig,
   TaxWithdrawalRecord,
 } from '@/lib/tax/tax-config-store'
+import { SUPERADMIN_HOLDING_BANK_ACCOUNT } from '@/lib/finance-constants'
 
 interface TaxApiResponse {
   success: boolean
@@ -43,6 +44,11 @@ interface TaxApiResponse {
     totalInEscrowTax: number
     totalTaxWithdrawn: number
     availableTaxBalance: number
+  }
+  superadminBankAccount?: {
+    bankName: string
+    accountNumber: string
+    accountName: string
   }
   taxLedger: Array<{
     id: string
@@ -88,14 +94,17 @@ export default function AdminTaxManagementPage() {
     }))
   }
 
-  // Modal Tarik Dana Pajak (Withdrawal Eksklusif Pajak)
+  // Modal Tarik Saldo Kas Pajak (Rekening Superadmin yang sama dengan Keuangan)
   const [showWithdrawModal, setShowWithdrawModal] = useState(false)
   const [withdrawAmount, setWithdrawAmount] = useState('')
-  const [withdrawBank, setWithdrawBank] = useState('Bank Mandiri')
-  const [withdrawAccountNo, setWithdrawAccountNo] = useState('')
-  const [withdrawAccountName, setWithdrawAccountName] = useState('')
   const [withdrawNotes, setWithdrawNotes] = useState('')
   const [submittingWithdraw, setSubmittingWithdraw] = useState(false)
+
+  const superadminBank = data?.superadminBankAccount || {
+    bankName: SUPERADMIN_HOLDING_BANK_ACCOUNT.bankName,
+    accountNumber: SUPERADMIN_HOLDING_BANK_ACCOUNT.accountNumber,
+    accountName: SUPERADMIN_HOLDING_BANK_ACCOUNT.accountName,
+  }
 
   const fetchTaxData = useCallback(async () => {
     try {
@@ -161,61 +170,92 @@ export default function AdminTaxManagementPage() {
     }
   }
 
+  const executeTaxWithdrawal = useCallback(
+    async (stepUpToken?: string) => {
+      const numAmount = Number(withdrawAmount)
+      if (!numAmount || numAmount <= 0) {
+        toast.error('Nominal penarikan dana tidak valid')
+        return
+      }
+
+      const available = data?.summary.availableTaxBalance || 0
+      if (numAmount > available) {
+        toast.error(
+          `Nominal melebihi saldo kas pajak siap tarik (Rp ${available.toLocaleString('id-ID')})`
+        )
+        return
+      }
+
+      try {
+        setSubmittingWithdraw(true)
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        }
+        if (stepUpToken) {
+          headers['x-admin-stepup-token'] = stepUpToken
+        }
+
+        const res = await fetch('/api/admin/tax', {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify({
+            action: 'WITHDRAW_TAX',
+            amount: numAmount,
+            bankName: superadminBank.bankName,
+            accountNumber: superadminBank.accountNumber,
+            accountName: superadminBank.accountName,
+            notes: withdrawNotes.trim() || 'Penarikan Kas Penampungan Pajak',
+          }),
+        })
+
+        const json = await res.json()
+        if (res.ok && json.success) {
+          toast.success('Penarikan saldo kas pajak berhasil diproses!')
+          setShowWithdrawModal(false)
+          setWithdrawAmount('')
+          setWithdrawNotes('')
+          setActiveTab('WITHDRAWALS')
+          fetchTaxData()
+        } else if (json?.code === 'STEP_UP_REQUIRED') {
+          toast.info(
+            'Verifikasi OTP WhatsApp Superadmin diperlukan untuk pencairan kas pajak.'
+          )
+        } else {
+          toast.error(json.error || 'Gagal memproses penarikan saldo pajak')
+        }
+      } catch {
+        toast.error('Terjadi kesalahan koneksi saat memproses penarikan')
+      } finally {
+        setSubmittingWithdraw(false)
+      }
+    },
+    [
+      withdrawAmount,
+      withdrawNotes,
+      data?.summary.availableTaxBalance,
+      superadminBank.bankName,
+      superadminBank.accountNumber,
+      superadminBank.accountName,
+      fetchTaxData,
+    ]
+  )
+
+  useEffect(() => {
+    const onStepUpGranted = (e: Event) => {
+      const customEvt = e as CustomEvent<{ token?: string }>
+      if (showWithdrawModal && Number(withdrawAmount) > 0) {
+        executeTaxWithdrawal(customEvt.detail?.token)
+      }
+    }
+    window.addEventListener('superadmin-stepup-granted', onStepUpGranted)
+    return () => {
+      window.removeEventListener('superadmin-stepup-granted', onStepUpGranted)
+    }
+  }, [showWithdrawModal, withdrawAmount, executeTaxWithdrawal])
+
   const handleWithdrawSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const numAmount = Number(withdrawAmount)
-
-    if (!numAmount || numAmount <= 0) {
-      toast.error('Nominal penarikan dana tidak valid')
-      return
-    }
-
-    const available = data?.summary.availableTaxBalance || 0
-    if (numAmount > available) {
-      toast.error(
-        `Nominal melebihi saldo pajak siap tarik (Rp ${available.toLocaleString('id-ID')})`
-      )
-      return
-    }
-
-    if (!withdrawAccountNo.trim() || !withdrawAccountName.trim()) {
-      toast.error('Nomor rekening dan nama pemilik rekening wajib diisi')
-      return
-    }
-
-    try {
-      setSubmittingWithdraw(true)
-      const res = await fetch('/api/admin/tax', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'WITHDRAW_TAX',
-          amount: numAmount,
-          bankName: withdrawBank,
-          accountNumber: withdrawAccountNo.trim(),
-          accountName: withdrawAccountName.trim(),
-          notes: withdrawNotes.trim() || 'Penarikan Kas Penampungan Pajak',
-        }),
-      })
-
-      const json = await res.json()
-      if (res.ok && json.success) {
-        toast.success('Penarikan dana kas pajak berhasil diproses!')
-        setShowWithdrawModal(false)
-        setWithdrawAmount('')
-        setWithdrawAccountNo('')
-        setWithdrawAccountName('')
-        setWithdrawNotes('')
-        setActiveTab('WITHDRAWALS')
-        fetchTaxData()
-      } else {
-        toast.error(json.error || 'Gagal memproses penarikan dana pajak')
-      }
-    } catch {
-      toast.error('Terjadi kesalahan koneksi saat memproses penarikan')
-    } finally {
-      setSubmittingWithdraw(false)
-    }
+    await executeTaxWithdrawal()
   }
 
   const formatRupiah = (val: number) =>
@@ -262,11 +302,11 @@ export default function AdminTaxManagementPage() {
                 )
                 setShowWithdrawModal(true)
               }}
-              disabled={availableBalance <= 0}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/20 transition hover:bg-orange-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/20 transition hover:bg-orange-600 active:scale-95"
+              title="Tarik Saldo Pajak ke Rekening Superadmin"
             >
-              <ArrowDownToLine className="h-4 w-4" />
-              <span>Tarik Dana Pajak</span>
+              <Wallet className="h-4 w-4" />
+              <span>Tarik Saldo</span>
             </button>
           )}
         </div>
@@ -289,17 +329,19 @@ export default function AdminTaxManagementPage() {
           </p>
           <div className="mt-2 flex items-center justify-between">
             <span className="text-[11px] text-slate-500">
-              Dari pesanan selesai
+              Kas pajak terpisah dari keuangan
             </span>
-            {data?.canManageConfig && availableBalance > 0 && (
+            {data?.canManageConfig && (
               <button
                 onClick={() => {
-                  setWithdrawAmount(String(availableBalance))
+                  setWithdrawAmount(
+                    availableBalance > 0 ? String(availableBalance) : ''
+                  )
                   setShowWithdrawModal(true)
                 }}
                 className="text-[11px] font-bold text-orange-600 hover:underline dark:text-orange-400"
               >
-                Tarik Sekarang &rarr;
+                Tarik Saldo &rarr;
               </button>
             )}
           </div>
@@ -649,11 +691,10 @@ export default function AdminTaxManagementPage() {
                   )
                   setShowWithdrawModal(true)
                 }}
-                disabled={availableBalance <= 0}
-                className="shadow-xs inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-orange-600 disabled:opacity-50"
+                className="shadow-xs inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-orange-600"
               >
-                <ArrowDownToLine className="h-3.5 w-3.5" />
-                <span>Tarik Dana Pajak</span>
+                <Wallet className="h-3.5 w-3.5" />
+                <span>Tarik Saldo</span>
               </button>
             )}
           </div>
@@ -722,7 +763,7 @@ export default function AdminTaxManagementPage() {
                   <ArrowDownToLine className="h-4 w-4" />
                 </span>
                 <h3 className="text-base font-black text-slate-900 dark:text-white">
-                  Tarik Dana Kas Pajak
+                  Tarik Saldo Kas Pajak
                 </h3>
               </div>
               <button
@@ -744,6 +785,21 @@ export default function AdminTaxManagementPage() {
                 </p>
               </div>
 
+              {/* Rekening Tujuan Pencairan (Rekening Superadmin yang sama dengan Keuangan) */}
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  Rekening Tujuan Pencairan (Superadmin)
+                </label>
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    {superadminBank.bankName} · {superadminBank.accountName}
+                  </p>
+                  <p className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
+                    {superadminBank.accountNumber}
+                  </p>
+                </div>
+              </div>
+
               {/* Input Nominal */}
               <div>
                 <div className="flex items-center justify-between">
@@ -753,7 +809,13 @@ export default function AdminTaxManagementPage() {
                   </label>
                   <button
                     type="button"
-                    onClick={() => setWithdrawAmount(String(availableBalance))}
+                    onClick={() => {
+                      if (availableBalance > 0) {
+                        setWithdrawAmount(String(availableBalance))
+                      } else {
+                        toast.error('Saldo kas pajak siap tarik saat ini Rp 0')
+                      }
+                    }}
                     className="text-[10.5px] font-bold text-orange-600 hover:underline dark:text-orange-400"
                   >
                     Tarik Semua
@@ -762,67 +824,12 @@ export default function AdminTaxManagementPage() {
                 <input
                   type="number"
                   required
-                  min="1000"
-                  max={availableBalance}
+                  min="1"
+                  max={availableBalance > 0 ? availableBalance : undefined}
                   placeholder="Masukkan nominal penarikan..."
                   value={withdrawAmount}
                   onChange={(e) => setWithdrawAmount(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-orange-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-white"
-                />
-              </div>
-
-              {/* Bank Tujuan */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Bank Tujuan: <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={withdrawBank}
-                  onChange={(e) => setWithdrawBank(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-orange-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-white"
-                >
-                  <option value="Bank Mandiri">
-                    Bank Mandiri (Rekening Penampung Pajak)
-                  </option>
-                  <option value="BCA">BCA</option>
-                  <option value="BNI">BNI</option>
-                  <option value="BRI">BRI</option>
-                  <option value="Bank BSI">Bank Syariah Indonesia (BSI)</option>
-                  <option value="Kas Negara DJP">
-                    Kas Negara / e-Billing DJP
-                  </option>
-                </select>
-              </div>
-
-              {/* Nomor Rekening */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Nomor Rekening Tujuan:{' '}
-                  <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Nomor rekening bank..."
-                  value={withdrawAccountNo}
-                  onChange={(e) => setWithdrawAccountNo(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-orange-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-white"
-                />
-              </div>
-
-              {/* Nama Pemilik Rekening */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Nama Pemilik Rekening:{' '}
-                  <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Nama sesuai buku tabungan..."
-                  value={withdrawAccountName}
-                  onChange={(e) => setWithdrawAccountName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-orange-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-white"
                 />
               </div>
 
@@ -833,7 +840,7 @@ export default function AdminTaxManagementPage() {
                 </label>
                 <input
                   type="text"
-                  placeholder="Keterangan penarikan dana pajak..."
+                  placeholder="Keterangan penarikan saldo kas pajak..."
                   value={withdrawNotes}
                   onChange={(e) => setWithdrawNotes(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-orange-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-white"
@@ -859,7 +866,7 @@ export default function AdminTaxManagementPage() {
                       <span>Memproses...</span>
                     </>
                   ) : (
-                    <span>Konfirmasi Tarik Dana</span>
+                    <span>Konfirmasi Tarik Saldo</span>
                   )}
                 </button>
               </div>

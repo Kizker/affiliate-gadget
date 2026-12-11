@@ -43,3 +43,27 @@ export const VOID_STATUSES = [
   'RETURNED',
   'PENDING_PAYMENT',
 ] as const
+
+/**
+ * Virtual store identifiers untuk kas Holding / Komisi Platform Superadmin
+ */
+export const SUPERADMIN_HOLDING_STORE_IDS = [
+  'ALL',
+  'holding-01',
+  'HOLDING',
+  'PLATFORM_COMMISSION',
+] as const
+
+/**
+ * Rekening bank resmi Superadmin (Holding Platform) yang digunakan bersama
+ * pada penarikan saldo Keuangan maupun Kas Pajak Negara.
+ */
+export const SUPERADMIN_HOLDING_BANK_ACCOUNT = {
+  id: 'bank-holding-01',
+  storeId: 'PLATFORM_COMMISSION',
+  bankName: 'Bank Mandiri (Pusat)',
+  accountNumber: '1180099887766',
+  accountName: 'PT Affiliate Gadget Nusantara',
+  companyName: 'PT Affiliate Gadget Nusantara',
+  isPrimary: true,
+} as const

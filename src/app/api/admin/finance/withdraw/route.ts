@@ -9,8 +9,13 @@ const activeWithdrawalLocks = new Set<string>()
 import {
   createStoreWithdrawal,
   getTotalWithdrawn,
+  getStoreWithdrawals,
 } from '@/lib/store-withdrawal-store'
-import { GATEWAY_FEE_PER_TRANSACTION } from '@/lib/finance-constants'
+import {
+  GATEWAY_FEE_PER_TRANSACTION,
+  SUPERADMIN_HOLDING_STORE_IDS,
+  SUPERADMIN_HOLDING_BANK_ACCOUNT,
+} from '@/lib/finance-constants'
 import { calculateRejectedReturnShareRatio } from '@/lib/order-return-utils'
 import {
   checkBankAccountCooldown,
@@ -92,6 +97,10 @@ export async function POST(request: NextRequest) {
     }
 
     const isStoreAdmin = session.user.role === 'STORE_ADMIN'
+    const isHoldingWithdrawal =
+      !isStoreAdmin &&
+      (!requestStoreId ||
+        SUPERADMIN_HOLDING_STORE_IDS.includes(requestStoreId as any))
     let storeId: string | undefined = undefined
 
     if (isStoreAdmin) {
@@ -113,15 +122,11 @@ export async function POST(request: NextRequest) {
 
       // IDOR Protection: Store Admin is strictly bound to their own store
       storeId = userStoreId
+    } else if (isHoldingWithdrawal) {
+      storeId = 'PLATFORM_COMMISSION'
     } else {
-      // Superadmin must explicitly specify the store
+      // Superadmin explicitly specified a branch store
       storeId = requestStoreId || undefined
-      if (!storeId) {
-        const firstStore = await prisma.store.findFirst({
-          where: { isActive: true },
-        })
-        storeId = firstStore?.id
-      }
     }
 
     if (!storeId) {
@@ -131,15 +136,31 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Ambil info toko dan rekening bank
-    const store = await prisma.store.findUnique({
-      where: { id: storeId },
-      include: {
-        bankAccounts: {
-          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-        },
-      },
-    })
+    // Ambil info toko dan rekening bank (atau rekening Holding Superadmin)
+    const store = isHoldingWithdrawal
+      ? ({
+          id: 'PLATFORM_COMMISSION',
+          name: 'Kas Komisi Platform (Superadmin)',
+          companyName: SUPERADMIN_HOLDING_BANK_ACCOUNT.companyName,
+          phone: (session.user as any).phone || null,
+          whatsapp: (session.user as any).phone || null,
+          bankAccountUpdatedAt: null,
+          isActive: true,
+          bankAccounts: [
+            {
+              ...SUPERADMIN_HOLDING_BANK_ACCOUNT,
+              storeId: 'PLATFORM_COMMISSION',
+            },
+          ],
+        } as any)
+      : await prisma.store.findUnique({
+          where: { id: storeId },
+          include: {
+            bankAccounts: {
+              orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+            },
+          },
+        })
 
     if (!store) {
       return NextResponse.json(
@@ -190,7 +211,7 @@ export async function POST(request: NextRequest) {
 
     try {
       // Hitung saldo siap cair saat ini (kecualikan dispute retur aktif & potong refund selesai,
-      // serta lepas porsi dana barang yang pengajuan returnya ditolak REJECTED)
+      // serta lepas porsi dana barang yang pengajuan returnya ditolak REJECTED — 100% terpisah dari Kas Pajak)
       const completedOrders = await prisma.order.findMany({
         where: {
           AND: [
@@ -207,12 +228,16 @@ export async function POST(request: NextRequest) {
                 },
               ],
             },
-            {
-              OR: [
-                { storeId: store.id },
-                { items: { some: { product: { storeId: store.id } } } },
-              ],
-            },
+            ...(!isHoldingWithdrawal
+              ? [
+                  {
+                    OR: [
+                      { storeId: store.id },
+                      { items: { some: { product: { storeId: store.id } } } },
+                    ],
+                  },
+                ]
+              : []),
           ],
         },
         select: {
@@ -220,6 +245,7 @@ export async function POST(request: NextRequest) {
           subtotal: true,
           discountAmount: true,
           commissionAmount: true,
+          commissionRate: true,
           taxDetails: true,
           items: {
             select: {
@@ -265,16 +291,22 @@ export async function POST(request: NextRequest) {
           0
         )
 
-        if (!ord.status || ord.status === 'COMPLETED') {
-          const hasActiveReturn = returns.some((r) =>
-            ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(r.status)
-          )
-          if (hasActiveReturn) return sum
+        const hasActiveReturn = returns.some((r) =>
+          ['PENDING', 'IN_REVIEW', 'APPROVED'].includes(r.status)
+        )
 
+        if ((!ord.status || ord.status === 'COMPLETED') && !hasActiveReturn) {
           eligibleOrderCount += 1
           const completedRefunds = returns
             .filter((r) => r.status === 'COMPLETED' && r.type === 'REFUND')
             .reduce((acc, r) => acc + (Number(r.refundAmount) || 0), 0)
+
+          if (isHoldingWithdrawal) {
+            const refundedComm = Math.round(
+              (completedRefunds * ((ord as any).commissionRate || 1.5)) / 100
+            )
+            return sum + Math.max(0, commission - refundedComm)
+          }
 
           const net = Math.max(
             0,
@@ -294,6 +326,10 @@ export async function POST(request: NextRequest) {
         })
         if (rejShare.ratio <= 0) return sum
 
+        if (isHoldingWithdrawal) {
+          return sum + Math.round(commission * rejShare.ratio)
+        }
+
         const netAfterGateway = Math.max(
           0,
           subtotalAfterDiscount -
@@ -304,8 +340,18 @@ export async function POST(request: NextRequest) {
         return sum + Math.round(netAfterGateway * rejShare.ratio)
       }, 0)
 
-      const totalWithdrawn = await getTotalWithdrawn(store.id)
-      const totalGatewayFee = eligibleOrderCount * GATEWAY_FEE_PER_TRANSACTION
+      const totalWithdrawn = isHoldingWithdrawal
+        ? (await getStoreWithdrawals())
+            .filter(
+              (w) =>
+                SUPERADMIN_HOLDING_STORE_IDS.includes(w.storeId as any) &&
+                w.status === 'SUCCESS'
+            )
+            .reduce((s, w) => s + w.amount, 0)
+        : await getTotalWithdrawn(store.id)
+      const totalGatewayFee = isHoldingWithdrawal
+        ? 0
+        : eligibleOrderCount * GATEWAY_FEE_PER_TRANSACTION
       const availableBalance = Math.max(
         0,
         completedNetRevenue - totalWithdrawn - totalGatewayFee
@@ -354,7 +400,8 @@ export async function POST(request: NextRequest) {
       }
 
       const primaryBank =
-        store.bankAccounts.find((b) => b.isPrimary) || store.bankAccounts[0]
+        store.bankAccounts.find((b: any) => b.isPrimary) ||
+        store.bankAccounts[0]
 
       if (!primaryBank || !primaryBank.accountNumber) {
         return NextResponse.json(

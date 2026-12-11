@@ -59,7 +59,10 @@ async function releaseOrderFromEscrowIfRejectedFinal(orderId?: string | null) {
           ) > 0
       )
 
-    if (!hasAnyReturnableLeft) {
+    if (
+      !hasAnyReturnableLeft &&
+      (ord.status !== 'COMPLETED' || !ord.completedAt)
+    ) {
       await prisma.order.update({
         where: { id: ord.id },
         data: {
@@ -504,6 +507,8 @@ export async function PUT(
           user: { select: { id: true, name: true, email: true } },
         },
       })
+
+      await releaseOrderFromEscrowIfRejectedFinal(existing.orderId)
 
       await prisma.notification
         .create({

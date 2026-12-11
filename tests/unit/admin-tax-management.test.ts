@@ -83,11 +83,52 @@ describe('Admin Tax Management & Indonesian Tax Compliance Suite', () => {
     expect(fs.existsSync(taxPagePath)).toBe(true)
     const content = fs.readFileSync(taxPagePath, 'utf-8')
     expect(content).toContain("usePageGuard('/dashboard/admin/tax')")
-    expect(content).toContain('Tarik Dana Pajak')
+    expect(content).toContain('Tarik Saldo')
+    expect(content).toContain('SUPERADMIN_HOLDING_BANK_ACCOUNT')
     expect(content).toContain('Saldo Pajak Siap Tarik')
     expect(content).toContain('Riwayat Penarikan Dana Pajak')
     // Verifies removal of cumbersome manual NTPN submission button
     expect(content).not.toContain('Catat Bukti Setor NTPN')
+  })
+
+  it('7. verifies tax balance and finance balance are strictly separated and both withdraw to the same superadmin bank account', () => {
+    const financeApi = fs.readFileSync(
+      path.join(rootDir, 'src/app/api/admin/finance/route.ts'),
+      'utf-8'
+    )
+    const withdrawApi = fs.readFileSync(
+      path.join(rootDir, 'src/app/api/admin/finance/withdraw/route.ts'),
+      'utf-8'
+    )
+    const taxApi = fs.readFileSync(
+      path.join(rootDir, 'src/app/api/admin/tax/route.ts'),
+      'utf-8'
+    )
+    const taxPage = fs.readFileSync(
+      path.join(rootDir, 'src/app/dashboard/admin/tax/page.tsx'),
+      'utf-8'
+    )
+    const returnsApi = fs.readFileSync(
+      path.join(rootDir, 'src/app/api/returns/[id]/route.ts'),
+      'utf-8'
+    )
+
+    // Both Finance & Tax reference the exact same Superadmin holding bank account constant
+    expect(financeApi).toContain('SUPERADMIN_HOLDING_BANK_ACCOUNT')
+    expect(withdrawApi).toContain('SUPERADMIN_HOLDING_BANK_ACCOUNT')
+    expect(taxApi).toContain('SUPERADMIN_HOLDING_BANK_ACCOUNT')
+    expect(taxPage).toContain('SUPERADMIN_HOLDING_BANK_ACCOUNT')
+
+    // Finance treats rejected-return escrow orders as settled (siap cair) even in legacy status or consolidated view
+    expect(financeApi).toContain('isAllRejectedFinal')
+    expect(financeApi).toContain('isConsolidated')
+    expect(taxApi).toContain('calculateRejectedReturnShareRatio')
+
+    // All REJECTED paths call releaseOrderFromEscrowIfRejectedFinal
+    const rejectCalls = returnsApi.match(
+      /releaseOrderFromEscrowIfRejectedFinal\(existing\.orderId\)/g
+    )
+    expect(rejectCalls?.length).toBeGreaterThanOrEqual(3)
   })
 
   it('6. verifies removal of info box and all emojis from tax policy descriptions for professional appearance', () => {

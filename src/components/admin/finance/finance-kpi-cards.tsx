@@ -45,8 +45,8 @@ export function FinanceKpiCards({
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
             <span className="text-[11px] text-slate-400">
-              {reportData.orders?.total ?? stats.totalCompletedOrders ?? 0}{' '}
-              transaksi
+              {stats.totalCompletedOrders ?? reportData.orders?.total ?? 0}{' '}
+              transaksi · Non-pajak
             </span>
             <button
               type="button"

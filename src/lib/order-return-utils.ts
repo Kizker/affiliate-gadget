@@ -282,7 +282,11 @@ export function doesReturnMatchOrderItem(
     return false
   }
 
-  // 2. Check explicit [Unit yang Diretur: ...] header
+  // 2. Jika pesanan hanya memiliki 1 item dan tidak ada marker ItemID yang bertentangan,
+  // pengajuan retur pada pesanan tersebut pasti menargetkan item tunggal ini.
+  if (totalOrderItemsCount <= 1) return true
+
+  // 3. Check explicit [Unit yang Diretur: ...] header untuk pesanan multi-item
   const itemMatch = desc.match(/\[Unit yang Diretur:\s*([^\]]+)\]/i)
   if (itemMatch) {
     const headerText = itemMatch[1].toLowerCase()
@@ -304,8 +308,6 @@ export function doesReturnMatchOrderItem(
     return false
   }
 
-  // 3. Fallback if no unit prefix and order only has 1 item
-  if (totalOrderItemsCount <= 1) return true
   return false
 }
 
