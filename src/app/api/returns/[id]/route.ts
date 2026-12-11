@@ -2089,11 +2089,11 @@ export async function DELETE(
       )
     }
 
-    if (existing.status === 'COMPLETED' || existing.status === 'REJECTED') {
+    if (existing.status !== 'PENDING') {
       return NextResponse.json(
         {
           error:
-            'Pengajuan retur yang sudah selesai atau ditolak tidak dapat dibatalkan.',
+            'Pengajuan retur yang sudah disetujui atau diproses tidak dapat dibatalkan.',
         },
         { status: 409 }
       )

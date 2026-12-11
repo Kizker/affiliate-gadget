@@ -93,6 +93,7 @@ describe('Media Upload 10MB Auto-Compress & Review Relocation Rules', () => {
     )
     expect(detailClient).toContain('!hasActiveClaim')
     expect(detailClient).toContain('!replacementInTransit')
+    expect(detailClient).toContain("latestReturnRequest.status === 'PENDING'")
     expect(detailClient).toContain('canCancelReturn')
     expect(detailClient).toContain('handleCancelReturn')
 
@@ -100,14 +101,19 @@ describe('Media Upload 10MB Auto-Compress & Review Relocation Rules', () => {
       'src/components/customer/order-detail/order-mobile-view.tsx'
     )
     expect(mobileView).toContain('Batalkan Retur')
+    expect(mobileView).toContain('Cetak AWB')
+    expect(mobileView).toContain('<InlinePackageTimeline')
 
     const desktopPayment = read(
       'src/components/customer/order-detail/order-desktop-payment-card.tsx'
     )
     expect(desktopPayment).toContain('Batalkan Retur')
+    expect(desktopPayment).toContain('Cetak AWB')
+    expect(desktopPayment).toContain('<InlinePackageTimeline')
 
     const returnsApi = read('src/app/api/returns/[id]/route.ts')
     expect(returnsApi).toContain('export async function DELETE')
+    expect(returnsApi).toContain("if (existing.status !== 'PENDING')")
 
     const dateUtils = read('src/lib/order-date-utils.ts')
     expect(dateUtils).toContain('isReplacementInTransitOrReceived')

@@ -12,9 +12,11 @@ import {
   Play,
   Clock,
   XCircle,
+  Printer,
 } from 'lucide-react'
 import type { OrderCancelRequestMetadata } from '@/lib/order-cancel-request'
 import { CustomerPaymentBreakdown } from './customer-payment-breakdown'
+import { InlinePackageTimeline } from '@/components/shipping/inline-package-timeline'
 import Link from 'next/link'
 import Image from 'next/image'
 import {
@@ -50,6 +52,8 @@ interface OrderDesktopPaymentCardProps {
   onConfirmReceived: () => void
   onOpenCompleteModal?: () => void
   onCancelReturn?: () => void
+  onViewReturnThermalLabel?: (awb?: string) => void
+  viewingThermalLabel?: boolean
   onOpenReturn: () => void
   onOpenComplaint: () => void
   onOpenRating: () => void
@@ -82,6 +86,8 @@ export function OrderDesktopPaymentCard({
   onConfirmReceived,
   onOpenCompleteModal,
   onCancelReturn,
+  onViewReturnThermalLabel,
+  viewingThermalLabel,
   onOpenReturn,
   onOpenComplaint,
   onOpenRating,
@@ -163,7 +169,7 @@ export function OrderDesktopPaymentCard({
           </button>
         )}
 
-        {/* Tombol Batalkan Retur (saat customer sedang mengajukan retur & belum tiba di toko/ACC final) */}
+        {/* Tombol Batalkan Retur (HANYA saat status masih PENDING sebelum disetujui) */}
         {canCancelReturn && onCancelReturn && (
           <button
             type="button"
@@ -177,6 +183,39 @@ export function OrderDesktopPaymentCard({
             </span>
           </button>
         )}
+
+        {/* Cetak AWB Retur & Pelacakan Real-Time (saat retur sudah disetujui / dikirim & AWB sudah turun) */}
+        {order.items.length <= 1 &&
+          latestReturnRequest &&
+          (latestReturnRequest.status === 'APPROVED' ||
+            latestReturnRequest.status === 'IN_REVIEW') &&
+          latestReturnRequest.returnTrackingNumber && (
+            <div className="space-y-2.5">
+              {onViewReturnThermalLabel && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onViewReturnThermalLabel(
+                      latestReturnRequest.returnTrackingNumber!
+                    )
+                  }
+                  disabled={viewingThermalLabel}
+                  className="shadow-xs flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-slate-900 py-3 text-xs font-bold text-white transition hover:bg-slate-800 active:scale-95 disabled:opacity-50 dark:bg-white dark:text-slate-950"
+                >
+                  <Printer className="h-4 w-4 shrink-0" />
+                  <span>
+                    {viewingThermalLabel
+                      ? 'Menyiapkan Label AWB...'
+                      : `Cetak AWB (${latestReturnRequest.returnTrackingNumber})`}
+                  </span>
+                </button>
+              )}
+
+              <InlinePackageTimeline
+                trackingNumber={latestReturnRequest.returnTrackingNumber}
+              />
+            </div>
+          )}
 
         {/* Tombol Selesaikan Pesanan */}
         {canManuallyComplete && onOpenCompleteModal && (

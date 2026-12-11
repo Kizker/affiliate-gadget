@@ -37,6 +37,7 @@ import { AuditTimelineStep } from './order-desktop-audit-timeline-card'
 import { CustomerPaymentBreakdown } from './customer-payment-breakdown'
 import { splitOrderItemsForDisplay } from '@/lib/order-return-utils'
 import { OrderItemReturnTrackingDropdown } from './order-item-return-tracking-dropdown'
+import { InlinePackageTimeline } from '@/components/shipping/inline-package-timeline'
 import type { OrderCancelRequestMetadata } from '@/lib/order-cancel-request'
 
 interface OrderMobileViewProps {
@@ -725,7 +726,7 @@ export function OrderMobileView({
           </button>
         )}
 
-        {/* Tombol Batalkan Retur (saat customer sedang mengajukan retur & belum tiba di toko/ACC final) */}
+        {/* Tombol Batalkan Retur (HANYA saat status masih PENDING sebelum disetujui) */}
         {canCancelReturn && onCancelReturn && (
           <button
             type="button"
@@ -739,6 +740,39 @@ export function OrderMobileView({
             </span>
           </button>
         )}
+
+        {/* Cetak AWB Retur & Pelacakan Real-Time (saat retur sudah disetujui / dikirim & AWB sudah turun) */}
+        {!isMultiDisplay &&
+          latestReturnRequest &&
+          (latestReturnRequest.status === 'APPROVED' ||
+            latestReturnRequest.status === 'IN_REVIEW') &&
+          latestReturnRequest.returnTrackingNumber && (
+            <div className="space-y-3">
+              {handleViewReturnThermalLabel && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleViewReturnThermalLabel(
+                      latestReturnRequest.returnTrackingNumber!
+                    )
+                  }
+                  disabled={viewingLabel}
+                  className="shadow-xs flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3.5 text-sm font-bold text-white transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-50 dark:bg-white dark:text-slate-950"
+                >
+                  <Printer className="h-4 w-4 shrink-0" />
+                  <span>
+                    {viewingLabel
+                      ? 'Menyiapkan Label AWB...'
+                      : `Cetak AWB (${latestReturnRequest.returnTrackingNumber})`}
+                  </span>
+                </button>
+              )}
+
+              <InlinePackageTimeline
+                trackingNumber={latestReturnRequest.returnTrackingNumber}
+              />
+            </div>
+          )}
 
         {/* Tombol Selesaikan Pesanan (jika sudah diterima tapi belum diselesaikan & tidak sedang retur) */}
         {canManuallyComplete && onOpenCompleteModal && (

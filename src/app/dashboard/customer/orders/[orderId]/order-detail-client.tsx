@@ -573,8 +573,8 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
   )
 
   const canCancelReturn = Boolean(
-    hasActiveClaim &&
     latestReturnRequest &&
+    latestReturnRequest.status === 'PENDING' &&
     !latestReturnRequest.packageReceivedAt &&
     !latestReturnRequest.storeResponse?.includes('[Paket Fisik Tiba di Cabang]')
   )
@@ -896,6 +896,8 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
                   onConfirmReceived={handleConfirmReceived}
                   onOpenCompleteModal={() => setCompleteModalOpen(true)}
                   onCancelReturn={handleCancelReturn}
+                  onViewReturnThermalLabel={handleViewReturnThermalLabel}
+                  viewingThermalLabel={viewingLabel}
                   onOpenReturn={() => {
                     setSelectedReturnItem(
                       effectiveOrderForDisplay.items[0] || null
