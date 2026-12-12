@@ -23,10 +23,10 @@ export function PaymentProviderLogo({
   const logo = LOGO_MAP[channel] || LOGO_MAP.qris
   const sizeClass =
     size === 'sm'
-      ? 'h-8 w-12 px-1.5 py-1 rounded-lg'
+      ? 'h-8 w-14 px-1.5 py-1 rounded-lg'
       : size === 'lg'
-        ? 'h-11 w-16 px-2 py-1.5 rounded-xl'
-        : 'h-10 w-14 px-1.5 py-1 rounded-xl'
+        ? 'h-11 w-[74px] px-2 py-1.5 rounded-xl'
+        : 'h-10 w-16 px-1.5 py-1 rounded-xl'
 
   return (
     <div

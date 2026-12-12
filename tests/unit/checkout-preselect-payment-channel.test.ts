@@ -70,7 +70,12 @@ describe('Checkout Pre-Select Midtrans Payment Channel Before Creating Order', (
       'public/images/banks/bri.svg',
     ]
     for (const file of logoFiles) {
-      expect(fs.existsSync(path.resolve(file))).toBe(true)
+      const fullPath = path.resolve(file)
+      expect(fs.existsSync(fullPath)).toBe(true)
+      const svgContent = fs.readFileSync(fullPath, 'utf-8')
+      expect(svgContent).toContain('<svg')
+      expect(svgContent).toContain('<path')
+      expect(svgContent).not.toContain('<text')
     }
 
     const paymentModal = fs.readFileSync(
