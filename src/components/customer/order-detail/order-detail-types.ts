@@ -165,6 +165,20 @@ export const statusConfig: Record<string, StatusBadgeInfo> = {
     dotColor: 'bg-slate-600',
     icon: Truck,
   },
+  SHIPPED: {
+    label: 'Sedang Dikirim',
+    badgeBg:
+      'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+    dotColor: 'bg-orange-500',
+    icon: Truck,
+  },
+  COMPLAINED: {
+    label: 'Dalam Komplain / Garansi',
+    badgeBg:
+      'bg-orange-50 text-orange-700 border-orange-200/80 dark:bg-orange-950/40 dark:border-orange-900/60 dark:text-orange-300',
+    dotColor: 'bg-orange-500',
+    icon: RotateCcw,
+  },
   COMPLETED: {
     label: 'Pesanan Selesai',
     badgeBg:

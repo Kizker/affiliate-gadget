@@ -424,7 +424,11 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
 
   const getDetailStatus = () => {
     if (replacementInTransit) {
-      return statusConfig.SHIPPED
+      return (
+        statusConfig.SHIPPED ||
+        statusConfig.IN_PROGRESS ||
+        statusConfig.PROCESSING
+      )
     }
     if (replacementReceived) {
       return getNormalStatus()

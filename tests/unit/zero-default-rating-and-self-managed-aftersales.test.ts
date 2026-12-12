@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'fs'
 import path from 'path'
+import { statusConfig } from '@/components/customer/order-detail/order-detail-types'
 
 describe('Default 0.0 Rating (No Reviews) & Self-Managed After Sales Handover', () => {
   it('1. Prisma schema dan endpoint pembuatan Store/Product/Mitra menetapkan default rating 0 (bukan 5.0)', () => {
@@ -156,5 +157,13 @@ describe('Default 0.0 Rating (No Reviews) & Self-Managed After Sales Handover', 
     expect(desktopCardContent).toContain('Bukti Unboxing / Kerusakan:')
     expect(desktopCardContent).toContain('evidenceVideos')
     expect(desktopCardContent).toContain('videoUrls={evidenceVideos}')
+  })
+
+  it('6. statusConfig memiliki key SHIPPED & COMPLAINED dengan badgeBg agar rincian order replacementInTransit tidak crash', () => {
+    expect(statusConfig.SHIPPED).toBeDefined()
+    expect(statusConfig.SHIPPED.badgeBg).toBeTruthy()
+    expect(statusConfig.SHIPPED.label).toBe('Sedang Dikirim')
+    expect(statusConfig.COMPLAINED).toBeDefined()
+    expect(statusConfig.COMPLAINED.badgeBg).toBeTruthy()
   })
 })
