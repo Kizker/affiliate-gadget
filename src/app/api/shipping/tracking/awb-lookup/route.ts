@@ -84,121 +84,233 @@ export async function GET(request: NextRequest) {
           order: {
             include: {
               store: true,
-              user: true,
+              user: {
+                include: {
+                  addresses: {
+                    orderBy: { isDefault: 'desc' },
+                    take: 1,
+                  },
+                },
+              },
               items: {
                 include: { product: true, rentalItem: true, service: true },
               },
             },
           },
-          user: true,
+          user: {
+            include: {
+              addresses: {
+                orderBy: { isDefault: 'desc' },
+                take: 1,
+              },
+            },
+          },
         },
       })
 
       if (returnReq && returnReq.order) {
         const order = returnReq.order
-        const isGojek = (returnReq.returnCourier || '')
+        const isReplacementOutbound =
+          returnReq.status === 'COMPLETED' && returnReq.type === 'REPLACEMENT'
+        const isGojek = (returnReq.returnCourier || order.courierCode || '')
           .toUpperCase()
           .includes('GOJEK')
         const trackingNumber = returnReq.returnTrackingNumber || cleanInput
 
-        const isDelivered =
-          Boolean(returnReq.packageReceivedAt) ||
-          returnReq.status === 'COMPLETED' ||
-          Boolean(
-            returnReq.storeResponse?.includes('[Paket Fisik Tiba di Cabang]')
-          )
-
-        const checkpoints: any[] = [
-          {
-            id: 'CP-RET-1',
-            status: 'ALLOCATED',
-            description: `Nomor resi retur resmi (${trackingNumber}) diterbitkan otomatis via Biteship cashless drop-off.`,
-            location: 'Sistem Logistik Affiliate Gadget',
-            timestamp: new Date(returnReq.createdAt).toISOString(),
-          },
-          {
-            id: 'CP-RET-2',
-            status: isDelivered ? 'DROPPING_OFF' : 'PICKED_UP',
-            description: `Paket retur diserahkan oleh pembeli (${maskPublicName(returnReq.user?.name || 'Customer')}) ke kurir ${returnReq.returnCourier || 'JNE'}.`,
-            location: returnReq.user?.city || 'Gerai Ekspedisi Terdekat',
-            timestamp: new Date(returnReq.createdAt).toISOString(),
-          },
-        ]
-
-        if (isDelivered) {
-          checkpoints.push({
-            id: 'CP-RET-3',
-            status: 'DELIVERED',
-            description:
-              returnReq.status === 'COMPLETED'
-                ? `Paket retur telah diterima di ${order.store?.name || 'Toko Cabang'} dan seluruh proses solusi garansi telah tuntas diselesaikan.`
-                : `Paket retur fisik telah tiba di ${order.store?.name || 'Toko Cabang'} dan sedang dalam pengujian teknis (QC).`,
-            location: order.store?.city || 'Toko Cabang',
-            timestamp: (
-              returnReq.packageReceivedAt ||
+        if (isReplacementOutbound) {
+          const defaultAddr =
+            order.user?.addresses?.[0] || returnReq.user?.addresses?.[0]
+          const isOrderDelivered = order.status === 'COMPLETED'
+          record = {
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            courierCode: isGojek ? 'GOJEK' : 'JNE',
+            courierService:
+              order.courierService || (isGojek ? 'INSTANT' : 'REG'),
+            trackingNumber,
+            status: isOrderDelivered ? 'DELIVERED' : 'DROPPING_OFF',
+            statusLabel: isOrderDelivered
+              ? 'Unit Pengganti Telah Diterima Pembeli'
+              : 'Unit Pengganti Sedang Dikirim ke Pembeli',
+            driver: isGojek
+              ? {
+                  name: 'Budi Santoso',
+                  phone: '0812-8841-9023',
+                  plateNumber: 'B 4821 KZZ',
+                  vehicleModel: 'Honda Vario 160 Hitam',
+                }
+              : undefined,
+            originStore: {
+              name: order.store?.name || 'Toko Cabang Resmi',
+              companyName:
+                order.store?.companyName ||
+                order.store?.name ||
+                'Toko Cabang Resmi',
+              address: order.store?.address || 'Alamat Toko Cabang',
+              city: order.store?.city || 'Indonesia',
+              phone: order.store?.phone || '081234567890',
+            },
+            destinationCustomer: {
+              name: order.user?.name || returnReq.user?.name || 'Pembeli',
+              address:
+                defaultAddr?.fullAddress ||
+                order.user?.address ||
+                returnReq.user?.address ||
+                'Alamat Pembeli',
+              city:
+                defaultAddr?.city ||
+                order.user?.city ||
+                returnReq.user?.city ||
+                'Indonesia',
+              province:
+                defaultAddr?.province || order.user?.province || 'Indonesia',
+              postalCode: defaultAddr?.postalCode || undefined,
+              phone:
+                defaultAddr?.phone ||
+                order.user?.phone ||
+                returnReq.user?.phone ||
+                '081289901122',
+            },
+            checkpoints: [
+              {
+                id: 'CP-REP-1',
+                status: 'ALLOCATED',
+                description: `Resi unit pengganti resmi (${trackingNumber}) diterbitkan via Biteship setelah ACC Superadmin.`,
+                location: order.store?.city || 'Toko Cabang',
+                timestamp: (
+                  returnReq.resolvedAt ||
+                  returnReq.updatedAt ||
+                  new Date()
+                ).toISOString(),
+              },
+              {
+                id: 'CP-REP-2',
+                status: isOrderDelivered ? 'DELIVERED' : 'DROPPING_OFF',
+                description: isOrderDelivered
+                  ? 'Unit pengganti telah diterima dengan baik oleh pembeli.'
+                  : `Unit pengganti siap / sedang dikirim oleh ${isGojek ? 'Gojek' : 'JNE Express'} menuju alamat pembeli.`,
+                location: isOrderDelivered
+                  ? defaultAddr?.city || order.user?.city || 'Tujuan'
+                  : order.store?.city || 'Toko Cabang',
+                timestamp: new Date(order.updatedAt).toISOString(),
+              },
+            ],
+            bookedAt: (
               returnReq.resolvedAt ||
+              returnReq.updatedAt ||
               new Date()
             ).toISOString(),
-          })
+            estimatedDelivery: isGojek ? '1-2 Jam' : '1-3 Hari',
+            items: (order.items || []).map((i) => ({
+              name:
+                i.product?.name ||
+                i.rentalItem?.name ||
+                i.service?.name ||
+                'Unit Gadget Pengganti',
+              quantity: i.quantity || 1,
+              weightGram: i.product?.weightGram || 500,
+            })),
+          }
         } else {
-          checkpoints.push({
-            id: 'CP-RET-3',
-            status: 'DROPPING_OFF',
-            description: `Paket retur dalam perjalanan menuju alamat toko cabang ${order.store?.name || 'Toko Cabang'} (${order.store?.city || ''}).`,
-            location: 'Hub Transit Logistik Antar-Kota',
-            timestamp: new Date().toISOString(),
-          })
-        }
+          const isDelivered =
+            Boolean(returnReq.packageReceivedAt) ||
+            returnReq.status === 'COMPLETED' ||
+            Boolean(
+              returnReq.storeResponse?.includes('[Paket Fisik Tiba di Cabang]')
+            )
 
-        record = {
-          orderId: order.id,
-          orderNumber: order.orderNumber,
-          courierCode: isGojek ? 'GOJEK' : 'JNE',
-          courierService: isGojek ? 'INSTANT' : 'REG',
-          trackingNumber,
-          status: isDelivered ? 'DELIVERED' : 'DROPPING_OFF',
-          statusLabel:
-            returnReq.status === 'COMPLETED'
-              ? 'Retur Tuntas: Solusi Garansi Selesai Dieksekusi'
-              : isDelivered
-                ? 'Paket Retur Telah Tiba di Cabang (Sedang QC)'
-                : isGojek
-                  ? 'Driver Gojek Sedang Mengantar Paket Retur ke Toko Cabang'
-                  : 'Paket Retur Dalam Pengiriman ke Toko Cabang',
-          driver: isGojek
-            ? {
-                name: 'Andi Saputra (Kurir Retur)',
-                phone: '0812-8877-6655',
-                plateNumber: 'B 3912 KZZ',
-                vehicleModel: 'Honda Vario 160 Hitam',
-              }
-            : undefined,
-          originStore: {
-            name: `${returnReq.user?.name || 'Pembeli'} (Pengirim Retur)`,
-            companyName: 'Pelanggan Retur',
-            address: returnReq.user?.address || 'Alamat Pelanggan',
-            city: returnReq.user?.city || 'Alamat Pembeli',
-            phone: returnReq.user?.phone || '081289901122',
-          },
-          destinationCustomer: {
-            name: `${order.store?.name || 'Toko Cabang'} (Penerima Retur)`,
-            address: order.store?.address || 'Alamat Toko Cabang',
-            city: order.store?.city || 'Toko Cabang',
-            province: order.store?.city || 'Indonesia',
-            phone: order.store?.phone || '081234567890',
-          },
-          checkpoints,
-          bookedAt: new Date(returnReq.createdAt).toISOString(),
-          estimatedDelivery: isGojek ? '1-2 Jam' : '1-2 Hari',
-          items: (order.items || []).map((i) => ({
-            name:
-              i.product?.name ||
-              i.rentalItem?.name ||
-              i.service?.name ||
-              'Unit Gadget',
-            quantity: i.quantity || 1,
-            weightGram: i.product?.weightGram || 500,
-          })),
+          const checkpoints: any[] = [
+            {
+              id: 'CP-RET-1',
+              status: 'ALLOCATED',
+              description: `Nomor resi retur resmi (${trackingNumber}) diterbitkan otomatis via Biteship cashless drop-off.`,
+              location: 'Sistem Logistik Affiliate Gadget',
+              timestamp: new Date(returnReq.createdAt).toISOString(),
+            },
+            {
+              id: 'CP-RET-2',
+              status: isDelivered ? 'DROPPING_OFF' : 'PICKED_UP',
+              description: `Paket retur diserahkan oleh pembeli (${maskPublicName(returnReq.user?.name || 'Customer')}) ke kurir ${returnReq.returnCourier || 'JNE'}.`,
+              location: returnReq.user?.city || 'Gerai Ekspedisi Terdekat',
+              timestamp: new Date(returnReq.createdAt).toISOString(),
+            },
+          ]
+
+          if (isDelivered) {
+            checkpoints.push({
+              id: 'CP-RET-3',
+              status: 'DELIVERED',
+              description:
+                returnReq.status === 'COMPLETED'
+                  ? `Paket retur telah diterima di ${order.store?.name || 'Toko Cabang'} dan seluruh proses solusi garansi telah tuntas diselesaikan.`
+                  : `Paket retur fisik telah tiba di ${order.store?.name || 'Toko Cabang'} dan sedang dalam pengujian teknis (QC).`,
+              location: order.store?.city || 'Toko Cabang',
+              timestamp: (
+                returnReq.packageReceivedAt ||
+                returnReq.resolvedAt ||
+                new Date()
+              ).toISOString(),
+            })
+          } else {
+            checkpoints.push({
+              id: 'CP-RET-3',
+              status: 'DROPPING_OFF',
+              description: `Paket retur dalam perjalanan menuju alamat toko cabang ${order.store?.name || 'Toko Cabang'} (${order.store?.city || ''}).`,
+              location: 'Hub Transit Logistik Antar-Kota',
+              timestamp: new Date().toISOString(),
+            })
+          }
+
+          record = {
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            courierCode: isGojek ? 'GOJEK' : 'JNE',
+            courierService: isGojek ? 'INSTANT' : 'REG',
+            trackingNumber,
+            status: isDelivered ? 'DELIVERED' : 'DROPPING_OFF',
+            statusLabel:
+              returnReq.status === 'COMPLETED'
+                ? 'Retur Tuntas: Solusi Garansi Selesai Dieksekusi'
+                : isDelivered
+                  ? 'Paket Retur Telah Tiba di Cabang (Sedang QC)'
+                  : isGojek
+                    ? 'Driver Gojek Sedang Mengantar Paket Retur ke Toko Cabang'
+                    : 'Paket Retur Dalam Pengiriman ke Toko Cabang',
+            driver: isGojek
+              ? {
+                  name: 'Andi Saputra (Kurir Retur)',
+                  phone: '0812-8877-6655',
+                  plateNumber: 'B 3912 KZZ',
+                  vehicleModel: 'Honda Vario 160 Hitam',
+                }
+              : undefined,
+            originStore: {
+              name: `${returnReq.user?.name || 'Pembeli'} (Pengirim Retur)`,
+              companyName: 'Pelanggan Retur',
+              address: returnReq.user?.address || 'Alamat Pelanggan',
+              city: returnReq.user?.city || 'Alamat Pembeli',
+              phone: returnReq.user?.phone || '081289901122',
+            },
+            destinationCustomer: {
+              name: `${order.store?.name || 'Toko Cabang'} (Penerima Retur)`,
+              address: order.store?.address || 'Alamat Toko Cabang',
+              city: order.store?.city || 'Toko Cabang',
+              province: order.store?.city || 'Indonesia',
+              phone: order.store?.phone || '081234567890',
+            },
+            checkpoints,
+            bookedAt: new Date(returnReq.createdAt).toISOString(),
+            estimatedDelivery: isGojek ? '1-2 Jam' : '1-2 Hari',
+            items: (order.items || []).map((i) => ({
+              name:
+                i.product?.name ||
+                i.rentalItem?.name ||
+                i.service?.name ||
+                'Unit Gadget',
+              quantity: i.quantity || 1,
+              weightGram: i.product?.weightGram || 500,
+            })),
+          }
         }
       }
     }

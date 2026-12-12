@@ -151,6 +151,7 @@ export async function GET(request: NextRequest) {
             total: true,
             courierCode: true,
             courierService: true,
+            trackingNumber: true,
             items: {
               include: {
                 product: {
@@ -185,6 +186,7 @@ export async function GET(request: NextRequest) {
                 name: true,
                 companyName: true,
                 city: true,
+                province: true,
                 address: true,
                 phone: true,
                 groupId: true,
@@ -208,7 +210,14 @@ export async function GET(request: NextRequest) {
           },
         },
         user: {
-          select: { id: true, name: true, email: true, phone: true },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            address: true,
+            city: true,
+          },
         },
       },
       orderBy: { createdAt: 'desc' },

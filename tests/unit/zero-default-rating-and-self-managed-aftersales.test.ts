@@ -166,4 +166,23 @@ describe('Default 0.0 Rating (No Reviews) & Self-Managed After Sales Handover', 
     expect(statusConfig.COMPLAINED).toBeDefined()
     expect(statusConfig.COMPLAINED.badgeBg).toBeTruthy()
   })
+
+  it('7. Halaman retur Admin Toko & After Sales menyediakan tombol Cetak AWB di kanan Alasan & Bukti Cacat Produk saat replacement disetujui Superadmin', () => {
+    const returnsPage = fs.readFileSync(
+      path.resolve('src/app/dashboard/after-sales/returns/page.tsx'),
+      'utf-8'
+    )
+    expect(returnsPage).toContain('Alasan &amp; Bukti Cacat Produk')
+    expect(returnsPage).toContain('Cetak AWB')
+    expect(returnsPage).toContain('handleViewReplacementThermalLabel')
+    expect(returnsPage).toContain(
+      "item.status === 'COMPLETED' &&\n                          item.type === 'REPLACEMENT'"
+    )
+
+    const awbLookup = fs.readFileSync(
+      path.resolve('src/app/api/shipping/tracking/awb-lookup/route.ts'),
+      'utf-8'
+    )
+    expect(awbLookup).toContain('isReplacementOutbound')
+  })
 })

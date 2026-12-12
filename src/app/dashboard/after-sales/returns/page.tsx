@@ -68,10 +68,15 @@ interface ReturnItem {
   order: {
     orderNumber: string
     total: number
+    courierCode?: string | null
+    courierService?: string | null
+    trackingNumber?: string | null
     store?: {
       name: string
       city: string
+      province?: string | null
       address?: string
+      phone?: string | null
     } | null
     items?: Array<{
       id: string
@@ -100,6 +105,8 @@ interface ReturnItem {
     name: string | null
     email: string
     phone: string | null
+    address?: string | null
+    city?: string | null
   }
 }
 
@@ -171,13 +178,16 @@ export default function AfterSalesReturnsPage() {
   const [resiModalOpen, setResiModalOpen] = useState(false)
   const [activeTrackingQuery, setActiveTrackingQuery] = useState('')
   const [activeThermalLabel, setActiveThermalLabel] = useState<any>(null)
-  const [loadingThermalLabel, setLoadingThermalLabel] = useState(false)
+  const [loadingThermalId, setLoadingThermalId] = useState<string | null>(null)
 
   const handleViewReplacementThermalLabel = async (item: ReturnItem) => {
-    const awb = item.returnTrackingNumber || (item as any).order?.trackingNumber
-    if (!awb) return
+    const awb = item.returnTrackingNumber || item.order?.trackingNumber
+    if (!awb) {
+      toast.error('Nomor resi pengiriman belum tersedia.')
+      return
+    }
     try {
-      setLoadingThermalLabel(true)
+      setLoadingThermalId(item.id)
       const res = await fetch(
         `/api/shipping/tracking/awb-lookup?awb=${encodeURIComponent(awb)}`
       )
@@ -188,11 +198,51 @@ export default function AfterSalesReturnsPage() {
           return
         }
       }
-      toast.info('Menyiapkan label pengiriman...')
+      // Fallback record langsung jika lookup belum tersimpan
+      const courierCode = (
+        item.returnCourier ||
+        item.order?.courierCode ||
+        'JNE'
+      ).toUpperCase()
+      setActiveThermalLabel({
+        orderId: item.orderId,
+        orderNumber: item.order.orderNumber,
+        trackingNumber: awb,
+        waybillId: awb,
+        courierCode: courierCode.includes('GOJEK') ? 'GOJEK' : 'JNE',
+        courierService:
+          item.order?.courierService ||
+          (courierCode.includes('GOJEK') ? 'INSTANT' : 'REG'),
+        status: 'ALLOCATED',
+        originStore: {
+          name: item.order.store?.name || 'Toko Cabang Resmi',
+          companyName: item.order.store?.name || 'Toko Cabang Resmi',
+          address: item.order.store?.address || 'Alamat Toko Cabang',
+          city: item.order.store?.city || 'Indonesia',
+          phone: item.order.store?.phone || '081234567890',
+        },
+        destinationCustomer: {
+          name: item.user?.name || 'Pembeli',
+          address: item.user?.address || 'Alamat Lengkap Pembeli',
+          city: item.user?.city || 'Indonesia',
+          province: 'Indonesia',
+          phone: item.user?.phone || '-',
+        },
+        items: (item.order.items || []).map((it) => ({
+          name:
+            it.product?.name ||
+            it.rentalItem?.name ||
+            it.service?.name ||
+            'Unit Gadget Pengganti',
+          quantity: it.quantity || 1,
+          weightGram: 500,
+        })),
+        bookedAt: item.updatedAt || item.createdAt,
+      })
     } catch {
       toast.error('Gagal memuat label pengiriman')
     } finally {
-      setLoadingThermalLabel(false)
+      setLoadingThermalId(null)
     }
   }
 
@@ -899,9 +949,31 @@ export default function AfterSalesReturnsPage() {
                   {/* Issue Details & Proof Column */}
                   <div className="space-y-2 sm:col-span-2">
                     <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Alasan &amp; Bukti Cacat Produk
-                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Alasan &amp; Bukti Cacat Produk
+                        </p>
+                        {item.status === 'COMPLETED' &&
+                          item.type === 'REPLACEMENT' &&
+                          (item.returnTrackingNumber ||
+                            item.order?.trackingNumber) && (
+                            <button
+                              type="button"
+                              disabled={loadingThermalId === item.id}
+                              onClick={() =>
+                                handleViewReplacementThermalLabel(item)
+                              }
+                              className="shadow-xs inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-orange-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-orange-700 active:scale-95 disabled:opacity-50"
+                            >
+                              {loadingThermalId === item.id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Printer className="h-3.5 w-3.5" />
+                              )}
+                              <span>Cetak AWB</span>
+                            </button>
+                          )}
+                      </div>
                       <p className="text-xs font-bold text-slate-900 dark:text-white">
                         {item.reasonLabel || item.reason}
                       </p>
