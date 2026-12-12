@@ -33,6 +33,9 @@ import {
 import { ReturnModal } from '@/components/customer/return-modal'
 import { RatingModal } from '@/components/modals/rating-modal'
 import { MobileOrdersView } from '@/components/customer/mobile-orders-view'
+import { OrderItemReturnTrackingDropdown } from '@/components/customer/order-detail/order-item-return-tracking-dropdown'
+import { ThermalShippingLabel } from '@/components/shipping/thermal-shipping-label'
+import { confirmDialog } from '@/components/ui/brand-confirm-dialog'
 import {
   isReturnOrder,
   isReceivedOrder,
@@ -80,6 +83,7 @@ interface Order {
     id: string
     name: string
     ptName?: string
+    address?: string
     city: string
     phone?: string | null
   } | null
@@ -141,6 +145,9 @@ interface Order {
     storeResponse?: string | null
     returnCourier?: string | null
     returnTrackingNumber?: string | null
+    packageReceivedAt?: string | null
+    qcStatus?: string | null
+    qcNotes?: string | null
     createdAt: string
     resolvedAt?: string | null
   }>
@@ -385,12 +392,152 @@ export default function OrdersClient({
   const [expandedOrders, setExpandedOrders] = useState<Record<string, boolean>>(
     {}
   )
+  const [openTrackingItemKey, setOpenTrackingItemKey] = useState<string | null>(
+    null
+  )
+  const [activeThermalLabel, setActiveThermalLabel] = useState<any>(null)
+  const [viewingThermalLabel, setViewingThermalLabel] = useState(false)
+  const [isCancellingReturn, setIsCancellingReturn] = useState(false)
 
   const toggleExpandOrder = (orderId: string) => {
     setExpandedOrders((prev) => ({
       ...prev,
       [orderId]: !prev[orderId],
     }))
+  }
+
+  const handleViewReturnThermalLabel = async (
+    customAwb: string | undefined,
+    order: Order
+  ) => {
+    const matchedRet = customAwb
+      ? order.returnRequests?.find((r) => r.returnTrackingNumber === customAwb)
+      : order.returnRequests?.[0]
+    const awb = customAwb || matchedRet?.returnTrackingNumber
+    if (!awb) return
+
+    const buildFallbackLabel = (baseData?: any) => ({
+      ...(baseData || {}),
+      trackingNumber: awb,
+      orderNumber: `RET-${order.orderNumber}`,
+      courierCode:
+        baseData?.courierCode ||
+        matchedRet?.returnCourier ||
+        order.courierCode ||
+        'JNE',
+      courierService: baseData?.courierService || order.courierService || 'REG',
+      shippingCost: baseData?.shippingCost ?? 0,
+      insuranceFee: baseData?.insuranceFee ?? 0,
+      hasInsurance: true,
+      weightGram: baseData?.weightGram || 500,
+      originStore: {
+        ...(baseData?.originStore || {}),
+        name: baseData?.originStore?.name || 'Pembeli (Pengirim Retur)',
+        companyName: 'Pengirim Retur (Customer)',
+        address: baseData?.originStore?.address || 'Alamat Pembeli',
+        city: baseData?.originStore?.city || '',
+        phone: baseData?.originStore?.phone || '-',
+      },
+      destinationCustomer: {
+        ...(baseData?.destinationCustomer || {}),
+        name:
+          order.store?.name ||
+          baseData?.destinationCustomer?.name ||
+          'Toko Cabang Tujuan Retur',
+        address:
+          order.store?.address ||
+          baseData?.destinationCustomer?.address ||
+          'Alamat Toko Cabang',
+        city: order.store?.city || baseData?.destinationCustomer?.city || '',
+        province: baseData?.destinationCustomer?.province || '',
+        phone:
+          order.store?.phone || baseData?.destinationCustomer?.phone || '-',
+      },
+      items:
+        baseData?.items ||
+        order.items.map((it) => ({
+          name: it.product?.name || it.variantName || 'Unit Gadget Retur',
+          quantity: it.quantity || 1,
+          price: it.price || 0,
+        })),
+    })
+
+    try {
+      setViewingThermalLabel(true)
+      const res = await fetch(
+        `/api/shipping/tracking/awb-lookup?awb=${encodeURIComponent(awb)}`
+      )
+      if (res.ok) {
+        const json = await res.json()
+        if (json.data) {
+          setActiveThermalLabel(buildFallbackLabel(json.data))
+          return
+        }
+      }
+      setActiveThermalLabel(buildFallbackLabel())
+    } catch {
+      setActiveThermalLabel(buildFallbackLabel())
+    } finally {
+      setViewingThermalLabel(false)
+    }
+  }
+
+  const handleCancelReturn = async (
+    targetReturnId: string | undefined,
+    order: Order
+  ) => {
+    const idToCancel =
+      (typeof targetReturnId === 'string' && targetReturnId) ||
+      order.returnRequests?.[0]?.id
+    if (!idToCancel || isCancellingReturn) return
+    const targetReq =
+      order.returnRequests?.find((r) => r.id === idToCancel) ||
+      order.returnRequests?.[0]
+    const isTargetRefund = Boolean(
+      targetReq &&
+      (targetReq.type === 'REFUND' ||
+        String(targetReq.reason || '')
+          .toLowerCase()
+          .includes('refund') ||
+        String(targetReq.reasonLabel || '')
+          .toLowerCase()
+          .includes('refund'))
+    )
+    const actionLabel = isTargetRefund ? 'Refund' : 'Retur'
+    const confirmed = await confirmDialog({
+      title: `Batalkan Pengajuan ${actionLabel}?`,
+      description: `Pengajuan ${actionLabel.toLowerCase()} akan dibatalkan dan status unit kembali ke pesanan diterima.`,
+      confirmText: `Ya, Batalkan ${actionLabel}`,
+      cancelText: 'Kembali',
+      variant: 'danger',
+    })
+    if (!confirmed) return
+
+    setIsCancellingReturn(true)
+    try {
+      const res = await fetch(`/api/returns/${idToCancel}`, {
+        method: 'DELETE',
+      })
+      const result = await res.json()
+      if (res.ok && result.success) {
+        toast.success(
+          result.message ||
+            `Pengajuan ${actionLabel.toLowerCase()} berhasil dibatalkan.`
+        )
+        router.refresh()
+      } else {
+        toast.error(
+          result.error ||
+            `Gagal membatalkan pengajuan ${actionLabel.toLowerCase()}`
+        )
+      }
+    } catch {
+      toast.error(
+        `Terjadi kesalahan saat membatalkan ${actionLabel.toLowerCase()}`
+      )
+    } finally {
+      setIsCancellingReturn(false)
+    }
   }
 
   const ORDERS_PER_PAGE = 10
@@ -912,11 +1059,14 @@ export default function OrdersClient({
                                 ) : null}
                               </Link>
 
-                              {/* Action Buttons for firstItem: Jika tab RETURNED atau jika order memiliki multi-item dan sedang expanded */}
+                              {/* Action Buttons for firstItem: Jika tab RETURNED, item memiliki retur (single/shipped), atau multi-item sedang expanded */}
                               {(isReturnedTab ||
+                                (displayItems.length <= 1 &&
+                                  Boolean(firstItemReturn)) ||
                                 (displayItems.length > 1 &&
                                   expandedOrders[order.id])) &&
                                 (() => {
+                                  const firstTrackingKey = `${order.id}-first-${firstItem?.id || 0}`
                                   const prod =
                                     firstItem?.product ||
                                     firstItem?.rentalItem ||
@@ -1048,9 +1198,66 @@ export default function OrdersClient({
                                         <MessageSquare className="h-3 w-3 text-blue-600 dark:text-blue-400" />
                                         <span>Chat Toko</span>
                                       </Link>
+
+                                      {firstItemReturn && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setOpenTrackingItemKey((prev) =>
+                                              prev === firstTrackingKey
+                                                ? null
+                                                : firstTrackingKey
+                                            )
+                                          }
+                                          aria-label={
+                                            openTrackingItemKey ===
+                                            firstTrackingKey
+                                              ? 'Tutup pelacakan retur'
+                                              : 'Buka pelacakan retur'
+                                          }
+                                          title={
+                                            openTrackingItemKey ===
+                                            firstTrackingKey
+                                              ? 'Tutup pelacakan retur'
+                                              : 'Buka pelacakan status & kurir retur'
+                                          }
+                                          className="shadow-2xs inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 active:scale-95 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                                        >
+                                          <ChevronDown
+                                            className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${
+                                              openTrackingItemKey ===
+                                              firstTrackingKey
+                                                ? 'rotate-180 text-slate-900 dark:text-white'
+                                                : ''
+                                            }`}
+                                          />
+                                        </button>
+                                      )}
                                     </div>
                                   )
                                 })()}
+
+                              {firstItemReturn &&
+                                openTrackingItemKey ===
+                                  `${order.id}-first-${firstItem?.id || 0}` && (
+                                  <div className="mt-3 w-full">
+                                    <OrderItemReturnTrackingDropdown
+                                      matchedReturn={firstItemReturn}
+                                      order={order}
+                                      storeName={order.store?.name}
+                                      onViewThermalLabel={(awb) =>
+                                        handleViewReturnThermalLabel(awb, order)
+                                      }
+                                      viewingThermalLabel={viewingThermalLabel}
+                                      onCancelReturn={(retId) =>
+                                        handleCancelReturn(retId, order)
+                                      }
+                                      isCancellingReturn={isCancellingReturn}
+                                      hideTrigger
+                                      isOpen={true}
+                                    />
+                                  </div>
+                                )}
                             </div>
                           )
                         })()}
@@ -1147,6 +1354,7 @@ export default function OrdersClient({
                                             extraItem,
                                             order.items.length
                                           )
+                                        const extraTrackingKey = `${order.id}-extra-${extraItem.id || extraIdx}`
                                         const prod =
                                           extraItem.product ||
                                           extraItem.rentalItem ||
@@ -1290,6 +1498,85 @@ export default function OrdersClient({
                                               <MessageSquare className="h-3 w-3 text-blue-600 dark:text-blue-400" />
                                               <span>Chat Toko</span>
                                             </Link>
+
+                                            {extraItemReturn && (
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setOpenTrackingItemKey(
+                                                    (prev) =>
+                                                      prev === extraTrackingKey
+                                                        ? null
+                                                        : extraTrackingKey
+                                                  )
+                                                }
+                                                aria-label={
+                                                  openTrackingItemKey ===
+                                                  extraTrackingKey
+                                                    ? 'Tutup pelacakan retur'
+                                                    : 'Buka pelacakan retur'
+                                                }
+                                                title={
+                                                  openTrackingItemKey ===
+                                                  extraTrackingKey
+                                                    ? 'Tutup pelacakan retur'
+                                                    : 'Buka pelacakan status & kurir retur'
+                                                }
+                                                className="shadow-2xs inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 active:scale-95 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                                              >
+                                                <ChevronDown
+                                                  className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${
+                                                    openTrackingItemKey ===
+                                                    extraTrackingKey
+                                                      ? 'rotate-180 text-slate-900 dark:text-white'
+                                                      : ''
+                                                  }`}
+                                                />
+                                              </button>
+                                            )}
+                                          </div>
+                                        )
+                                      })()}
+
+                                      {(() => {
+                                        const extraItemReturn =
+                                          findReturnForOrderItem(
+                                            order.returnRequests,
+                                            extraItem,
+                                            order.items.length
+                                          )
+                                        const extraTrackingKey = `${order.id}-extra-${extraItem.id || extraIdx}`
+                                        if (
+                                          !extraItemReturn ||
+                                          openTrackingItemKey !==
+                                            extraTrackingKey
+                                        ) {
+                                          return null
+                                        }
+                                        return (
+                                          <div className="mt-3 w-full">
+                                            <OrderItemReturnTrackingDropdown
+                                              matchedReturn={extraItemReturn}
+                                              order={order}
+                                              storeName={order.store?.name}
+                                              onViewThermalLabel={(awb) =>
+                                                handleViewReturnThermalLabel(
+                                                  awb,
+                                                  order
+                                                )
+                                              }
+                                              viewingThermalLabel={
+                                                viewingThermalLabel
+                                              }
+                                              onCancelReturn={(retId) =>
+                                                handleCancelReturn(retId, order)
+                                              }
+                                              isCancellingReturn={
+                                                isCancellingReturn
+                                              }
+                                              hideTrigger
+                                              isOpen={true}
+                                            />
                                           </div>
                                         )
                                       })()}
@@ -1624,6 +1911,13 @@ export default function OrdersClient({
         existingVideos={ratingModal.existingVideos}
         onSuccess={() => router.refresh()}
       />
+
+      {activeThermalLabel && (
+        <ThermalShippingLabel
+          data={activeThermalLabel}
+          onClose={() => setActiveThermalLabel(null)}
+        />
+      )}
     </>
   )
 }

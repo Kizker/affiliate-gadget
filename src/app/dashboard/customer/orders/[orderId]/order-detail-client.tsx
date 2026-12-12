@@ -487,37 +487,9 @@ export default function OrderDetailClient({ order }: OrderDetailProps) {
 
   const currentStatus = getDetailStatus()
 
-  // Saat unit pengganti sedang dikirim (khususnya dibuka dari tab Dikirim), tampilkan KHUSUS barang pengganti
-  // dengan mode pengiriman normal (bukan tampilan retur)
-  const effectiveOrderForDisplay = useMemo(() => {
-    if (replacementInTransit) {
-      const replacementItems = displayItems
-        .filter(
-          (d) =>
-            d.isReturnedUnit &&
-            d.matchedReturn?.status === 'COMPLETED' &&
-            d.matchedReturn?.type === 'REPLACEMENT'
-        )
-        .map((d) => ({
-          ...d.item,
-          quantity: d.displayQuantity,
-          subtotal: d.displaySubtotal,
-        }))
-
-      if (replacementItems.length > 0) {
-        return {
-          ...order,
-          items: replacementItems,
-          returnRequests: [],
-        }
-      }
-      return {
-        ...order,
-        returnRequests: [],
-      }
-    }
-    return order
-  }, [order, displayItems, replacementInTransit])
+  // Kembalikan alur tampilan penuh seluruh item keranjang & status retur per item:
+  // Semua item pada keranjang multi-produk tetap tampil bersama rincian & dropdown pelacakan retur per itemnya.
+  const effectiveOrderForDisplay = order
 
   const cancelRequest = useMemo(
     () => parseCancelRequest(order.notes),

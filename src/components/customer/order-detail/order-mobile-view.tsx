@@ -399,40 +399,37 @@ export function OrderMobileView({
                             </Link>
 
                             {/* Tombol Dropdown Icon Saja: Tampil 1 Baris dengan Status dan Chat */}
-                            {displayItem.matchedReturn &&
-                              !(
-                                isItemReplacementCompleted && canReturnThisCard
-                              ) && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setOpenTrackingItemId((prev) =>
-                                      prev === displayItem.id
-                                        ? null
-                                        : displayItem.id
-                                    )
-                                  }
-                                  aria-label={
+                            {displayItem.matchedReturn && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setOpenTrackingItemId((prev) =>
+                                    prev === displayItem.id
+                                      ? null
+                                      : displayItem.id
+                                  )
+                                }
+                                aria-label={
+                                  openTrackingItemId === displayItem.id
+                                    ? 'Tutup pelacakan retur'
+                                    : 'Buka pelacakan retur'
+                                }
+                                title={
+                                  openTrackingItemId === displayItem.id
+                                    ? 'Tutup pelacakan retur'
+                                    : 'Buka pelacakan status & kurir retur'
+                                }
+                                className="h-6.5 w-6.5 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300"
+                              >
+                                <ChevronDown
+                                  className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${
                                     openTrackingItemId === displayItem.id
-                                      ? 'Tutup pelacakan retur'
-                                      : 'Buka pelacakan retur'
-                                  }
-                                  title={
-                                    openTrackingItemId === displayItem.id
-                                      ? 'Tutup pelacakan retur'
-                                      : 'Buka pelacakan status & kurir retur'
-                                  }
-                                  className="h-6.5 w-6.5 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300"
-                                >
-                                  <ChevronDown
-                                    className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${
-                                      openTrackingItemId === displayItem.id
-                                        ? 'rotate-180 text-slate-900 dark:text-white'
-                                        : ''
-                                    }`}
-                                  />
-                                </button>
-                              )}
+                                      ? 'rotate-180 text-slate-900 dark:text-white'
+                                      : ''
+                                  }`}
+                                />
+                              </button>
+                            )}
                           </>
                         )
                       })()}

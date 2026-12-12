@@ -185,4 +185,34 @@ describe('Default 0.0 Rating (No Reviews) & Self-Managed After Sales Handover', 
     )
     expect(awbLookup).toContain('isReplacementOutbound')
   })
+
+  it('8. Pesanan multi-item mempertahankan semua item di detail order dan menyediakan dropdown pelacakan retur per item di daftar Pesanan Saya', () => {
+    const orderDetailClient = fs.readFileSync(
+      path.resolve(
+        'src/app/dashboard/customer/orders/[orderId]/order-detail-client.tsx'
+      ),
+      'utf-8'
+    )
+    expect(orderDetailClient).toContain(
+      'const effectiveOrderForDisplay = order'
+    )
+    expect(orderDetailClient).not.toContain('returnRequests: []')
+
+    const desktopItemsCard = fs.readFileSync(
+      path.resolve(
+        'src/components/customer/order-detail/order-desktop-items-card.tsx'
+      ),
+      'utf-8'
+    )
+    expect(desktopItemsCard).toContain('{displayItem.matchedReturn && (')
+
+    const ordersClient = fs.readFileSync(
+      path.resolve('src/app/dashboard/customer/orders/orders-client.tsx'),
+      'utf-8'
+    )
+    expect(ordersClient).toContain('OrderItemReturnTrackingDropdown')
+    expect(ordersClient).toContain('openTrackingItemKey')
+    expect(ordersClient).toContain('firstTrackingKey')
+    expect(ordersClient).toContain('extraTrackingKey')
+  })
 })
