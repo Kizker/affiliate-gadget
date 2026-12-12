@@ -727,7 +727,10 @@ function GadgetKatalogContent({
                           <div className="absolute left-1.5 top-1.5 z-10 flex select-none items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 px-1.5 py-0.5 text-[9px] font-bold text-slate-900 shadow-sm backdrop-blur-md transition-transform duration-300 group-hover:scale-105 dark:border-slate-700/80 dark:bg-slate-900 dark:text-white sm:left-2.5 sm:top-2.5 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px]">
                             <Star className="h-2.5 w-2.5 shrink-0 fill-amber-400 text-amber-400 sm:h-3 sm:w-3" />
                             <span className="font-extrabold tabular-nums tracking-tight text-slate-900 dark:text-white">
-                              {(item.rating || 5.0).toFixed(1)}
+                              {(Number(item.totalReview) > 0
+                                ? Number(item.rating ?? 0)
+                                : 0
+                              ).toFixed(1)}
                             </span>
                             <span className="hidden text-[10px] font-normal tabular-nums text-slate-600 dark:text-slate-400 sm:inline">
                               ({item.totalReview || 0})

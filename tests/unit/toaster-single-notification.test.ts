@@ -232,4 +232,43 @@ describe('Toaster Non-Stacking Configuration', () => {
     expect(cssContent).toContain('@keyframes ag-confirm-card-in')
     expect(cssContent).toContain('@keyframes ag-confirm-card-out')
   })
+
+  it('should portal mobile & desktop toast layers above all modal backdrops (z-[2147483647]) with crisp high-contrast surface', () => {
+    const mobileIslandContent = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'src/components/ui/mobile-toast-island-capsule.tsx'
+      ),
+      'utf-8'
+    )
+    const mobileTopNavContent = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/layouts/mobile-top-nav.tsx'),
+      'utf-8'
+    )
+    const brandSonnerContent = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/ui/brand-sonner-toaster.tsx'),
+      'utf-8'
+    )
+    const toastContent = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/ui/toast.tsx'),
+      'utf-8'
+    )
+    const cssContent = fs.readFileSync(
+      path.join(process.cwd(), 'src/styles/globals.css'),
+      'utf-8'
+    )
+
+    expect(mobileIslandContent).toContain('createPortal(')
+    expect(mobileIslandContent).toContain('z-[2147483647]')
+    expect(mobileIslandContent).toContain('bg-white/[0.98]')
+
+    expect(mobileTopNavContent).toContain('createPortal(')
+    expect(mobileTopNavContent).toContain('z-[2147483647]')
+    expect(mobileTopNavContent).toContain('bg-white/[0.98]')
+
+    expect(brandSonnerContent).toContain('zIndex: 2147483647')
+    expect(toastContent).toContain('z-[2147483647]')
+    expect(cssContent).toContain('z-index: 2147483647 !important;')
+    expect(cssContent).toContain('rgba(255, 255, 255, 0.98) !important;')
+  })
 })

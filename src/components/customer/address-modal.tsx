@@ -550,7 +550,7 @@ export function AddressModal({
   return createPortal(
     <AnimatePresence>
       <div
-        className="fixed inset-0 bottom-0 left-0 right-0 top-0 z-[999999] flex h-full min-h-screen w-full items-center justify-center overflow-y-auto bg-slate-950/70 p-3 backdrop-blur-md duration-200 animate-in fade-in sm:p-4 md:p-6"
+        className="fixed inset-0 z-[999999] flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-slate-950/70 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-[max(0.75rem,env(safe-area-inset-top,0px))] backdrop-blur-md duration-200 animate-in fade-in sm:p-4 md:p-6"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose()
         }}
@@ -561,11 +561,11 @@ export function AddressModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 8 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl"
+          className="relative flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl sm:max-h-[90dvh]"
           onClick={(e) => e.stopPropagation()}
         >
           {/* 1. Ultra-Clean Header matching Screenshots 3 & 4 */}
-          <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-white px-5 py-4">
+          <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5 sm:py-4">
             <h3 className="text-sm font-bold text-slate-900 sm:text-base">
               {addressToEdit ? 'Ubah Alamat Pengiriman' : 'Tambah Alamat Baru'}
             </h3>
@@ -585,12 +585,12 @@ export function AddressModal({
             id="address-form"
             noValidate
             onSubmit={handleSubmit}
-            className="flex flex-1 flex-col overflow-hidden"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
             {/* Scrollable Body: Balanced 2-Column Grid on Desktop */}
             <div
               ref={formContainerRef}
-              className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6"
+              className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain p-4 sm:space-y-4 sm:p-6"
             >
               {/* Type Switcher Capsule (Rumah / Kantor) matching Screenshot 3 */}
               <div className="flex gap-1 rounded-2xl border border-slate-100 bg-slate-50/80 p-1">
@@ -724,10 +724,10 @@ export function AddressModal({
                       />
                     </div>
 
-                    {/* Provinsi & Kota/Kabupaten (2-col on mobile/desktop) */}
-                    <div className="grid grid-cols-2 gap-2.5">
+                    {/* Provinsi & Kota/Kabupaten (1-col on mobile to avoid truncation, 2-col on sm+) */}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-2.5">
                       {/* 1. Provinsi */}
-                      <div>
+                      <div className="min-w-0">
                         <SearchableCombobox
                           label="Provinsi"
                           placeholder="Pilih Provinsi..."
@@ -754,7 +754,7 @@ export function AddressModal({
                       </div>
 
                       {/* 2. Kota / Kabupaten */}
-                      <div>
+                      <div className="min-w-0">
                         <SearchableCombobox
                           label="Kota / Kabupaten"
                           placeholder={
@@ -784,10 +784,10 @@ export function AddressModal({
                       </div>
                     </div>
 
-                    {/* Kecamatan & Desa/Kelurahan (2-col on mobile/desktop) */}
-                    <div className="grid grid-cols-2 gap-2.5">
+                    {/* Kecamatan & Desa/Kelurahan (1-col on mobile to avoid truncation, 2-col on sm+) */}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-2.5">
                       {/* 3. Kecamatan */}
-                      <div>
+                      <div className="min-w-0">
                         <SearchableCombobox
                           label="Kecamatan"
                           placeholder={
@@ -804,7 +804,7 @@ export function AddressModal({
                       </div>
 
                       {/* 4. Desa / Kelurahan */}
-                      <div>
+                      <div className="min-w-0">
                         <SearchableCombobox
                           label="Desa / Kelurahan"
                           placeholder={
@@ -870,14 +870,14 @@ export function AddressModal({
                   </div>
 
                   {/* ---------------- RIGHT COLUMN: MAP & PINPOINT GPS (5 Cols) ---------------- */}
-                  <div className="space-y-2 pt-2 lg:col-span-5 lg:pt-0">
+                  <div className="space-y-2 pt-1 lg:col-span-5 lg:pt-0">
                     {/* Embedded Compact Interactive Map */}
-                    <div className="shadow-xs relative overflow-hidden rounded-2xl border border-slate-200/70 bg-slate-100">
+                    <div className="shadow-xs relative h-[220px] overflow-hidden rounded-2xl border border-slate-200/70 bg-slate-100 sm:h-[300px]">
                       <AddressMapPicker
                         onLocationSelect={handleLocationSelect}
                         initialLat={latitude || undefined}
                         initialLng={longitude || undefined}
-                        height="300px"
+                        height="100%"
                       />
                     </div>
 
@@ -891,7 +891,7 @@ export function AddressModal({
             </div>
 
             {/* 3. Sticky Footer Actions matching Screenshot 4 */}
-            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-100 bg-white p-4">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-100 bg-white px-4 py-3 sm:p-4">
               <button
                 type="button"
                 onClick={onClose}

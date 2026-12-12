@@ -370,7 +370,7 @@ async function fetchGadgetDetailInternal(
         where: {
           productId: { in: candidateIds },
           order: {
-            status: { not: 'CANCELLED' },
+            status: 'COMPLETED',
           },
         },
         _sum: {
@@ -399,11 +399,31 @@ async function fetchGadgetDetailInternal(
     )
 
     // Kembalikan objek yang ter-serialize bersih JSON
+    const normalizedProduct = {
+      ...product,
+      rating: (product.totalReview || 0) > 0 ? Number(product.rating || 0) : 0,
+      store: product.store
+        ? {
+            ...product.store,
+            rating:
+              (product.store.totalReview || 0) > 0
+                ? Number(product.store.rating || 0)
+                : 0,
+          }
+        : product.store,
+    }
+    const normalizedRelated = Array.isArray(relatedProducts)
+      ? relatedProducts.map((rp: any) => ({
+          ...rp,
+          rating: (rp.totalReview || 0) > 0 ? Number(rp.rating || 0) : 0,
+        }))
+      : relatedProducts
+
     return JSON.parse(
       JSON.stringify({
-        ...product,
+        ...normalizedProduct,
         slug: slugifySeo(product.name) || product.id,
-        relatedProducts,
+        relatedProducts: normalizedRelated,
       })
     )
   } catch (error) {

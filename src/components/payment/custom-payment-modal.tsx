@@ -21,6 +21,7 @@ import {
 import QRCode from 'qrcode'
 import { toast } from 'sonner'
 import { CustomPaymentMethod } from '@/lib/midtrans'
+import { PaymentProviderLogo } from '@/components/payment/payment-provider-logo'
 
 export interface CustomPaymentModalProps {
   isOpen: boolean
@@ -413,43 +414,43 @@ export function CustomPaymentModal({
       id: 'qris' as CustomPaymentMethod,
       name: 'QRIS Instan (Semua Pembayaran)',
       desc: 'BCA Mobile, Livin, GoPay, OVO, Dana, ShopeePay',
-      icon: <QrCode className="h-6 w-6 text-orange-500" />,
+      icon: <PaymentProviderLogo channel="qris" size="lg" />,
     },
     {
       id: 'bca_va' as CustomPaymentMethod,
       name: 'BCA Virtual Account',
       desc: 'Konfirmasi otomatis 24 jam via m-BCA / ATM',
-      icon: <Building2 className="h-6 w-6 text-blue-600" />,
+      icon: <PaymentProviderLogo channel="bca_va" size="lg" />,
     },
     {
       id: 'mandiri_va' as CustomPaymentMethod,
       name: 'Mandiri Bill Payment',
       desc: 'Livin by Mandiri & ATM Mandiri',
-      icon: <Building2 className="h-6 w-6 text-amber-600" />,
+      icon: <PaymentProviderLogo channel="mandiri_va" size="lg" />,
     },
     {
       id: 'bni_va' as CustomPaymentMethod,
       name: 'BNI Virtual Account',
       desc: 'BNI Mobile Banking, SMS Banking & ATM',
-      icon: <Building2 className="h-6 w-6 text-teal-600" />,
+      icon: <PaymentProviderLogo channel="bni_va" size="lg" />,
     },
     {
       id: 'bri_va' as CustomPaymentMethod,
       name: 'BRI Virtual Account (BRIVA)',
       desc: 'BRImo & ATM Bank BRI',
-      icon: <Building2 className="h-6 w-6 text-blue-700" />,
+      icon: <PaymentProviderLogo channel="bri_va" size="lg" />,
     },
   ]
 
   return (
     <div
-      className="fixed inset-0 z-[99999] flex items-center justify-center overscroll-none bg-slate-950/70 p-3 backdrop-blur-sm animate-in fade-in sm:p-4"
+      className="fixed inset-0 z-[99999] flex h-[100dvh] items-center justify-center overflow-hidden overscroll-none bg-slate-950/70 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-[max(0.75rem,env(safe-area-inset-top,0px))] backdrop-blur-sm animate-in fade-in sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
       <div
-        className="relative flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:max-h-[90vh]"
+        className="relative flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:max-h-[90dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -832,11 +833,9 @@ export function CustomPaymentModal({
                       disabled={loading}
                       className="hover:shadow-xs group flex w-full items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-3.5 text-left transition hover:border-orange-500 active:scale-[0.99] disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-orange-500"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-slate-50 group-hover:bg-orange-50/50 dark:border-slate-800 dark:bg-slate-800">
-                          {opt.icon}
-                        </div>
-                        <div>
+                      <div className="flex min-w-0 items-center gap-3">
+                        {opt.icon}
+                        <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="text-xs font-bold text-slate-900 dark:text-white">
                               {opt.name}

@@ -131,6 +131,11 @@ interface Order {
     companyName: string
     city: string
     groupId?: string | null
+    group?: {
+      id: string
+      name?: string
+      afterSalesUserId?: string | null
+    } | null
   } | null
   payment?: {
     status: string
@@ -1887,8 +1892,13 @@ export default function AdminOrdersPage() {
                                 ) : (
                                   ret.status !== 'COMPLETED' &&
                                   ret.status !== 'REJECTED' &&
-                                  (session?.user?.role === 'STORE_ADMIN' ||
-                                  session?.user?.role === 'STORE_SALES' ? (
+                                  (session?.user?.role === 'STORE_SALES' ||
+                                  (session?.user?.role === 'STORE_ADMIN' &&
+                                    Boolean(
+                                      selectedOrder.store?.groupId &&
+                                      selectedOrder.store?.group
+                                        ?.afterSalesUserId
+                                    )) ? (
                                     <div className="flex items-center gap-2 rounded-lg bg-slate-100/70 p-2 text-[10.5px] text-slate-800 dark:bg-slate-900/40 dark:text-slate-300">
                                       <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-slate-700" />
                                       <span>
@@ -2387,7 +2397,12 @@ export default function AdminOrdersPage() {
                         <span>
                           {selectedOrder.returnRequests &&
                           selectedOrder.returnRequests.length > 0
-                            ? 'Mode Pantau: Tanggung Jawab After Sales'
+                            ? Boolean(
+                                selectedOrder.store?.groupId &&
+                                selectedOrder.store?.group?.afterSalesUserId
+                              )
+                              ? 'Mode Pantau: Tanggung Jawab After Sales'
+                              : 'Dalam Proses Retur / Purna Jual (Toko)'
                             : 'Pesanan Telah Sampai di Pembeli'}
                         </span>
                       </div>

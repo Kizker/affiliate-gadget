@@ -118,10 +118,10 @@ export function LiveFrameGuides({
         >
           {/* Area desktop (16:9) */}
           <div
-            className="absolute rounded-sm border-2 border-dashed border-sky-400/90"
+            className="absolute rounded-sm border-2 border-dashed border-slate-400/90"
             style={centered(desktop)}
           >
-            <span className="absolute left-1 top-1 flex items-center gap-1 rounded bg-sky-500/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow">
+            <span className="absolute left-1 top-1 flex items-center gap-1 rounded bg-slate-500/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow">
               <Monitor className="h-2.5 w-2.5" />
               Desktop 16:9
             </span>
@@ -142,22 +142,22 @@ export function LiveFrameGuides({
 
             {/* Zona tertutup header di HP */}
             <div
-              className="absolute inset-x-0 top-0 bg-rose-500/15"
+              className="absolute inset-x-0 top-0 bg-slate-500/15"
               style={{ height: pct(MOBILE_TOP_UI) }}
             />
             {/* Zona tertutup komentar / produk / input di HP */}
             <div
-              className="absolute inset-x-0 bottom-0 flex items-end justify-center bg-rose-500/15 pb-1"
+              className="absolute inset-x-0 bottom-0 flex items-end justify-center bg-slate-500/15 pb-1"
               style={{ height: pct(MOBILE_BOTTOM_UI) }}
             >
-              <span className="rounded bg-rose-600/90 px-1.5 py-0.5 text-[8px] font-semibold text-white">
+              <span className="rounded bg-slate-600/90 px-1.5 py-0.5 text-[8px] font-semibold text-white">
                 Tertutup chat &amp; produk (HP)
               </span>
             </div>
 
             {/* Zona aman */}
             <div
-              className="absolute rounded-sm border border-dashed border-emerald-300"
+              className="absolute rounded-sm border border-dashed border-orange-300"
               style={{
                 left: pct(MOBILE_SIDE_UI),
                 right: pct(MOBILE_SIDE_UI),
@@ -165,7 +165,7 @@ export function LiveFrameGuides({
                 bottom: pct(MOBILE_BOTTOM_UI),
               }}
             >
-              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow">
+              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-orange-500/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow">
                 Zona aman barang
               </span>
             </div>

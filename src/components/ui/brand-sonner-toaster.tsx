@@ -67,6 +67,7 @@ export function BrandSonnerToaster({
         expand={expand}
         duration={3000}
         gap={8}
+        style={{ zIndex: 2147483647 }}
         offset={{ top: '16px', right: '16px' }}
         mobileOffset={{
           top: 'max(14px, env(safe-area-inset-top, 14px))',
@@ -84,7 +85,7 @@ export function BrandSonnerToaster({
           unstyled: true,
           classNames: {
             toast:
-              'ag-brand-toast group pointer-events-auto relative flex w-full max-w-[calc(100vw-24px)] sm:w-auto sm:min-w-[260px] sm:max-w-[400px] items-center gap-2.5 overflow-hidden rounded-[22px] border border-white/80 bg-white/92 px-3.5 py-2.5 text-slate-900 shadow-[0_14px_34px_-10px_rgba(15,23,42,0.22),0_3px_10px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/92 dark:text-white dark:ring-white/10',
+              'ag-brand-toast group pointer-events-auto relative flex w-full max-w-[calc(100vw-24px)] sm:w-auto sm:min-w-[260px] sm:max-w-[400px] items-center gap-2.5 overflow-hidden rounded-[22px] border border-slate-200/95 bg-white/[0.98] px-3.5 py-2.5 text-slate-900 shadow-[0_20px_44px_-10px_rgba(15,23,42,0.35),0_4px_14px_rgba(15,23,42,0.12)] ring-1 ring-slate-900/[0.08] backdrop-blur-xl backdrop-saturate-150 dark:border-white/25 dark:bg-slate-800/[0.98] dark:text-white dark:ring-white/15',
             icon: 'm-0 flex h-7 w-7 shrink-0 items-center justify-center',
             content: 'flex min-w-0 flex-1 flex-col gap-0.5',
             title:

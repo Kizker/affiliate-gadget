@@ -17,7 +17,7 @@ const ToastViewport = React.forwardRef<
     ref={ref}
     data-radix-toast-viewport=""
     className={cn(
-      'pointer-events-none fixed left-1/2 top-4 z-[999999] flex w-auto max-w-[92vw] -translate-x-1/2 flex-col items-center justify-center gap-2 sm:top-5 sm:max-w-md',
+      'pointer-events-none fixed left-1/2 top-4 z-[2147483647] flex w-auto max-w-[92vw] -translate-x-1/2 flex-col items-center justify-center gap-2 sm:top-5 sm:max-w-md',
       className
     )}
     {...props}
@@ -26,16 +26,16 @@ const ToastViewport = React.forwardRef<
 ToastViewport.displayName = ToastPrimitives.Viewport.displayName
 
 const toastVariants = cva(
-  'ag-brand-toast group pointer-events-auto relative flex w-fit max-w-[92vw] items-center justify-center gap-2.5 overflow-hidden rounded-[22px] border px-3.5 py-2 shadow-[0_14px_34px_-10px_rgba(15,23,42,0.22),0_3px_10px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.07] backdrop-blur-xl backdrop-saturate-150 transition-all duration-200 data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:slide-in-from-top-3 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2 dark:ring-white/10',
+  'ag-brand-toast group pointer-events-auto relative flex w-fit max-w-[92vw] items-center justify-center gap-2.5 overflow-hidden rounded-[22px] border px-3.5 py-2 shadow-[0_20px_44px_-10px_rgba(15,23,42,0.35),0_4px_14px_rgba(15,23,42,0.12)] ring-1 ring-slate-900/[0.08] backdrop-blur-xl backdrop-saturate-150 transition-all duration-200 data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:slide-in-from-top-3 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2 dark:ring-white/15',
   {
     variants: {
       variant: {
         default:
-          'ag-brand-toast-success border-white/80 bg-white/92 text-slate-900 dark:border-white/10 dark:bg-slate-900/92 dark:text-white',
+          'ag-brand-toast-success border-slate-200/95 bg-white/[0.98] text-slate-900 dark:border-white/25 dark:bg-slate-800/[0.98] dark:text-white',
         destructive:
-          'ag-brand-toast-error border-rose-200/80 bg-white/95 text-slate-900 dark:border-rose-500/30 dark:bg-slate-900/95 dark:text-white',
+          'ag-brand-toast-error border-rose-200/95 bg-white/[0.98] text-slate-900 dark:border-rose-400/50 dark:bg-slate-800/[0.98] dark:text-white',
         success:
-          'ag-brand-toast-success border-white/80 bg-white/92 text-slate-900 dark:border-white/10 dark:bg-slate-900/92 dark:text-white',
+          'ag-brand-toast-success border-slate-200/95 bg-white/[0.98] text-slate-900 dark:border-white/25 dark:bg-slate-800/[0.98] dark:text-white',
       },
     },
     defaultVariants: {

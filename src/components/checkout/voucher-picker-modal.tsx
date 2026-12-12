@@ -122,7 +122,7 @@ export function VoucherPickerModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="voucher-picker-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex h-[100dvh] items-center justify-center overflow-hidden px-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-[max(0.75rem,env(safe-area-inset-top,0px))] sm:p-4"
     >
       {/* Backdrop */}
       <div
@@ -131,7 +131,7 @@ export function VoucherPickerModal({
       />
 
       {/* Modal Dialog */}
-      <div className="relative z-10 flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <div className="relative z-10 flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:max-h-[88dvh]">
         {/* Header */}
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800 sm:px-5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -170,7 +170,7 @@ export function VoucherPickerModal({
         </div>
 
         {/* Voucher List Scroll Area */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-10 text-center">
               <div className="h-7 w-7 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />

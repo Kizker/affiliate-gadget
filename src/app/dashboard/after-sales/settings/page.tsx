@@ -350,7 +350,7 @@ export default function AfterSalesSettingsPage() {
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                     Nama Lengkap Penanggung Jawab{' '}
-                    <span className="text-rose-500">*</span>
+                    <span className="text-slate-500">*</span>
                   </label>
                   <div className="relative">
                     <User className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -427,7 +427,7 @@ export default function AfterSalesSettingsPage() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                    Password Saat Ini <span className="text-rose-500">*</span>
+                    Password Saat Ini <span className="text-slate-500">*</span>
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -459,7 +459,7 @@ export default function AfterSalesSettingsPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                      Password Baru <span className="text-rose-500">*</span>
+                      Password Baru <span className="text-slate-500">*</span>
                     </label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -489,7 +489,7 @@ export default function AfterSalesSettingsPage() {
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                       Konfirmasi Password Baru{' '}
-                      <span className="text-rose-500">*</span>
+                      <span className="text-slate-500">*</span>
                     </label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -581,26 +581,26 @@ export default function AfterSalesSettingsPage() {
                 </span>
                 <ul className="space-y-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                   <li className="flex items-start gap-1.5">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-500" />
                     <span>
                       Live Chat Purna Jual &amp; Konsultasi Pesanan Selesai
                     </span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-500" />
                     <span>
                       Penelaahan Bukti Retur &amp; Rekomendasi Solusi ke
                       Superadmin
                     </span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-500" />
                     <span>
                       Konfirmasi Kedatangan Paket Fisik &amp; Hasil Uji QC
                     </span>
                   </li>
                   <li className="flex items-start gap-1.5">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-500" />
                     <span>
                       Penerbitan Resi Unit Pengganti Baru / Rekomendasi Refund
                     </span>

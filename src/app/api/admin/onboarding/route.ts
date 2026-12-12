@@ -312,7 +312,7 @@ export async function POST(req: NextRequest) {
           logo: logo || null,
           banner: banner || null,
           isActive: true,
-          rating: 5.0,
+          rating: 0,
           commissionRate: 2.0,
           bankAccounts: {
             create: {

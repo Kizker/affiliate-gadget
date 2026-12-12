@@ -452,7 +452,12 @@ export function MobileCatalogView({
               {/* Rating Badge (Top Left) replacing Like New */}
               <span className="backdrop-blur-xs shadow-xs absolute left-1.5 top-1.5 flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-slate-900 shadow-sm dark:bg-slate-900/90 dark:text-white">
                 <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                <span>{(item.rating || 5.0).toFixed(1)}</span>
+                <span>
+                  {(Number(item.totalReview) > 0
+                    ? Number(item.rating ?? 0)
+                    : 0
+                  ).toFixed(1)}
+                </span>
               </span>
             </div>
 

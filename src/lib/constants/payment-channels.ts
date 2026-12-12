@@ -11,6 +11,7 @@ export interface PaymentChannelOption {
   shortName: string
   desc: string
   badge?: string
+  logoSrc: string
   iconType: 'qris' | 'bank'
   iconColorClass: string
 }
@@ -21,6 +22,7 @@ export const MIDTRANS_PAYMENT_CHANNELS: PaymentChannelOption[] = [
     name: 'QRIS Instan',
     shortName: 'QRIS',
     desc: 'BCA Mobile, Livin, GoPay, OVO, Dana, ShopeePay',
+    logoSrc: '/images/banks/qris.svg',
     iconType: 'qris',
     iconColorClass: 'text-orange-500',
   },
@@ -29,6 +31,7 @@ export const MIDTRANS_PAYMENT_CHANNELS: PaymentChannelOption[] = [
     name: 'BCA Virtual Account',
     shortName: 'BCA VA',
     desc: 'Verifikasi otomatis 24 jam via m-BCA / ATM',
+    logoSrc: '/images/banks/bca.svg',
     iconType: 'bank',
     iconColorClass: 'text-blue-600',
   },
@@ -37,6 +40,7 @@ export const MIDTRANS_PAYMENT_CHANNELS: PaymentChannelOption[] = [
     name: 'Mandiri Bill Payment',
     shortName: 'Mandiri VA',
     desc: "Livin' by Mandiri & ATM Mandiri",
+    logoSrc: '/images/banks/mandiri.svg',
     iconType: 'bank',
     iconColorClass: 'text-amber-600',
   },
@@ -45,6 +49,7 @@ export const MIDTRANS_PAYMENT_CHANNELS: PaymentChannelOption[] = [
     name: 'BNI Virtual Account',
     shortName: 'BNI VA',
     desc: 'BNI Mobile Banking, SMS Banking & ATM',
+    logoSrc: '/images/banks/bni.svg',
     iconType: 'bank',
     iconColorClass: 'text-teal-600',
   },
@@ -53,6 +58,7 @@ export const MIDTRANS_PAYMENT_CHANNELS: PaymentChannelOption[] = [
     name: 'BRI Virtual Account (BRIVA)',
     shortName: 'BRI VA',
     desc: 'BRImo & ATM Bank BRI',
+    logoSrc: '/images/banks/bri.svg',
     iconType: 'bank',
     iconColorClass: 'text-blue-700',
   },

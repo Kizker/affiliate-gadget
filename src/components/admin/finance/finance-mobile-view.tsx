@@ -103,8 +103,10 @@ export function FinanceMobileView({
           </p>
         </div>
         <p className="mt-3 border-t border-slate-100 pt-2.5 text-[11px] text-slate-400 dark:border-slate-800">
-          {reportData.orders?.total ?? stats.totalCompletedOrders ?? 0}{' '}
-          transaksi
+          {stats.totalCompletedOrders ??
+            reportData.orders?.byStatus?.COMPLETED ??
+            0}{' '}
+          transaksi selesai
         </p>
       </div>
 
@@ -314,7 +316,10 @@ export function FinanceMobileView({
           <div className="flex items-center justify-between">
             <span className="text-slate-500">Total Volume Transaksi</span>
             <span className="font-mono font-bold text-slate-900 dark:text-white">
-              {reportData.orders?.total ?? 0} Selesai & Diproses
+              {stats.totalCompletedOrders ??
+                reportData.orders?.byStatus?.COMPLETED ??
+                0}{' '}
+              Selesai
             </span>
           </div>
         </div>

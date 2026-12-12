@@ -335,7 +335,7 @@ export async function POST(request: NextRequest) {
                 phone: app.phone || session.user.email || '081200000000',
                 email: session.user.email,
                 isActive: true,
-                rating: 5.0,
+                rating: 0,
                 commissionRate: 2.0,
                 bankAccounts:
                   app.bankName && app.accountNumber

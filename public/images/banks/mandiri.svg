@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 44" fill="none" role="img" aria-label="Bank Mandiri">
+  <!-- Mandiri Golden Ribbon Swoosh -->
+  <path d="M22 14C36 6 58 5 76 11C90 15.5 103 14 118 7C108 17 92 20 75 15.5C57 10.5 39 11 22 14Z" fill="#FFB81C"/>
+  <path d="M40 16.5C55 11.5 72 13 88 18C99 21 110 18.5 121 12.5C112 20 99 22 86 19.5C70 15.5 55 14 40 16.5Z" fill="#0072CE" opacity="0.85"/>
+  <!-- mandiri Wordmark -->
+  <text x="10" y="34" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="800" font-size="25" letter-spacing="-0.6" fill="#003D79">mandiri</text>
+</svg>

@@ -378,7 +378,7 @@ export function ThermalShippingLabel({
             <div className="flex items-center justify-between border-b-2 border-slate-900 pb-3">
               <div className="flex items-center gap-2">
                 <div
-                  className={`flex h-9 w-9 items-center justify-center rounded-lg font-black text-white ${isGojek ? 'bg-emerald-600' : 'bg-blue-800'}`}
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg font-black text-white ${isGojek ? 'bg-orange-600' : 'bg-slate-800'}`}
                 >
                   {isGojek ? 'GK' : 'JNE'}
                 </div>

@@ -35,7 +35,7 @@ export function LiveProductPin({
       className={`group relative flex max-w-sm items-center gap-3 rounded-2xl border border-orange-500/40 bg-white/95 p-3 text-slate-900 shadow-2xl shadow-orange-500/10 backdrop-blur-md transition-all duration-300 animate-in fade-in slide-in-from-bottom-5 ${className}`}
     >
       {/* Pinned Badge */}
-      <div className="absolute -top-3 left-3 flex items-center gap-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-md">
+      <div className="absolute -top-3 left-3 flex items-center gap-1.5 rounded-full bg-gradient-to-r from-orange-500 to-orange-500 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-md">
         <Pin className="h-2.5 w-2.5 fill-white" />
         <span>Produk Disorot</span>
       </div>
@@ -112,7 +112,7 @@ export function LiveProductPin({
           type="button"
           onClick={onUnpin}
           title="Lepas Sematan Produk"
-          className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-rose-500"
+          className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-500"
         >
           <X className="h-4 w-4" />
         </button>

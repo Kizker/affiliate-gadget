@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import { db } from '@/lib/db'
 import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
+import {
+  handoverStoresToAfterSales,
+  releaseStoresFromAfterSales,
+} from '@/lib/after-sales-handover'
 
 // GET /api/admin/mitras/[id] - Get store / mitra detail
 export async function GET(
@@ -58,7 +62,7 @@ export async function GET(
         website: null,
         commissionRate: 2.0,
         isOwnerStore: false,
-        rating: 5.0,
+        rating: 0,
         totalReview: 0,
         totalSales: 0,
         totalViews: 0,
@@ -141,7 +145,7 @@ export async function GET(
         website: null,
         commissionRate: 2.0,
         isOwnerStore: false,
-        rating: 5.0,
+        rating: 0,
         totalReview: 0,
         totalSales: 0,
         totalViews: 0,
@@ -240,7 +244,7 @@ export async function GET(
         website: `https://affiliategadget.com/toko/${store.slug}`,
         commissionRate: store.commissionRate,
         isOwnerStore: store.isOwnerStore,
-        rating: store.rating,
+        rating: (store.totalReview || 0) > 0 ? Number(store.rating || 0) : 0,
         totalReview: store.totalReview,
         totalSales: store.totalSales,
         totalViews: 120,
@@ -501,7 +505,7 @@ export async function PUT(
               phone: app.phone,
               email: app.user.email,
               isActive: true,
-              rating: 5.0,
+              rating: 0,
               commissionRate:
                 commissionRate !== undefined ? parseFloat(commissionRate) : 2.0,
               bankAccounts:
@@ -710,8 +714,25 @@ export async function PUT(
         include: {
           bankAccounts: true,
           schedules: true,
+          group: {
+            select: { id: true, name: true, afterSalesUserId: true },
+          },
         },
       })
+
+      if (body.groupId !== undefined) {
+        if (updatedStore.group?.afterSalesUserId) {
+          await handoverStoresToAfterSales(
+            db as any,
+            [updatedStore.id],
+            updatedStore.group.afterSalesUserId
+          ).catch(() => {})
+        } else {
+          await releaseStoresFromAfterSales(db as any, [updatedStore.id]).catch(
+            () => {}
+          )
+        }
+      }
 
       return NextResponse.json({
         ...updatedStore,

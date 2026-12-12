@@ -60,4 +60,35 @@ describe('Checkout Pre-Select Midtrans Payment Channel Before Creating Order', (
       'await handleSelectPayment(initialPaymentMethod)'
     )
   })
+
+  it('4. menggunakan logo asli penyedia layanan (QRIS, BCA, Mandiri, BNI, BRI) pada modal pembayaran & checkout', () => {
+    const logoFiles = [
+      'public/images/banks/qris.svg',
+      'public/images/banks/bca.svg',
+      'public/images/banks/mandiri.svg',
+      'public/images/banks/bni.svg',
+      'public/images/banks/bri.svg',
+    ]
+    for (const file of logoFiles) {
+      expect(fs.existsSync(path.resolve(file))).toBe(true)
+    }
+
+    const paymentModal = fs.readFileSync(
+      path.resolve('src/components/payment/custom-payment-modal.tsx'),
+      'utf-8'
+    )
+    expect(paymentModal).toContain('<PaymentProviderLogo')
+
+    const mobileCheckout = fs.readFileSync(
+      path.resolve('src/components/checkout/mobile-shopee-checkout-view.tsx'),
+      'utf-8'
+    )
+    expect(mobileCheckout).toContain('<PaymentProviderLogo')
+
+    const desktopCheckout = fs.readFileSync(
+      path.resolve('src/app/checkout/page.tsx'),
+      'utf-8'
+    )
+    expect(desktopCheckout).toContain('<PaymentProviderLogo')
+  })
 })

@@ -179,7 +179,10 @@ function formatApiProduct(p: any): ProductCardData {
     conditionBadge: conditionLabel,
     conditionBadgeColor:
       'bg-emerald-50/95 text-emerald-800 border-emerald-200/80',
-    rating: typeof p.rating === 'number' && p.rating > 0 ? p.rating : 5.0,
+    rating:
+      Number(p.totalReview) > 0 && typeof p.rating === 'number' && p.rating > 0
+        ? p.rating
+        : 0,
     reviewCount:
       typeof p.totalReview === 'number' && p.totalReview >= 0
         ? p.totalReview

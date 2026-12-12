@@ -15,6 +15,7 @@ export interface ProductGalleryLightboxProps {
   isOpen: boolean
   onClose: () => void
   images: string[]
+  videoUrls?: string[]
   imagesMeta?: GalleryImageMeta[]
   initialIndex?: number
   productName?: string
@@ -26,6 +27,7 @@ export function ProductGalleryLightbox({
   isOpen,
   onClose,
   images,
+  videoUrls,
   imagesMeta,
   initialIndex = 0,
   productName,
@@ -74,7 +76,9 @@ export function ProductGalleryLightbox({
   if (!mounted || !isOpen || images.length === 0) return null
 
   const currentImg = images[currentIndex] || images[0]
-  const isCurrentVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(currentImg || '')
+  const isCurrentVideo =
+    Boolean(videoUrls?.includes(currentImg)) ||
+    /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(currentImg || '')
   const currentMeta = imagesMeta?.[currentIndex]
   const currentProductName = currentMeta?.productName || productName
   const currentVariantName = currentMeta?.variantName || variantName
@@ -222,7 +226,9 @@ export function ProductGalleryLightbox({
             onClick={(e) => e.stopPropagation()}
           >
             {images.map((img, i) => {
-              const isThumbVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(img)
+              const isThumbVideo =
+                Boolean(videoUrls?.includes(img)) ||
+                /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(img)
               return (
                 <button
                   key={i}

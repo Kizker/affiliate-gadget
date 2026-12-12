@@ -89,6 +89,11 @@ export async function GET(request: Request) {
       orderBy: [{ isOwnerStore: 'desc' }, { rating: 'desc' }],
     })
 
+    const normalizedStores = stores.map((s) => ({
+      ...s,
+      rating: (s.totalReview || 0) > 0 ? Number(s.rating || 0) : 0,
+    }))
+
     const headers: Record<string, string> = scoped
       ? { 'Cache-Control': 'no-store, no-cache, must-revalidate' }
       : { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' }
@@ -96,7 +101,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         success: true,
-        data: stores,
+        data: normalizedStores,
       },
       { headers }
     )

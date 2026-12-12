@@ -513,7 +513,7 @@ export async function PATCH(request: NextRequest) {
                 phone: storeData.phone || user.email || '081200000000',
                 email: user.email,
                 isActive: true,
-                rating: 5.0,
+                rating: 0,
                 commissionRate: 2.0,
               },
             })

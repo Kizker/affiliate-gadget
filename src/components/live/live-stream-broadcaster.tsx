@@ -794,7 +794,7 @@ function LiveKitStudioControls({
               title="Bagikan Tautan Siaran"
             >
               {copied ? (
-                <CheckCheck className="h-4 w-4 text-emerald-400" />
+                <CheckCheck className="h-4 w-4 text-orange-400" />
               ) : (
                 <Share2 className="h-4 w-4 text-white" />
               )}
@@ -803,7 +803,7 @@ function LiveKitStudioControls({
             <button
               type="button"
               onClick={handleEnd}
-              className="flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-md transition-all hover:bg-rose-700 active:scale-95"
+              className="flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-bold text-white shadow-md transition-all hover:bg-slate-800 active:scale-95"
             >
               <StopCircle className="h-3.5 w-3.5" />
               <span>Akhiri</span>
@@ -830,7 +830,7 @@ function LiveKitStudioControls({
             className={`rounded-full border border-white/15 p-2 shadow-md backdrop-blur-md transition-all active:scale-90 ${
               micActive
                 ? 'bg-black/60 text-white'
-                : 'bg-rose-600 text-white ring-2 ring-rose-400/50'
+                : 'bg-slate-600 text-white ring-2 ring-slate-400/50'
             }`}
             title={micActive ? 'Matikan Suara' : 'Nyalakan Suara'}
           >
@@ -848,7 +848,7 @@ function LiveKitStudioControls({
             className={`rounded-full border border-white/15 p-2 shadow-md backdrop-blur-md transition-all active:scale-90 ${
               cameraActive
                 ? 'bg-black/60 text-white'
-                : 'bg-rose-600 text-white ring-2 ring-rose-400/50'
+                : 'bg-slate-600 text-white ring-2 ring-slate-400/50'
             }`}
             title={cameraActive ? 'Matikan Kamera' : 'Nyalakan Kamera'}
           >
@@ -906,7 +906,7 @@ function LiveKitStudioControls({
                     key={msg.id}
                     className="shadow-xs flex max-w-full items-center gap-1.5 self-start rounded-full border border-white/10 bg-black/40 px-2.5 py-0.5 text-[11px] text-white/80 backdrop-blur-sm"
                   >
-                    <span className="truncate font-semibold text-amber-300">
+                    <span className="truncate font-semibold text-orange-300">
                       {msg.userName}
                     </span>
                     <span className="shrink-0 text-white/70">bergabung</span>
@@ -1015,7 +1015,7 @@ function LiveKitStudioControls({
               <button
                 type="button"
                 onClick={handleUnpinProduct}
-                className="shrink-0 rounded-xl bg-slate-100 p-1.5 text-slate-600 transition hover:bg-rose-50 hover:text-rose-600"
+                className="shrink-0 rounded-xl bg-slate-100 p-1.5 text-slate-600 transition hover:bg-slate-50 hover:text-slate-600"
                 title="Lepas Sematan Produk"
               >
                 <X className="h-3.5 w-3.5" />
@@ -1255,7 +1255,7 @@ function LiveKitStudioControls({
                             }}
                             className={`shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95 ${
                               isCurrentlyPinned
-                                ? 'bg-rose-500 text-white shadow-sm shadow-rose-500/20 hover:bg-rose-600'
+                                ? 'bg-slate-500 text-white shadow-sm shadow-slate-500/20 hover:bg-slate-600'
                                 : 'bg-orange-500 text-white shadow-sm shadow-orange-500/20 hover:bg-orange-600'
                             }`}
                           >
@@ -1515,8 +1515,8 @@ function LiveKitStudioControls({
               >
                 {copied ? (
                   <>
-                    <CheckCheck className="h-3.5 w-3.5 text-emerald-400" />
-                    <span className="hidden text-emerald-400 sm:inline">
+                    <CheckCheck className="h-3.5 w-3.5 text-orange-400" />
+                    <span className="hidden text-orange-400 sm:inline">
                       Tersalin!
                     </span>
                   </>
@@ -1530,7 +1530,7 @@ function LiveKitStudioControls({
 
               <button
                 onClick={handleEnd}
-                className="flex cursor-pointer items-center gap-1 rounded-full bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white shadow-md transition-all hover:bg-rose-700 active:scale-95 sm:px-3.5 sm:py-1.5"
+                className="flex cursor-pointer items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white shadow-md transition-all hover:bg-slate-800 active:scale-95 sm:px-3.5 sm:py-1.5"
               >
                 <StopCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 <span className="text-[11px] sm:text-xs">Akhiri</span>
@@ -1587,7 +1587,7 @@ function LiveKitStudioControls({
                 className={`cursor-pointer rounded-full p-2 transition-all sm:p-2.5 ${
                   cameraActive
                     ? 'bg-white/10 text-white hover:bg-white/20'
-                    : 'bg-rose-500/20 text-rose-400 hover:bg-rose-500/30'
+                    : 'bg-slate-500/20 text-slate-400 hover:bg-slate-500/30'
                 }`}
                 title={cameraActive ? 'Matikan Kamera' : 'Nyalakan Kamera'}
               >
@@ -1604,7 +1604,7 @@ function LiveKitStudioControls({
                 className={`cursor-pointer rounded-full p-2 transition-all sm:p-2.5 ${
                   micActive
                     ? 'bg-white/10 text-white hover:bg-white/20'
-                    : 'bg-rose-500/20 text-rose-400 hover:bg-rose-500/30'
+                    : 'bg-slate-500/20 text-slate-400 hover:bg-slate-500/30'
                 }`}
                 title={micActive ? 'Matikan Suara' : 'Nyalakan Suara'}
               >
@@ -1646,7 +1646,7 @@ function LiveKitStudioControls({
                 onClick={() => setShowGuides((v) => !v)}
                 className={`cursor-pointer rounded-full p-2 transition-all sm:p-2.5 ${
                   showGuides
-                    ? 'bg-emerald-500/30 text-emerald-300 ring-2 ring-emerald-400/50 hover:bg-emerald-500/40'
+                    ? 'bg-orange-500/30 text-orange-300 ring-2 ring-orange-400/50 hover:bg-orange-500/40'
                     : 'bg-white/10 text-white/70 hover:bg-white/20 hover:text-white'
                 }`}
                 title={
@@ -1740,7 +1740,7 @@ function LiveKitStudioControls({
           {pinnedProduct && (
             <button
               onClick={handleUnpinProduct}
-              className="flex cursor-pointer items-center gap-1.5 self-start rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-400 sm:self-auto"
+              className="flex cursor-pointer items-center gap-1.5 self-start rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-900/50 dark:bg-slate-950/40 dark:text-slate-400 sm:self-auto"
             >
               <X className="h-3.5 w-3.5" />
               <span>Lepas Sematan</span>
@@ -1889,7 +1889,7 @@ function LiveKitStudioControls({
                           }}
                           className={`flex shrink-0 cursor-pointer items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition-all ${
                             isPinned
-                              ? 'bg-rose-500 text-white shadow-sm hover:bg-rose-600'
+                              ? 'bg-slate-500 text-white shadow-sm hover:bg-slate-600'
                               : 'border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                           }`}
                         >
@@ -2320,8 +2320,8 @@ export function LiveStreamBroadcaster() {
 
     if (tokenError || !livekitToken) {
       return (
-        <div className="shadow-2xs mx-auto my-12 max-w-lg rounded-3xl border border-rose-200 bg-white p-8 text-center text-slate-900 dark:border-rose-900/50 dark:bg-slate-900 dark:text-white">
-          <p className="mb-2 text-sm font-bold text-rose-600 dark:text-rose-400">
+        <div className="shadow-2xs mx-auto my-12 max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center text-slate-900 dark:border-slate-900/50 dark:bg-slate-900 dark:text-white">
+          <p className="mb-2 text-sm font-bold text-slate-600 dark:text-slate-400">
             Gagal Menghubungkan ke LiveKit
           </p>
           <p className="mb-6 text-xs text-slate-500 dark:text-slate-400">
@@ -2385,7 +2385,7 @@ export function LiveStreamBroadcaster() {
         </div>
 
         {error && (
-          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+          <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-slate-900/50 dark:bg-slate-950/40 dark:text-slate-300">
             {error}
           </div>
         )}
@@ -2393,7 +2393,7 @@ export function LiveStreamBroadcaster() {
         <form onSubmit={handleCreateStream} className="space-y-5">
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Judul Siaran Langsung <span className="text-rose-500">*</span>
+              Judul Siaran Langsung <span className="text-slate-500">*</span>
             </label>
             <input
               type="text"
@@ -2610,7 +2610,7 @@ export function LiveStreamBroadcaster() {
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-100/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
               <span>
                 {isSuperAdmin
                   ? 'Pemantauan Siaran Langsung Platform'
@@ -2703,14 +2703,14 @@ export function LiveStreamBroadcaster() {
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                           isLive
-                            ? 'animate-pulse border border-rose-200/80 bg-rose-50 text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300'
+                            ? 'animate-pulse border border-orange-200/80 bg-orange-50 text-orange-700 dark:border-orange-900/50 dark:bg-orange-950/40 dark:text-orange-300'
                             : s.status === 'ENDED'
                               ? 'border border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
-                              : 'border border-amber-200/80 bg-amber-50 text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300'
+                              : 'border border-orange-200/80 bg-orange-50 text-orange-700 dark:border-orange-900/50 dark:bg-orange-950/40 dark:text-orange-300'
                         }`}
                       >
                         {isLive && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-rose-600" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-orange-600" />
                         )}
                         {s.status}
                       </span>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 44" fill="none" role="img" aria-label="QRIS">
+  <!-- QR emblem left -->
+  <rect x="4" y="8" width="12" height="12" rx="2" stroke="#111827" stroke-width="2.4"/>
+  <rect x="8" y="12" width="4" height="4" rx="0.5" fill="#E31E24"/>
+  <rect x="20" y="8" width="12" height="12" rx="2" stroke="#111827" stroke-width="2.4"/>
+  <rect x="24" y="12" width="4" height="4" rx="0.5" fill="#111827"/>
+  <rect x="4" y="24" width="12" height="12" rx="2" stroke="#111827" stroke-width="2.4"/>
+  <rect x="8" y="28" width="4" height="4" rx="0.5" fill="#111827"/>
+  <rect x="20" y="24" width="5" height="5" rx="0.8" fill="#111827"/>
+  <rect x="27" y="24" width="5" height="5" rx="0.8" fill="#E31E24"/>
+  <rect x="20" y="31" width="5" height="5" rx="0.8" fill="#E31E24"/>
+  <rect x="27" y="31" width="5" height="5" rx="0.8" fill="#111827"/>
+  <!-- QRIS Wordmark -->
+  <text x="39" y="29" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="22" letter-spacing="-0.5" fill="#111827">QR<tspan fill="#E31E24">IS</tspan></text>
+  <!-- Red corner accent on top right -->
+  <path d="M107 9h6v6" stroke="#E31E24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

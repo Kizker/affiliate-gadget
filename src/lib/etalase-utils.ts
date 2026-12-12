@@ -303,21 +303,12 @@ export function evaluateEtalase(
       ? Number(
           (
             reviewedItems.reduce(
-              (sum, i) => sum + (Number(i.product?.rating) || 5.0),
+              (sum, i) => sum + (Number(i.product?.rating) || 0),
               0
             ) / reviewedItems.length
           ).toFixed(1)
         )
-      : etalaseItems.length > 0
-        ? Number(
-            (
-              etalaseItems.reduce(
-                (sum, i) => sum + (Number(i.product?.rating) || 5.0),
-                0
-              ) / etalaseItems.length
-            ).toFixed(1)
-          )
-        : 5.0
+      : 0
 
   const resolvedTitle =
     rawEtalase.customTitle?.trim() ||

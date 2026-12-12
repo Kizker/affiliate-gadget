@@ -251,7 +251,7 @@ export async function GET(request: Request) {
         where: {
           productId: { in: productIds },
           order: {
-            status: { not: 'CANCELLED' },
+            status: 'COMPLETED',
           },
         },
         _sum: {
@@ -270,6 +270,7 @@ export async function GET(request: Request) {
     const enrichedProducts = products.map((p) => {
       const safeProd: any = {
         ...p,
+        rating: (p.totalReview || 0) > 0 ? Number(p.rating || 0) : 0,
         soldCount: salesMap.get(p.id) || 0,
         store: p.store
           ? {

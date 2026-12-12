@@ -29,6 +29,7 @@ import {
   MIDTRANS_PAYMENT_CHANNELS,
   MidtransPaymentChannel,
 } from '@/lib/constants/payment-channels'
+import { PaymentProviderLogo } from '@/components/payment/payment-provider-logo'
 import { toast } from 'sonner'
 
 export interface CheckoutStorePackage {
@@ -981,23 +982,15 @@ export function MobileShopeeCheckoutView({
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
+                    <PaymentProviderLogo
+                      channel={channel.id}
+                      size="sm"
+                      className={
                         isSelected
-                          ? 'border-orange-200 bg-white dark:border-orange-800/60 dark:bg-slate-900'
-                          : 'border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/60'
-                      }`}
-                    >
-                      {channel.iconType === 'qris' ? (
-                        <QrCode
-                          className={`h-4 w-4 ${channel.iconColorClass}`}
-                        />
-                      ) : (
-                        <Building2
-                          className={`h-4 w-4 ${channel.iconColorClass}`}
-                        />
-                      )}
-                    </div>
+                          ? 'border-orange-300 ring-1 ring-orange-200/60'
+                          : ''
+                      }
+                    />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-xs font-bold text-slate-900 dark:text-white">
@@ -1151,9 +1144,9 @@ export function MobileShopeeCheckoutView({
 
       {/* 8. Address Selection Bottom Sheet Modal (Shopee Style) */}
       {showAddressPicker && (
-        <div className="backdrop-blur-xs fixed inset-0 z-50 flex items-end justify-center bg-black/50">
-          <div className="flex max-h-[80vh] w-full max-w-md flex-col rounded-t-3xl bg-white p-4 shadow-2xl dark:bg-slate-900">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+        <div className="backdrop-blur-xs fixed inset-0 z-50 flex h-[100dvh] items-end justify-center bg-black/50 pt-[max(1rem,env(safe-area-inset-top,0px))]">
+          <div className="flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] shadow-2xl dark:bg-slate-900">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
               <h2 className="text-sm font-bold text-slate-950 dark:text-white">
                 Pilih Alamat Pengiriman
               </h2>
@@ -1166,7 +1159,7 @@ export function MobileShopeeCheckoutView({
               </button>
             </div>
 
-            <div className="flex-1 space-y-2.5 overflow-y-auto py-3">
+            <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain py-3">
               {addresses.map((addr) => {
                 const isSelected = selectedAddress?.id === addr.id
                 return (

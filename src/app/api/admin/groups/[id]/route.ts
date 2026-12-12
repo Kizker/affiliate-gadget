@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import {
+  handoverStoresToAfterSales,
+  releaseStoresFromAfterSales,
+} from '@/lib/after-sales-handover'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,8 +36,15 @@ export async function PUT(
 
     // Disconnect previously connected stores and connect new stores in transaction
     const targetStoreIds = Array.isArray(storeIds) ? storeIds : []
+    const effectiveAfterSalesId = afterSalesUserId || null
 
     const updatedGroup = await prisma.$transaction(async (tx) => {
+      const previousStores = await tx.store.findMany({
+        where: { groupId: id },
+        select: { id: true },
+      })
+      const previousStoreIds = previousStores.map((s) => s.id)
+
       // First disconnect all current stores belonging to this group
       await tx.store.updateMany({
         where: { groupId: id },
@@ -46,7 +57,7 @@ export async function PUT(
         data: {
           name: name.trim(),
           description: description?.trim() || null,
-          afterSalesUserId: afterSalesUserId || null,
+          afterSalesUserId: effectiveAfterSalesId,
         },
       })
 
@@ -56,6 +67,29 @@ export async function PUT(
           where: { id: { in: targetStoreIds } },
           data: { groupId: id },
         })
+      }
+
+      if (effectiveAfterSalesId) {
+        if (targetStoreIds.length > 0) {
+          await handoverStoresToAfterSales(
+            tx,
+            targetStoreIds,
+            effectiveAfterSalesId
+          )
+        }
+        const removedStoreIds = previousStoreIds.filter(
+          (sid) => !targetStoreIds.includes(sid)
+        )
+        if (removedStoreIds.length > 0) {
+          await releaseStoresFromAfterSales(tx, removedStoreIds)
+        }
+      } else {
+        const allAffectedIds = Array.from(
+          new Set([...previousStoreIds, ...targetStoreIds])
+        )
+        if (allAffectedIds.length > 0) {
+          await releaseStoresFromAfterSales(tx, allAffectedIds)
+        }
       }
 
       return group
@@ -106,11 +140,21 @@ export async function DELETE(
     const { id } = await params
 
     await prisma.$transaction(async (tx) => {
+      const previousStores = await tx.store.findMany({
+        where: { groupId: id },
+        select: { id: true },
+      })
+      const previousStoreIds = previousStores.map((s) => s.id)
+
       // Unlink all stores
       await tx.store.updateMany({
         where: { groupId: id },
         data: { groupId: null },
       })
+
+      if (previousStoreIds.length > 0) {
+        await releaseStoresFromAfterSales(tx, previousStoreIds)
+      }
 
       // Delete group
       await tx.storeGroup.delete({

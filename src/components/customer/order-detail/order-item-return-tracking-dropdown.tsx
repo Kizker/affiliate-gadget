@@ -7,7 +7,6 @@ import {
   RotateCcw,
   CheckCircle2,
   XCircle,
-  Clock,
   Truck,
   CreditCard,
   Wrench,
@@ -36,6 +35,7 @@ export interface OrderItemReturnTrackingDropdownProps {
     reasonLabel?: string | null
     description?: string | null
     images?: string[]
+    videoUrl?: string | null
     refundAmount?: number | null
     bankName?: string | null
     bankAccountNumber?: string | null
@@ -241,6 +241,22 @@ export function OrderItemReturnTrackingDropdown({
 
   const effectiveStoreName = storeName || order.store?.name || 'Toko Cabang'
 
+  const rawEvidenceImages = Array.isArray(matchedReturn.images)
+    ? matchedReturn.images.filter(Boolean)
+    : []
+  const evidencePhotos = rawEvidenceImages.filter(
+    (u) => !/\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(u)
+  )
+  const evidenceVideos = Array.from(
+    new Set([
+      ...rawEvidenceImages.filter((u) =>
+        /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(u)
+      ),
+      ...(matchedReturn.videoUrl ? [matchedReturn.videoUrl] : []),
+    ])
+  )
+  const allEvidenceMedia = [...evidencePhotos, ...evidenceVideos]
+
   const trackingContent = (
     <div
       className={
@@ -414,53 +430,56 @@ export function OrderItemReturnTrackingDropdown({
               ) : null}
             </>
           )}
+        </div>
+      )}
 
-          {/* Bukti Unboxing (Thumbnails) */}
-          {matchedReturn.images && matchedReturn.images.length > 0 && (
-            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 dark:border-slate-800">
-              <span className="shrink-0 text-slate-400">
-                Bukti ({matchedReturn.images.length}):
-              </span>
-              <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
-                {matchedReturn.images.map((img, i) => {
-                  const isVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(img)
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => setLightboxIndex(i)}
-                      aria-label={`Lihat bukti ${i + 1} layar penuh`}
-                      className="group relative flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100 transition hover:border-orange-400 active:scale-95 dark:border-slate-700 dark:bg-slate-800"
-                    >
-                      {isVideo ? (
-                        <Play className="h-3.5 w-3.5 text-slate-500" />
-                      ) : (
-                        <img
-                          src={img}
-                          alt={`Bukti ${i + 1}`}
-                          className="h-full w-full object-cover"
-                        />
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
+      {/* Bukti Unboxing / Kerusakan (Foto & Video yang Bisa Di-play) */}
+      {!isReplacementShipped && allEvidenceMedia.length > 0 && (
+        <div className="rounded-xl border border-slate-200/60 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            Bukti Unboxing / Kerusakan:
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {evidencePhotos.map((imgUrl, idx) => (
+              <button
+                key={`photo-${idx}`}
+                type="button"
+                onClick={() => setLightboxIndex(idx)}
+                aria-label={`Lihat bukti foto ${idx + 1} layar penuh`}
+                className="group relative h-14 w-14 overflow-hidden rounded-xl border border-slate-200 transition hover:opacity-85 active:scale-95 dark:border-slate-700"
+              >
+                <img
+                  src={imgUrl}
+                  alt={`Bukti ${idx + 1}`}
+                  className="h-full w-full object-cover transition group-hover:scale-105"
+                />
+              </button>
+            ))}
+
+            {evidenceVideos.map((_, vIdx) => {
+              const targetIdx = evidencePhotos.length + vIdx
+              return (
+                <button
+                  key={`video-${vIdx}`}
+                  type="button"
+                  onClick={() => setLightboxIndex(targetIdx)}
+                  aria-label={`Putar video bukti unboxing ${vIdx + 1}`}
+                  className="flex h-14 w-20 cursor-pointer items-center justify-center gap-1 rounded-xl border border-orange-300 bg-slate-900 text-white transition hover:bg-slate-800 active:scale-95"
+                >
+                  <Play className="h-4 w-4 fill-orange-400 text-orange-400" />
+                  <span className="text-[10px] font-bold">
+                    {evidenceVideos.length > 1 ? `Video ${vIdx + 1}` : 'Video'}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </div>
       )}
 
       {/* Contextual Status Banners */}
       {matchedReturn.status === 'PENDING' && (
         <div className="space-y-2.5">
-          <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-300">
-            <Clock className="h-4 w-4 shrink-0 text-slate-500" />
-            <p className="leading-snug">
-              Pengajuan sedang dalam antrean verifikasi toko cabang (estimasi
-              1x24 jam kerja).
-            </p>
-          </div>
-
           {!matchedReturn.packageReceivedAt &&
             !matchedReturn.storeResponse?.includes(
               '[Paket Fisik Tiba di Cabang]'
@@ -793,7 +812,8 @@ export function OrderItemReturnTrackingDropdown({
       <ProductGalleryLightbox
         isOpen={lightboxIndex !== null}
         onClose={() => setLightboxIndex(null)}
-        images={matchedReturn.images || []}
+        images={allEvidenceMedia}
+        videoUrls={evidenceVideos}
         initialIndex={lightboxIndex ?? 0}
         productName={
           isRefund ? 'Bukti Pengembalian Dana' : 'Bukti Penggantian Unit'

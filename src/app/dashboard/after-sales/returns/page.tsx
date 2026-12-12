@@ -143,6 +143,11 @@ export default function AfterSalesReturnsPage() {
   const [connectingChatId, setConnectingChatId] = useState<string | null>(null)
 
   const [returns, setReturns] = useState<ReturnItem[]>([])
+  const [storeAfterSalesInfo, setStoreAfterSalesInfo] = useState<{
+    hasAssignedAfterSales: boolean
+    assignedAfterSalesName: string | null
+    assignedGroupName: string | null
+  } | null>(null)
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<
@@ -272,6 +277,9 @@ export default function AfterSalesReturnsPage() {
       const json = await res.json()
       if (res.ok && json.success) {
         setReturns(json.data || [])
+        if (json.storeAfterSalesInfo) {
+          setStoreAfterSalesInfo(json.storeAfterSalesInfo)
+        }
       } else {
         toast.error(json.error || 'Gagal memuat daftar retur')
       }
@@ -535,7 +543,12 @@ export default function AfterSalesReturnsPage() {
   const isStoreAdminRole =
     session?.user?.role === 'STORE_ADMIN' ||
     session?.user?.role === 'STORE_SALES'
-  const isStoreMonitoringMode = isStoreAdminRole
+  const isStoreMonitoringMode =
+    isStoreAdminRole &&
+    Boolean(
+      storeAfterSalesInfo?.hasAssignedAfterSales ??
+      returns.some((r) => Boolean(r.hasAssignedAfterSales))
+    )
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-12">
@@ -547,19 +560,27 @@ export default function AfterSalesReturnsPage() {
             <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
               {isStoreMonitoringMode
                 ? 'Monitoring Retur & Garansi Toko'
-                : 'Manajemen Retur & Garansi After Sales'}
+                : isStoreAdminRole
+                  ? 'Manajemen Retur & Garansi Toko'
+                  : 'Manajemen Retur & Garansi After Sales'}
             </h1>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Eksekutor tunggal validasi bukti cacat produk, telaah paket retur,
-            dan rekomendasi solusi ke Superadmin.
+            {isStoreAdminRole && !isStoreMonitoringMode
+              ? 'Toko belum tergabung ke grup After Sales — Anda menangani langsung klaim retur, QC fisik, dan penerusan rekomendasi ke Superadmin.'
+              : 'Eksekutor tunggal validasi bukti cacat produk, telaah paket retur, dan rekomendasi solusi ke Superadmin.'}
           </p>
-          {isStoreMonitoringMode && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-blue-500" />
+          {isStoreMonitoringMode ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-slate-500" />
               Mode Monitoring Toko
             </span>
-          )}
+          ) : isStoreAdminRole ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-bold text-orange-700 dark:border-orange-800 dark:bg-orange-950/50 dark:text-orange-300">
+              <span className="h-2 w-2 rounded-full bg-orange-500" />
+              Purna Jual Mandiri (Toko)
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -686,8 +707,8 @@ export default function AfterSalesReturnsPage() {
                   <span
                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${
                       item.type === 'REFUND'
-                        ? 'border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-300'
-                        : 'border border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/40 dark:bg-blue-950/40 dark:text-blue-300'
+                        ? 'border border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-900/40 dark:bg-orange-950/40 dark:text-orange-300'
+                        : 'border border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-900/40 dark:bg-slate-950/40 dark:text-slate-300'
                     }`}
                   >
                     {item.type === 'REFUND' ? (
@@ -711,35 +732,35 @@ export default function AfterSalesReturnsPage() {
                     </span>
                   )}
                   {item.status === 'APPROVED' && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 dark:border-blue-900/40 dark:bg-blue-950/40 dark:text-blue-300">
-                      <Clock className="h-3.5 w-3.5 text-blue-600" /> Disetujui
+                    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 dark:border-slate-900/40 dark:bg-slate-950/40 dark:text-slate-300">
+                      <Clock className="h-3.5 w-3.5 text-slate-600" /> Disetujui
                       (Menunggu Kirim Fisik)
                     </span>
                   )}
                   {item.status === 'IN_REVIEW' && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-300">
-                      <Truck className="h-3.5 w-3.5 text-amber-600" />{' '}
+                    <span className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-700 dark:border-orange-900/40 dark:bg-orange-950/40 dark:text-orange-300">
+                      <Truck className="h-3.5 w-3.5 text-orange-600" />{' '}
                       {item.returnTrackingNumber
                         ? 'Paket Dikirim Pembeli (QC)'
                         : 'Dalam Peninjauan'}
                     </span>
                   )}
                   {item.status === 'COMPLETED' && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />{' '}
+                    <span className="inline-flex items-center gap-1 rounded-full border border-orange-300 bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-800 dark:border-orange-800 dark:bg-orange-950/50 dark:text-orange-300">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-orange-600" />{' '}
                       Selesai Dieksekusi
                     </span>
                   )}
                   {item.storeResponse?.includes(
                     '[Dikembalikan Superadmin ke After Sales]'
                   ) ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-300">
-                      <AlertCircle className="h-3.5 w-3.5 text-amber-600" />{' '}
+                    <span className="inline-flex items-center gap-1 rounded-full border border-orange-300 bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-800 dark:border-orange-900/40 dark:bg-orange-950/40 dark:text-orange-300">
+                      <AlertCircle className="h-3.5 w-3.5 text-orange-600" />{' '}
                       Dikembalikan Superadmin (Revisi)
                     </span>
                   ) : item.status === 'REJECTED' ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300">
-                      <XCircle className="h-3.5 w-3.5 text-rose-600" /> Ditolak
+                    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 dark:border-slate-900/40 dark:bg-slate-950/40 dark:text-slate-300">
+                      <XCircle className="h-3.5 w-3.5 text-slate-600" /> Ditolak
                     </span>
                   ) : null}
                   <button
@@ -765,15 +786,15 @@ export default function AfterSalesReturnsPage() {
               {item.storeResponse?.includes(
                 '[Dikembalikan Superadmin ke After Sales]'
               ) && (
-                <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-rose-200/90 bg-rose-50/80 p-3 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-slate-200/90 bg-slate-50/80 p-3 text-xs text-slate-900 dark:border-slate-900/60 dark:bg-slate-950/40 dark:text-slate-200">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" />
                   <div>
                     <strong className="font-bold">
                       Keputusan Ditolak oleh Superadmin &amp; Dikembalikan:
                     </strong>{' '}
                     Superadmin tidak meng-ACC rekomendasi ini dan mengembalikan
                     tiket untuk ditinjau ulang oleh tim After Sales.
-                    <p className="mt-1 font-mono text-[11px] italic text-rose-800 dark:text-rose-300">
+                    <p className="mt-1 font-mono text-[11px] italic text-slate-800 dark:text-slate-300">
                       {item.storeResponse.match(
                         /\[Dikembalikan Superadmin ke After Sales\]\s*([^\n]+)/
                       )?.[1] ||
@@ -963,17 +984,17 @@ export default function AfterSalesReturnsPage() {
                       item.storeResponse?.includes(
                         '[Paket Fisik Tiba di Cabang]'
                       ) ? (
-                        <div className="mt-2.5 rounded-xl border border-indigo-200/90 bg-indigo-50/70 p-3 text-xs text-indigo-950 dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-indigo-200">
+                        <div className="mt-2.5 rounded-xl border border-slate-200/90 bg-slate-50/70 p-3 text-xs text-slate-950 dark:border-slate-900/60 dark:bg-slate-950/30 dark:text-slate-200">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 font-bold text-indigo-950 dark:text-indigo-100">
-                              <CheckCircle2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                            <div className="flex items-center gap-2 font-bold text-slate-950 dark:text-slate-100">
+                              <CheckCircle2 className="h-4 w-4 text-slate-600 dark:text-slate-400" />
                               <span>
                                 Paket Fisik Telah Diterima di Cabang &bull;
                                 Sedang QC
                               </span>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="rounded-md border border-indigo-200 bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-indigo-800 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-200">
+                              <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
                                 Diterima:{' '}
                                 {item.packageReceivedAt
                                   ? new Date(
@@ -1003,7 +1024,7 @@ export default function AfterSalesReturnsPage() {
                             item.storeResponse?.match(
                               /Catatan QC:\s*([^\n]+)/
                             )?.[1]) && (
-                            <p className="mt-1 text-[11px] leading-relaxed text-indigo-900/80 dark:text-indigo-200/80">
+                            <p className="mt-1 text-[11px] leading-relaxed text-slate-900/80 dark:text-slate-200/80">
                               <strong>Catatan QC Awal:</strong> &ldquo;
                               {item.qcNotes ||
                                 item.storeResponse
@@ -1024,9 +1045,9 @@ export default function AfterSalesReturnsPage() {
                     {item.storeResponse?.includes(
                       '[Dikembalikan Superadmin ke After Sales]'
                     ) && (
-                      <div className="mt-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
-                        <div className="flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-200">
-                          <AlertCircle className="h-4 w-4 text-amber-600" />
+                      <div className="mt-2.5 rounded-xl border border-orange-300 bg-orange-50 p-3 text-xs text-orange-950 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-200">
+                        <div className="flex items-center gap-1.5 font-bold text-orange-900 dark:text-orange-200">
+                          <AlertCircle className="h-4 w-4 text-orange-600" />
                           <span>
                             ⚠️ Dikembalikan oleh Superadmin untuk Ditinjau Ulang
                           </span>
@@ -1058,7 +1079,7 @@ export default function AfterSalesReturnsPage() {
                                 key={qIdx}
                                 type="button"
                                 onClick={() => setActiveImage(imgUrl)}
-                                className="shadow-2xs group relative h-12 w-12 overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:scale-105 hover:border-indigo-500 dark:border-slate-700 dark:bg-slate-800"
+                                className="shadow-2xs group relative h-12 w-12 overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:scale-105 hover:border-slate-500 dark:border-slate-700 dark:bg-slate-800"
                               >
                                 <img
                                   src={imgUrl}
@@ -1077,10 +1098,10 @@ export default function AfterSalesReturnsPage() {
 
               {/* Action Buttons: Dual Decision (Setuju / Tolak) + Live Chat */}
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-3 dark:border-slate-800">
-                {/* Live Chat Purna Jual Button (Hanya untuk After Sales / Superadmin) */}
-                {isStoreAdminRole ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200/80 bg-blue-50/70 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
-                    <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />
+                {/* Live Chat Purna Jual Button (After Sales, Superadmin, atau Admin Toko Mandiri jika toko belum ada After Sales) */}
+                {isStoreAdminRole && Boolean(item.hasAssignedAfterSales) ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-900/60 dark:bg-slate-950/40 dark:text-slate-300">
+                    <ShieldCheck className="h-3.5 w-3.5 text-slate-600" />
                     <span>Mode Pantau Toko (Tanggung Jawab After Sales)</span>
                   </span>
                 ) : (
@@ -1103,7 +1124,7 @@ export default function AfterSalesReturnsPage() {
                 {item.status === 'COMPLETED' ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-orange-600" />
                       {item.type === 'REPLACEMENT'
                         ? 'Retur Selesai'
                         : 'Refund Selesai'}
@@ -1113,8 +1134,8 @@ export default function AfterSalesReturnsPage() {
                   !item.storeResponse?.includes(
                     '[Dikembalikan Superadmin ke After Sales]'
                   ) ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
-                    <XCircle className="h-3.5 w-3.5 text-rose-600" />
+                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 dark:border-slate-900/60 dark:bg-slate-950/40 dark:text-slate-300">
+                    <XCircle className="h-3.5 w-3.5 text-slate-600" />
                     Klaim Ditolak
                   </span>
                 ) : (
@@ -1138,21 +1159,22 @@ export default function AfterSalesReturnsPage() {
 
                     if (isWaitingSuperadmin) {
                       return (
-                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300">
-                          <Clock className="h-3.5 w-3.5 animate-pulse text-indigo-600" />
+                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-900/60 dark:bg-slate-950/40 dark:text-slate-300">
+                          <Clock className="h-3.5 w-3.5 animate-pulse text-slate-600" />
                           Rekomendasi Terkirim &bull; Menunggu ACC Final
                           Superadmin
                         </span>
                       )
                     }
 
-                    const isMonitoringItem = isStoreAdminRole
+                    const isMonitoringItem =
+                      isStoreAdminRole && Boolean(item.hasAssignedAfterSales)
 
                     if (isMonitoringItem) {
                       if (!isArrived) {
                         return (
-                          <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-                            <Clock className="h-3.5 w-3.5 text-amber-600" />
+                          <span className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300">
+                            <Clock className="h-3.5 w-3.5 text-orange-600" />
                             <span>
                               Menunggu Paket Tiba di Cabang &bull; Penanganan
                               After Sales (
@@ -1163,8 +1185,8 @@ export default function AfterSalesReturnsPage() {
                       }
                       if (item.qcStatus === 'IN_QC') {
                         return (
-                          <span className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300">
-                            <Package className="h-3.5 w-3.5 text-indigo-600" />
+                          <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-900/60 dark:bg-slate-950/40 dark:text-slate-300">
+                            <Package className="h-3.5 w-3.5 text-slate-600" />
                             <span>
                               Paket Tiba &bull; Sedang QC oleh After Sales (
                               {item.assignedAfterSalesName || 'Terpusat'})
@@ -1173,8 +1195,8 @@ export default function AfterSalesReturnsPage() {
                         )
                       }
                       return (
-                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
-                          <Clock className="h-3.5 w-3.5 text-blue-600" />
+                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-900/60 dark:bg-slate-950/40 dark:text-slate-300">
+                          <Clock className="h-3.5 w-3.5 text-slate-600" />
                           <span>
                             Ditangani After Sales (
                             {item.assignedAfterSalesName || 'Terpusat'})
@@ -1192,7 +1214,7 @@ export default function AfterSalesReturnsPage() {
                             type="button"
                             disabled={approvingId === item.id}
                             onClick={() => handleApproveForReturn(item)}
-                            className="shadow-xs inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700 active:scale-95 disabled:opacity-50"
+                            className="shadow-xs inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-orange-700 active:scale-95 disabled:opacity-50"
                           >
                             {approvingId === item.id ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1212,7 +1234,7 @@ export default function AfterSalesReturnsPage() {
                               )
                               setDecisionImages([])
                             }}
-                            className="shadow-xs inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-rose-700 active:scale-95"
+                            className="shadow-xs inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-slate-800 active:scale-95 dark:bg-slate-800 dark:hover:bg-slate-700"
                           >
                             <XCircle className="h-3.5 w-3.5" />
                             <span>Tolak Pengajuan</span>
@@ -1261,7 +1283,7 @@ export default function AfterSalesReturnsPage() {
                             )
                             setDecisionImages([])
                           }}
-                          className="shadow-xs flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700 active:scale-95"
+                          className="shadow-xs flex items-center gap-1.5 rounded-xl bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-orange-700 active:scale-95"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>Setujui Permintaan</span>
@@ -1275,7 +1297,7 @@ export default function AfterSalesReturnsPage() {
                             setDecisionNotes('')
                             setDecisionImages([])
                           }}
-                          className="shadow-xs flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-rose-700 active:scale-95"
+                          className="shadow-xs flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-slate-800 active:scale-95 dark:bg-slate-800 dark:hover:bg-slate-700"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                           <span>Tolak Permintaan</span>
@@ -1297,9 +1319,9 @@ export default function AfterSalesReturnsPage() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 {decisionType === 'APPROVE' ? (
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                  <CheckCircle2 className="h-5 w-5 text-orange-600" />
                 ) : (
-                  <XCircle className="h-5 w-5 text-rose-600" />
+                  <XCircle className="h-5 w-5 text-slate-600" />
                 )}
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   {decisionType === 'APPROVE'
@@ -1321,8 +1343,8 @@ export default function AfterSalesReturnsPage() {
               <div
                 className={`rounded-xl border p-3 ${
                   decisionType === 'APPROVE'
-                    ? 'border-emerald-100 bg-emerald-50/60 dark:border-emerald-900/40 dark:bg-emerald-950/20'
-                    : 'border-rose-100 bg-rose-50/60 dark:border-rose-900/40 dark:bg-rose-950/20'
+                    ? 'border-orange-100 bg-orange-50/60 dark:border-orange-900/40 dark:bg-orange-950/20'
+                    : 'border-slate-100 bg-slate-50/60 dark:border-slate-900/40 dark:bg-slate-950/20'
                 }`}
               >
                 <p className="font-bold text-slate-900 dark:text-white">
@@ -1344,8 +1366,8 @@ export default function AfterSalesReturnsPage() {
                 <p
                   className={`mt-1 font-semibold ${
                     decisionType === 'APPROVE'
-                      ? 'text-emerald-800 dark:text-emerald-300'
-                      : 'text-rose-800 dark:text-rose-300'
+                      ? 'text-orange-800 dark:text-orange-300'
+                      : 'text-slate-800 dark:text-slate-300'
                   }`}
                 >
                   Bentuk Komplain:{' '}
@@ -1371,7 +1393,7 @@ export default function AfterSalesReturnsPage() {
                       ? 'Contoh: Pemeriksaan fisik telah selesai. Cacat pabrik terverifikasi, segel utuh dan memenuhi syarat garansi...'
                       : 'Contoh: Pemeriksaan fisik membuktikan kerusakan disebabkan benturan keras / kemasukan cairan di luar garansi pabrik...'
                   }
-                  className="mt-1.5 w-full rounded-xl border border-slate-200/90 bg-white p-3 text-xs font-medium text-slate-900 outline-none transition focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-800 dark:text-white"
+                  className="mt-1.5 w-full rounded-xl border border-slate-200/90 bg-white p-3 text-xs font-medium text-slate-900 outline-none transition focus:border-slate-500 dark:border-slate-800 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
@@ -1402,7 +1424,7 @@ export default function AfterSalesReturnsPage() {
                         <button
                           type="button"
                           onClick={() => handleRemoveQcImage(idx)}
-                          className="absolute right-1 top-1 rounded-full bg-rose-600 p-1 text-white opacity-85 transition hover:scale-105 hover:opacity-100"
+                          className="absolute right-1 top-1 rounded-full bg-slate-600 p-1 text-white opacity-85 transition hover:scale-105 hover:opacity-100"
                           title="Hapus foto"
                         >
                           <Trash2 className="h-3 w-3" />
@@ -1414,7 +1436,7 @@ export default function AfterSalesReturnsPage() {
 
                 {/* Tombol Input File Upload */}
                 {decisionImages.length < 5 && (
-                  <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3 text-center transition hover:border-indigo-500 hover:bg-indigo-50/30 dark:border-slate-700 dark:bg-slate-800/40">
+                  <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3 text-center transition hover:border-slate-500 hover:bg-slate-50/30 dark:border-slate-700 dark:bg-slate-800/40">
                     <input
                       type="file"
                       multiple
@@ -1424,9 +1446,9 @@ export default function AfterSalesReturnsPage() {
                       className="hidden"
                     />
                     {isUploadingImages ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+                      <Loader2 className="h-4 w-4 animate-spin text-slate-600" />
                     ) : (
-                      <Upload className="h-4 w-4 text-indigo-600" />
+                      <Upload className="h-4 w-4 text-slate-600" />
                     )}
                     <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                       {isUploadingImages
@@ -1453,8 +1475,8 @@ export default function AfterSalesReturnsPage() {
                   onClick={handleSubmitDecision}
                   className={`flex items-center gap-1.5 rounded-xl px-4 py-2 font-bold text-white transition disabled:opacity-50 ${
                     decisionType === 'APPROVE'
-                      ? 'bg-emerald-600 hover:bg-emerald-700'
-                      : 'bg-rose-600 hover:bg-rose-700'
+                      ? 'bg-orange-600 hover:bg-orange-700'
+                      : 'bg-slate-600 hover:bg-slate-700'
                   }`}
                 >
                   {isSubmitting ? (
@@ -1496,7 +1518,7 @@ export default function AfterSalesReturnsPage() {
           <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:p-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <Package className="h-5 w-5 text-indigo-600" />
+                <Package className="h-5 w-5 text-slate-600" />
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   Konfirmasi Paket Retur Tiba di Toko Cabang
                 </h2>

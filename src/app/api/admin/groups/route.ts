@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import { handoverStoresToAfterSales } from '@/lib/after-sales-handover'
 
 export const dynamic = 'force-dynamic'
 
@@ -102,27 +103,42 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Create group and connect stores
-    const group = await prisma.storeGroup.create({
-      data: {
-        name: name.trim(),
-        description: description?.trim() || null,
-        afterSalesUserId: afterSalesUserId || null,
-        stores:
-          Array.isArray(storeIds) && storeIds.length > 0
-            ? {
-                connect: storeIds.map((id: string) => ({ id })),
-              }
-            : undefined,
-      },
-      include: {
-        afterSalesUser: {
-          select: { id: true, name: true, email: true },
+    // Create group, connect stores, and handover ongoing after-sales processes if afterSalesUserId is assigned
+    const targetStoreIds = Array.isArray(storeIds) ? storeIds : []
+    const effectiveAfterSalesId = afterSalesUserId || null
+
+    const group = await prisma.$transaction(async (tx) => {
+      const created = await tx.storeGroup.create({
+        data: {
+          name: name.trim(),
+          description: description?.trim() || null,
+          afterSalesUserId: effectiveAfterSalesId,
+          stores:
+            targetStoreIds.length > 0
+              ? {
+                  connect: targetStoreIds.map((id: string) => ({ id })),
+                }
+              : undefined,
         },
-        stores: {
-          select: { id: true, name: true, city: true },
+        include: {
+          afterSalesUser: {
+            select: { id: true, name: true, email: true },
+          },
+          stores: {
+            select: { id: true, name: true, city: true },
+          },
         },
-      },
+      })
+
+      if (effectiveAfterSalesId && targetStoreIds.length > 0) {
+        await handoverStoresToAfterSales(
+          tx,
+          targetStoreIds,
+          effectiveAfterSalesId
+        )
+      }
+
+      return created
     })
 
     return NextResponse.json({

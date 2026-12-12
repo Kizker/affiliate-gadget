@@ -210,7 +210,7 @@ const getMitra = cache(async function getMitra(
       const sum = mitra.reviews.reduce((acc, r) => acc + r.rating, 0)
       rating = parseFloat((sum / mitra.reviews.length).toFixed(1))
     } else if (totalReview === 0) {
-      rating = mitra.rating || 5.0
+      rating = 0
     }
 
     return {

@@ -168,7 +168,12 @@ function ProductCatalogMiniCard({ item }: { item: any }) {
           {/* Rating Badge (Top Left) matching Screenshots 2, 3, 4 */}
           <div className="backdrop-blur-xs shadow-xs absolute left-2 top-2 z-10 flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-black text-slate-900 shadow-sm dark:bg-slate-900/90 dark:text-white">
             <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-            <span>{(item.rating || 5.0).toFixed(1)}</span>
+            <span>
+              {(Number(item.totalReview) > 0
+                ? Number(item.rating ?? 0)
+                : 0
+              ).toFixed(1)}
+            </span>
           </div>
 
           {/* Wishlist Button (Top Right) */}
@@ -1232,12 +1237,10 @@ export function ShopeeMobileProductDetail({
               ? liveReviewStats.averageRating
               : currentTotalReviews > 0 && product.rating
                 ? Number(product.rating)
-                : Number(product.rating || 5.0)
+                : 0
 
           const formattedDisplayRating =
-            currentTotalReviews > 0
-              ? currentAverageRating.toFixed(1)
-              : Number(product.rating || 5.0).toFixed(1)
+            currentTotalReviews > 0 ? currentAverageRating.toFixed(1) : '0.0'
 
           const reviewSummaryText =
             currentTotalReviews > 0

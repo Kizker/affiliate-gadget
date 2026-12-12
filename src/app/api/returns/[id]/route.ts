@@ -173,7 +173,11 @@ export async function GET(
       const storeIds = Array.from(
         new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
       )
-      const orderStoreId = returnRequest.order?.storeId || returnRequest.storeId
+      const orderStoreId =
+        returnRequest.order?.storeId ||
+        returnRequest.storeId ||
+        returnRequest.order?.items?.find((i: any) => i.product?.storeId)
+          ?.product?.storeId
       if (
         storeIds.length === 0 ||
         !orderStoreId ||
@@ -262,7 +266,11 @@ export async function PUT(
       const storeIds = Array.from(
         new Set(groups.flatMap((g) => g.stores.map((s) => s.id)))
       )
-      const orderStoreId = existing.order?.storeId || existing.storeId
+      const orderStoreId =
+        existing.order?.storeId ||
+        existing.storeId ||
+        existing.order?.items?.find((i: any) => i.product?.storeId)?.product
+          ?.storeId
       if (
         storeIds.length === 0 ||
         !orderStoreId ||
@@ -1371,7 +1379,9 @@ export async function PUT(
       const recipientRole =
         session.user.role === 'SUPER_ADMIN' || session.user.role === 'ADMIN'
           ? 'Superadmin'
-          : 'After Sales'
+          : session.user.role === 'STORE_ADMIN'
+            ? 'Admin Toko'
+            : 'After Sales'
 
       const arrivalLog = `[Paket Fisik Tiba di Cabang] Dikonfirmasi oleh ${recipientRole} pada ${formattedDate}. Catatan QC: ${receivedNotes}`
       const newStoreResponse = existing.storeResponse
@@ -1547,10 +1557,12 @@ export async function PUT(
         updateData.returnTrackingNumber = returnTrackingNumber
         updateData.status = 'IN_REVIEW' // Paket retur sedang dalam perjalanan & menunggu penerimaan fisik/QC
 
-        // Kirim notifikasi ke Admin After Sales grup cabang terkait
-        const storeWithGroup = existing.order?.storeId
+        // Kirim notifikasi ke Admin After Sales grup cabang terkait,
+        // atau langsung ke Admin Toko cabang jika belum masuk grup / grup belum punya After Sales.
+        const targetStoreId = existing.order?.storeId || existing.storeId
+        const storeWithGroup = targetStoreId
           ? await prisma.store.findUnique({
-              where: { id: existing.order.storeId },
+              where: { id: targetStoreId },
               include: {
                 group: {
                   include: {
@@ -1563,18 +1575,11 @@ export async function PUT(
 
         const targetAfterSalesId = storeWithGroup?.group?.afterSalesUser?.id
 
-        const allAfterSales = targetAfterSalesId
-          ? [{ id: targetAfterSalesId }]
-          : await prisma.user.findMany({
-              where: { role: 'AFTER_SALES', isActive: true },
-              select: { id: true },
-            })
-
-        for (const asUser of allAfterSales) {
+        if (targetAfterSalesId) {
           await prisma.notification
             .create({
               data: {
-                userId: asUser.id,
+                userId: targetAfterSalesId,
                 type: 'ORDER_STATUS_CHANGED',
                 title: 'Unit Retur Dikirim oleh Pembeli',
                 message: `Pembeli pesanan #${existing.order.orderNumber} telah menginput nomor resi pengiriman balik: ${returnTrackingNumber} (${returnCourier || 'Ekspedisi'}). Paket fisik sedang menuju Service Center/Toko untuk QC.`,
@@ -1582,6 +1587,28 @@ export async function PUT(
               },
             })
             .catch(() => {})
+        } else if (targetStoreId) {
+          const storeAdmins = await prisma.user.findMany({
+            where: {
+              storeId: targetStoreId,
+              role: 'STORE_ADMIN',
+              isActive: true,
+            },
+            select: { id: true },
+          })
+          for (const sa of storeAdmins) {
+            await prisma.notification
+              .create({
+                data: {
+                  userId: sa.id,
+                  type: 'ORDER_STATUS_CHANGED',
+                  title: 'Unit Retur Dikirim oleh Pembeli',
+                  message: `Pembeli pesanan #${existing.order.orderNumber} telah menginput nomor resi pengiriman balik: ${returnTrackingNumber} (${returnCourier || 'Ekspedisi'}). Paket fisik sedang menuju toko Anda untuk QC.`,
+                  link: `/dashboard/admin/returns`,
+                },
+              })
+              .catch(() => {})
+          }
         }
       }
     } else {

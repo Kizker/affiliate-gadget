@@ -70,6 +70,22 @@ export function OrderDesktopReturnCard({
   const replacementCourier =
     latestReturnRequest.returnCourier || order.courierCode || 'JNE'
 
+  const rawEvidenceImages = Array.isArray(latestReturnRequest.images)
+    ? latestReturnRequest.images.filter(Boolean)
+    : []
+  const evidencePhotos = rawEvidenceImages.filter(
+    (u) => !/\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(u)
+  )
+  const evidenceVideos = Array.from(
+    new Set([
+      ...rawEvidenceImages.filter((u) =>
+        /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(u)
+      ),
+      ...(latestReturnRequest.videoUrl ? [latestReturnRequest.videoUrl] : []),
+    ])
+  )
+  const allEvidenceMedia = [...evidencePhotos, ...evidenceVideos]
+
   const [shipmentLoading, setShipmentLoading] = useState(false)
   const [shipmentStatusLabel, setShipmentStatusLabel] = useState<string>('')
   const [shipmentCheckpoints, setShipmentCheckpoints] = useState<
@@ -328,51 +344,52 @@ export function OrderDesktopReturnCard({
                 </span>
               </div>
             )}
-
-            {/* Bukti Unboxing (Thumbnails) */}
-            {latestReturnRequest.images &&
-              latestReturnRequest.images.length > 0 && (
-                <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5 dark:border-slate-800">
-                  <span className="shrink-0 text-slate-400">
-                    Bukti ({latestReturnRequest.images.length}):
-                  </span>
-                  <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
-                    {latestReturnRequest.images.map((img, i) => {
-                      const isVideo = /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(img)
-                      return (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => setLightboxIndex(i)}
-                          aria-label={`Lihat bukti ${i + 1} layar penuh`}
-                          className="group relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100 transition hover:border-orange-400 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-orange-500"
-                        >
-                          {isVideo ? (
-                            <Play className="h-4 w-4 text-slate-500" />
-                          ) : (
-                            <img
-                              src={img}
-                              alt={`Bukti ${i + 1}`}
-                              className="h-full w-full object-cover"
-                            />
-                          )}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
           </div>
         )}
 
-        {/* Contextual Status Info Banner */}
-        {latestReturnRequest.status === 'PENDING' && (
-          <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-300">
-            <Clock className="h-4 w-4 shrink-0 text-slate-500" />
-            <p className="leading-snug">
-              Pengajuan sedang dalam antrean verifikasi toko cabang (estimasi
-              1x24 jam kerja).
+        {/* Bukti Unboxing / Kerusakan (Foto & Video yang Bisa Di-play) */}
+        {!isReplacementShipped && allEvidenceMedia.length > 0 && (
+          <div className="rounded-xl border border-slate-200/70 bg-slate-50/50 p-3 dark:border-slate-800 dark:bg-slate-800/30">
+            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              Bukti Unboxing / Kerusakan:
             </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {evidencePhotos.map((imgUrl, idx) => (
+                <button
+                  key={`photo-${idx}`}
+                  type="button"
+                  onClick={() => setLightboxIndex(idx)}
+                  aria-label={`Lihat bukti foto ${idx + 1} layar penuh`}
+                  className="group relative h-14 w-14 overflow-hidden rounded-xl border border-slate-200 transition hover:opacity-85 active:scale-95 dark:border-slate-700"
+                >
+                  <img
+                    src={imgUrl}
+                    alt={`Bukti ${idx + 1}`}
+                    className="h-full w-full object-cover transition group-hover:scale-105"
+                  />
+                </button>
+              ))}
+
+              {evidenceVideos.map((_, vIdx) => {
+                const targetIdx = evidencePhotos.length + vIdx
+                return (
+                  <button
+                    key={`video-${vIdx}`}
+                    type="button"
+                    onClick={() => setLightboxIndex(targetIdx)}
+                    aria-label={`Putar video bukti unboxing ${vIdx + 1}`}
+                    className="flex h-14 w-20 cursor-pointer items-center justify-center gap-1 rounded-xl border border-orange-300 bg-slate-900 text-white transition hover:bg-slate-800 active:scale-95"
+                  >
+                    <Play className="h-4 w-4 fill-orange-400 text-orange-400" />
+                    <span className="text-[10px] font-bold">
+                      {evidenceVideos.length > 1
+                        ? `Video ${vIdx + 1}`
+                        : 'Video'}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
         )}
 
@@ -838,7 +855,8 @@ export function OrderDesktopReturnCard({
       <ProductGalleryLightbox
         isOpen={lightboxIndex !== null}
         onClose={() => setLightboxIndex(null)}
-        images={latestReturnRequest.images || []}
+        images={allEvidenceMedia}
+        videoUrls={evidenceVideos}
         initialIndex={lightboxIndex ?? 0}
         productName={
           isRefund ? 'Bukti Pengembalian Dana' : 'Bukti Penggantian Unit'

@@ -133,8 +133,8 @@ export function LiveChatPanel({
         </div>
 
         {/* Header Right: Total Likes */}
-        <div className="flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
-          <Heart className="h-3.5 w-3.5 animate-pulse fill-rose-500 text-rose-500" />
+        <div className="flex items-center gap-1.5 rounded-full bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-600 dark:bg-slate-950/50 dark:text-slate-400">
+          <Heart className="h-3.5 w-3.5 animate-pulse fill-slate-500 text-slate-500" />
           <span>{likeCount.toLocaleString()}</span>
         </div>
       </div>
@@ -195,7 +195,7 @@ export function LiveChatPanel({
       >
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center py-8 text-center text-slate-400">
-            <Sparkles className="mb-2 h-7 w-7 text-amber-500" />
+            <Sparkles className="mb-2 h-7 w-7 text-orange-500" />
             <p className="font-semibold text-slate-700 dark:text-slate-200">
               Belum ada obrolan
             </p>
@@ -234,7 +234,7 @@ export function LiveChatPanel({
               >
                 <div className="flex flex-wrap items-center gap-1.5">
                   {isHost ? (
-                    <span className="shadow-2xs inline-flex items-center gap-0.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+                    <span className="shadow-2xs inline-flex items-center gap-0.5 rounded-full bg-gradient-to-r from-orange-500 to-orange-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
                       <ShieldCheck className="h-2.5 w-2.5" />
                       HOST
                     </span>
@@ -267,9 +267,9 @@ export function LiveChatPanel({
           <div
             key={l.id}
             style={{ left: `${l.left}%` }}
-            className="animate-float-heart absolute bottom-0 text-rose-500"
+            className="animate-float-heart absolute bottom-0 text-slate-500"
           >
-            <Heart className="h-6 w-6 fill-rose-500 drop-shadow-[0_0_8px_rgba(244,63,94,0.6)]" />
+            <Heart className="h-6 w-6 fill-slate-500 drop-shadow-[0_0_8px_rgba(244,63,94,0.6)]" />
           </div>
         ))}
       </div>
@@ -290,13 +290,13 @@ export function LiveChatPanel({
             }
             disabled={!isConnected}
             maxLength={300}
-            className="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+            className="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-slate-500 focus:ring-1 focus:ring-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
           />
 
           <button
             type="submit"
             disabled={!inputText.trim() || !isConnected}
-            className="shadow-xs cursor-pointer rounded-xl bg-blue-600 p-2.5 font-medium text-white transition-all hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+            className="shadow-xs cursor-pointer rounded-xl bg-slate-600 p-2.5 font-medium text-white transition-all hover:bg-slate-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
             title="Kirim Komentar"
           >
             <Send className="h-4 w-4" />
@@ -306,10 +306,10 @@ export function LiveChatPanel({
           <button
             type="button"
             onClick={triggerLikeAnimation}
-            className="shadow-2xs cursor-pointer rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-rose-500 transition-all hover:bg-rose-100 active:scale-90 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-400"
+            className="shadow-2xs cursor-pointer rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-slate-500 transition-all hover:bg-slate-100 active:scale-90 dark:border-slate-900/50 dark:bg-slate-950/40 dark:text-slate-400"
             title="Kirim Suka"
           >
-            <Heart className="h-4 w-4 fill-rose-500" />
+            <Heart className="h-4 w-4 fill-slate-500" />
           </button>
         </form>
       </div>

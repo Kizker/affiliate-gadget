@@ -146,7 +146,7 @@ export async function GET(req: NextRequest) {
           by: ['productId'],
           where: {
             productId: { in: productIds },
-            order: { status: { not: 'CANCELLED' } },
+            order: { status: 'COMPLETED' },
           },
           _sum: { quantity: true },
         }),

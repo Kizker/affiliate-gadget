@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
               phone: targetUser.phone || '-',
               whatsapp: targetUser.phone || null,
               email: targetUser.email || null,
-              rating: 5.0,
+              rating: 0,
               totalReview: 0,
               isApproved: true,
               isActive: true,
@@ -165,7 +165,7 @@ export async function POST(req: NextRequest) {
           phone: app.phone,
           email: user.email,
           isActive: true,
-          rating: 5.0,
+          rating: 0,
           commissionRate: 2.0,
           bankAccounts:
             app.bankName && app.accountNumber

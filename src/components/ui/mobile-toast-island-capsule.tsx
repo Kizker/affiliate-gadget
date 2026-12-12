@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import {
   useNavbarToastIsland,
@@ -15,12 +16,12 @@ export function getNavbarToastStyles(
   const ringClass = !isToastMode
     ? 'border-white/75 ring-slate-900/[0.07] dark:border-white/10 dark:ring-white/10'
     : toastType === 'error'
-      ? 'border-rose-200/85 ring-rose-500/15 dark:border-rose-500/30 dark:ring-rose-500/20'
+      ? 'border-rose-300/90 ring-rose-500/20 dark:border-rose-400/50 dark:ring-rose-500/30'
       : toastType === 'warning'
-        ? 'border-amber-200/85 ring-amber-500/15 dark:border-amber-500/30 dark:ring-amber-500/20'
+        ? 'border-amber-300/90 ring-amber-500/20 dark:border-amber-400/50 dark:ring-amber-500/30'
         : toastType === 'success'
-          ? 'border-emerald-200/85 ring-emerald-500/15 dark:border-emerald-500/30 dark:ring-emerald-500/20'
-          : 'border-orange-200/85 ring-orange-500/15 dark:border-orange-500/30 dark:ring-orange-500/20'
+          ? 'border-emerald-300/90 ring-emerald-500/20 dark:border-emerald-400/50 dark:ring-emerald-500/30'
+          : 'border-orange-300/90 ring-orange-500/20 dark:border-orange-400/50 dark:ring-orange-500/30'
 
   const caretClass =
     toastType === 'error'
@@ -80,12 +81,13 @@ export function MobileToastIslandCapsule({
   const { ringClass, caretClass, textClass, progressClass } =
     getNavbarToastStyles(isToastMode, navToast.toastType)
 
-  const glassBgClass =
-    !isToastMode && transparentWhenIdle
+  const glassBgClass = isToastMode
+    ? `border bg-white/[0.98] shadow-[0_18px_40px_-8px_rgba(15,23,42,0.34),0_4px_14px_rgba(15,23,42,0.12)] ring-1 backdrop-blur-xl backdrop-saturate-150 dark:bg-slate-800/[0.98] dark:shadow-[0_18px_44px_-8px_rgba(0,0,0,0.85)] ${ringClass}`
+    : transparentWhenIdle
       ? 'bg-transparent border-transparent ring-transparent shadow-none'
       : `border bg-white/75 shadow-[0_10px_28px_-6px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.05)] ring-1 backdrop-blur-xl backdrop-saturate-150 dark:bg-slate-900/75 ${ringClass}`
 
-  return (
+  const capsuleNode = (
     <div
       className={`pointer-events-auto relative mx-auto flex h-12 w-full max-w-md items-center justify-between gap-2 overflow-hidden rounded-full px-2.5 transition-all duration-300 ${glassBgClass} ${className}`}
     >
@@ -185,6 +187,25 @@ export function MobileToastIslandCapsule({
       )}
     </div>
   )
+
+  if (isToastMode && typeof document !== 'undefined') {
+    return (
+      <>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none mx-auto h-12 w-full max-w-md opacity-0"
+        />
+        {createPortal(
+          <div className="pointer-events-none fixed left-0 right-0 top-0 z-[2147483647] px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top,0.75rem))] md:hidden">
+            {capsuleNode}
+          </div>,
+          document.body
+        )}
+      </>
+    )
+  }
+
+  return capsuleNode
 }
 
 /**
@@ -205,10 +226,10 @@ export function GlobalMobileCameraToastFallback() {
     getNavbarToastStyles(true, navToast.toastType)
 
   return (
-    <div className="pointer-events-none fixed left-0 right-0 top-1.5 z-[999999] px-3 pb-2 pt-1.5 md:hidden">
+    <div className="pointer-events-none fixed left-0 right-0 top-0 z-[2147483647] px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top,0.75rem))] md:hidden">
       <div
         onClick={navToast.dismissNow}
-        className={`ag-fallback-island-enter bg-white/88 pointer-events-auto relative mx-auto flex h-12 w-full max-w-md cursor-pointer items-center gap-2 overflow-hidden rounded-full border px-2.5 shadow-[0_14px_34px_-8px_rgba(15,23,42,0.22),0_2px_10px_rgba(15,23,42,0.06)] ring-1 backdrop-blur-xl backdrop-saturate-150 dark:bg-slate-900/90 ${ringClass}`}
+        className={`ag-fallback-island-enter pointer-events-auto relative mx-auto flex h-12 w-full max-w-md cursor-pointer items-center gap-2 overflow-hidden rounded-full border bg-white/[0.98] px-2.5 shadow-[0_18px_40px_-8px_rgba(15,23,42,0.34),0_4px_14px_rgba(15,23,42,0.12)] ring-1 backdrop-blur-xl backdrop-saturate-150 dark:bg-slate-800/[0.98] dark:shadow-[0_18px_44px_-8px_rgba(0,0,0,0.85)] ${ringClass}`}
       >
         <span
           key={`fb-sweep-${navToast.flashKey}`}

@@ -780,7 +780,7 @@ async function fetchEtalasesUncached(options?: {
           by: ['productId'],
           where: {
             productId: { in: productIds },
-            order: { status: { not: 'CANCELLED' } },
+            order: { status: 'COMPLETED' },
           },
           _sum: { quantity: true },
         })
@@ -1033,7 +1033,7 @@ export async function getEtalaseByIdOrProductId(
           by: ['productId'],
           where: {
             productId: { in: productIds },
-            order: { status: { not: 'CANCELLED' } },
+            order: { status: 'COMPLETED' },
           },
           _sum: { quantity: true },
         })

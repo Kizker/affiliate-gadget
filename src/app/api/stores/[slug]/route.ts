@@ -101,14 +101,21 @@ export async function GET(
       }
     }
 
+    ;(store as any).rating =
+      (Number((store as any).totalReview) || 0) > 0
+        ? Number((store as any).rating || 0)
+        : 0
     if (Array.isArray(store.products) && store.products.length > 0) {
+      store.products.forEach((p: any) => {
+        p.rating = (Number(p.totalReview) || 0) > 0 ? Number(p.rating || 0) : 0
+      })
       try {
         const productIds = store.products.map((p: any) => p.id)
         const salesGroup = await prisma.orderItem.groupBy({
           by: ['productId'],
           where: {
             productId: { in: productIds },
-            order: { status: { not: 'CANCELLED' } },
+            order: { status: 'COMPLETED' },
           },
           _sum: { quantity: true },
         })

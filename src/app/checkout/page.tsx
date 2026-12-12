@@ -45,6 +45,7 @@ import {
   MIDTRANS_PAYMENT_CHANNELS,
   MidtransPaymentChannel,
 } from '@/lib/constants/payment-channels'
+import { PaymentProviderLogo } from '@/components/payment/payment-provider-logo'
 import {
   ShoppingCart,
   ArrowLeft,
@@ -1760,23 +1761,15 @@ function CheckoutContent() {
                           }`}
                         >
                           <div className="flex min-w-0 items-center gap-3">
-                            <div
-                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                            <PaymentProviderLogo
+                              channel={channel.id}
+                              size="md"
+                              className={
                                 isSelected
-                                  ? 'border-orange-200 bg-white dark:border-orange-800/60 dark:bg-slate-900'
-                                  : 'border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/60'
-                              }`}
-                            >
-                              {channel.iconType === 'qris' ? (
-                                <QrCode
-                                  className={`h-5 w-5 ${channel.iconColorClass}`}
-                                />
-                              ) : (
-                                <Building2
-                                  className={`h-5 w-5 ${channel.iconColorClass}`}
-                                />
-                              )}
-                            </div>
+                                  ? 'border-orange-300 ring-1 ring-orange-200/60'
+                                  : ''
+                              }
+                            />
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="text-xs font-bold text-slate-950 dark:text-white">

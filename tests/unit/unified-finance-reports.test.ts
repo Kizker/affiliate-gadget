@@ -92,5 +92,8 @@ describe('Unified Finance & Financial Reports Suite', () => {
 
     // Must safely access stats.courierBreakdown with fallback
     expect(content).toContain('stats?.courierBreakdown ??')
+    // UNIT TERJUAL must strictly count settled/completed units (stats.totalUnitsSold), never unpaid orders
+    expect(content).toContain('stats?.totalUnitsSold')
+    expect(content).not.toContain('reportData.orders?.total ?? 1240')
   })
 })

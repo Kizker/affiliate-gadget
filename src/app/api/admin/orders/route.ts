@@ -225,6 +225,14 @@ export async function GET(request: Request) {
           city: true,
           province: true,
           postalCode: true,
+          groupId: true,
+          group: {
+            select: {
+              id: true,
+              name: true,
+              afterSalesUserId: true,
+            },
+          },
         },
       },
       payment: {

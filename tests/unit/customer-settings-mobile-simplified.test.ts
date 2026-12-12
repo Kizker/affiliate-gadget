@@ -86,6 +86,11 @@ describe('Customer Settings Mobile Simplification Suite (Screenshots 2, 3, 4)', 
     expect(content).toContain('Detail Alamat Lengkap')
     expect(content).toContain('Kode Pos')
     expect(content).toContain('Simpan Alamat')
+    expect(content).toContain('h-[100dvh]')
+    expect(content).toContain('max-h-full')
+    expect(content).toContain('min-h-0 flex-1')
+    expect(content).toContain('env(safe-area-inset-bottom,0px)')
+    expect(content).toContain('grid-cols-1 gap-3 sm:grid-cols-2')
   })
 
   it('5. Mobile Password & Security View matches Screenshot 2 (Ubah Kata Sandi card with Lupa Kata Sandi?, clean inputs with Eye toggle, Perbarui Kata Sandi, Verifikasi Tambahan, Perangkat Aktif)', () => {

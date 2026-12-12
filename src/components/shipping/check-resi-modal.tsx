@@ -210,7 +210,7 @@ export function CheckResiModal({
         {/* Modal Header */}
         <div className="border-b border-slate-100 bg-slate-50/80 px-5 py-4 pr-12 dark:border-slate-800 dark:bg-slate-800/40 sm:px-7 sm:py-5 sm:pr-14">
           <div className="flex items-center gap-3">
-            <div className="shadow-2xs flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-blue-200/80 bg-blue-100 text-blue-600 dark:border-blue-800 dark:bg-blue-950/70 dark:text-blue-400 sm:h-11 sm:w-11">
+            <div className="shadow-2xs flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-slate-100 text-slate-600 dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400 sm:h-11 sm:w-11">
               <Truck className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
@@ -235,7 +235,7 @@ export function CheckResiModal({
                   value={awbInput}
                   onChange={(e) => setAwbInput(e.target.value)}
                   placeholder="Masukkan No. Resi (AWB) atau No. Pesanan..."
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/90 py-2.5 pl-10 pr-8 text-xs font-semibold uppercase tracking-wider text-slate-900 outline-none transition placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-400 focus:border-blue-600 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/90 py-2.5 pl-10 pr-8 text-xs font-semibold uppercase tracking-wider text-slate-900 outline-none transition placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-400 focus:border-slate-600 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   autoFocus
                 />
                 <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
@@ -323,7 +323,7 @@ export function CheckResiModal({
                         title="Salin Resi"
                       >
                         {copiedAwb ? (
-                          <Check className="h-3 w-3 text-emerald-600" />
+                          <Check className="h-3 w-3 text-orange-600" />
                         ) : (
                           <Copy className="h-3 w-3" />
                         )}
@@ -369,9 +369,9 @@ export function CheckResiModal({
                       <span
                         className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                           data.status === 'DELIVERED'
-                            ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300'
+                            ? 'border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300'
                             : data.status === 'CANCELLED'
-                              ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300'
+                              ? 'border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-900/60 dark:bg-slate-950/40 dark:text-slate-300'
                               : 'border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                         }`}
                       >
@@ -429,13 +429,13 @@ export function CheckResiModal({
 
                   {/* Exception detector alert */}
                   {exception && (
-                    <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs dark:border-amber-900/50 dark:bg-amber-950/30">
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                    <div className="flex items-start gap-2.5 rounded-xl border border-orange-200 bg-orange-50 p-3 text-xs dark:border-orange-900/50 dark:bg-orange-950/30">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
                       <div className="space-y-0.5">
-                        <p className="font-bold text-amber-900 dark:text-amber-200">
+                        <p className="font-bold text-orange-900 dark:text-orange-200">
                           Kendala Logistik: {exception.label}
                         </p>
-                        <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                        <p className="text-[11px] text-orange-800 dark:text-orange-300">
                           {exception.description}
                         </p>
                       </div>

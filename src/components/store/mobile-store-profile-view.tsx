@@ -358,7 +358,10 @@ export function MobileStoreProfileView({
                       <div className="shadow-2xs absolute right-1.5 top-1.5 z-10 flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 px-1.5 py-0.5 text-[9px] font-bold text-slate-900 dark:border-slate-700/80 dark:bg-slate-900 dark:text-white">
                         <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
                         <span className="font-extrabold tabular-nums">
-                          {(item.rating || 5.0).toFixed(1)}
+                          {(Number(item.totalReview) > 0
+                            ? Number(item.rating ?? 0)
+                            : 0
+                          ).toFixed(1)}
                         </span>
                       </div>
                     </div>

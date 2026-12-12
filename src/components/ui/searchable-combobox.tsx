@@ -165,12 +165,12 @@ export function SearchableCombobox({
         onKeyDown={handleKeyDown}
         className={
           triggerClassName
-            ? `flex w-full cursor-pointer items-center justify-between gap-2 border outline-none transition duration-150 ${triggerClassName} ${
+            ? `flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 border outline-none transition duration-150 ${triggerClassName} ${
                 disabled
                   ? 'cursor-not-allowed bg-slate-100 opacity-50'
                   : 'focus:shadow-xs hover:border-slate-300 hover:bg-white focus:border-slate-400 focus:bg-white'
               } ${isOpen ? 'shadow-xs border-slate-400 bg-white ring-1 ring-slate-400/20' : ''}`
-            : `flex w-full cursor-pointer items-center justify-between gap-2 rounded-full border border-slate-200/70 bg-slate-50/80 px-3.5 py-2 text-xs font-medium text-slate-900 outline-none transition duration-150 ${
+            : `flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-full border border-slate-200/70 bg-slate-50/80 px-3.5 py-2 text-xs font-medium text-slate-900 outline-none transition duration-150 ${
                 disabled
                   ? 'cursor-not-allowed bg-slate-100 opacity-50'
                   : 'focus:shadow-xs hover:border-slate-300 hover:bg-white focus:border-slate-400 focus:bg-white'
@@ -178,7 +178,7 @@ export function SearchableCombobox({
         }
       >
         <span
-          className={`truncate text-left ${
+          className={`min-w-0 flex-1 truncate text-left ${
             value ? 'font-bold text-slate-950' : 'font-medium text-slate-400'
           }`}
         >

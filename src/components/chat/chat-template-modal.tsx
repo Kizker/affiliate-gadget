@@ -289,7 +289,7 @@ export function ChatTemplateModal({
                   <button
                     type="button"
                     onClick={() => handleDeleteTemplate(item.id)}
-                    className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-50 hover:text-slate-600 dark:hover:bg-slate-950/40"
                     title="Hapus Template"
                   >
                     <Trash2 className="h-3.5 w-3.5" />

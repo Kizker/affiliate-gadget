@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 44" fill="none" role="img" aria-label="Bank BCA">
+  <!-- BCA Flower Emblem -->
+  <g transform="translate(8, 9)">
+    <circle cx="13" cy="13" r="12" fill="#00529C"/>
+    <ellipse cx="13" cy="7.5" rx="3" ry="4.5" fill="#FFFFFF"/>
+    <ellipse cx="13" cy="18.5" rx="3" ry="4.5" fill="#FFFFFF"/>
+    <ellipse cx="7.5" cy="13" rx="4.5" ry="3" fill="#FFFFFF"/>
+    <ellipse cx="18.5" cy="13" rx="4.5" ry="3" fill="#FFFFFF"/>
+    <circle cx="13" cy="13" r="3" fill="#00529C"/>
+  </g>
+  <!-- BCA Bold Wordmark -->
+  <text x="39" y="31" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="26" letter-spacing="-0.5" fill="#00529C">BCA</text>
+</svg>

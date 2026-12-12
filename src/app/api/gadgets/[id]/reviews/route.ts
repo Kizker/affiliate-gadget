@@ -571,7 +571,7 @@ export async function POST(
     const averageRating =
       totalReview > 0
         ? allReviews.reduce((sum, r) => sum + r.rating, 0) / totalReview
-        : 5.0
+        : 0
 
     await prisma.product.update({
       where: { id: productId },
@@ -594,7 +594,7 @@ export async function POST(
         storeTotalReview > 0
           ? allStoreReviews.reduce((sum, r) => sum + r.rating, 0) /
             storeTotalReview
-          : 5.0
+          : 0
       await prisma.store.update({
         where: { id: targetStoreId },
         data: {

@@ -26,6 +26,11 @@ export async function GET(request: NextRequest) {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const where: any = {}
+    let storeAfterSalesInfo: {
+      hasAssignedAfterSales: boolean
+      assignedAfterSalesName: string | null
+      assignedGroupName: string | null
+    } | null = null
 
     // Role-based access control
     if (session.user.role === 'CUSTOMER') {
@@ -44,6 +49,11 @@ export async function GET(request: NextRequest) {
         where.OR = [
           { storeId: { in: storeIds } },
           { order: { storeId: { in: storeIds } } },
+          {
+            order: {
+              items: { some: { product: { storeId: { in: storeIds } } } },
+            },
+          },
         ]
       }
     } else if (
@@ -72,13 +82,46 @@ export async function GET(request: NextRequest) {
       }
 
       if (userStoreId) {
+        const storeGroupRecord = await prisma.store
+          .findUnique({
+            where: { id: userStoreId },
+            select: {
+              groupId: true,
+              group: {
+                select: {
+                  name: true,
+                  afterSalesUserId: true,
+                  afterSalesUser: { select: { name: true } },
+                },
+              },
+            },
+          })
+          .catch(() => null)
+        const hasAssignedAfterSales = Boolean(
+          storeGroupRecord?.groupId && storeGroupRecord?.group?.afterSalesUserId
+        )
+        storeAfterSalesInfo = {
+          hasAssignedAfterSales,
+          assignedAfterSalesName:
+            storeGroupRecord?.group?.afterSalesUser?.name || null,
+          assignedGroupName: storeGroupRecord?.group?.name || null,
+        }
+
         where.OR = [
           { storeId: userStoreId },
           { order: { storeId: userStoreId } },
           { order: { items: { some: { product: { storeId: userStoreId } } } } },
         ]
       } else {
-        return NextResponse.json({ success: true, data: [] })
+        return NextResponse.json({
+          success: true,
+          data: [],
+          storeAfterSalesInfo: {
+            hasAssignedAfterSales: false,
+            assignedAfterSalesName: null,
+            assignedGroupName: null,
+          },
+        })
       }
     } else if (
       session.user.role === 'ADMIN' ||
@@ -280,7 +323,11 @@ export async function GET(request: NextRequest) {
       }
     })
 
-    return NextResponse.json({ success: true, data: enrichedReturns })
+    return NextResponse.json({
+      success: true,
+      data: enrichedReturns,
+      ...(storeAfterSalesInfo ? { storeAfterSalesInfo } : {}),
+    })
   } catch (error) {
     console.error('Error fetching return requests:', error)
     return NextResponse.json(
@@ -686,6 +733,61 @@ export async function POST(request: NextRequest) {
           },
         }),
       ])
+
+      // Notifikasi penanggung jawab purna jual: Admin After Sales grup jika ada,
+      // atau Admin Toko pengelola langsung jika toko tidak masuk grup / grup belum punya After Sales.
+      const storeIdForNotif = order.storeId || order.store?.id
+      if (storeIdForNotif) {
+        const storeWithGroup = await prisma.store
+          .findUnique({
+            where: { id: storeIdForNotif },
+            select: {
+              groupId: true,
+              group: { select: { afterSalesUserId: true } },
+            },
+          })
+          .catch(() => null)
+        const groupAfterSalesId =
+          storeWithGroup?.groupId && storeWithGroup?.group?.afterSalesUserId
+            ? storeWithGroup.group.afterSalesUserId
+            : null
+
+        if (groupAfterSalesId) {
+          await prisma.notification
+            .create({
+              data: {
+                userId: groupAfterSalesId,
+                type: 'NEW_COMPLAINT',
+                title: 'Pengajuan Retur / Garansi Baru',
+                message: `Pembeli mengajukan pengembalian untuk pesanan #${order.orderNumber}. Silakan tinjau bukti unboxing.`,
+                link: '/dashboard/after-sales/returns',
+              },
+            })
+            .catch(() => {})
+        } else {
+          const storeAdmins = await prisma.user.findMany({
+            where: {
+              storeId: storeIdForNotif,
+              role: 'STORE_ADMIN',
+              isActive: true,
+            },
+            select: { id: true },
+          })
+          for (const sa of storeAdmins) {
+            await prisma.notification
+              .create({
+                data: {
+                  userId: sa.id,
+                  type: 'NEW_COMPLAINT',
+                  title: 'Pengajuan Retur / Garansi Baru',
+                  message: `Pembeli mengajukan pengembalian untuk pesanan #${order.orderNumber}. Silakan tinjau bukti unboxing dan proses pengembalian.`,
+                  link: '/dashboard/admin/returns',
+                },
+              })
+              .catch(() => {})
+          }
+        }
+      }
 
       return NextResponse.json(
         {

@@ -107,7 +107,7 @@ export async function GET(req: NextRequest) {
         phone: s.phone,
         whatsapp: s.whatsapp,
         email: s.email || storeAdminUser?.email || '',
-        rating: s.rating,
+        rating: (s.totalReview || 0) > 0 ? Number(s.rating || 0) : 0,
         totalReview: s.totalReview,
         totalSales: s.totalSales,
         commissionRate: s.commissionRate,
@@ -550,7 +550,7 @@ export async function POST(req: NextRequest) {
         commissionRate: commissionRate ? parseFloat(commissionRate) : 2.0,
         isOwnerStore: Boolean(isOwnerStore),
         isActive: true,
-        rating: 5.0,
+        rating: 0,
         bankAccounts:
           bankName && accountNumber
             ? {

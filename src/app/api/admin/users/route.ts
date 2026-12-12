@@ -190,7 +190,7 @@ export async function POST(request: NextRequest) {
                   province: 'DKI Jakarta',
                   phone: phone || '-',
                   whatsapp: phone || null,
-                  rating: 5.0,
+                  rating: 0,
                   totalReview: 0,
                   isApproved: true,
                   isActive: true,

@@ -85,6 +85,12 @@ export interface OrderDetailModalData {
     name: string
     companyName?: string
     city?: string
+    groupId?: string | null
+    group?: {
+      id: string
+      name?: string
+      afterSalesUserId?: string | null
+    } | null
   } | null
   payment?: {
     status?: string
@@ -746,7 +752,12 @@ export function AdminOrderDetailModal({
                       <span>
                         {(order as any).returnRequests &&
                         (order as any).returnRequests.length > 0
-                          ? 'Mode Pantau: Tanggung Jawab After Sales'
+                          ? Boolean(
+                              order.store?.groupId &&
+                              order.store?.group?.afterSalesUserId
+                            )
+                            ? 'Mode Pantau: Tanggung Jawab After Sales'
+                            : 'Dalam Proses Retur / Purna Jual (Toko)'
                           : 'Pesanan Telah Sampai di Pembeli'}
                       </span>
                     </div>

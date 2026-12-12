@@ -78,11 +78,15 @@ export default async function ServisPage() {
           addressLocality: m.city || '',
           addressCountry: 'ID',
         },
-        aggregateRating: {
-          '@type': 'AggregateRating',
-          ratingValue: m.rating > 0 ? m.rating : 5.0,
-          reviewCount: m.reviewCount > 0 ? m.reviewCount : 1,
-        },
+        ...(m.reviewCount > 0 && m.rating > 0
+          ? {
+              aggregateRating: {
+                '@type': 'AggregateRating',
+                ratingValue: m.rating,
+                reviewCount: m.reviewCount,
+              },
+            }
+          : {}),
       },
     })),
   }

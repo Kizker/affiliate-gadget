@@ -167,7 +167,7 @@ export default function AfterSalesDashboardPage() {
           </div>
         ) : (
           <div className="flex items-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400">
-            <AlertCircle className="h-4 w-4 shrink-0 text-amber-500" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-orange-500" />
             <span>Belum ditugaskan ke grup cabang toko manapun</span>
           </div>
         )}
@@ -194,16 +194,16 @@ export default function AfterSalesDashboardPage() {
 
         <Link
           href="/dashboard/after-sales/returns"
-          className="hover:shadow-xs group min-w-[200px] flex-1 rounded-2xl border border-slate-200/80 bg-white p-3.5 transition hover:border-amber-300 dark:border-slate-800 dark:bg-slate-900 sm:min-w-0 sm:p-4"
+          className="hover:shadow-xs group min-w-[200px] flex-1 rounded-2xl border border-slate-200/80 bg-white p-3.5 transition hover:border-orange-300 dark:border-slate-800 dark:bg-slate-900 sm:min-w-0 sm:p-4"
         >
           <div className="flex items-center justify-between text-[11px] text-slate-400 sm:text-xs">
             <span>Retur &amp; Komplain Aktif</span>
-            <Clock className="h-3.5 w-3.5 text-amber-500 sm:h-4 sm:w-4" />
+            <Clock className="h-3.5 w-3.5 text-orange-500 sm:h-4 sm:w-4" />
           </div>
-          <p className="mt-1.5 text-xl font-black text-amber-600 dark:text-amber-400 sm:text-2xl">
+          <p className="mt-1.5 text-xl font-black text-orange-600 dark:text-orange-400 sm:text-2xl">
             {stats?.pendingReturns ?? 0}
           </p>
-          <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-amber-600 sm:text-[11px]">
+          <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-orange-600 sm:text-[11px]">
             Tinjau Pengajuan{' '}
             <ArrowRight className="h-2.5 w-2.5 transition group-hover:translate-x-0.5" />
           </p>
@@ -212,9 +212,9 @@ export default function AfterSalesDashboardPage() {
         <div className="min-w-[200px] flex-1 rounded-2xl border border-slate-200/80 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900 sm:min-w-0 sm:p-4">
           <div className="flex items-center justify-between text-[11px] text-slate-400 sm:text-xs">
             <span>Pengembalian Disetujui</span>
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 sm:h-4 sm:w-4" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-orange-500 sm:h-4 sm:w-4" />
           </div>
-          <p className="mt-1.5 text-xl font-black text-emerald-600 dark:text-emerald-400 sm:text-2xl">
+          <p className="mt-1.5 text-xl font-black text-orange-600 dark:text-orange-400 sm:text-2xl">
             {stats?.approvedReturns ?? 0}
           </p>
           <p className="mt-1 text-[10px] text-slate-400 sm:text-[11px]">
@@ -328,17 +328,17 @@ export default function AfterSalesDashboardPage() {
 
                   <div>
                     {ret.status === 'PENDING' && (
-                      <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                      <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
                         Menunggu Superadmin
                       </span>
                     )}
                     {ret.status === 'APPROVED' && (
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                      <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
                         Disetujui
                       </span>
                     )}
                     {ret.status === 'REJECTED' && (
-                      <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                      <span className="rounded-full bg-slate-50 px-2.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-950/40 dark:text-slate-300">
                         Ditolak
                       </span>
                     )}

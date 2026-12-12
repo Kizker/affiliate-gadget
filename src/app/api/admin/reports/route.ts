@@ -269,6 +269,11 @@ export async function GET(request: NextRequest) {
         hasRejectedOrderReturn && !hasActiveOrderReturn && !hasAnyReturnableLeft
       )
 
+      const isOrderFullySettled = Boolean(
+        (order.status === 'COMPLETED' && !hasActiveOrderReturn) ||
+        isOrderSettledByReject
+      )
+
       order.items.forEach((item) => {
         const itemQuantity = item.quantity || 1
         const itemGross = item.price * itemQuantity
@@ -279,7 +284,7 @@ export async function GET(request: NextRequest) {
         totalGrossRevenue += itemGross
         totalCOGS += itemCost
 
-        if (order.status === 'COMPLETED' || isOrderSettledByReject) {
+        if (isOrderFullySettled) {
           totalCompletedUnits += itemQuantity
         }
 
@@ -400,7 +405,12 @@ export async function GET(request: NextRequest) {
         where: {
           productId: { not: null },
           order: {
-            status: { in: [...REVENUE_STATUSES] },
+            status: 'COMPLETED',
+            returnRequests: {
+              none: {
+                status: { in: ['PENDING', 'IN_REVIEW', 'APPROVED'] },
+              },
+            },
             ...orderDateWhereClause,
             ...storeScope,
           },
@@ -446,8 +456,12 @@ export async function GET(request: NextRequest) {
           commissionRate: true,
           isOwnerStore: true,
         },
-        orderBy: { rating: 'desc' },
-        take: 5,
+        orderBy: [
+          { totalReview: 'desc' },
+          { rating: 'desc' },
+          { totalSales: 'desc' },
+        ],
+        take: 20,
       }),
       prisma.warranty.count({
         where: { isActive: true, endDate: { gte: new Date() } },
@@ -590,7 +604,9 @@ export async function GET(request: NextRequest) {
 
     const recentActivityFormatted = recentOrders.map((order) => {
       const isCancelled =
-        order.status === 'CANCELLED' || order.status === 'RETURNED'
+        order.status === 'CANCELLED' ||
+        order.status === 'RETURNED' ||
+        order.status === 'PENDING_PAYMENT'
 
       const orderGrossRevenue = isCancelled
         ? 0
@@ -652,6 +668,46 @@ export async function GET(request: NextRequest) {
         },
       }
     })
+
+    // Hitung jumlah penjualan selesai riil per toko & normalisasi rating 0.0 jika belum ada ulasan
+    const completedStoreSalesMap = new Map<string, number>()
+    if (topStores.length > 0) {
+      const storeSalesGroup = await prisma.order.groupBy({
+        by: ['storeId'],
+        where: {
+          storeId: { in: topStores.map((s) => s.id) },
+          status: 'COMPLETED',
+          returnRequests: {
+            none: {
+              status: { in: ['PENDING', 'IN_REVIEW', 'APPROVED'] },
+            },
+          },
+          ...orderDateWhereClause,
+        },
+        _count: true,
+      })
+      storeSalesGroup.forEach((g) => {
+        if (g.storeId) completedStoreSalesMap.set(g.storeId, g._count || 0)
+      })
+    }
+
+    const normalizedTopStores = topStores
+      .map((s) => {
+        const hasReviews = (s.totalReview || 0) > 0
+        const realSalesCount = completedStoreSalesMap.get(s.id) ?? 0
+        return {
+          ...s,
+          rating: hasReviews ? Number(s.rating || 0) : 0,
+          totalSales: realSalesCount > 0 ? realSalesCount : s.totalSales || 0,
+        }
+      })
+      .sort((a, b) => {
+        if (b.rating !== a.rating) return b.rating - a.rating
+        if ((b.totalReview || 0) !== (a.totalReview || 0))
+          return (b.totalReview || 0) - (a.totalReview || 0)
+        return (b.totalSales || 0) - (a.totalSales || 0)
+      })
+      .slice(0, 5)
 
     // Return comprehensive report data with cache-prevention headers
     const isSuperAdmin = session.user.role === 'SUPER_ADMIN'
@@ -747,13 +803,13 @@ export async function GET(request: NextRequest) {
           stores: {
             total: totalStores,
             active: activeStores,
-            topRated: topStores,
+            topRated: normalizedTopStores,
           },
           mitras: {
             total: totalStores,
             approved: activeStores,
             pending: Math.max(0, totalStores - activeStores),
-            topRated: topStores.map((s) => ({
+            topRated: normalizedTopStores.map((s) => ({
               id: s.id,
               businessName: s.name,
               city: s.city,

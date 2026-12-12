@@ -243,7 +243,7 @@ export async function POST(req: NextRequest) {
             city: 'Jakarta',
             province: 'DKI Jakarta',
             phone: '-',
-            rating: 5.0,
+            rating: 0,
             totalReview: 0,
             isApproved: true,
             isActive: true,

@@ -766,6 +766,30 @@ body.thermal-modal-open .fixed.left-4.top-4.z-50 {
   }
 }
 
+/* Guarantee toast containers sit ABOVE all modal backdrops & maintain crisp high-contrast surface */
+[data-sonner-toaster],
+[data-radix-toast-viewport] {
+  z-index: 2147483647 !important;
+}
+
+.ag-brand-toast {
+  background-color: rgba(255, 255, 255, 0.98) !important;
+  color: #0f172a !important;
+  border-color: rgba(203, 213, 225, 0.95) !important;
+  box-shadow:
+    0 20px 44px -10px rgba(15, 23, 42, 0.35),
+    0 4px 14px rgba(15, 23, 42, 0.12) !important;
+}
+
+.dark .ag-brand-toast {
+  background-color: rgba(30, 41, 59, 0.98) !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  box-shadow:
+    0 20px 44px -10px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(255, 255, 255, 0.14) !important;
+}
+
 /* Entry animation on Sonner custom toast */
 [data-sonner-toast].ag-brand-toast[data-mounted='true'] {
   animation: ag-toast-enter 380ms cubic-bezier(0.22, 1.25, 0.36, 1) both;

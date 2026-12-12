@@ -372,7 +372,10 @@ export function ReportsView({
                     TOTAL VOLUME
                   </span>
                   <p className="mt-1.5 font-mono text-base font-bold text-slate-900 dark:text-white">
-                    {reportData.orders?.total ?? 0} Transaksi
+                    {stats?.totalCompletedOrders ??
+                      reportData.orders?.byStatus?.COMPLETED ??
+                      0}{' '}
+                    Transaksi
                   </p>
                 </div>
               </div>
@@ -421,7 +424,9 @@ export function ReportsView({
               ) : (
                 paginatedOrders.map((order) => {
                   const isCancelled =
-                    order.status === 'CANCELLED' || order.status === 'RETURNED'
+                    order.status === 'CANCELLED' ||
+                    order.status === 'RETURNED' ||
+                    order.status === 'PENDING_PAYMENT'
                   const fin = order.financials
                   const grossRevenue = isCancelled
                     ? 0
@@ -485,7 +490,9 @@ export function ReportsView({
                               ? 'Batal'
                               : order.status === 'RETURNED'
                                 ? 'Retur'
-                                : order.status}
+                                : order.status === 'PENDING_PAYMENT'
+                                  ? 'Belum Bayar'
+                                  : order.status}
                         </span>
                       </td>
                       <td className="py-3.5 pr-3 text-right font-mono text-xs text-slate-600 dark:text-slate-400">
@@ -665,7 +672,9 @@ export function ReportsView({
             </div>
             <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3 text-center dark:border-slate-800/80 dark:bg-slate-800/40">
               <p className="text-lg font-black text-slate-700 dark:text-slate-400">
-                {reportData.orders?.total ?? 1240}
+                {stats?.totalUnitsSold ??
+                  reportData.financials?.totalCompletedUnits ??
+                  0}
               </p>
               <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 UNIT TERJUAL
@@ -698,7 +707,13 @@ export function ReportsView({
                 rawStore.name || rawStore.businessName || 'Toko Resmi'
               const storeCity = rawStore.city || 'Indonesia'
               const salesCount = rawStore.totalSales || rawStore.totalViews || 0
-              const rating = rawStore.rating || 5.0
+              const hasStoreReviews = Number(rawStore.totalReview ?? 0) > 0
+              const rating =
+                rawStore.totalReview !== undefined
+                  ? hasStoreReviews
+                    ? Number(rawStore.rating ?? 0)
+                    : 0
+                  : Number(rawStore.rating ?? 0)
 
               return (
                 <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/50 p-3 dark:border-slate-800/80 dark:bg-slate-800/40">

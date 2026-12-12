@@ -154,7 +154,7 @@ model Store {
   taxType              String             @default("INCLUSIVE") // Skema pajak (default: INCLUSIVE)
   kppName              String? // Nama KPP Pratama terdaftar
   defaultPackingFee    Float              @default(5000) // Biaya packing per pesanan (Rp 5.000)
-  rating               Float              @default(5.0)
+  rating               Float              @default(0)
   totalReview          Int                @default(0)
   totalSales           Int                @default(0)
   isActive             Boolean            @default(true)
@@ -262,7 +262,7 @@ model Product {
   includesCase            Boolean          @default(true) // Bonus Softcase
   isPromoted              Boolean          @default(false) // Internal Ads Promoted Product
   promotionPriority       Int              @default(0)
-  rating                  Float            @default(5.0)
+  rating                  Float            @default(0)
   totalReview             Int              @default(0)
   isActive                Boolean          @default(true)
   isTaxable               Boolean          @default(true) // Apakah produk kena PPN (true) atau bebas PPN (false)

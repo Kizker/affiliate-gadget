@@ -201,9 +201,11 @@ export function ServiceMitraTable({
                     <div className="mt-0.5 flex items-center gap-1 pl-5 text-[10px] text-slate-400 dark:text-slate-500">
                       <span className="shrink-0 font-sans font-semibold text-orange-600 dark:text-orange-400">
                         ★{' '}
-                        {sm.mitra?.rating
+                        {sm.mitra?.totalReview &&
+                        sm.mitra.totalReview > 0 &&
+                        sm.mitra?.rating
                           ? Number(sm.mitra.rating).toFixed(1)
-                          : '5.0'}
+                          : '0.0'}
                       </span>
                       <span>·</span>
                       <span className="truncate font-medium">

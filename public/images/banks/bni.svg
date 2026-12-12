@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 44" fill="none" role="img" aria-label="Bank BNI">
+  <!-- Orange 46 Wave Accent -->
+  <path d="M12 12C22 7 34 7 44 11L40 15C31 12 22 12 14 16L12 12Z" fill="#F15A23"/>
+  <!-- BNI Teal Wordmark -->
+  <text x="12" y="34" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="26" letter-spacing="-0.5" fill="#005E6A">BNI</text>
+  <!-- 46 Badge -->
+  <rect x="68" y="13" width="38" height="20" rx="5" fill="#F15A23"/>
+  <text x="87" y="28" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="14" fill="#FFFFFF">46</text>
+</svg>

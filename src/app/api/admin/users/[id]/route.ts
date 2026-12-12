@@ -86,7 +86,7 @@ export async function PATCH(
               phone: fullTargetUser?.phone || '-',
               whatsapp: fullTargetUser?.phone || null,
               email: fullTargetUser?.email || null,
-              rating: 5.0,
+              rating: 0,
               totalReview: 0,
               isApproved: true,
               isActive: true,
@@ -191,7 +191,7 @@ export async function PATCH(
                 phone: app.phone || fullUser?.email || '081200000000',
                 email: fullUser?.email,
                 isActive: true,
-                rating: 5.0,
+                rating: 0,
                 commissionRate: 2.0,
                 bankAccounts:
                   app.bankName && app.accountNumber

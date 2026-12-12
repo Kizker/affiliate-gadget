@@ -1838,7 +1838,12 @@ export default function GadgetDetailClient({
                               <div className="flex items-center gap-1">
                                 <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
                                 <span className="text-xs font-extrabold text-slate-900 dark:text-white">
-                                  {(item.rating || 5.0).toFixed(1)}
+                                  {(Number(
+                                    item.totalReview ?? item.reviewCount
+                                  ) > 0
+                                    ? Number(item.rating ?? 0)
+                                    : 0
+                                  ).toFixed(1)}
                                 </span>
                                 <span className="text-[10px] font-medium text-slate-500">
                                   ({item.totalReview ?? item.reviewCount ?? 0})

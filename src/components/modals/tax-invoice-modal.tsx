@@ -676,7 +676,7 @@ export default function TaxInvoiceModal({
         <div className="print-hide flex shrink-0 items-center justify-between border-b border-slate-200 bg-slate-100/90 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/90">
           <div className="flex items-center gap-2">
             <span
-              className={`inline-block h-2 w-2 rounded-full ${hasAnyTax ? 'animate-pulse bg-emerald-600' : 'bg-slate-400'}`}
+              className={`inline-block h-2 w-2 rounded-full ${hasAnyTax ? 'animate-pulse bg-orange-600' : 'bg-slate-400'}`}
             />
             <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
               Format Standar DJP RI (PER-03/PJ/2022)

@@ -132,6 +132,7 @@ interface Order {
     reasonLabel?: string | null
     description: string
     images: string[]
+    videoUrl?: string | null
     bankName?: string | null
     bankAccountNumber?: string | null
     bankAccountName?: string | null

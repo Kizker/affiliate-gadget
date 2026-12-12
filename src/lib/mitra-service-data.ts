@@ -157,7 +157,10 @@ export async function getMitraServiceListData(): Promise<MitraData[]> {
         address: mitra.address,
         phone: mitra.phone,
         whatsapp: mitra.whatsapp,
-        rating: mitra.rating,
+        rating:
+          (mitra._count?.reviews ?? mitra.totalReview ?? 0) > 0
+            ? Number(mitra.rating || 0)
+            : 0,
         totalReview: mitra.totalReview,
         reviewCount: mitra._count.reviews,
         features: mitra.features || [],

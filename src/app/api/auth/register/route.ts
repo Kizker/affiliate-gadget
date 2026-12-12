@@ -171,7 +171,7 @@ export async function POST(req: NextRequest) {
                   phone: formattedPhone || '-',
                   whatsapp: formattedPhone || null,
                   email: normalizedEmail,
-                  rating: 5.0,
+                  rating: 0,
                   totalReview: 0,
                   isApproved: false,
                   isActive: false,

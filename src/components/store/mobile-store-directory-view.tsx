@@ -152,7 +152,7 @@ export function MobileStoreDirectoryView({
             const actualReviewCount = Number(store.totalReview) || 0
             const ratingScore =
               actualReviewCount > 0
-                ? Number(store.rating || 5.0).toFixed(1)
+                ? Number(store.rating || 0).toFixed(1)
                 : '0.0'
             const reviewCount = `${actualReviewCount} ulasan`
             const service = getServicePerk(store, idx)

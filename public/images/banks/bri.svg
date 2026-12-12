@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 44" fill="none" role="img" aria-label="Bank BRI">
+  <!-- BRI Blue Rounded Square Monogram -->
+  <rect x="8" y="8" width="28" height="28" rx="6" fill="#00529C"/>
+  <path d="M15 15h8.5c2.8 0 4.5 1.4 4.5 3.7 0 1.6-.9 2.7-2.2 3.1 1.6.4 2.6 1.7 2.6 3.5 0 2.5-1.9 4-4.9 4H15V15zm3.4 5.6h4.2c1.2 0 1.9-.6 1.9-1.5s-.7-1.5-1.9-1.5h-4.2v3zm0 5.9h4.6c1.3 0 2-.6 2-1.7 0-1-.7-1.6-2-1.6h-4.6v3.3z" fill="#FFFFFF"/>
+  <!-- BRI Bold Wordmark -->
+  <text x="44" y="31" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="25" letter-spacing="0.3" fill="#00529C">BRI</text>
+</svg>
