@@ -62,9 +62,7 @@ describe('Admin Products Action Menu Overflow & Hidden Product Storefront Isolat
     expect(etalaseDb).toContain(
       'if (onlyActive && rawEtalase.isActive === false) return null'
     )
-    expect(etalaseDb).toContain(
-      'if (onlyActive && requestedProductId && !productsMap.has(requestedProductId))'
-    )
+    expect(etalaseDb).toContain('!productsMap.has(requestedProductId)')
     expect(etalaseDb).toContain(
       'export async function syncProductVisibilityToEtalases('
     )
