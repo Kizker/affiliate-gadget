@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import { invalidatePublicGadgetsCache } from '@/lib/etalase-db'
 
 export async function PATCH(request: Request) {
   try {
@@ -249,6 +250,8 @@ export async function PATCH(request: Request) {
 
       return { updatedCount, affectedProductCount: affectedProductIds.size }
     })
+
+    invalidatePublicGadgetsCache()
 
     const priceText = hasPriceUpdate
       ? `Rp ${Number(newPrice).toLocaleString('id-ID')}`

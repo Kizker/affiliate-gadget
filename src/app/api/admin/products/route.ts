@@ -3,6 +3,10 @@ import { auth } from '@/auth'
 import prisma from '@/lib/db'
 
 import { isAdminStaffRole } from '@/lib/dashboard-utils'
+import {
+  invalidatePublicGadgetsCache,
+  syncProductTo1to1Etalase,
+} from '@/lib/etalase-db'
 
 export async function GET(request: NextRequest) {
   try {
@@ -282,6 +286,9 @@ export async function POST(request: NextRequest) {
         variants: true,
       },
     })
+
+    await syncProductTo1to1Etalase(prisma, product.id).catch(() => {})
+    invalidatePublicGadgetsCache()
 
     return NextResponse.json({ product }, { status: 201 })
   } catch (error) {

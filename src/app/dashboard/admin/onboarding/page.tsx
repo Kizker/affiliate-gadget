@@ -380,7 +380,7 @@ export default function StoreAdminOnboardingPage() {
           <button
             type="button"
             onClick={() => setShowLogoutModal(true)}
-            className="inline-flex items-center gap-1.5 self-start rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            className="inline-flex items-center gap-1.5 self-start rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-slate-200 hover:bg-slate-100 hover:text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Keluar</span>
@@ -390,12 +390,12 @@ export default function StoreAdminOnboardingPage() {
         {/* 3-Step Horizontal Indicator */}
         <div className="mt-6 grid grid-cols-1 gap-3 border-t border-slate-100 pt-5 dark:border-slate-800 sm:grid-cols-3">
           {/* Step 1 */}
-          <div className="flex items-center gap-3 rounded-2xl bg-emerald-50/70 p-3 dark:bg-emerald-950/20">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white">
+          <div className="flex items-center gap-3 rounded-2xl bg-orange-50/70 p-3 dark:bg-orange-950/20">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-white">
               <CheckCircle2 className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">
                 Tahap 1 • Selesai
               </p>
               <p className="text-xs font-bold text-slate-900 dark:text-white">
@@ -408,15 +408,15 @@ export default function StoreAdminOnboardingPage() {
           <div
             className={`flex items-center gap-3 rounded-2xl p-3 ${
               isAccountActive
-                ? 'bg-emerald-50/70 dark:bg-emerald-950/20'
-                : 'border border-amber-200/80 bg-amber-50/80 dark:border-amber-800/40 dark:bg-amber-950/20'
+                ? 'bg-orange-50/70 dark:bg-orange-950/20'
+                : 'border border-orange-200/80 bg-orange-50/80 dark:border-orange-800/40 dark:bg-orange-950/20'
             }`}
           >
             <div
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
                 isAccountActive
-                  ? 'bg-emerald-500 text-white'
-                  : 'bg-amber-500 text-white'
+                  ? 'bg-orange-500 text-white'
+                  : 'bg-orange-500 text-white'
               }`}
             >
               {isAccountActive ? (
@@ -429,8 +429,8 @@ export default function StoreAdminOnboardingPage() {
               <p
                 className={`text-[10px] font-bold uppercase tracking-wider ${
                   isAccountActive
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-amber-700 dark:text-amber-400'
+                    ? 'text-orange-600 dark:text-orange-400'
+                    : 'text-orange-700 dark:text-orange-400'
                 }`}
               >
                 {isAccountActive
@@ -485,12 +485,12 @@ export default function StoreAdminOnboardingPage() {
       {/* STATE 1: WAITING FOR SUPERADMIN ACTIVATION */}
       {!isAccountActive ? (
         <div className="shadow-2xs rounded-3xl border border-slate-200/80 bg-white p-6 text-center dark:border-slate-800 dark:bg-slate-900 sm:p-10">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-amber-50 text-amber-500 dark:bg-amber-950/40">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-orange-50 text-orange-500 dark:bg-orange-950/40">
             <Clock className="h-8 w-8 animate-pulse" />
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-            <span className="h-2 w-2 animate-ping rounded-full bg-amber-500" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-bold text-orange-700 dark:border-orange-800 dark:bg-orange-950/50 dark:text-orange-300">
+            <span className="h-2 w-2 animate-ping rounded-full bg-orange-500" />
             Status Akun: Tidak Aktif (Menunggu Persetujuan Superadmin)
           </span>
 
@@ -560,9 +560,9 @@ export default function StoreAdminOnboardingPage() {
         /* STATE 2: ACCOUNT ACTIVATED -> FILL STORE CREATION FORM */
         <form onSubmit={handleSubmitStore} className="space-y-6">
           {/* Banner Selamat Akun Aktif */}
-          <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 dark:border-emerald-800/50 dark:bg-emerald-950/30">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <div className="text-xs leading-relaxed text-emerald-900 dark:text-emerald-200">
+          <div className="flex items-start gap-3 rounded-2xl border border-orange-200 bg-orange-50/80 p-4 dark:border-orange-800/50 dark:bg-orange-950/30">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-orange-600 dark:text-orange-400" />
+            <div className="text-xs leading-relaxed text-orange-700 dark:text-orange-300">
               <p className="font-bold">
                 Akun Admin Toko Anda Telah Diaktifkan oleh Superadmin!
               </p>
@@ -593,7 +593,7 @@ export default function StoreAdminOnboardingPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Nama Toko Cabang <span className="text-rose-500">*</span>
+                  Nama Toko Cabang <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -608,7 +608,7 @@ export default function StoreAdminOnboardingPage() {
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
                   Nama Badan Usaha (PT / CV){' '}
-                  <span className="text-rose-500">*</span>
+                  <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -671,7 +671,7 @@ export default function StoreAdminOnboardingPage() {
           <div className="shadow-2xs rounded-3xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
                   <MapPin className="h-4 w-4" />
                 </div>
                 <div>
@@ -688,7 +688,7 @@ export default function StoreAdminOnboardingPage() {
               <button
                 type="button"
                 onClick={handleDetectGps}
-                className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-[11px] font-bold text-blue-700 transition hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100/70 px-3 py-1.5 text-[11px] font-bold text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300"
               >
                 <MapPin className="h-3.5 w-3.5" />
                 <span>Deteksi GPS Saat Ini</span>
@@ -699,7 +699,7 @@ export default function StoreAdminOnboardingPage() {
               <div className="sm:col-span-3">
                 <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
                   Alamat Lengkap Toko Fisik{' '}
-                  <span className="text-rose-500">*</span>
+                  <span className="text-slate-500">*</span>
                 </label>
                 <textarea
                   rows={2}
@@ -715,7 +715,7 @@ export default function StoreAdminOnboardingPage() {
 
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Provinsi <span className="text-rose-500">*</span>
+                  Provinsi <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -731,7 +731,7 @@ export default function StoreAdminOnboardingPage() {
 
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Kota / Kabupaten <span className="text-rose-500">*</span>
+                  Kota / Kabupaten <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -763,7 +763,7 @@ export default function StoreAdminOnboardingPage() {
           {/* Card 3: Kontak & Jam Operasional */}
           <div className="shadow-2xs rounded-3xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
             <div className="mb-4 flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-400">
                 <Phone className="h-4 w-4" />
               </div>
               <div>
@@ -779,7 +779,7 @@ export default function StoreAdminOnboardingPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Nomor Telepon Toko <span className="text-rose-500">*</span>
+                  Nomor Telepon Toko <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="tel"
@@ -886,7 +886,7 @@ export default function StoreAdminOnboardingPage() {
                         />
                       </div>
                     ) : (
-                      <p className="py-1.5 text-xs font-semibold text-rose-500">
+                      <p className="py-1.5 text-xs font-semibold text-slate-500">
                         Libur / Tutup Operasional
                       </p>
                     )}
@@ -899,7 +899,7 @@ export default function StoreAdminOnboardingPage() {
           {/* Card 4: Rekening Bank Pencairan Omzet PT */}
           <div className="shadow-2xs rounded-3xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
             <div className="mb-4 flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
                 <CreditCard className="h-4 w-4" />
               </div>
               <div>
@@ -915,7 +915,7 @@ export default function StoreAdminOnboardingPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Nama Bank <span className="text-rose-500">*</span>
+                  Nama Bank <span className="text-slate-500">*</span>
                 </label>
                 <CustomSelect
                   value={form.bankName}
@@ -935,7 +935,7 @@ export default function StoreAdminOnboardingPage() {
 
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Nomor Rekening <span className="text-rose-500">*</span>
+                  Nomor Rekening <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -961,7 +961,7 @@ export default function StoreAdminOnboardingPage() {
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
                   Atas Nama Pemilik Rekening{' '}
-                  <span className="text-rose-500">*</span>
+                  <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"

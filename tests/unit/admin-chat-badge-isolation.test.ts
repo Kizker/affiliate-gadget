@@ -415,7 +415,7 @@ describe('Admin Chat Notification Badge Isolation & Accuracy', () => {
       'utf-8'
     )
 
-    expect(sidebarContent).toContain('bg-rose-500 text-white')
+    expect(sidebarContent).toContain('bg-orange-600 text-white')
     expect(sidebarContent).not.toContain('bg-blue-600 text-white')
     expect(sidebarContent).not.toContain('bg-indigo-600 text-white')
     expect(sidebarContent).toContain('counts.chatHelp')

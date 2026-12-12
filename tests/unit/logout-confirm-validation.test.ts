@@ -49,6 +49,18 @@ describe('Logout Confirmation Validation Suite', () => {
 
     // Portal rendering to document.body
     expect(content).toContain('createPortal(modalContent, document.body)')
+
+    // Clean white card without top colored accent line
+    expect(content).not.toContain('bg-gradient-to-r')
+    expect(content).not.toContain('h-[2.5px]')
+
+    const brandConfirmPath = path.resolve(
+      process.cwd(),
+      'src/components/ui/brand-confirm-dialog.tsx'
+    )
+    const brandConfirmContent = fs.readFileSync(brandConfirmPath, 'utf8')
+    expect(brandConfirmContent).not.toContain('bg-gradient-to-r')
+    expect(brandConfirmContent).not.toContain('h-[2.5px]')
   })
 
   it('memverifikasi Navbar mengintegrasikan validasi modal sebelum eksekusi signOut', () => {

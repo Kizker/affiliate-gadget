@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Home, Store, ShoppingBag, User, LogIn, Wrench } from 'lucide-react'
 import { useCartStore } from '@/lib/store/cart-store'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 interface MobileBottomNavProps {
   activeTab?:
@@ -27,10 +27,24 @@ export function MobileBottomNav({
   const { data: session, status } = useSession()
   const [mounted, setMounted] = useState(false)
   const { items } = useCartStore()
+  const navFallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  useEffect(() => {
+    if (navFallbackTimerRef.current) {
+      clearTimeout(navFallbackTimerRef.current)
+      navFallbackTimerRef.current = null
+    }
+    return () => {
+      if (navFallbackTimerRef.current) {
+        clearTimeout(navFallbackTimerRef.current)
+        navFallbackTimerRef.current = null
+      }
+    }
+  }, [pathname])
 
   const isLoggedIn = mounted && status === 'authenticated' && !!session?.user
   const accountLabel = isLoggedIn ? 'Akun Saya' : 'Login'
@@ -198,30 +212,50 @@ export function MobileBottomNav({
         {/* 4 (or 5). Akun Saya / Login */}
         <Link
           href={accountHref}
-          prefetch={false}
+          prefetch={true}
+          onClick={() => {
+            if (typeof window === 'undefined') return
+            const startPath = window.location.pathname
+            const targetPath = accountHref.split('?')[0]
+            if (startPath === targetPath) return
+            if (navFallbackTimerRef.current) {
+              clearTimeout(navFallbackTimerRef.current)
+            }
+            // Fallback navigasi native jika Next.js SPA <Link> gagal/macet di iOS Safari / WKWebView
+            navFallbackTimerRef.current = setTimeout(() => {
+              if (
+                typeof window !== 'undefined' &&
+                window.location.pathname === startPath
+              ) {
+                window.location.assign(accountHref)
+              }
+            }, 450)
+          }}
           aria-label={accountLabel}
           aria-current={currentTab === 'akun' ? 'page' : undefined}
-          className={`flex h-10 w-12 items-center justify-center rounded-full transition-all duration-200 active:scale-90 ${
+          className={`pointer-events-auto relative z-10 flex h-10 w-12 cursor-pointer touch-manipulation select-none items-center justify-center rounded-full transition-colors duration-200 ${
             currentTab === 'akun'
               ? 'bg-orange-500/15 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400'
               : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white'
           }`}
         >
-          {isLoggedIn ? (
-            <User
-              className={`h-[21px] w-[21px] transition-transform ${
-                currentTab === 'akun' ? 'scale-105' : ''
-              }`}
-              strokeWidth={currentTab === 'akun' ? 2.4 : 1.9}
-            />
-          ) : (
-            <LogIn
-              className={`h-[21px] w-[21px] transition-transform ${
-                currentTab === 'akun' ? 'scale-105' : ''
-              }`}
-              strokeWidth={currentTab === 'akun' ? 2.4 : 1.9}
-            />
-          )}
+          <span className="pointer-events-none inline-flex transition-transform duration-150 active:scale-90">
+            {isLoggedIn ? (
+              <User
+                className={`h-[21px] w-[21px] transition-transform ${
+                  currentTab === 'akun' ? 'scale-105' : ''
+                }`}
+                strokeWidth={currentTab === 'akun' ? 2.4 : 1.9}
+              />
+            ) : (
+              <LogIn
+                className={`h-[21px] w-[21px] transition-transform ${
+                  currentTab === 'akun' ? 'scale-105' : ''
+                }`}
+                strokeWidth={currentTab === 'akun' ? 2.4 : 1.9}
+              />
+            )}
+          </span>
         </Link>
       </div>
     </nav>

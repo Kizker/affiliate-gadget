@@ -31,6 +31,7 @@ export async function GET(
           { status: 404 }
         )
       }
+      const isActivatedUser = u.isActive && u.mitraStatus === 'APPROVED'
       return NextResponse.json({
         id,
         businessName: u.isActive
@@ -64,7 +65,7 @@ export async function GET(
         totalInquiries: 0,
         isApproved: u.isActive,
         isActive: u.isActive,
-        source: 'pending_applicant',
+        source: isActivatedUser ? 'onboarding_active' : 'pending_applicant',
         createdAt: u.createdAt.toISOString(),
         bankAccounts: [],
         schedules: [],

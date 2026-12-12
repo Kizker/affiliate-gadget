@@ -75,4 +75,21 @@ describe('Alur Pendaftaran Admin Toko, Aktivasi Superadmin, Input Toko Mandiri &
       'assignedAdmin = groupAfterSales || storeAdmin || fallbackAfterSales'
     )
   })
+
+  it('5. Akun STORE_ADMIN yang sudah diaktifkan (onboarding_active) tidak menampilkan lagi banner kuning Permohonan Pendaftaran Mitra Baru', () => {
+    const detailPageContent = fs.readFileSync(
+      path.resolve('src/app/dashboard/admin/mitras/[id]/page.tsx'),
+      'utf-8'
+    )
+    const detailApiContent = fs.readFileSync(
+      path.resolve('src/app/api/admin/mitras/[id]/route.ts'),
+      'utf-8'
+    )
+
+    expect(detailApiContent).toContain(
+      "source: isActivatedUser ? 'onboarding_active' : 'pending_applicant'"
+    )
+    expect(detailPageContent).toContain('isOnboardingActive')
+    expect(detailPageContent).toContain('!isOnboardingActive')
+  })
 })

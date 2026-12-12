@@ -1,8 +1,7 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect } from 'react'
 import { signIn } from 'next-auth/react'
-import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
   Eye,
@@ -21,9 +20,7 @@ import {
 } from 'lucide-react'
 
 function LoginForm() {
-  const searchParams = useSearchParams()
-  const redirectParam =
-    searchParams.get('redirect') || searchParams.get('callbackUrl')
+  const [redirectParam, setRedirectParam] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
@@ -65,9 +62,13 @@ function LoginForm() {
     return () => clearInterval(timer)
   }, [otpCountdown])
 
-  // Check for NextAuth error query params (e.g. from Google OAuth callback)
+  // Read redirect/callbackUrl & error query params on client without triggering SSR Suspense bailout
   useEffect(() => {
-    const errorParam = searchParams.get('error')
+    if (typeof window === 'undefined') return
+    const sp = new URLSearchParams(window.location.search)
+    setRedirectParam(sp.get('redirect') || sp.get('callbackUrl'))
+
+    const errorParam = sp.get('error')
     if (errorParam) {
       if (errorParam === 'OAuthSignin' || errorParam === 'OAuthCallback') {
         setError(
@@ -89,7 +90,7 @@ function LoginForm() {
         setError('Terjadi kendala saat login dengan Google.')
       }
     }
-  }, [searchParams])
+  }, [])
 
   const executeSignIn = async (roleOverride?: string) => {
     setIsLoading(true)
@@ -429,7 +430,7 @@ function LoginForm() {
     <div className="relative flex min-h-screen flex-col justify-between bg-slate-50 text-slate-900 selection:bg-orange-500 selection:text-white dark:bg-slate-950 dark:text-slate-100">
       {/* Subtle Ambient Background */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute left-1/2 top-0 h-[350px] w-[1000px] -translate-x-1/2 bg-gradient-to-b from-orange-100/30 via-slate-100/20 to-transparent blur-3xl dark:from-slate-800/20" />
+        <div className="absolute left-1/2 top-0 h-[350px] w-full max-w-[1000px] -translate-x-1/2 bg-gradient-to-b from-orange-100/30 via-slate-100/20 to-transparent blur-3xl dark:from-slate-800/20" />
       </div>
 
       {/* Top Simple Header Bar */}
@@ -526,6 +527,8 @@ function LoginForm() {
                         name="email"
                         type="email"
                         autoComplete="email"
+                        autoCapitalize="none"
+                        autoCorrect="off"
                         required
                         value={formData.email}
                         onChange={(e) =>
@@ -793,15 +796,5 @@ function LoginForm() {
 }
 
 export default function LoginPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-slate-50">
-          <Loader2 className="h-7 w-7 animate-spin text-slate-900" />
-        </div>
-      }
-    >
-      <LoginForm />
-    </Suspense>
-  )
+  return <LoginForm />
 }

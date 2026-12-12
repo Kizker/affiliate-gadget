@@ -440,7 +440,7 @@ export default function AdminEtalasePage() {
           <span
             className={`ml-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
               activeTab === 'LIVE'
-                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300'
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
             }`}
           >
@@ -696,7 +696,7 @@ export default function AdminEtalasePage() {
                       }
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
                         eta.isActive
-                          ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300'
+                          ? 'bg-orange-50 text-orange-700 hover:bg-orange-100 dark:bg-orange-950/40 dark:text-orange-300'
                           : 'bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400'
                       }`}
                     >
@@ -739,7 +739,7 @@ export default function AdminEtalasePage() {
                     <button
                       type="button"
                       onClick={() => handleDeleteEtalase(eta)}
-                      className="rounded-xl border border-slate-200 p-2 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700"
+                      className="rounded-xl border border-slate-200 p-2 text-slate-400 hover:border-slate-200 hover:bg-slate-100 hover:text-slate-700 dark:border-slate-700"
                       title="Hapus Etalase"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -848,7 +848,7 @@ export default function AdminEtalasePage() {
                   type="button"
                   onClick={() => handleBatchSetEtalaseActive(true)}
                   disabled={bulkUpdating}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 active:scale-95 disabled:opacity-50 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs font-bold text-orange-700 transition hover:bg-orange-100 active:scale-95 disabled:opacity-50 dark:border-orange-800/50 dark:bg-orange-950/30 dark:text-orange-300"
                 >
                   {bulkUpdating ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -862,7 +862,7 @@ export default function AdminEtalasePage() {
                   type="button"
                   onClick={() => handleBatchSetEtalaseActive(false)}
                   disabled={bulkUpdating}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-700 transition hover:bg-amber-100 active:scale-95 disabled:opacity-50 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs font-bold text-orange-700 transition hover:bg-orange-100 active:scale-95 disabled:opacity-50 dark:border-orange-800/50 dark:bg-orange-950/30 dark:text-orange-300"
                 >
                   {bulkUpdating ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -877,7 +877,7 @@ export default function AdminEtalasePage() {
                 type="button"
                 onClick={handleBatchDeleteEtalase}
                 disabled={bulkUpdating}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 active:scale-95 disabled:opacity-50 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 active:scale-95 disabled:opacity-50 dark:border-slate-700/50 dark:bg-slate-900/30 dark:text-slate-300"
               >
                 {bulkUpdating ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

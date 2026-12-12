@@ -39,7 +39,7 @@ describe('Admin Navigation Notification Badges Suite', () => {
     expect(content).toContain('/dashboard/admin/ads')
     expect(content).toContain('/dashboard/admin/live')
     expect(content).toContain('dynamicBadge > 0')
-    expect(content).toContain('bg-rose-500 text-white')
+    expect(content).toContain('bg-orange-600 text-white')
   })
 
   it('includes notification bell and provider in AdminLayoutClient header', () => {

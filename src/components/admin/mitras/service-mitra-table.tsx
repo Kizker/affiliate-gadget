@@ -129,7 +129,7 @@ export function ServiceMitraTable({
                 {/* 1. Mitra Identity */}
                 <td className="px-4 py-3.5 sm:px-5">
                   <div className="flex items-center gap-3">
-                    <div className="shadow-2xs flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-200/80 bg-blue-50 text-xs font-bold text-blue-700 dark:border-blue-800/60 dark:bg-blue-950/50 dark:text-blue-300">
+                    <div className="shadow-2xs flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-100 text-xs font-bold text-slate-800 dark:border-slate-700/60 dark:bg-slate-900/50 dark:text-slate-300">
                       {initial}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -137,7 +137,7 @@ export function ServiceMitraTable({
                         <p className="truncate text-xs font-bold text-slate-950 transition-colors group-hover:text-orange-600 dark:text-white dark:group-hover:text-orange-400 sm:text-sm">
                           {sm.username}
                         </p>
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-blue-200/80 bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 dark:border-blue-800/60 dark:bg-blue-950/50 dark:text-blue-300">
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200/80 bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-800 dark:border-slate-700/60 dark:bg-slate-900/50 dark:text-slate-300">
                           Role MITRA
                         </span>
                       </div>
@@ -199,7 +199,7 @@ export function ServiceMitraTable({
                       </span>
                     </div>
                     <div className="mt-0.5 flex items-center gap-1 pl-5 text-[10px] text-slate-400 dark:text-slate-500">
-                      <span className="shrink-0 font-sans font-semibold text-amber-600 dark:text-amber-400">
+                      <span className="shrink-0 font-sans font-semibold text-orange-600 dark:text-orange-400">
                         ★{' '}
                         {sm.mitra?.rating
                           ? Number(sm.mitra.rating).toFixed(1)
@@ -219,13 +219,13 @@ export function ServiceMitraTable({
                     <span
                       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
                         sm.isActive
-                          ? 'border-emerald-200/80 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300'
+                          ? 'border-orange-200/80 bg-orange-50 text-orange-700 dark:border-orange-800/60 dark:bg-orange-950/50 dark:text-orange-300'
                           : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                       }`}
                     >
                       <span
                         className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                          sm.isActive ? 'bg-emerald-500' : 'bg-slate-400'
+                          sm.isActive ? 'bg-orange-500' : 'bg-slate-400'
                         }`}
                       />
                       {sm.isActive ? 'Aktif' : 'Nonaktif'}
@@ -243,8 +243,8 @@ export function ServiceMitraTable({
                       }
                       className={`shadow-2xs inline-flex h-8 shrink-0 items-center justify-center rounded-full border px-3 text-xs font-semibold transition ${
                         sm.isActive
-                          ? 'border-rose-200/80 bg-rose-50/60 text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-400'
-                          : 'border-emerald-200/80 bg-emerald-50/60 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-400'
+                          ? 'border-slate-200/80 bg-slate-100/60 text-slate-800 hover:bg-slate-100 dark:border-slate-700/60 dark:bg-slate-900/30 dark:text-slate-400'
+                          : 'border-orange-200/80 bg-orange-50/60 text-orange-700 hover:bg-orange-100 dark:border-orange-800/60 dark:bg-orange-950/30 dark:text-orange-400'
                       }`}
                       title={
                         sm.isActive
@@ -263,7 +263,7 @@ export function ServiceMitraTable({
                           name: sm.username,
                         })
                       }
-                      className="shadow-2xs inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-rose-900 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                      className="shadow-2xs inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-400 transition hover:border-slate-200 hover:bg-slate-100 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-700 dark:hover:bg-slate-900/40 dark:hover:text-slate-400"
                       title="Hapus Akun Mitra"
                     >
                       <Trash2 className="h-3.5 w-3.5 shrink-0" />

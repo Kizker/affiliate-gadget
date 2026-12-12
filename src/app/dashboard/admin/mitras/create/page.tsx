@@ -357,7 +357,7 @@ export default function CreateMitraPage() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-gray-700">
-                  Nama Lengkap <span className="text-red-500">*</span>
+                  Nama Lengkap <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -365,13 +365,13 @@ export default function CreateMitraPage() {
                   onChange={(e) =>
                     setNewUser({ ...newUser, name: e.target.value })
                   }
-                  className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   placeholder="Nama penanggung jawab"
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700">
-                  Email <span className="text-red-500">*</span>
+                  Email <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="email"
@@ -379,7 +379,7 @@ export default function CreateMitraPage() {
                   onChange={(e) =>
                     setNewUser({ ...newUser, email: e.target.value })
                   }
-                  className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   placeholder="email@example.com"
                 />
               </div>
@@ -397,7 +397,7 @@ export default function CreateMitraPage() {
                       phone: normalizeToLocalPhone(e.target.value),
                     })
                   }
-                  className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   placeholder="081234567890"
                 />
               </div>
@@ -412,7 +412,7 @@ export default function CreateMitraPage() {
                     onChange={(e) =>
                       setNewUser({ ...newUser, password: e.target.value })
                     }
-                    className="flex-1 rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                    className="flex-1 rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     placeholder="Auto-generate jika kosong"
                   />
                   <button
@@ -435,7 +435,7 @@ export default function CreateMitraPage() {
                 onChange={(e) =>
                   setProfile({ ...profile, isApproved: e.target.checked })
                 }
-                className="h-4 w-4 rounded border-gray-300 text-green-600"
+                className="h-4 w-4 rounded border-gray-300 text-orange-600"
               />
               <label
                 htmlFor="isApproved"
@@ -464,7 +464,7 @@ export default function CreateMitraPage() {
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
-                  Nama Toko <span className="text-red-500">*</span>
+                  Nama Toko <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -473,7 +473,7 @@ export default function CreateMitraPage() {
                     setProfile({ ...profile, name: e.target.value })
                   }
                   placeholder="Contoh: TechCare Pro Service"
-                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
               <div>
@@ -487,7 +487,7 @@ export default function CreateMitraPage() {
                     setProfile({ ...profile, tagline: e.target.value })
                   }
                   placeholder="Contoh: Solusi Teknologi Terpercaya"
-                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
             </div>
@@ -503,13 +503,13 @@ export default function CreateMitraPage() {
                 }
                 placeholder="Jelaskan tentang toko Anda..."
                 rows={4}
-                className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
             </div>
 
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700">
-                Alamat Lengkap <span className="text-red-500">*</span>
+                Alamat Lengkap <span className="text-slate-500">*</span>
               </label>
               <textarea
                 value={profile.address}
@@ -518,14 +518,14 @@ export default function CreateMitraPage() {
                 }
                 placeholder="Masukkan alamat lengkap fisik toko (Jalan, No, RT/RW, Kecamatan)..."
                 rows={3}
-                className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
-                  Kota <span className="text-red-500">*</span>
+                  Kota <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -534,12 +534,12 @@ export default function CreateMitraPage() {
                     setProfile({ ...profile, city: e.target.value })
                   }
                   placeholder="Contoh: Jakarta Pusat"
-                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
-                  Provinsi <span className="text-red-500">*</span>
+                  Provinsi <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -548,7 +548,7 @@ export default function CreateMitraPage() {
                     setProfile({ ...profile, province: e.target.value })
                   }
                   placeholder="Contoh: DKI Jakarta"
-                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
             </div>
@@ -568,7 +568,7 @@ export default function CreateMitraPage() {
                       onClick={() => toggleFeature(feature)}
                       className={`rounded-full px-4 py-2 text-sm font-medium transition-all ${
                         profile.features.includes(feature)
-                          ? 'bg-green-600 text-white'
+                          ? 'bg-orange-500 text-white'
                           : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                       }`}
                     >
@@ -594,12 +594,12 @@ export default function CreateMitraPage() {
                     onKeyDown={(e) => e.key === 'Enter' && addCustomFeature()}
                     placeholder="Contoh: Buka 24 Jam"
                     maxLength={MAX_FEATURE_LENGTH}
-                    className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                    className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                   <button
                     type="button"
                     onClick={addCustomFeature}
-                    className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
+                    className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-medium text-white hover:bg-orange-600"
                   >
                     <Plus className="inline h-4 w-4" />
                   </button>
@@ -616,7 +616,7 @@ export default function CreateMitraPage() {
                     {profile.features.map((feature, index) => (
                       <div
                         key={index}
-                        className="group relative rounded-full bg-green-600 px-4 py-2 pr-8 text-sm font-medium text-white"
+                        className="group relative rounded-full bg-orange-500 px-4 py-2 pr-8 text-sm font-medium text-white"
                       >
                         {feature}
                         <button
@@ -646,7 +646,7 @@ export default function CreateMitraPage() {
               <div>
                 <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
                   <Phone className="h-4 w-4" /> Nomor Telepon{' '}
-                  <span className="text-red-500">*</span>
+                  <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="tel"
@@ -659,7 +659,7 @@ export default function CreateMitraPage() {
                     })
                   }
                   placeholder="0812xxxxxxxx"
-                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
@@ -674,7 +674,7 @@ export default function CreateMitraPage() {
                     setProfile({ ...profile, email: e.target.value })
                   }
                   placeholder="toko@email.com"
-                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
@@ -689,7 +689,7 @@ export default function CreateMitraPage() {
                     setProfile({ ...profile, website: e.target.value })
                   }
                   placeholder="www.toko-anda.com"
-                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
@@ -707,7 +707,7 @@ export default function CreateMitraPage() {
                     })
                   }
                   placeholder="Senin - Sabtu: 09:00 - 18:00"
-                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
@@ -725,7 +725,7 @@ export default function CreateMitraPage() {
                     })
                   }
                   placeholder="Minggu: Tutup / 10:00 - 15:00"
-                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
             </div>

@@ -41,7 +41,7 @@ export function ApproveStoreModal({
       <div className="w-full max-w-md space-y-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl duration-150 animate-in zoom-in-95 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-400">
               <CheckCircle2 className="h-6 w-6" />
             </div>
             <div>
@@ -67,13 +67,13 @@ export function ApproveStoreModal({
           </button>
         </div>
 
-        <div className="space-y-2.5 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4 text-xs dark:border-emerald-900/60 dark:bg-emerald-950/20">
-          <p className="font-semibold text-emerald-900 dark:text-emerald-200">
+        <div className="space-y-2.5 rounded-2xl border border-orange-200 bg-orange-50/50 p-4 text-xs dark:border-orange-800/60 dark:bg-orange-950/20">
+          <p className="font-semibold text-orange-700 dark:text-orange-300">
             Persetujuan ini akan memproses langkah berikut:
           </p>
           <ul className="space-y-2 text-slate-600 dark:text-slate-300">
             <li className="flex items-start gap-2">
-              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-700">
+              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-orange-100 text-[10px] font-bold text-orange-700">
                 ✓
               </span>
               <span>
@@ -82,7 +82,7 @@ export function ApproveStoreModal({
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-700">
+              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-orange-100 text-[10px] font-bold text-orange-700">
                 ✓
               </span>
               <span>
@@ -106,7 +106,7 @@ export function ApproveStoreModal({
             type="button"
             onClick={onConfirm}
             disabled={isProcessingAction}
-            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-sm shadow-emerald-600/25 transition hover:bg-emerald-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-5 py-2 text-xs font-bold text-white shadow-sm shadow-orange-600/25 transition hover:bg-orange-600 disabled:opacity-50"
           >
             {isProcessingAction ? (
               <>
@@ -153,7 +153,7 @@ export function RejectStoreModal({
       <div className="w-full max-w-md space-y-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl duration-150 animate-in zoom-in-95 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-400">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-400">
               <AlertTriangle className="h-5 w-5" />
             </div>
             <div>
@@ -179,7 +179,7 @@ export function RejectStoreModal({
           <div className="space-y-1.5">
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
               Alasan Penolakan / Catatan Perbaikan{' '}
-              <span className="text-rose-500">*</span>
+              <span className="text-slate-500">*</span>
             </label>
             <textarea
               required
@@ -203,7 +203,7 @@ export function RejectStoreModal({
             <button
               type="submit"
               disabled={isProcessingAction || !rejectReason.trim()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-50"
             >
               {isProcessingAction ? (
                 <>
@@ -244,14 +244,14 @@ export function DeleteStoreModal({
       <div className="w-full max-w-md space-y-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl duration-150 animate-in zoom-in-95 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/50">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-slate-900/50">
               <Trash2 className="h-5 w-5" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Hapus Cabang Toko?
               </h3>
-              <p className="text-xs font-medium text-rose-500">
+              <p className="text-xs font-medium text-slate-500">
                 Tindakan ini permanen
               </p>
             </div>
@@ -291,7 +291,7 @@ export function DeleteStoreModal({
             type="button"
             onClick={onConfirm}
             disabled={isProcessingAction}
-            className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-5 py-2 text-xs font-bold text-white shadow-sm shadow-rose-600/25 transition hover:bg-rose-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-5 py-2 text-xs font-bold text-white shadow-sm shadow-slate-900/15 transition hover:bg-slate-800 disabled:opacity-50"
           >
             {isProcessingAction ? (
               <>
@@ -376,7 +376,7 @@ export function CreateServiceMitraModal({
         </div>
 
         {/* Information Notice */}
-        <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-3 text-[11px] text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-300">
+        <div className="rounded-2xl border border-slate-200 bg-slate-100/70 p-3 text-[11px] text-slate-800 dark:border-slate-700/60 dark:bg-slate-900/30 dark:text-slate-300">
           Akun yang dibuat akan langsung memiliki role <strong>MITRA</strong>.
           Mitra dapat login mandiri untuk melengkapi profil bengkel dan tarif
           servis.
@@ -387,7 +387,7 @@ export function CreateServiceMitraModal({
           {/* 1. Username */}
           <div className="space-y-1">
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Username / Nama Mitra <span className="text-rose-500">*</span>
+              Username / Nama Mitra <span className="text-slate-500">*</span>
             </label>
             <div className="relative">
               <User className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -405,7 +405,7 @@ export function CreateServiceMitraModal({
           {/* 2. Email */}
           <div className="space-y-1">
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Alamat Email <span className="text-rose-500">*</span>
+              Alamat Email <span className="text-slate-500">*</span>
             </label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -423,7 +423,7 @@ export function CreateServiceMitraModal({
           {/* 3. Password */}
           <div className="space-y-1">
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Password Akun <span className="text-rose-500">*</span>
+              Password Akun <span className="text-slate-500">*</span>
             </label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -511,14 +511,14 @@ export function DeleteServiceMitraModal({
       <div className="w-full max-w-md space-y-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl duration-150 animate-in zoom-in-95 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/50">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-slate-900/50">
               <Trash2 className="h-5 w-5" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Hapus Akun Mitra?
               </h3>
-              <p className="text-xs font-medium text-rose-500">
+              <p className="text-xs font-medium text-slate-500">
                 Tindakan ini permanen
               </p>
             </div>
@@ -558,7 +558,7 @@ export function DeleteServiceMitraModal({
             type="button"
             onClick={onConfirm}
             disabled={isProcessingAction}
-            className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-5 py-2 text-xs font-bold text-white shadow-sm shadow-rose-600/25 transition hover:bg-rose-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-5 py-2 text-xs font-bold text-white shadow-sm shadow-slate-900/15 transition hover:bg-slate-800 disabled:opacity-50"
           >
             {isProcessingAction ? (
               <>

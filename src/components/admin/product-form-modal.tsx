@@ -184,7 +184,7 @@ export default function ProductFormModal({
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   placeholder="e.g., LCD iPhone 13 Pro"
                 />
               </div>
@@ -198,7 +198,7 @@ export default function ProductFormModal({
                   onChange={(e) =>
                     setFormData({ ...formData, description: e.target.value })
                   }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   placeholder="Product description..."
                   rows={3}
                 />
@@ -215,7 +215,7 @@ export default function ProductFormModal({
                   onChange={(e) =>
                     setFormData({ ...formData, category: e.target.value })
                   }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   placeholder="e.g., LCD, Baterai, Kamera"
                 />
               </div>
@@ -230,7 +230,7 @@ export default function ProductFormModal({
                   onChange={(e) =>
                     setFormData({ ...formData, brand: e.target.value })
                   }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   placeholder="e.g., Apple, Samsung"
                 />
               </div>
@@ -245,7 +245,7 @@ export default function ProductFormModal({
                   onChange={(e) =>
                     setFormData({ ...formData, model: e.target.value })
                   }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   placeholder="e.g., iPhone 13 Pro"
                 />
               </div>
@@ -263,7 +263,7 @@ export default function ProductFormModal({
                   onChange={(e) =>
                     setFormData({ ...formData, price: e.target.value })
                   }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   placeholder="150000"
                 />
               </div>
@@ -280,7 +280,7 @@ export default function ProductFormModal({
                   onChange={(e) =>
                     setFormData({ ...formData, stock: e.target.value })
                   }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   placeholder="10"
                 />
               </div>
@@ -322,7 +322,7 @@ export default function ProductFormModal({
                       <button
                         type="button"
                         onClick={() => handleImageRemove(index)}
-                        className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                        className="absolute -right-2 -top-2 rounded-full bg-slate-700 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>
@@ -344,7 +344,7 @@ export default function ProductFormModal({
                   />
                   <label
                     htmlFor="product-images"
-                    className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-8 text-gray-600 transition-colors hover:border-blue-500 hover:text-blue-600"
+                    className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-8 text-gray-600 transition-colors hover:border-slate-400 hover:text-slate-700"
                   >
                     <Upload className="h-5 w-5" />
                     <span className="text-sm">
@@ -396,7 +396,7 @@ export default function ProductFormModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="flex-1 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 px-4 py-2 font-medium text-white hover:shadow-lg disabled:opacity-50"
+                className="flex-1 rounded-lg bg-gradient-to-r from-slate-600 to-slate-600 px-4 py-2 font-medium text-white hover:shadow-lg disabled:opacity-50"
               >
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">

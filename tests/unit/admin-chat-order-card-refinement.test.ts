@@ -35,9 +35,9 @@ describe('Admin & Customer Chat Order Context Refinements', () => {
   it('admin chat renders order number clearly under product title matching screenshot 2', () => {
     const adminChatContent = fs.readFileSync(adminChatPath, 'utf8')
 
-    // Menampilkan #{orderNum} dengan styling font-mono text-blue-600
+    // Menampilkan #{orderNum} dengan styling font-mono text-orange-600
     expect(adminChatContent).toContain(
-      '<p className="truncate font-mono text-[9.5px] font-bold text-blue-600 dark:text-blue-400">'
+      '<p className="truncate font-mono text-[9.5px] font-bold text-orange-600 dark:text-orange-400">'
     )
     expect(adminChatContent).toContain('#{orderNum}')
   })

@@ -42,7 +42,7 @@ export function StoreSelect({
         )}
       >
         <div className="flex items-center gap-2 truncate">
-          <Building2 className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
+          <Building2 className="h-3.5 w-3.5 shrink-0 text-slate-700 dark:text-slate-400" />
           <SelectValue placeholder="Pilih Cabang PT">
             {!value || value === 'PLATFORM_COMMISSION'
               ? 'Pendapatan Platform Saja (Kas Komisi)'
@@ -76,7 +76,7 @@ export function StoreSelect({
         </SelectItem>
         <SelectItem
           value="ALL"
-          className="py-2 text-xs font-bold text-blue-600 dark:text-blue-400"
+          className="py-2 text-xs font-bold text-slate-700 dark:text-slate-400"
         >
           <div className="flex w-full items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -85,7 +85,7 @@ export function StoreSelect({
                 Semua Cabang (Konsolidasi Multi-PT)
               </span>
             </div>
-            <span className="shrink-0 rounded-md bg-blue-100/70 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
+            <span className="shrink-0 rounded-md bg-slate-100/70 px-2 py-0.5 text-[10px] font-bold text-slate-800 dark:bg-slate-900/50 dark:text-slate-300">
               Pusat
             </span>
           </div>

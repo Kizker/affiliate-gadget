@@ -66,7 +66,7 @@ const renderAdminWhatsAppTick = (
   const tickStatus = getChatTickStatus({ isRead, isRecipientOnline: isOnline })
   const textColor =
     theme === 'on-blue'
-      ? 'text-blue-200/80'
+      ? 'text-slate-200/80'
       : theme === 'dark'
         ? 'text-slate-300'
         : 'text-slate-400'
@@ -75,7 +75,7 @@ const renderAdminWhatsAppTick = (
     return (
       <span title="Dibaca oleh pelanggan">
         <CheckCheck
-          className={`inline h-3 w-3 ${theme === 'on-blue' ? 'text-sky-300' : 'text-blue-400'}`}
+          className={`inline h-3 w-3 ${theme === 'on-blue' ? 'text-slate-300' : 'text-slate-400'}`}
         />
       </span>
     )
@@ -262,14 +262,14 @@ interface MitraItem {
 const statusConfig: Record<string, { label: string; color: string }> = {
   PENDING_PAYMENT: {
     label: 'Belum Bayar',
-    color: 'bg-amber-50 text-amber-700',
+    color: 'bg-orange-50 text-orange-700',
   },
-  PAID: { label: 'Dibayar', color: 'bg-blue-50 text-blue-700' },
-  PROCESSING: { label: 'Diproses', color: 'bg-purple-50 text-purple-700' },
-  SHIPPED: { label: 'Dikirim', color: 'bg-indigo-50 text-indigo-700' },
-  DELIVERED: { label: 'Terkirim', color: 'bg-teal-50 text-teal-700' },
-  COMPLETED: { label: 'Selesai', color: 'bg-emerald-50 text-emerald-700' },
-  CANCELLED: { label: 'Dibatalkan', color: 'bg-rose-50 text-rose-700' },
+  PAID: { label: 'Dibayar', color: 'bg-slate-100 text-slate-800' },
+  PROCESSING: { label: 'Diproses', color: 'bg-slate-100 text-slate-800' },
+  SHIPPED: { label: 'Dikirim', color: 'bg-slate-100 text-slate-800' },
+  DELIVERED: { label: 'Terkirim', color: 'bg-orange-50 text-orange-700' },
+  COMPLETED: { label: 'Selesai', color: 'bg-orange-50 text-orange-700' },
+  CANCELLED: { label: 'Dibatalkan', color: 'bg-slate-100 text-slate-800' },
 }
 
 const isVideoMedia = (
@@ -1124,13 +1124,13 @@ function AdminChatContent() {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' })
       el.classList.add(
         'ring-2',
-        'ring-blue-500',
+        'ring-slate-400',
         'ring-offset-2',
         'transition-all',
         'duration-300'
       )
       setTimeout(() => {
-        el.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2')
+        el.classList.remove('ring-2', 'ring-slate-400', 'ring-offset-2')
       }, 2000)
     }
   }
@@ -1875,30 +1875,30 @@ function AdminChatContent() {
 
         let badgeText = isReturnCard ? 'Pengajuan Retur' : 'Rincian Pesanan'
         let badgeClass = isReturnCard
-          ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400'
-          : 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400'
+          ? 'bg-slate-100 text-slate-700 dark:bg-slate-900/40 dark:text-slate-400'
+          : 'bg-slate-100 text-slate-700 dark:bg-slate-900/40 dark:text-slate-400'
         let BadgeIcon: any = isReturnCard ? RotateCcw : Package
 
         if (isReturnCard) {
           if (returnStatus === 'COMPLETED') {
             badgeText = isRefund ? 'Refund Selesai' : 'Tukar Unit Selesai'
             badgeClass =
-              'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/60'
+              'bg-orange-50 text-orange-700 border border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60'
             BadgeIcon = CheckCircle2
           } else if (returnStatus === 'APPROVED') {
             badgeText = isRefund ? 'Refund Disetujui' : 'Retur Disetujui'
             badgeClass =
-              'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
+              'bg-slate-100 text-slate-800 dark:bg-slate-900/40 dark:text-slate-300'
             BadgeIcon = Check
           } else if (returnStatus === 'REJECTED') {
             badgeText = isRefund ? 'Refund Ditolak' : 'Retur Ditolak'
             badgeClass =
-              'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
+              'bg-slate-100 text-slate-800 dark:bg-slate-900/40 dark:text-slate-300'
             BadgeIcon = XCircle
           } else {
             badgeText = isRefund ? 'Pengajuan Refund' : 'Pengajuan Retur'
             badgeClass =
-              'bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400'
+              'bg-slate-100 text-slate-700 dark:bg-slate-900/40 dark:text-slate-400'
             BadgeIcon = RotateCcw
           }
         }
@@ -1940,14 +1940,14 @@ function AdminChatContent() {
                 <div
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
                     isReturnCard
-                      ? 'border-purple-200/60 bg-purple-50 dark:border-purple-900/40 dark:bg-purple-950/40'
-                      : 'border-blue-200/60 bg-blue-50 dark:border-blue-900/40 dark:bg-blue-950/40'
+                      ? 'border-slate-200/60 bg-slate-100 dark:border-slate-700/40 dark:bg-slate-900/40'
+                      : 'border-slate-200/60 bg-slate-100 dark:border-slate-700/40 dark:bg-slate-900/40'
                   }`}
                 >
                   {isReturnCard ? (
-                    <RotateCcw className="h-5 w-5 text-purple-500" />
+                    <RotateCcw className="h-5 w-5 text-slate-500" />
                   ) : (
-                    <Package className="h-5 w-5 text-blue-500" />
+                    <Package className="h-5 w-5 text-slate-500" />
                   )}
                 </div>
               )}
@@ -1965,12 +1965,12 @@ function AdminChatContent() {
                   {prodName}
                 </p>
                 {orderNum && (
-                  <p className="truncate font-mono text-[9.5px] font-bold text-blue-600 dark:text-blue-400">
+                  <p className="truncate font-mono text-[9.5px] font-bold text-orange-600 dark:text-orange-400">
                     #{orderNum}
                   </p>
                 )}
                 {isReturnCard && data.returnReason && (
-                  <p className="truncate text-[9.5px] font-medium text-purple-600 dark:text-purple-400">
+                  <p className="truncate text-[9.5px] font-medium text-slate-700 dark:text-slate-400">
                     Kendala: {data.returnReason}
                   </p>
                 )}
@@ -2171,7 +2171,7 @@ function AdminChatContent() {
             }`}
           >
             <div className="flex items-center justify-between gap-1.5 border-b border-slate-100 pb-1.5 dark:border-slate-800">
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
+              <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[9px] font-bold text-orange-600 dark:bg-orange-950/40 dark:text-orange-400">
                 <Wrench className="h-2.5 w-2.5" />
                 <span>
                   {isSpecificService ? 'Layanan Servis' : 'Konsultasi Servis'}
@@ -2190,7 +2190,7 @@ function AdminChatContent() {
 
             {isSpecificService ? (
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/40">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-orange-200/60 bg-orange-50 text-orange-600 dark:border-orange-800/40 dark:bg-orange-950/40">
                   <Wrench className="h-4.5 w-4.5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -2198,7 +2198,7 @@ function AdminChatContent() {
                     {serviceName}
                   </p>
                   {servicePrice ? (
-                    <p className="mt-0.5 truncate whitespace-nowrap text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                    <p className="mt-0.5 truncate whitespace-nowrap text-[11px] font-bold text-orange-600 dark:text-orange-400">
                       {servicePrice}
                     </p>
                   ) : (
@@ -2217,7 +2217,7 @@ function AdminChatContent() {
                     className="h-11 w-11 shrink-0 rounded-xl border border-slate-100 bg-slate-50 object-cover dark:border-slate-800 dark:bg-slate-800"
                   />
                 ) : (
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/40">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-orange-200/60 bg-orange-50 text-orange-600 dark:border-orange-800/40 dark:bg-orange-950/40">
                     <Wrench className="h-5 w-5" />
                   </div>
                 )}
@@ -2639,7 +2639,7 @@ function AdminChatContent() {
                     {/* Customer / CS Avatar */}
                     <div className="relative shrink-0">
                       {isStoreHelpChat ? (
-                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-blue-200/60 bg-blue-50 text-blue-600 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-400">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200/60 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
                           <Headphones className="h-5 w-5" />
                         </div>
                       ) : room.customer?.image ? (
@@ -2674,24 +2674,24 @@ function AdminChatContent() {
                       {/* Tag Badges */}
                       <div className="mt-0.5 flex flex-wrap items-center gap-1">
                         {isStoreHelpChat ? (
-                          <span className="rounded bg-blue-50 px-1 text-[9px] font-bold text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
+                          <span className="rounded bg-slate-100 px-1 text-[9px] font-bold text-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
                             Superadmin CS
                           </span>
                         ) : isStoreAdminUser ? (
-                          <span className="rounded bg-indigo-50 px-1 text-[9px] font-bold text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+                          <span className="rounded bg-slate-100 px-1 text-[9px] font-bold text-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
                             🏢 Admin Toko:{' '}
                             {room.customer?.store?.name || 'Cabang'}
                           </span>
                         ) : isAfterSalesUser ? (
-                          <span className="rounded bg-purple-50 px-1 text-[9px] font-bold text-purple-600 dark:bg-purple-950/50 dark:text-purple-400">
+                          <span className="rounded bg-slate-100 px-1 text-[9px] font-bold text-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
                             🎧 After Sales
                           </span>
                         ) : isMitraUser ? (
-                          <span className="rounded bg-emerald-50 px-1 text-[9px] font-bold text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+                          <span className="rounded bg-orange-50 px-1 text-[9px] font-bold text-orange-600 dark:bg-orange-950/50 dark:text-orange-400">
                             🔧 Mitra Servis
                           </span>
                         ) : !room.storeId ? (
-                          <span className="rounded bg-sky-50 px-1 text-[9px] font-bold text-sky-600 dark:bg-sky-950/50 dark:text-sky-400">
+                          <span className="rounded bg-slate-100 px-1 text-[9px] font-bold text-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
                             🎧 CS Pelanggan
                           </span>
                         ) : null}
@@ -2741,7 +2741,7 @@ function AdminChatContent() {
 
                   <div className="relative shrink-0">
                     {isSelectedStoreHelpChat ? (
-                      <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-blue-200/60 bg-blue-50 text-blue-600 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-400">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200/60 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
                         <Headphones className="h-5 w-5" />
                       </div>
                     ) : selectedRoom.customer?.image ? (
@@ -2786,34 +2786,34 @@ function AdminChatContent() {
                                   'Pelanggan'}
                       </h3>
                       {isSelectedStoreHelpChat ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-blue-50 px-2 py-0.5 text-[9.5px] font-bold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-                          <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-[9.5px] font-bold text-slate-800 dark:bg-slate-900/50 dark:text-slate-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
                           Bantuan
                         </span>
                       ) : selectedRoom.customer?.role === 'STORE_ADMIN' ||
                         selectedRoom.customer?.role === 'STORE_SALES' ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-indigo-50 px-2.5 py-0.5 text-[9.5px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
-                          <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[9.5px] font-bold text-slate-800 dark:bg-slate-900/50 dark:text-slate-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
                           Admin Toko
                         </span>
                       ) : selectedRoom.customer?.role === 'AFTER_SALES' ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-purple-50 px-2.5 py-0.5 text-[9.5px] font-bold text-purple-700 dark:bg-purple-950/50 dark:text-purple-300">
-                          <span className="h-1.5 w-1.5 rounded-full bg-purple-500" />
+                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[9.5px] font-bold text-slate-800 dark:bg-slate-900/50 dark:text-slate-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
                           After Sales
                         </span>
                       ) : selectedRoom.customer?.role === 'MITRA' ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-orange-50 px-2.5 py-0.5 text-[9.5px] font-bold text-orange-700 dark:bg-orange-950/50 dark:text-orange-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
                           Mitra Servis
                         </span>
                       ) : !selectedRoom.storeId ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-sky-50 px-2.5 py-0.5 text-[9.5px] font-bold text-sky-700 dark:bg-sky-950/50 dark:text-sky-300">
-                          <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[9.5px] font-bold text-slate-800 dark:bg-slate-900/50 dark:text-slate-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
                           CS Pelanggan
                         </span>
                       ) : (
-                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-orange-50 px-2.5 py-0.5 text-[9.5px] font-bold text-orange-700 dark:bg-orange-950/50 dark:text-orange-300">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-500" />
                           Customer
                         </span>
                       )}
@@ -2839,16 +2839,16 @@ function AdminChatContent() {
                     onClick={() =>
                       handleScrollToContextMessage(activePinnedOrder.messageId)
                     }
-                    className="flex shrink-0 cursor-pointer items-center justify-between border-b border-blue-100/80 bg-blue-50/70 px-4 py-2 text-xs transition-all hover:bg-blue-100/60 dark:border-blue-900/40 dark:bg-blue-950/40"
+                    className="flex shrink-0 cursor-pointer items-center justify-between border-b border-slate-200/80 bg-slate-100/70 px-4 py-2 text-xs transition-all hover:bg-slate-100/60 dark:border-slate-700/40 dark:bg-slate-900/40"
                     title="Klik untuk melompat ke kartu pesanan ini di chat"
                   >
                     <div className="flex min-w-0 items-center gap-2 truncate">
                       {activePinnedOrder.isReturn ? (
-                        <RotateCcw className="h-3.5 w-3.5 shrink-0 text-purple-600 dark:text-purple-400" />
+                        <RotateCcw className="h-3.5 w-3.5 shrink-0 text-slate-700 dark:text-slate-400" />
                       ) : (
-                        <Package className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
+                        <Package className="h-3.5 w-3.5 shrink-0 text-slate-700 dark:text-slate-400" />
                       )}
-                      <span className="truncate font-mono font-bold text-blue-950 dark:text-blue-200">
+                      <span className="truncate font-mono font-bold text-slate-800 dark:text-slate-200">
                         Order #{activePinnedOrder.orderNumber}
                       </span>
                       {(activePinnedOrder.total ?? 0) > 0 && (
@@ -2863,7 +2863,7 @@ function AdminChatContent() {
                         </>
                       )}
                       {activePinnedOrder.isReturn ? (
-                        <span className="py-0.2 rounded bg-purple-100 px-1.5 text-[9.5px] font-bold text-purple-800 dark:bg-purple-900/60 dark:text-purple-300">
+                        <span className="py-0.2 rounded bg-slate-100 px-1.5 text-[9.5px] font-bold text-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                           Retur:{' '}
                           {activePinnedOrder.returnStatus === 'APPROVED'
                             ? 'Disetujui'
@@ -2872,15 +2872,15 @@ function AdminChatContent() {
                               : 'Verifikasi'}
                         </span>
                       ) : statusConfig[activePinnedOrder.status || ''] ? (
-                        <span className="py-0.2 rounded bg-blue-100/80 px-1.5 text-[9.5px] font-bold text-blue-800 dark:bg-blue-900/60 dark:text-blue-300">
+                        <span className="py-0.2 rounded bg-slate-100/80 px-1.5 text-[9.5px] font-bold text-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                           {statusConfig[activePinnedOrder.status!].label}
                         </span>
                       ) : null}
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2.5">
-                      <span className="hidden items-center gap-1 text-[10.5px] font-semibold text-blue-600/80 dark:text-blue-400/80 md:inline-flex">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" />
+                      <span className="hidden items-center gap-1 text-[10.5px] font-semibold text-slate-700/80 dark:text-slate-400/80 md:inline-flex">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-slate-700" />
                         Konteks Pinned
                       </span>
                       <a
@@ -2888,7 +2888,7 @@ function AdminChatContent() {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-blue-600 transition hover:text-blue-700 hover:underline dark:text-blue-400"
+                        className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-slate-700 transition hover:text-slate-800 hover:underline dark:text-slate-400"
                       >
                         <span>Lihat Rincian</span>
                         <ExternalLink className="h-3 w-3" />
@@ -3081,17 +3081,17 @@ function AdminChatContent() {
                             <div
                               className={`shadow-2xs max-w-[80%] rounded-2xl px-4 py-2.5 text-xs sm:max-w-[70%] ${
                                 isAdmin
-                                  ? 'rounded-tr-xs ml-auto bg-blue-600 text-white shadow-blue-500/10'
+                                  ? 'rounded-tr-xs ml-auto bg-slate-900 text-white shadow-slate-900/15'
                                   : 'rounded-tl-xs mr-auto border border-slate-200/80 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100'
                               }`}
                             >
                               {!isAdmin ? (
-                                <p className="mb-1 text-[10px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                                <p className="mb-1 text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-400">
                                   {message.sender.name || 'Customer'}
                                 </p>
                               ) : (
                                 !isSentByMe && (
-                                  <p className="mb-1 text-[10px] font-black uppercase tracking-wider text-blue-100">
+                                  <p className="mb-1 text-[10px] font-black uppercase tracking-wider text-slate-200">
                                     {message.sender.name ||
                                       selectedRoom?.store?.name ||
                                       'Toko'}
@@ -3110,7 +3110,7 @@ function AdminChatContent() {
                               <div
                                 className={`mt-1.5 flex items-center justify-end gap-1 text-[9.5px] font-medium ${
                                   isAdmin
-                                    ? 'text-blue-100 dark:text-blue-200'
+                                    ? 'text-slate-200 dark:text-slate-200'
                                     : 'text-slate-400'
                                 }`}
                               >
@@ -3148,8 +3148,8 @@ function AdminChatContent() {
                   <div
                     className={`flex w-full min-w-0 items-center justify-between gap-3 rounded-2xl border p-2.5 ${
                       activeOrderContext.returnRequest
-                        ? 'border-purple-200/80 bg-gradient-to-r from-purple-50/90 via-orange-50/40 to-white dark:border-purple-900/40 dark:from-purple-950/40 dark:via-slate-900 dark:to-slate-900'
-                        : 'border-blue-100 bg-blue-50/80 dark:border-blue-900/40 dark:bg-blue-950/30'
+                        ? 'border-slate-200/80 bg-gradient-to-r from-slate-50/90 via-orange-50/40 to-white dark:border-slate-700/40 dark:from-slate-950/40 dark:via-slate-900 dark:to-slate-900'
+                        : 'border-slate-200 bg-slate-100/80 dark:border-slate-700/40 dark:bg-slate-900/30'
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
@@ -3159,16 +3159,16 @@ function AdminChatContent() {
                           alt=""
                           className={`h-10 w-10 shrink-0 rounded-xl border bg-white object-cover ${
                             activeOrderContext.returnRequest
-                              ? 'border-purple-200 dark:border-purple-800'
-                              : 'border-blue-200/80 dark:border-blue-800'
+                              ? 'border-slate-200 dark:border-slate-700'
+                              : 'border-slate-200/80 dark:border-slate-700'
                           }`}
                         />
                       ) : (
                         <div
                           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                             activeOrderContext.returnRequest
-                              ? 'bg-purple-100 text-purple-600 dark:bg-purple-950 dark:text-purple-400'
-                              : 'bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400'
+                              ? 'bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-400'
+                              : 'bg-slate-100 text-slate-700 dark:bg-slate-900/50 dark:text-slate-400'
                           }`}
                         >
                           {activeOrderContext.returnRequest ? (
@@ -3183,8 +3183,8 @@ function AdminChatContent() {
                           <span
                             className={`text-[10px] font-black uppercase ${
                               activeOrderContext.returnRequest
-                                ? 'text-purple-700 dark:text-purple-300'
-                                : 'text-blue-600 dark:text-blue-400'
+                                ? 'text-slate-800 dark:text-slate-300'
+                                : 'text-slate-700 dark:text-slate-400'
                             }`}
                           >
                             {activeOrderContext.returnRequest
@@ -3195,7 +3195,7 @@ function AdminChatContent() {
                             #{activeOrderContext.orderNumber}
                           </span>
                           {activeOrderContext.returnRequest?.status ? (
-                            <span className="py-0.2 rounded bg-purple-100 px-1.5 text-[9.5px] font-bold text-purple-800 dark:bg-purple-900/60 dark:text-purple-300">
+                            <span className="py-0.2 rounded bg-slate-100 px-1.5 text-[9.5px] font-bold text-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                               {activeOrderContext.returnRequest.status ===
                               'APPROVED'
                                 ? 'Disetujui'
@@ -3205,7 +3205,7 @@ function AdminChatContent() {
                                   : 'Menunggu Verifikasi'}
                             </span>
                           ) : statusConfig[activeOrderContext.status] ? (
-                            <span className="py-0.2 rounded bg-blue-100 px-1.5 text-[9.5px] font-bold text-blue-800 dark:bg-blue-900/60 dark:text-blue-300">
+                            <span className="py-0.2 rounded bg-slate-100 px-1.5 text-[9.5px] font-bold text-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                               {statusConfig[activeOrderContext.status].label}
                             </span>
                           ) : null}
@@ -3215,7 +3215,7 @@ function AdminChatContent() {
                             {activeOrderContext.productName}
                           </span>
                           {activeOrderContext.returnRequest?.reason ? (
-                            <span className="truncate font-semibold text-purple-700 dark:text-purple-300">
+                            <span className="truncate font-semibold text-slate-800 dark:text-slate-300">
                               Kendala: {activeOrderContext.returnRequest.reason}
                             </span>
                           ) : activeOrderContext.total > 0 ? (
@@ -3234,8 +3234,8 @@ function AdminChatContent() {
                         onClick={() => handleSendMessage('text')}
                         className={`shadow-2xs inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[10.5px] font-bold text-white transition ${
                           activeOrderContext.returnRequest
-                            ? 'bg-purple-600 hover:bg-purple-700'
-                            : 'bg-blue-600 hover:bg-blue-700'
+                            ? 'bg-slate-900 hover:bg-slate-800'
+                            : 'bg-slate-900 hover:bg-slate-800'
                         }`}
                       >
                         <span>
@@ -3289,7 +3289,7 @@ function AdminChatContent() {
                             type="button"
                             className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                           >
-                            <ShoppingBag className="h-3 w-3 text-blue-500" />
+                            <ShoppingBag className="h-3 w-3 text-slate-500" />
                             <span>Bagikan Order</span>
                           </button>
                         </>
@@ -3300,7 +3300,7 @@ function AdminChatContent() {
                         type="button"
                         className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                       >
-                        <Zap className="h-3 w-3 text-amber-500" />
+                        <Zap className="h-3 w-3 text-orange-500" />
                         <span>Template Chat</span>
                       </button>
                     </div>
@@ -3524,7 +3524,7 @@ function AdminChatContent() {
                             </span>
                             <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                               <span
-                                className={`h-1.5 w-1.5 rounded-full ${(item.stock ?? 0) > 0 ? 'bg-emerald-500' : 'bg-rose-500'}`}
+                                className={`h-1.5 w-1.5 rounded-full ${(item.stock ?? 0) > 0 ? 'bg-orange-500' : 'bg-slate-700'}`}
                               />
                               Stok: {item.stock ?? 0} Unit
                             </span>

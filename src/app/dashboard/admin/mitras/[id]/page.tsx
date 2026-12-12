@@ -77,7 +77,7 @@ interface StoreDetail {
   totalInquiries?: number
   isApproved: boolean
   isActive: boolean
-  source?: 'store' | 'pending_applicant'
+  source?: 'store' | 'pending_applicant' | 'onboarding_active'
   rejectionReason?: string | null
   createdAt: string
   bankAccounts?: BankAccount[]
@@ -182,6 +182,19 @@ export default function MitraDetailPage() {
       if (data.store?.id) {
         router.push(`/dashboard/admin/mitras/${data.store.id}`)
       } else {
+        setStore((prev) =>
+          prev
+            ? {
+                ...prev,
+                isActive: true,
+                isApproved: true,
+                source: 'onboarding_active',
+                user: prev.user
+                  ? { ...prev.user, isActive: true, mitraStatus: 'APPROVED' }
+                  : prev.user,
+              }
+            : null
+        )
         fetchDetail()
       }
     } catch (err: any) {
@@ -234,7 +247,7 @@ export default function MitraDetailPage() {
     setIsProcessingAction(true)
     try {
       const res = await fetch(`/api/admin/mitras/${store.id}`, {
-        method: 'PATCH',
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           isActive: newStatus,
@@ -249,12 +262,32 @@ export default function MitraDetailPage() {
       }
 
       toast.success(
-        newStatus
-          ? `Toko "${store.name || store.businessName}" berhasil diaktifkan!`
-          : `Toko "${store.name || store.businessName}" berhasil ditangguhkan.`
+        data.message ||
+          (newStatus
+            ? `Toko "${store.name || store.businessName}" berhasil diaktifkan!`
+            : `Toko "${store.name || store.businessName}" berhasil ditangguhkan.`)
       )
       setStore((prev) =>
-        prev ? { ...prev, isActive: newStatus, isApproved: newStatus } : null
+        prev
+          ? {
+              ...prev,
+              isActive: newStatus,
+              isApproved: newStatus,
+              source:
+                prev.id.startsWith('user_') && newStatus
+                  ? 'onboarding_active'
+                  : prev.id.startsWith('user_') && !newStatus
+                    ? 'pending_applicant'
+                    : prev.source,
+              user: prev.user
+                ? {
+                    ...prev.user,
+                    isActive: newStatus,
+                    mitraStatus: newStatus ? 'APPROVED' : 'REJECTED',
+                  }
+                : prev.user,
+            }
+          : null
       )
     } catch (err: any) {
       console.error('Error toggling store approval:', err)
@@ -291,10 +324,19 @@ export default function MitraDetailPage() {
     }
   }
 
+  const isOnboardingActive = Boolean(
+    store?.source === 'onboarding_active' ||
+    (store?.id?.startsWith('user_') &&
+      (store?.isActive ||
+        store?.isApproved ||
+        store?.user?.mitraStatus === 'APPROVED'))
+  )
+
   const isApplicant = Boolean(
-    store?.source === 'pending_applicant' ||
-    store?.id?.startsWith('applicant_') ||
-    store?.user?.mitraStatus === 'PENDING'
+    !isOnboardingActive &&
+    (store?.source === 'pending_applicant' ||
+      store?.id?.startsWith('applicant_') ||
+      store?.user?.mitraStatus === 'PENDING')
   )
 
   const storeDisplayName = store?.name || store?.businessName || 'Cabang Toko'
@@ -386,10 +428,10 @@ export default function MitraDetailPage() {
 
       {/* ─── Applicant Review Alert Banner ──────────────────────────────────────── */}
       {isApplicant && (
-        <div className="rounded-3xl border border-amber-200/90 bg-gradient-to-r from-amber-50 via-orange-50/70 to-amber-50 p-5 shadow-sm dark:border-amber-800/60 dark:from-amber-950/40 dark:via-orange-950/30 dark:to-amber-950/40 sm:p-6">
+        <div className="rounded-3xl border border-orange-200/90 bg-gradient-to-r from-orange-50 via-orange-50/70 to-orange-50 p-5 shadow-sm dark:border-orange-800/60 dark:from-orange-950/40 dark:via-orange-950/30 dark:to-orange-950/40 sm:p-6">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-sm shadow-amber-500/25">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-white shadow-sm shadow-orange-500/25">
                 <Clock className="h-5 w-5" />
               </div>
               <div>
@@ -397,7 +439,7 @@ export default function MitraDetailPage() {
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white sm:text-base">
                     Permohonan Pendaftaran Mitra Baru
                   </h2>
-                  <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                  <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-400">
                     Menunggu Verifikasi
                   </span>
                 </div>
@@ -413,7 +455,7 @@ export default function MitraDetailPage() {
               <button
                 onClick={() => setRejectModalOpen(true)}
                 disabled={isProcessingAction}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 sm:flex-initial"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700/60 dark:bg-slate-900/40 dark:text-slate-300 sm:flex-initial"
               >
                 <XCircle className="h-3.5 w-3.5" />
                 <span>Tolak</span>
@@ -421,7 +463,7 @@ export default function MitraDetailPage() {
               <button
                 onClick={() => setApproveModalOpen(true)}
                 disabled={isProcessingAction}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm shadow-emerald-600/25 transition hover:bg-emerald-700 disabled:opacity-50 sm:flex-initial"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-bold text-white shadow-sm shadow-orange-600/25 transition hover:bg-orange-600 disabled:opacity-50 sm:flex-initial"
               >
                 <Check className="h-3.5 w-3.5 stroke-[2.5]" />
                 <span>Setujui & Buat Toko</span>
@@ -436,7 +478,7 @@ export default function MitraDetailPage() {
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
             {/* Store Monogram / Logo */}
-            <div className="h-18 w-18 flex shrink-0 items-center justify-center rounded-3xl bg-gradient-to-br from-orange-500 to-amber-500 text-2xl font-black text-white shadow-md shadow-orange-500/20 sm:h-20 sm:w-20 sm:text-3xl">
+            <div className="h-18 w-18 flex shrink-0 items-center justify-center rounded-3xl bg-gradient-to-br from-orange-500 to-orange-500 text-2xl font-black text-white shadow-md shadow-orange-500/20 sm:h-20 sm:w-20 sm:text-3xl">
               {storeDisplayName.charAt(0).toUpperCase()}
             </div>
 
@@ -448,30 +490,36 @@ export default function MitraDetailPage() {
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
                     isApplicant
-                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                      : store.isActive
-                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                        : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
+                      ? 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300'
+                      : isOnboardingActive
+                        ? 'bg-slate-100 text-slate-800 dark:bg-slate-900/50 dark:text-slate-300'
+                        : store.isActive
+                          ? 'bg-orange-50 text-orange-700 dark:bg-orange-950/50 dark:text-orange-400'
+                          : 'bg-slate-100 text-slate-800 dark:bg-slate-900/50 dark:text-slate-400'
                   }`}
                 >
                   <span
                     className={`h-2 w-2 rounded-full ${
                       isApplicant
-                        ? 'animate-pulse bg-amber-500'
-                        : store.isActive
-                          ? 'bg-emerald-500'
-                          : 'bg-rose-500'
+                        ? 'animate-pulse bg-orange-500'
+                        : isOnboardingActive
+                          ? 'bg-slate-700'
+                          : store.isActive
+                            ? 'bg-orange-500'
+                            : 'bg-slate-700'
                     }`}
                   />
                   {isApplicant
                     ? 'Pengajuan Baru'
-                    : store.isActive
-                      ? 'Toko Aktif / Terverifikasi'
-                      : 'Toko Ditangguhkan'}
+                    : isOnboardingActive
+                      ? 'Akun Aktif • Menunggu Input Toko'
+                      : store.isActive
+                        ? 'Toko Aktif / Terverifikasi'
+                        : 'Toko Ditangguhkan'}
                 </span>
 
                 {store.isOwnerStore && (
-                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-800 dark:bg-slate-900/50 dark:text-slate-300">
                     Toko Internal Platform
                   </span>
                 )}
@@ -517,21 +565,23 @@ export default function MitraDetailPage() {
                   </Link>
                 )}
 
-                <Link
-                  href={`/dashboard/admin/mitras/${store.id}/edit`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-orange-500/25 transition hover:bg-orange-600 active:scale-95"
-                >
-                  <Edit className="h-3.5 w-3.5" />
-                  <span>Ubah Data</span>
-                </Link>
+                {!store.id.startsWith('user_') && (
+                  <Link
+                    href={`/dashboard/admin/mitras/${store.id}/edit`}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-orange-500/25 transition hover:bg-orange-600 active:scale-95"
+                  >
+                    <Edit className="h-3.5 w-3.5" />
+                    <span>Ubah Data</span>
+                  </Link>
+                )}
 
                 <button
                   onClick={handleToggleApproval}
                   disabled={isProcessingAction}
                   className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-bold transition ${
                     store.isActive
-                      ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300'
-                      : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300'
+                      ? 'border border-slate-200 bg-slate-100 text-slate-800 hover:bg-slate-100 dark:border-slate-700/60 dark:bg-slate-900/40 dark:text-slate-300'
+                      : 'border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 dark:border-orange-800/60 dark:bg-orange-950/40 dark:text-orange-300'
                   }`}
                 >
                   {store.isActive ? 'Tangguhkan' : 'Aktifkan'}
@@ -540,7 +590,7 @@ export default function MitraDetailPage() {
                 <button
                   onClick={() => setDeleteModalOpen(true)}
                   disabled={isProcessingAction}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:hover:border-rose-900 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-400 transition hover:border-slate-200 hover:bg-slate-100 hover:text-slate-700 dark:border-slate-700 dark:hover:border-slate-700 dark:hover:bg-slate-900/40 dark:hover:text-slate-400"
                   title="Hapus Toko"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -600,7 +650,7 @@ export default function MitraDetailPage() {
             Penilaian Pembeli
           </span>
           <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl font-black text-amber-500">
+            <span className="text-xl font-black text-orange-500">
               ★ {store.rating ? store.rating.toFixed(1) : '5.0'}
             </span>
             <span className="text-[10px] font-semibold text-slate-400">
@@ -621,7 +671,7 @@ export default function MitraDetailPage() {
                 <Building2 className="h-4 w-4 text-orange-500" />
                 Legalitas Badan Usaha PT / Toko
               </span>
-              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+              <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-950/50 dark:text-orange-300">
                 {isApplicant
                   ? 'Dokumen Pendaftaran'
                   : 'Badan Hukum Terverifikasi'}
@@ -653,7 +703,7 @@ export default function MitraDetailPage() {
                       title="Salin NPWP"
                     >
                       {copiedField === 'NPWP' ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        <Check className="h-3.5 w-3.5 text-orange-600" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )}
@@ -704,7 +754,7 @@ export default function MitraDetailPage() {
                       title="Salin Nomor Telepon"
                     >
                       {copiedField === 'Nomor Telepon' ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        <Check className="h-3.5 w-3.5 text-orange-600" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )}
@@ -722,7 +772,7 @@ export default function MitraDetailPage() {
                 <CreditCard className="h-4 w-4 text-orange-500" />
                 Rekening Bank Pencairan Dana Penjualan
               </span>
-              <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-800 dark:bg-slate-900/50 dark:text-slate-300">
                 Pencairan Otomatis
               </span>
             </div>
@@ -739,7 +789,7 @@ export default function MitraDetailPage() {
                         {b.bankName}
                       </span>
                       {b.isPrimary && (
-                        <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+                        <span className="rounded-md bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-950 dark:text-orange-400">
                           Rekening Utama
                         </span>
                       )}
@@ -762,7 +812,7 @@ export default function MitraDetailPage() {
                             title="Salin Nomor Rekening"
                           >
                             {copiedField === 'Nomor Rekening' ? (
-                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              <Check className="h-3.5 w-3.5 text-orange-600" />
                             ) : (
                               <Copy className="h-3.5 w-3.5" />
                             )}
@@ -896,7 +946,7 @@ export default function MitraDetailPage() {
                 </span>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300">
-                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-orange-500" />
                     Garansi 30 Hari Tukar Unit
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300">
@@ -904,7 +954,7 @@ export default function MitraDetailPage() {
                     Servis LCD Kilat 2 Jam
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300">
-                    <Store className="h-3.5 w-3.5 text-blue-500" />
+                    <Store className="h-3.5 w-3.5 text-slate-500" />
                     Ambil Langsung di Toko
                   </span>
                 </div>
@@ -921,7 +971,7 @@ export default function MitraDetailPage() {
             {/* Header */}
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-400">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <div>
@@ -948,27 +998,27 @@ export default function MitraDetailPage() {
             </div>
 
             {/* Info Bento Card */}
-            <div className="space-y-2.5 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4 text-xs dark:border-emerald-900/60 dark:bg-emerald-950/20">
-              <p className="font-semibold text-emerald-900 dark:text-emerald-200">
+            <div className="space-y-2.5 rounded-2xl border border-orange-200 bg-orange-50/50 p-4 text-xs dark:border-orange-800/60 dark:bg-orange-950/20">
+              <p className="font-semibold text-orange-700 dark:text-orange-300">
                 Persetujuan ini akan memproses langkah berikut:
               </p>
               <ul className="space-y-2 text-slate-600 dark:text-slate-300">
                 <li className="flex items-start gap-2">
-                  <Store className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <Store className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-600" />
                   <span>
                     Menerbitkan profil <strong>cabang toko resmi</strong> di
                     katalog publik & direktori toko.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-600" />
                   <span>
                     Mengaktifkan peran <strong>Admin Toko (STORE_ADMIN)</strong>{' '}
                     untuk akun ({store.user?.email || store.email || '-'}).
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <Percent className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <Percent className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-600" />
                   <span>
                     Menetapkan komisi platform standar <strong>1–3%</strong> per
                     pesanan berhasil.
@@ -996,7 +1046,7 @@ export default function MitraDetailPage() {
                 type="button"
                 onClick={handleApprove}
                 disabled={isProcessingAction}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-sm shadow-emerald-600/25 transition hover:bg-emerald-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-5 py-2 text-xs font-bold text-white shadow-sm shadow-orange-600/25 transition hover:bg-orange-600 disabled:opacity-50"
               >
                 {isProcessingAction ? (
                   <>
@@ -1021,7 +1071,7 @@ export default function MitraDetailPage() {
           <div className="w-full max-w-md space-y-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl duration-150 animate-in zoom-in-95 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/50">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-slate-900/50">
                   <AlertTriangle className="h-5 w-5" />
                 </div>
                 <div>
@@ -1048,7 +1098,7 @@ export default function MitraDetailPage() {
                 onChange={(e) => setRejectReason(e.target.value)}
                 placeholder="Contoh: Dokumen legalitas tidak terbaca, mohon perbarui NPWP atau lengkapi nomor rekening yang valid."
                 rows={4}
-                className="w-full resize-none rounded-2xl border border-slate-200/80 bg-slate-50 p-3 text-xs text-slate-900 placeholder-slate-400 outline-none transition focus:border-rose-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full resize-none rounded-2xl border border-slate-200/80 bg-slate-50 p-3 text-xs text-slate-900 placeholder-slate-400 outline-none transition focus:border-orange-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
               <p className="text-[11px] text-slate-400">
                 Catatan ini akan tampil pada dashboard mitra pemohon untuk
@@ -1068,7 +1118,7 @@ export default function MitraDetailPage() {
                 type="button"
                 onClick={handleReject}
                 disabled={isProcessingAction}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-50"
               >
                 {isProcessingAction && (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1086,7 +1136,7 @@ export default function MitraDetailPage() {
           <div className="w-full max-w-md space-y-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl duration-150 animate-in zoom-in-95 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/50">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-slate-900/50">
                   <Trash2 className="h-5 w-5" />
                 </div>
                 <div>
@@ -1127,7 +1177,7 @@ export default function MitraDetailPage() {
                 type="button"
                 onClick={handleDeleteStore}
                 disabled={isProcessingAction}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-50"
               >
                 {isProcessingAction && (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -325,7 +325,7 @@ export default function EditStorePage() {
             <div className="space-y-3.5">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Nama Toko / Cabang <span className="text-rose-500">*</span>
+                  Nama Toko / Cabang <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -390,7 +390,7 @@ export default function EditStorePage() {
             <div className="space-y-3.5">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Alamat Lengkap <span className="text-rose-500">*</span>
+                  Alamat Lengkap <span className="text-slate-500">*</span>
                 </label>
                 <textarea
                   rows={2}
@@ -407,7 +407,7 @@ export default function EditStorePage() {
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Kota / Kabupaten <span className="text-rose-500">*</span>
+                    Kota / Kabupaten <span className="text-slate-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -422,7 +422,7 @@ export default function EditStorePage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Provinsi <span className="text-rose-500">*</span>
+                    Provinsi <span className="text-slate-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -458,7 +458,7 @@ export default function EditStorePage() {
             <div className="grid grid-cols-1 gap-3.5">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Nomor Telepon Toko <span className="text-rose-500">*</span>
+                  Nomor Telepon Toko <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="tel"
@@ -495,13 +495,13 @@ export default function EditStorePage() {
                 </h3>
               </div>
               {selectedAdminUserId ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/60 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400">
-                  <span className="h-1 w-1 rounded-full bg-emerald-500" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-orange-200/60 bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-700 dark:border-orange-800/40 dark:bg-orange-950/40 dark:text-orange-400">
+                  <span className="h-1 w-1 rounded-full bg-orange-500" />
                   {formData.isActive ? 'Aktif' : 'Nonaktif'}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/60 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-300">
-                  <span className="h-1 w-1 rounded-full bg-amber-500" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-orange-200/60 bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-700 dark:border-orange-800/40 dark:bg-orange-950/40 dark:text-orange-300">
+                  <span className="h-1 w-1 rounded-full bg-orange-500" />
                   Belum Ada Admin
                 </span>
               )}
@@ -512,7 +512,7 @@ export default function EditStorePage() {
               <div className="space-y-1.5">
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Akun Admin Penanggung Jawab{' '}
-                  <span className="text-rose-500">*</span>
+                  <span className="text-slate-500">*</span>
                 </label>
                 <select
                   value={selectedAdminUserId}
@@ -550,7 +550,7 @@ export default function EditStorePage() {
 
               {/* Status Alert jika admin kosong */}
               {!selectedAdminUserId && (
-                <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-2.5 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+                <div className="rounded-xl border border-orange-200/80 bg-orange-50/60 p-2.5 text-[11px] text-orange-700 dark:border-orange-800/50 dark:bg-orange-950/30 dark:text-orange-300">
                   ⚠️ <strong>Perhatian:</strong> Admin toko penanggung jawab
                   belum ditunjuk. Toko untuk sementara dinonaktifkan dari publik
                   hingga penanggung jawab baru disimpan.

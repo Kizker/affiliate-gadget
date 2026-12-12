@@ -147,7 +147,7 @@ export default function CreateTechnicianPage() {
                     <button
                       type="button"
                       onClick={removeImage}
-                      className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600"
+                      className="absolute -right-2 -top-2 rounded-full bg-slate-700 p-1 text-white hover:bg-slate-900"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -172,7 +172,7 @@ export default function CreateTechnicianPage() {
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div>
                   <label className="block text-sm font-medium text-gray-700">
-                    Nama Lengkap <span className="text-red-500">*</span>
+                    Nama Lengkap <span className="text-slate-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -181,14 +181,14 @@ export default function CreateTechnicianPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, name: e.target.value })
                     }
-                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                     placeholder="Ahmad Teknisi"
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700">
-                    Email <span className="text-red-500">*</span>
+                    Email <span className="text-slate-500">*</span>
                   </label>
                   <input
                     type="email"
@@ -197,7 +197,7 @@ export default function CreateTechnicianPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, email: e.target.value })
                     }
-                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                     placeholder="ahmad@example.com"
                   />
                 </div>
@@ -212,7 +212,7 @@ export default function CreateTechnicianPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, phone: e.target.value })
                     }
-                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                     placeholder="081234567890"
                   />
                 </div>
@@ -228,7 +228,7 @@ export default function CreateTechnicianPage() {
                       onChange={(e) =>
                         setFormData({ ...formData, password: e.target.value })
                       }
-                      className="flex-1 rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                      className="flex-1 rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                       placeholder="Auto-generate jika kosong"
                     />
                     <button
@@ -263,7 +263,7 @@ export default function CreateTechnicianPage() {
                     setFormData({ ...formData, bio: e.target.value })
                   }
                   rows={4}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   placeholder="Pengalaman dan keahlian teknisi..."
                 />
               </div>
@@ -271,7 +271,7 @@ export default function CreateTechnicianPage() {
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div>
                   <label className="block text-sm font-medium text-gray-700">
-                    Pengalaman (tahun) <span className="text-red-500">*</span>
+                    Pengalaman (tahun) <span className="text-slate-500">*</span>
                   </label>
                   <input
                     type="number"
@@ -284,13 +284,13 @@ export default function CreateTechnicianPage() {
                         experience: parseInt(e.target.value) || 0,
                       })
                     }
-                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700">
-                    Spesialisasi <span className="text-red-500">*</span>
+                    Spesialisasi <span className="text-slate-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -302,7 +302,7 @@ export default function CreateTechnicianPage() {
                         specialtiesText: e.target.value,
                       })
                     }
-                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                     placeholder="LCD, Mesin, Software"
                   />
                   <p className="mt-1 text-sm text-gray-500">
@@ -319,7 +319,7 @@ export default function CreateTechnicianPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, isAvailable: e.target.checked })
                   }
-                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="h-4 w-4 rounded border-gray-300 text-slate-700 focus:ring-orange-500"
                 />
                 <label
                   htmlFor="isAvailable"
@@ -336,7 +336,7 @@ export default function CreateTechnicianPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 px-6 py-3 font-medium text-white shadow-lg transition-all hover:shadow-xl disabled:opacity-50"
+              className="flex-1 rounded-lg bg-gradient-to-r from-slate-600 to-slate-600 px-6 py-3 font-medium text-white shadow-lg transition-all hover:shadow-xl disabled:opacity-50"
             >
               {loading ? (
                 <>

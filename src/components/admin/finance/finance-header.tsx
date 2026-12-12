@@ -71,7 +71,7 @@ export function FinanceHeader({
               onOpenWithdrawModal()
             }}
             disabled={store?.cooldownStatus?.isLocked}
-            className="shadow-xs inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-700 active:scale-95 disabled:opacity-50"
+            className="shadow-xs inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800 active:scale-95 disabled:opacity-50"
             title="Tarik Saldo ke Rekening Mandiri PT"
           >
             <Wallet className="h-3.5 w-3.5" />

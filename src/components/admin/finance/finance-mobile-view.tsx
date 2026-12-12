@@ -91,7 +91,7 @@ export function FinanceMobileView({
       {/* 4. Card Saldo Siap Cair (Hero Mobile Card) */}
       <div className="shadow-2xs rounded-3xl border border-slate-200/90 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center gap-2">
-          <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
+          <span className="inline-block h-2 w-2 rounded-full bg-orange-500" />
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             SALDO SIAP CAIR
           </span>
@@ -162,7 +162,7 @@ export function FinanceMobileView({
               ).toLocaleString('id-ID')}
             </p>
           </div>
-          <p className="mt-1 text-[10px] font-semibold text-emerald-600">
+          <p className="mt-1 text-[10px] font-semibold text-orange-600">
             Net {reportData.financials?.netMarginPct ?? 0}% · Realisasi Kas
           </p>
         </div>
@@ -191,7 +191,7 @@ export function FinanceMobileView({
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
             RINCIAN BEBAN & LOGISTIK
           </h3>
-          <span className="font-mono text-xs font-bold text-rose-600">
+          <span className="font-mono text-xs font-bold text-slate-700">
             -{' '}
             {formatRupiah(
               reportData.financials?.operationalExpenses?.total ?? 0
@@ -228,13 +228,13 @@ export function FinanceMobileView({
             <span className="text-slate-500">
               Komisi Platform ({effectiveCommissionRate}%)
             </span>
-            <span className="font-mono font-semibold text-emerald-600">
+            <span className="font-mono font-semibold text-orange-600">
               {commAmount === 0 ? 'Rp 0 (Gratis)' : formatRupiah(commAmount)}
             </span>
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-400">
             <span>Logistik Kurir & Asuransi</span>
-            <span className="font-semibold text-blue-600">
+            <span className="font-semibold text-slate-700">
               100% Ditanggung Pembeli
             </span>
           </div>
@@ -249,11 +249,11 @@ export function FinanceMobileView({
           </h3>
           <div className="flex items-center gap-3 text-[10px] font-semibold">
             <div className="flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-blue-600" />
+              <span className="h-2 w-2 rounded-full bg-slate-900" />
               <span>Omzet Kotor</span>
             </div>
             <div className="flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-purple-500" />
+              <span className="h-2 w-2 rounded-full bg-slate-700" />
               <span>Laba Bersih</span>
             </div>
           </div>
@@ -276,11 +276,11 @@ export function FinanceMobileView({
                   <div className="flex h-[95px] items-end gap-1">
                     <div
                       style={{ height: `${grossH}px` }}
-                      className="w-2.5 rounded-t-sm bg-blue-600"
+                      className="w-2.5 rounded-t-sm bg-slate-900"
                     />
                     <div
                       style={{ height: `${netH}px` }}
-                      className="w-2.5 rounded-t-sm bg-purple-500"
+                      className="w-2.5 rounded-t-sm bg-slate-700"
                     />
                   </div>
                   <span className="mt-2 text-[9px] font-medium text-slate-400">
@@ -307,7 +307,7 @@ export function FinanceMobileView({
           </div>
           <div className="flex items-center justify-between">
             <span className="text-slate-500">Rasio Efisiensi Margin Laba</span>
-            <span className="font-mono font-bold text-emerald-600">
+            <span className="font-mono font-bold text-orange-600">
               {reportData.financials?.netMarginPct ?? 0}% Margin Bersih
             </span>
           </div>
@@ -326,7 +326,7 @@ export function FinanceMobileView({
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
             AKTIVITAS TRANSAKSI
           </h3>
-          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-600">
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
             Real-time
           </span>
         </div>
@@ -358,7 +358,7 @@ export function FinanceMobileView({
                   <p className="font-mono text-xs font-bold text-slate-900 dark:text-white">
                     {formatRupiah(ord.total)}
                   </p>
-                  <span className="text-[10px] font-bold uppercase text-emerald-600">
+                  <span className="text-[10px] font-bold uppercase text-orange-600">
                     SELESAI
                   </span>
                 </div>
@@ -404,7 +404,7 @@ export function FinanceMobileView({
                 className="flex items-center justify-between gap-2 py-3"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-50 text-[11px] font-bold text-amber-600">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-50 text-[11px] font-bold text-orange-600">
                     {idx + 1}
                   </span>
                   <div className="min-w-0">
@@ -413,7 +413,7 @@ export function FinanceMobileView({
                     </p>
                     <p className="text-[10px] text-slate-400">
                       {prod.totalSold} terjual · Sisa:{' '}
-                      <span className="font-bold text-rose-500">
+                      <span className="font-bold text-slate-500">
                         {prod.stock} unit
                       </span>
                     </p>
@@ -423,7 +423,7 @@ export function FinanceMobileView({
                   <p className="font-mono text-xs font-bold text-slate-900 dark:text-white">
                     {formatRupiah(prod.revenue)}
                   </p>
-                  <p className="text-[9px] font-semibold text-blue-600">
+                  <p className="text-[9px] font-semibold text-slate-700">
                     {Math.min(
                       100,
                       Math.round(

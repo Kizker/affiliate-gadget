@@ -372,23 +372,23 @@ export default function SuperAdminReturnsPage() {
         </button>
         <button
           onClick={() => setStatusFilter('APPROVED')}
-          className={`min-w-[150px] flex-1 rounded-2xl border p-3 text-left transition sm:min-w-0 sm:p-3.5 ${statusFilter === 'APPROVED' ? 'border-emerald-500 bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/20' : 'border-slate-200/80 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'}`}
+          className={`min-w-[150px] flex-1 rounded-2xl border p-3 text-left transition sm:min-w-0 sm:p-3.5 ${statusFilter === 'APPROVED' ? 'border-orange-500 bg-orange-50/70 dark:border-orange-500 dark:bg-orange-950/20' : 'border-slate-200/80 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'}`}
         >
-          <span className="text-[10px] font-semibold text-emerald-600 sm:text-[11px]">
+          <span className="text-[10px] font-semibold text-orange-600 sm:text-[11px]">
             Disetujui Final
           </span>
-          <p className="mt-1 text-lg font-black text-emerald-600 sm:text-xl">
+          <p className="mt-1 text-lg font-black text-orange-600 sm:text-xl">
             {counts.approved}
           </p>
         </button>
         <button
           onClick={() => setStatusFilter('REJECTED')}
-          className={`min-w-[150px] flex-1 rounded-2xl border p-3 text-left transition sm:min-w-0 sm:p-3.5 ${statusFilter === 'REJECTED' ? 'border-rose-500 bg-rose-50/70 dark:border-rose-500 dark:bg-rose-950/20' : 'border-slate-200/80 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'}`}
+          className={`min-w-[150px] flex-1 rounded-2xl border p-3 text-left transition sm:min-w-0 sm:p-3.5 ${statusFilter === 'REJECTED' ? 'border-slate-400 bg-slate-100/70 dark:border-slate-400 dark:bg-slate-900/20' : 'border-slate-200/80 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'}`}
         >
-          <span className="text-[10px] font-semibold text-rose-600 sm:text-[11px]">
+          <span className="text-[10px] font-semibold text-slate-700 sm:text-[11px]">
             Ditolak Final
           </span>
-          <p className="mt-1 text-lg font-black text-rose-600 sm:text-xl">
+          <p className="mt-1 text-lg font-black text-slate-700 sm:text-xl">
             {counts.rejected}
           </p>
         </button>
@@ -489,7 +489,7 @@ export default function SuperAdminReturnsPage() {
 
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${item.type === 'REFUND' ? 'border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/40 dark:bg-blue-950/40 dark:text-blue-300'}`}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${item.type === 'REFUND' ? 'border border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800/40 dark:bg-orange-950/40 dark:text-orange-300' : 'border border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700/40 dark:bg-slate-900/40 dark:text-slate-300'}`}
                     >
                       {item.type === 'REFUND' ? (
                         <CreditCard className="h-3 w-3" />
@@ -501,8 +501,8 @@ export default function SuperAdminReturnsPage() {
                         : 'Tukar Unit Baru'}
                     </span>
                     {isReturnedToAfterSales ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-300">
-                        <Clock className="h-3.5 w-3.5 animate-pulse text-amber-600" />{' '}
+                      <span className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-xs font-bold text-orange-700 dark:border-orange-800/40 dark:bg-orange-950/40 dark:text-orange-300">
+                        <Clock className="h-3.5 w-3.5 animate-pulse text-orange-600" />{' '}
                         Menunggu Keputusan After Sales...
                       </span>
                     ) : item.status === 'IN_REVIEW' ? (
@@ -512,20 +512,20 @@ export default function SuperAdminReturnsPage() {
                       </span>
                     ) : null}
                     {item.status === 'PENDING' && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-300">
-                        <Clock className="h-3.5 w-3.5 text-amber-600" />{' '}
+                      <span className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-xs font-bold text-orange-700 dark:border-orange-800/40 dark:bg-orange-950/40 dark:text-orange-300">
+                        <Clock className="h-3.5 w-3.5 text-orange-600" />{' '}
                         Menunggu Telaah After Sales
                       </span>
                     )}
                     {isApproved && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-300">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />{' '}
+                      <span className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-xs font-bold text-orange-700 dark:border-orange-800/40 dark:bg-orange-950/40 dark:text-orange-300">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-orange-600" />{' '}
                         Disetujui
                       </span>
                     )}
                     {isRejected && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300">
-                        <XCircle className="h-3.5 w-3.5 text-rose-600" />{' '}
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-800 dark:border-slate-700/40 dark:bg-slate-900/40 dark:text-slate-300">
+                        <XCircle className="h-3.5 w-3.5 text-slate-700" />{' '}
                         Ditolak
                       </span>
                     )}
@@ -675,7 +675,7 @@ export default function SuperAdminReturnsPage() {
                             {item.bankAccountName})
                           </p>
                           {item.refundAmount && (
-                            <p className="font-bold text-emerald-600 dark:text-emerald-400">
+                            <p className="font-bold text-orange-600 dark:text-orange-400">
                               Estimasi Refund: Rp{' '}
                               {Math.round(item.refundAmount).toLocaleString(
                                 'id-ID'
@@ -689,21 +689,21 @@ export default function SuperAdminReturnsPage() {
                 )}
 
                 {isReturnedToAfterSales ? (
-                  <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-950 transition dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                  <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50/70 p-3.5 text-xs text-orange-700 transition dark:border-orange-800/60 dark:bg-orange-950/30 dark:text-orange-300">
                     <div className="flex items-center gap-2 font-bold">
-                      <Clock className="h-4 w-4 animate-pulse text-amber-600 dark:text-amber-400" />
-                      <span className="text-amber-900 dark:text-amber-100">
+                      <Clock className="h-4 w-4 animate-pulse text-orange-600 dark:text-orange-400" />
+                      <span className="text-orange-700 dark:text-orange-300">
                         Tiket Dikembalikan ke After Sales &bull; Menunggu Telaah
                         / Keputusan Ulang After Sales
                       </span>
                     </div>
-                    <p className="mt-1 leading-relaxed text-amber-900/80 dark:text-amber-200/80">
+                    <p className="mt-1 leading-relaxed text-orange-700/80 dark:text-orange-300/80">
                       Anda telah menolak rekomendasi After Sales dan
                       mengembalikan tiket ini. Tim After Sales sedang meninjau
                       kembali pengajuan ini di meja kerja mereka.
                     </p>
                     {item.storeResponse && (
-                      <p className="mt-2 border-t border-amber-200/60 pt-1.5 text-[11px] text-amber-800 dark:border-amber-900/40 dark:text-amber-300">
+                      <p className="mt-2 border-t border-orange-200/60 pt-1.5 text-[11px] text-orange-700 dark:border-orange-800/40 dark:text-orange-300">
                         <strong>Catatan Pengembalian Terakhir:</strong> &ldquo;
                         {cleanRecommendationNote(item.storeResponse)}&rdquo;
                       </p>
@@ -711,21 +711,21 @@ export default function SuperAdminReturnsPage() {
                   </div>
                 ) : hasRecommendation ? (
                   <div
-                    className={`mt-4 rounded-xl border p-3.5 text-xs transition ${isRecApproved ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200' : 'border-rose-200 bg-rose-50/70 text-rose-950 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200'}`}
+                    className={`mt-4 rounded-xl border p-3.5 text-xs transition ${isRecApproved ? 'border-orange-200 bg-orange-50/70 text-orange-700 dark:border-orange-800/60 dark:bg-orange-950/30 dark:text-orange-300' : 'border-slate-200 bg-slate-100/70 text-slate-800 dark:border-slate-700/60 dark:bg-slate-900/30 dark:text-slate-200'}`}
                   >
                     <div className="flex items-center gap-2 font-bold">
                       {isRecApproved ? (
                         <>
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                          <span className="text-emerald-900 dark:text-emerald-100">
+                          <CheckCircle2 className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                          <span className="text-orange-700 dark:text-orange-300">
                             Rekomendasi Admin After Sales: DISETUJUI &bull;
                             Menunggu ACC Final Anda
                           </span>
                         </>
                       ) : (
                         <>
-                          <XCircle className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-                          <span className="text-rose-900 dark:text-rose-100">
+                          <XCircle className="h-4 w-4 text-slate-700 dark:text-slate-400" />
+                          <span className="text-slate-800 dark:text-slate-200">
                             Rekomendasi Admin After Sales: DITOLAK &bull;
                             Menunggu Keputusan Tolak Final Anda
                           </span>
@@ -754,7 +754,7 @@ export default function SuperAdminReturnsPage() {
                                 key={qIdx}
                                 type="button"
                                 onClick={() => setActiveImage(imgUrl)}
-                                className="shadow-2xs group relative h-14 w-14 overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:scale-105 hover:border-indigo-500 dark:border-slate-700 dark:bg-slate-800"
+                                className="shadow-2xs group relative h-14 w-14 overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:scale-105 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-800"
                               >
                                 <img
                                   src={imgUrl}
@@ -790,8 +790,8 @@ export default function SuperAdminReturnsPage() {
                   </span>
                   {isReturnedToAfterSales ? (
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
-                        <Clock className="h-3.5 w-3.5 animate-pulse text-amber-600" />
+                      <span className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs font-bold text-orange-700 dark:border-orange-800/50 dark:bg-orange-950/40 dark:text-orange-300">
+                        <Clock className="h-3.5 w-3.5 animate-pulse text-orange-600" />
                         <span>Menunggu Keputusan After Sales...</span>
                       </span>
                     </div>
@@ -801,7 +801,7 @@ export default function SuperAdminReturnsPage() {
                         type="button"
                         disabled={processingId === item.id}
                         onClick={() => handleDirectRejectAndReturn(item)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300"
                       >
                         {processingId === item.id ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -820,8 +820,8 @@ export default function SuperAdminReturnsPage() {
                         onClick={() => handleDirectApprove(item)}
                         className={`shadow-xs inline-flex items-center gap-1 rounded-xl px-4 py-1.5 text-xs font-bold text-white transition disabled:opacity-50 ${
                           isRecRejected
-                            ? 'bg-rose-600 hover:bg-rose-700'
-                            : 'bg-emerald-600 hover:bg-emerald-700'
+                            ? 'bg-slate-900 hover:bg-slate-800'
+                            : 'bg-orange-500 hover:bg-orange-600'
                         }`}
                       >
                         {processingId === item.id ? (
@@ -845,7 +845,7 @@ export default function SuperAdminReturnsPage() {
                     item.status === 'COMPLETED' && (
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                          <CheckCircle2 className="h-3.5 w-3.5 text-orange-600" />
                           {item.type === 'REPLACEMENT'
                             ? 'Retur Selesai'
                             : 'Refund Selesai'}
@@ -855,21 +855,21 @@ export default function SuperAdminReturnsPage() {
 
                   {!isPendingDecision && item.status === 'REJECTED' && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300">
-                        <XCircle className="h-3.5 w-3.5 text-rose-600" />
+                      <span className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800 dark:border-slate-700/40 dark:bg-slate-900/40 dark:text-slate-300">
+                        <XCircle className="h-3.5 w-3.5 text-slate-700" />
                         Klaim Ditolak
                       </span>
                       <button
                         type="button"
                         disabled={processingId === item.id}
                         onClick={() => handleDirectRejectAndReturn(item)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-bold text-orange-700 transition hover:bg-orange-100 disabled:opacity-50 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300"
                         title="Buka kembali klaim ini dan kembalikan ke meja kerja After Sales untuk ditinjau ulang"
                       >
                         {processingId === item.id ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <RotateCcw className="h-3.5 w-3.5 text-amber-600" />
+                          <RotateCcw className="h-3.5 w-3.5 text-orange-600" />
                         )}
                         <span>Kembalikan ke After Sales (Tinjau Ulang)</span>
                       </button>

@@ -70,13 +70,13 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
           <div
             className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
               isDeduction
-                ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400'
+                ? 'bg-slate-100 text-slate-700 dark:bg-slate-900/40 dark:text-slate-400'
                 : isEscrow
-                  ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400'
+                  ? 'bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-400'
                   : isIncome
-                    ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
+                    ? 'bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-400'
                     : isGateway
-                      ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400'
+                      ? 'bg-slate-100 text-slate-700 dark:bg-slate-900/40 dark:text-slate-400'
                       : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
             }`}
           >
@@ -99,14 +99,14 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
               <span
                 className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
                   tx.category === 'SALE'
-                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300'
                     : tx.category === 'COMMISSION'
                       ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300'
                       : tx.category === 'WITHDRAWAL'
-                        ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                        ? 'bg-slate-100 text-slate-800 dark:bg-slate-900/60 dark:text-slate-300'
                         : tx.category === 'GATEWAY'
-                          ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
-                          : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                          ? 'bg-slate-100 text-slate-800 dark:bg-slate-900/60 dark:text-slate-300'
+                          : 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300'
                 }`}
               >
                 {tx.categoryLabel}
@@ -132,10 +132,10 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
             <p
               className={`whitespace-nowrap font-mono text-xs font-bold sm:text-sm ${
                 isDeduction
-                  ? 'text-rose-600 dark:text-rose-400'
+                  ? 'text-slate-700 dark:text-slate-400'
                   : isEscrow
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : 'text-emerald-600 dark:text-emerald-400'
+                    ? 'text-orange-600 dark:text-orange-400'
+                    : 'text-orange-600 dark:text-orange-400'
               }`}
             >
               {isDeduction ? '-' : '+'} {formatRupiah(tx.amount)}
@@ -146,10 +146,10 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
               <span
                 className={`font-semibold ${
                   isDeduction
-                    ? 'text-rose-600 dark:text-rose-400'
+                    ? 'text-slate-700 dark:text-slate-400'
                     : tx.status === 'SUCCESS' || tx.status === 'SETTLED'
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-amber-600 dark:text-amber-400'
+                      ? 'text-orange-600 dark:text-orange-400'
+                      : 'text-orange-600 dark:text-orange-400'
                 }`}
               >
                 {tx.statusLabel}
@@ -204,10 +204,10 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                   </div>
 
                   <div className="flex items-center justify-between border-t border-slate-100 pt-2 font-bold dark:border-slate-800">
-                    <span className="text-rose-700 dark:text-rose-400">
+                    <span className="text-slate-800 dark:text-slate-400">
                       Hasil Potongan Komisi
                     </span>
-                    <span className="font-mono text-sm font-black text-rose-600 dark:text-rose-400">
+                    <span className="font-mono text-sm font-black text-slate-700 dark:text-slate-400">
                       - {formatRupiah(tx.amount || b.commissionAmount)}
                     </span>
                   </div>
@@ -248,7 +248,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                       Biaya pemrosesan transaksi pembayaran
                     </p>
                   </div>
-                  <span className="font-mono text-sm font-black text-rose-600 dark:text-rose-400">
+                  <span className="font-mono text-sm font-black text-slate-700 dark:text-slate-400">
                     - {formatRupiah(tx.amount || 4000)}
                   </span>
                 </div>
@@ -294,23 +294,23 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                     <span className="text-slate-600 dark:text-slate-400">
                       Jenis &amp; Tarif Pajak
                     </span>
-                    <span className="rounded-md bg-purple-50 px-2 py-0.5 font-mono text-[11px] font-bold text-purple-700 dark:bg-purple-950/50 dark:text-purple-300">
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-800 dark:bg-slate-900/50 dark:text-slate-300">
                       {(b as any)?.taxItem?.shortName || tx.title}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between border-t border-slate-100 pt-2 font-bold dark:border-slate-800">
-                    <span className="text-rose-700 dark:text-rose-400">
+                    <span className="text-slate-800 dark:text-slate-400">
                       Hasil Potongan Pajak
                     </span>
-                    <span className="font-mono text-sm font-black text-rose-600 dark:text-rose-400">
+                    <span className="font-mono text-sm font-black text-slate-700 dark:text-slate-400">
                       - {formatRupiah(tx.amount)}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-blue-200/70 bg-blue-50/60 px-3.5 py-2.5 text-[11px] text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300">
+              <div className="rounded-xl border border-slate-200/70 bg-slate-100/60 px-3.5 py-2.5 text-[11px] text-slate-800 dark:border-slate-700/50 dark:bg-slate-900/30 dark:text-slate-300">
                 <strong>Alur Dana Pajak:</strong> Dana ini masuk ke{' '}
                 <strong>Kas Penampungan Pajak Platform (Menu Pajak)</strong>{' '}
                 untuk disetorkan ke Kas Negara melalui e-Billing DJP (
@@ -369,7 +369,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                           </div>
                         </div>
                       </div>
-                      <span className="shrink-0 font-mono text-xs font-bold text-rose-600 dark:text-rose-400">
+                      <span className="shrink-0 font-mono text-xs font-bold text-slate-700 dark:text-slate-400">
                         - {formatRupiah(item.subtotal)}
                       </span>
                     </div>
@@ -383,7 +383,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                     <span className="text-slate-600 dark:text-slate-400">
                       Nominal Refund ke Pembeli
                     </span>
-                    <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
+                    <span className="font-mono font-bold text-slate-700 dark:text-slate-400">
                       - {formatRupiah((b as any)?.refundAmount ?? tx.amount)}
                     </span>
                   </div>
@@ -395,7 +395,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                         'Biteship'}
                       ) · Potong Escrow
                     </span>
-                    <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
+                    <span className="font-mono font-bold text-slate-700 dark:text-slate-400">
                       {(b as any)?.totalReturnShippingCost > 0
                         ? `- ${formatRupiah((b as any).totalReturnShippingCost)}`
                         : 'Rp 0'}
@@ -405,7 +405,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                     <span className="text-slate-900 dark:text-white">
                       Total Potongan Dana Escrow
                     </span>
-                    <span className="font-mono text-sm font-black text-rose-600 dark:text-rose-400">
+                    <span className="font-mono text-sm font-black text-slate-700 dark:text-slate-400">
                       -{' '}
                       {formatRupiah(
                         (b as any)?.totalEscrowDeducted ??
@@ -517,10 +517,10 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                         </span>
                       </div>
                       <div className="flex justify-between border-t border-slate-100 pt-1.5 font-bold dark:border-slate-800">
-                        <span className="text-emerald-700 dark:text-emerald-400">
+                        <span className="text-orange-700 dark:text-orange-400">
                           Estimasi Laba Kotor Toko
                         </span>
-                        <span className="font-mono text-emerald-700 dark:text-emerald-400">
+                        <span className="font-mono text-orange-700 dark:text-orange-400">
                           + {formatRupiah(b.grossProfit)}
                         </span>
                       </div>
@@ -538,7 +538,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                           Diskon Voucher{' '}
                           {b.voucherCode ? `(${b.voucherCode})` : ''}
                         </span>
-                        <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">
+                        <span className="font-mono font-semibold text-slate-700 dark:text-slate-400">
                           {b.discountAmount > 0
                             ? `- ${formatRupiah(b.discountAmount)}`
                             : 'Rp 0'}
@@ -548,7 +548,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                         <span className="text-slate-600 dark:text-slate-400">
                           Biaya Admin Platform ({b.commissionRate || 1.5}%)
                         </span>
-                        <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">
+                        <span className="font-mono font-semibold text-slate-700 dark:text-slate-400">
                           - {formatRupiah(b.commissionAmount)}
                         </span>
                       </div>
@@ -556,7 +556,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                         <span className="text-slate-600 dark:text-slate-400">
                           Biaya Payment Gateway
                         </span>
-                        <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">
+                        <span className="font-mono font-semibold text-slate-700 dark:text-slate-400">
                           - {formatRupiah(b.gatewayFee || 4000)}
                         </span>
                       </div>
@@ -566,7 +566,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                             <span className="text-slate-600 dark:text-slate-400">
                               Pajak {ti.shortName}
                             </span>
-                            <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">
+                            <span className="font-mono font-semibold text-slate-700 dark:text-slate-400">
                               - {formatRupiah(ti.amount)}
                             </span>
                           </div>
@@ -587,7 +587,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                                   <span className="min-w-0 truncate text-slate-600 dark:text-slate-400">
                                     Refund: {itemLabel}
                                   </span>
-                                  <span className="shrink-0 font-mono font-semibold text-rose-600 dark:text-rose-400">
+                                  <span className="shrink-0 font-mono font-semibold text-slate-700 dark:text-slate-400">
                                     - {formatRupiah(ri.refundAmount)}
                                   </span>
                                 </div>
@@ -599,7 +599,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                               <span className="text-slate-600 dark:text-slate-400">
                                 Potongan Refund Pembeli
                               </span>
-                              <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">
+                              <span className="font-mono font-semibold text-slate-700 dark:text-slate-400">
                                 - {formatRupiah((b as any).refundedAmount)}
                               </span>
                             </div>
@@ -613,7 +613,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                               'Biteship'}
                             )
                           </span>
-                          <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">
+                          <span className="font-mono font-semibold text-slate-700 dark:text-slate-400">
                             - {formatRupiah((b as any).returnShippingCost)}
                           </span>
                         </div>
@@ -627,7 +627,7 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
                               'Biteship'}
                             )
                           </span>
-                          <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">
+                          <span className="font-mono font-semibold text-slate-700 dark:text-slate-400">
                             - {formatRupiah((b as any).replacementShippingCost)}
                           </span>
                         </div>
@@ -653,8 +653,8 @@ export function TransactionItemRow({ tx }: { tx: TransactionMutation }) {
 
           {/* 5. Detail Rekening Pencairan Saldo (Khusus WITHDRAWAL) */}
           {b?.bankDetails && (
-            <div className="space-y-1.5 rounded-xl border border-rose-200/80 bg-rose-50/50 p-3.5 dark:border-rose-900/50 dark:bg-rose-950/20">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+            <div className="space-y-1.5 rounded-xl border border-slate-200/80 bg-slate-100/50 p-3.5 dark:border-slate-700/50 dark:bg-slate-900/20">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-800 dark:text-slate-400">
                 Detail Rekening Tujuan Pencairan
               </span>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -971,7 +971,7 @@ export function MutationsView({
                   filteredTransactions.length > itemsPerPage && (
                     <div className="py-5 text-center">
                       <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/60 bg-slate-50 px-3.5 py-1 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-orange-500" />
                         <span>
                           Semua {filteredTransactions.length} mutasi telah
                           ditampilkan
@@ -993,7 +993,7 @@ export function MutationsView({
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Rekening Penampungan PT
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[9px] font-bold text-orange-700 dark:bg-orange-950/40 dark:text-orange-400">
               <CheckCircle2 className="h-2.5 w-2.5" />
               Terverifikasi
             </span>
@@ -1035,14 +1035,14 @@ export function MutationsView({
 
           {/* Cooling-down Alert Banner */}
           {store?.cooldownStatus?.isLocked && (
-            <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+            <div className="mt-3 rounded-2xl border border-orange-200 bg-orange-50 p-3 text-orange-700 dark:border-orange-800/50 dark:bg-orange-950/30 dark:text-orange-300">
               <div className="flex items-start gap-2.5">
-                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-orange-600 dark:text-orange-400" />
                 <div className="space-y-0.5">
-                  <p className="text-[11px] font-bold text-amber-900 dark:text-amber-200">
+                  <p className="text-[11px] font-bold text-orange-700 dark:text-orange-300">
                     Penarikan Terkunci (Cooling-down 24 Jam)
                   </p>
-                  <p className="text-[10px] leading-relaxed text-amber-800/90 dark:text-amber-300/90">
+                  <p className="text-[10px] leading-relaxed text-orange-700/90 dark:text-orange-300/90">
                     Perubahan rekening bank terdeteksi. Demi keamanan dana PT,
                     penarikan saldo dikunci sementara hingga{' '}
                     <strong>
@@ -1071,13 +1071,13 @@ export function MutationsView({
             className={cn(
               'shadow-xs mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl py-2.5 text-xs font-bold transition-all',
               store?.cooldownStatus?.isLocked
-                ? 'cursor-not-allowed border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95 dark:bg-blue-600 dark:hover:bg-blue-500'
+                ? 'cursor-not-allowed border border-orange-500/30 bg-orange-500/10 text-orange-600 dark:text-orange-400'
+                : 'bg-slate-900 text-white hover:bg-slate-800 active:scale-95 dark:bg-slate-900 dark:hover:bg-slate-700'
             )}
           >
             {store?.cooldownStatus?.isLocked ? (
               <>
-                <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
+                <ShieldAlert className="h-3.5 w-3.5 text-orange-400" />
                 <span>
                   Terkunci ({store.cooldownStatus.remainingHours}j{' '}
                   {store.cooldownStatus.remainingMinutes}m)

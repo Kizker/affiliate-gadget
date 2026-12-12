@@ -741,9 +741,9 @@ export function Sidebar({
                       const dynamicBadge = rawBadge
                       const hasDynamicBadge = dynamicBadge > 0
                       const badgeBgClass =
-                        'bg-rose-500 text-white dark:bg-rose-600 dark:text-white'
-                      const dotBgClass = 'bg-rose-500'
-                      const dotPingClass = 'bg-rose-400'
+                        'bg-orange-600 text-white dark:bg-orange-500 dark:text-white'
+                      const dotBgClass = 'bg-orange-500'
+                      const dotPingClass = 'bg-orange-400'
                       const isLiveItem =
                         item.isLive ||
                         (item.href === '/dashboard/admin/live' &&
@@ -786,8 +786,8 @@ export function Sidebar({
                           {/* Expanded Live Indicator & Badge */}
                           {!isCollapsed && isLiveItem && (
                             <span className="flex h-2 w-2 items-center justify-center">
-                              <span className="absolute h-2 w-2 animate-ping rounded-full bg-emerald-400 opacity-75" />
-                              <span className="relative h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                              <span className="absolute h-2 w-2 animate-ping rounded-full bg-orange-400 opacity-75" />
+                              <span className="relative h-1.5 w-1.5 rounded-full bg-orange-500" />
                             </span>
                           )}
 
@@ -844,7 +844,7 @@ export function Sidebar({
                                 </span>
                               ) : null}
                               {isLiveItem && (
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                                <span className="h-1.5 w-1.5 rounded-full bg-orange-400" />
                               )}
                             </div>
                           )}
@@ -935,12 +935,12 @@ export function Sidebar({
                         alt="Avatar"
                         className="h-full w-full object-cover"
                       />
-                      <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900" />
+                      <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border-2 border-white bg-orange-500 dark:border-slate-900" />
                     </div>
                   ) : (
                     <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-black text-white dark:bg-white dark:text-slate-950">
                       {userInitials}
-                      <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900" />
+                      <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border-2 border-white bg-orange-500 dark:border-slate-900" />
                     </div>
                   )}
 
@@ -988,7 +988,7 @@ export function Sidebar({
                   onClick={() => setShowLogoutModal(true)}
                   title="Keluar dari Panel Admin"
                   aria-label="Keluar"
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-900/40 dark:hover:text-slate-400"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
@@ -1009,16 +1009,16 @@ export function Sidebar({
                       alt="Avatar"
                       className="h-full w-full object-cover"
                     />
-                    <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900" />
+                    <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-orange-500 dark:border-slate-900" />
                   </button>
                 ) : (
                   <button
                     onClick={() => setShowLogoutModal(true)}
                     aria-label="Keluar"
-                    className="shadow-2xs relative flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-[11px] font-black text-white transition-colors hover:bg-red-600 dark:bg-white dark:text-slate-950 dark:hover:bg-red-600 dark:hover:text-white"
+                    className="shadow-2xs relative flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-[11px] font-black text-white transition-colors hover:bg-slate-900 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-900 dark:hover:text-white"
                   >
                     {userInitials}
-                    <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900" />
+                    <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-orange-500 dark:border-slate-900" />
                   </button>
                 )}
 
@@ -1046,7 +1046,7 @@ export function Sidebar({
                   >
                     {(mounted ? session?.user?.role : null) || effectiveRole}
                   </p>
-                  <div className="mt-1 border-t border-slate-800 pt-1 text-[10px] font-semibold text-red-400">
+                  <div className="mt-1 border-t border-slate-800 pt-1 text-[10px] font-semibold text-slate-400">
                     Klik untuk Logout ↗
                   </div>
                 </div>

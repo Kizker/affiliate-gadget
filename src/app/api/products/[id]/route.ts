@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import prisma from '@/lib/db'
+import {
+  invalidatePublicGadgetsCache,
+  removeProductFromEtalases,
+  syncProductVisibilityToEtalases,
+} from '@/lib/etalase-db'
 
 // GET - Get single product details
 export async function GET(
@@ -301,6 +306,14 @@ export async function PATCH(
       })
     })
 
+    await syncProductVisibilityToEtalases(
+      prisma,
+      id,
+      Boolean(updated.isActive)
+    ).catch((err) =>
+      console.warn('[PATCH /api/products/[id]] etalase sync warning:', err)
+    )
+
     return NextResponse.json({
       success: true,
       data: updated,
@@ -364,6 +377,7 @@ export async function DELETE(
     }
 
     // Perform deletion
+    await removeProductFromEtalases(prisma, id).catch(() => {})
     await prisma.$transaction(async (tx) => {
       // Delete variants first
       await tx.productVariant.deleteMany({
@@ -374,6 +388,7 @@ export async function DELETE(
         where: { id },
       })
     })
+    invalidatePublicGadgetsCache()
 
     return NextResponse.json({
       success: true,

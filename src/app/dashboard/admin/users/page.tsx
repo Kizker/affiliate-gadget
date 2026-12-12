@@ -232,35 +232,35 @@ export default function UsersPage() {
     }
     if (user.role === 'SUPER_ADMIN') {
       return (
-        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-purple-200/60 bg-purple-50 px-2.5 py-0.5 text-[10px] font-semibold text-purple-700 dark:border-purple-800/40 dark:bg-purple-950/40 dark:text-purple-300">
+        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/60 bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-800 dark:border-slate-700/40 dark:bg-slate-900/40 dark:text-slate-300">
           Super Admin
         </span>
       )
     }
     if (user.role === 'ADMIN') {
       return (
-        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-blue-200/60 bg-blue-50 px-2.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:border-blue-800/40 dark:bg-blue-950/40 dark:text-blue-300">
+        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/60 bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-800 dark:border-slate-700/40 dark:bg-slate-900/40 dark:text-slate-300">
           Admin Platform
         </span>
       )
     }
     if (user.role === 'AFTER_SALES') {
       return (
-        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-teal-200/60 bg-teal-50 px-2.5 py-0.5 text-[10px] font-semibold text-teal-700 dark:border-teal-800/40 dark:bg-teal-950/40 dark:text-teal-300">
+        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-orange-200/60 bg-orange-50 px-2.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:border-orange-800/40 dark:bg-orange-950/40 dark:text-orange-300">
           After Sales
         </span>
       )
     }
     if (user.role === 'STORE_ADMIN') {
       return (
-        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-indigo-200/60 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:border-indigo-800/40 dark:bg-indigo-950/40 dark:text-indigo-300">
+        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/60 bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-800 dark:border-slate-700/40 dark:bg-slate-900/40 dark:text-slate-300">
           Admin Toko
         </span>
       )
     }
     if (user.role === 'MITRA') {
       return (
-        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200/60 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-300">
+        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-orange-200/60 bg-orange-50 px-2.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:border-orange-800/40 dark:bg-orange-950/40 dark:text-orange-300">
           Mitra Servis
         </span>
       )
@@ -330,7 +330,7 @@ export default function UsersPage() {
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 sm:text-[11px]">
               Customer Pembeli
             </span>
-            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
+            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
               <ShoppingBag className="h-3 w-3" />
             </div>
           </div>
@@ -339,8 +339,8 @@ export default function UsersPage() {
               {stats.byRole.CUSTOMER || 0} Member
             </p>
             <div className="mt-1 flex items-center gap-1.5 text-[10px] sm:text-[11px]">
-              <span className="inline-flex items-center gap-1 font-semibold text-blue-600 dark:text-blue-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+              <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
                 Member Aktif
               </span>
               <span className="text-slate-400 dark:text-slate-500">
@@ -356,7 +356,7 @@ export default function UsersPage() {
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 sm:text-[11px]">
               Admin Toko
             </span>
-            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
+            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
               <Store className="h-3 w-3" />
             </div>
           </div>
@@ -365,7 +365,7 @@ export default function UsersPage() {
               {stats.byRole.STORE_ADMIN || 0} Akun
             </p>
             <div className="mt-1 flex items-center gap-1.5 text-[10px] sm:text-[11px]">
-              <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+              <span className="font-semibold text-slate-700 dark:text-slate-400">
                 Pengelola Toko
               </span>
               <span className="text-slate-400 dark:text-slate-500">
@@ -381,7 +381,7 @@ export default function UsersPage() {
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 sm:text-[11px]">
               Superadmin
             </span>
-            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400">
+            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
               <ShieldCheck className="h-3 w-3" />
             </div>
           </div>
@@ -612,15 +612,15 @@ export default function UsersPage() {
                         <span
                           className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
                             isUserActive(user)
-                              ? 'border-emerald-200/60 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400'
-                              : 'border-rose-200/60 bg-rose-50 text-rose-700 dark:border-rose-800/40 dark:bg-rose-950/40 dark:text-rose-400'
+                              ? 'border-orange-200/60 bg-orange-50 text-orange-700 dark:border-orange-800/40 dark:bg-orange-950/40 dark:text-orange-400'
+                              : 'border-slate-200/60 bg-slate-100 text-slate-800 dark:border-slate-700/40 dark:bg-slate-900/40 dark:text-slate-400'
                           }`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
                               isUserActive(user)
-                                ? 'bg-emerald-500'
-                                : 'bg-rose-500'
+                                ? 'bg-orange-500'
+                                : 'bg-slate-700'
                             }`}
                           />
                           {isUserActive(user) ? 'Aktif' : 'Nonaktif'}
@@ -643,8 +643,8 @@ export default function UsersPage() {
                               onClick={() => handleToggleStatus(user)}
                               className={`rounded-lg px-2.5 py-1 text-[10px] font-semibold transition ${
                                 isUserActive(user)
-                                  ? 'bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400'
-                                  : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400'
+                                  ? 'bg-slate-100 text-slate-800 hover:bg-slate-100 dark:bg-slate-900/40 dark:text-slate-400'
+                                  : 'bg-orange-50 text-orange-700 hover:bg-orange-100 dark:bg-orange-950/40 dark:text-orange-400'
                               }`}
                               title={
                                 isUserActive(user)
@@ -673,7 +673,7 @@ export default function UsersPage() {
                           {!isSuperAdmin && (
                             <button
                               onClick={() => setDeleteConfirmUser(user)}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-rose-900 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-400 transition hover:border-slate-200 hover:bg-slate-100 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-700 dark:hover:bg-slate-900/40 dark:hover:text-slate-400"
                               title="Hapus Akun Pengguna"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -755,7 +755,7 @@ export default function UsersPage() {
           />
           <div className="relative w-full max-w-sm rounded-3xl border border-slate-200/90 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-col items-center text-center">
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
                 <Trash2 className="h-6 w-6" />
               </div>
               <h3 className="text-base font-bold text-slate-950 dark:text-white">
@@ -770,7 +770,7 @@ export default function UsersPage() {
               </p>
 
               {deleteConfirmUser.role === 'STORE_ADMIN' && (
-                <div className="mt-3.5 w-full rounded-2xl border border-amber-200/80 bg-amber-50/60 p-3 text-left text-[11px] text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-300">
+                <div className="mt-3.5 w-full rounded-2xl border border-orange-200/80 bg-orange-50/60 p-3 text-left text-[11px] text-orange-700 dark:border-orange-800/40 dark:bg-orange-950/30 dark:text-orange-300">
                   ⚠️ <strong>Perhatian:</strong> Akun ini adalah Admin Toko.
                   Toko terkait akan dinonaktifkan sementara dan seluruh riwayat
                   transaksi tetap aman hingga Anda menunjuk admin penanggung
@@ -791,7 +791,7 @@ export default function UsersPage() {
                   type="button"
                   disabled={isDeleting}
                   onClick={handleConfirmDelete}
-                  className="shadow-xs inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-rose-600 py-2.5 text-xs font-bold text-white transition hover:bg-rose-700 active:scale-95 disabled:opacity-50"
+                  className="shadow-xs inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-slate-900 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 active:scale-95 disabled:opacity-50"
                 >
                   {isDeleting ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />

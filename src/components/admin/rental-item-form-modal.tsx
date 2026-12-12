@@ -181,7 +181,7 @@ export default function RentalItemFormModal({
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   placeholder="e.g., Obeng Set Lengkap"
                 />
               </div>
@@ -195,7 +195,7 @@ export default function RentalItemFormModal({
                   onChange={(e) =>
                     setFormData({ ...formData, description: e.target.value })
                   }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   placeholder="Item description..."
                   rows={3}
                 />
@@ -214,7 +214,7 @@ export default function RentalItemFormModal({
                   onChange={(e) =>
                     setFormData({ ...formData, pricePerDay: e.target.value })
                   }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   placeholder="50000"
                 />
               </div>
@@ -231,7 +231,7 @@ export default function RentalItemFormModal({
                   onChange={(e) =>
                     setFormData({ ...formData, stock: e.target.value })
                   }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   placeholder="5"
                 />
               </div>
@@ -247,7 +247,7 @@ export default function RentalItemFormModal({
                   onChange={(e) =>
                     setFormData({ ...formData, depositAmount: e.target.value })
                   }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   placeholder="Kosongkan untuk auto (10x harga harian)"
                 />
                 <p className="mt-1 text-xs text-gray-500">
@@ -270,7 +270,7 @@ export default function RentalItemFormModal({
                           newTerms[index] = e.target.value
                           setFormData({ ...formData, terms: newTerms })
                         }}
-                        className="flex-1 rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                        className="flex-1 rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                         placeholder="Contoh: Minimal sewa 1 hari"
                       />
                       <button
@@ -281,7 +281,7 @@ export default function RentalItemFormModal({
                           )
                           setFormData({ ...formData, terms: newTerms })
                         }}
-                        className="rounded-lg bg-red-100 p-2 text-red-600 hover:bg-red-200"
+                        className="rounded-lg bg-slate-100 p-2 text-slate-700 hover:bg-slate-200"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -295,7 +295,7 @@ export default function RentalItemFormModal({
                         terms: [...formData.terms, ''],
                       })
                     }}
-                    className="flex items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-2 text-sm text-gray-600 hover:border-blue-500 hover:text-blue-600"
+                    className="flex items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-2 text-sm text-gray-600 hover:border-slate-400 hover:text-slate-700"
                   >
                     <Plus className="h-4 w-4" />
                     Tambah Syarat
@@ -340,7 +340,7 @@ export default function RentalItemFormModal({
                       <button
                         type="button"
                         onClick={() => handleImageRemove(index)}
-                        className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                        className="absolute -right-2 -top-2 rounded-full bg-slate-700 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>
@@ -362,7 +362,7 @@ export default function RentalItemFormModal({
                   />
                   <label
                     htmlFor="rental-images"
-                    className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-8 text-gray-600 transition-colors hover:border-blue-500 hover:text-blue-600"
+                    className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-8 text-gray-600 transition-colors hover:border-slate-400 hover:text-slate-700"
                   >
                     <Upload className="h-5 w-5" />
                     <span className="text-sm">
@@ -388,7 +388,7 @@ export default function RentalItemFormModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="flex-1 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 px-4 py-2 font-medium text-white hover:shadow-lg disabled:opacity-50"
+                className="flex-1 rounded-lg bg-gradient-to-r from-slate-600 to-slate-600 px-4 py-2 font-medium text-white hover:shadow-lg disabled:opacity-50"
               >
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">

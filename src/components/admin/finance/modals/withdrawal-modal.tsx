@@ -75,9 +75,9 @@ export function WithdrawalModal({
         </div>
 
         {withdrawalError && (
-          <div className="mt-3.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+          <div className="mt-3.5 rounded-xl border border-slate-200 bg-slate-100 p-3 text-xs text-slate-800 dark:border-slate-700/60 dark:bg-slate-900/40 dark:text-slate-300">
             <div className="flex items-start gap-2">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-700 dark:text-slate-400" />
               <div>
                 <p className="font-bold">
                   {withdrawalError.code === 'COOLING_DOWN'
@@ -178,7 +178,7 @@ export function WithdrawalModal({
                 </label>
                 <div className="flex items-center gap-2 text-[11px]">
                   {otpExpirySeconds > 0 && (
-                    <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
+                    <span className="font-mono font-bold text-orange-600 dark:text-orange-400">
                       {Math.floor(otpExpirySeconds / 60)}:
                       {(otpExpirySeconds % 60).toString().padStart(2, '0')}
                     </span>
@@ -187,7 +187,7 @@ export function WithdrawalModal({
                     type="button"
                     onClick={onResendWithdrawOtp}
                     disabled={isSendingOtp || otpCooldownSeconds > 0}
-                    className="font-bold text-blue-600 hover:underline disabled:cursor-not-allowed disabled:text-slate-400 dark:text-blue-400"
+                    className="font-bold text-slate-700 hover:underline disabled:cursor-not-allowed disabled:text-slate-400 dark:text-slate-400"
                   >
                     {isSendingOtp
                       ? 'Mengirim...'
@@ -229,7 +229,7 @@ export function WithdrawalModal({
                   Number(withdrawAmount) <= 0 ||
                   withdrawOtpCode.trim().length !== 6
                 }
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-700 active:scale-95 disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800 active:scale-95 disabled:opacity-50"
               >
                 {isSubmittingWithdraw ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -246,7 +246,7 @@ export function WithdrawalModal({
         {withdrawStep === 'SUCCESS' && withdrawalSuccessData && (
           <div className="mt-4 space-y-4">
             <div className="flex flex-col items-center justify-center py-2 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
               <h4 className="mt-2 text-sm font-bold text-slate-900 dark:text-white">
@@ -266,7 +266,7 @@ export function WithdrawalModal({
               </div>
               <div className="flex items-center justify-between py-1.5">
                 <span className="text-slate-400">Nominal Penarikan:</span>
-                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="font-mono font-bold text-orange-600 dark:text-orange-400">
                   Rp {withdrawalSuccessData.amount.toLocaleString('id-ID')}
                 </span>
               </div>

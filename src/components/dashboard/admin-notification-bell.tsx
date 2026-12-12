@@ -60,7 +60,7 @@ export function AdminNotificationBell() {
           href: '/dashboard/after-sales/chat',
           icon: MessageSquare,
           color:
-            'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400',
+            'bg-slate-100 text-slate-700 dark:bg-slate-900/50 dark:text-slate-400',
         },
         ...(counts.chatHelp > 0
           ? [
@@ -72,7 +72,7 @@ export function AdminNotificationBell() {
                 href: '/dashboard/after-sales/chat?cs=true',
                 icon: MessageSquare,
                 color:
-                  'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400',
+                  'bg-slate-100 text-slate-700 dark:bg-slate-900/50 dark:text-slate-400',
               },
             ]
           : []),
@@ -94,7 +94,7 @@ export function AdminNotificationBell() {
           href: '/dashboard/after-sales/returns',
           icon: ShieldCheck,
           color:
-            'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400',
+            'bg-slate-100 text-slate-700 dark:bg-slate-900/50 dark:text-slate-400',
         },
       ].filter((item) => item.count > 0)
     }
@@ -108,7 +108,7 @@ export function AdminNotificationBell() {
         href: '/dashboard/admin/orders',
         icon: ShoppingCart,
         color:
-          'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400',
+          'bg-slate-100 text-slate-700 dark:bg-slate-900/50 dark:text-slate-400',
       },
       {
         id: 'chat',
@@ -118,7 +118,7 @@ export function AdminNotificationBell() {
         href: '/dashboard/admin/chat',
         icon: MessageSquare,
         color:
-          'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400',
+          'bg-slate-100 text-slate-700 dark:bg-slate-900/50 dark:text-slate-400',
       },
       ...(counts.chatHelp > 0
         ? [
@@ -130,7 +130,7 @@ export function AdminNotificationBell() {
               href: '/dashboard/admin/chat?cs=true',
               icon: MessageSquare,
               color:
-                'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400',
+                'bg-slate-100 text-slate-700 dark:bg-slate-900/50 dark:text-slate-400',
             },
           ]
         : []),
@@ -142,7 +142,7 @@ export function AdminNotificationBell() {
         href: '/dashboard/admin/finance',
         icon: Wallet,
         color:
-          'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
+          'bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-400',
       },
       {
         id: 'complaints',
@@ -152,7 +152,7 @@ export function AdminNotificationBell() {
         href: '/dashboard/admin/complaints',
         icon: ShieldCheck,
         color:
-          'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400',
+          'bg-slate-100 text-slate-700 dark:bg-slate-900/50 dark:text-slate-400',
       },
       {
         id: 'returns',
@@ -172,7 +172,7 @@ export function AdminNotificationBell() {
         href: '/dashboard/admin/ads',
         icon: Sparkles,
         color:
-          'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400',
+          'bg-slate-100 text-slate-700 dark:bg-slate-900/50 dark:text-slate-400',
       },
       {
         id: 'live',
@@ -182,7 +182,7 @@ export function AdminNotificationBell() {
         href: '/dashboard/admin/live',
         icon: Radio,
         color:
-          'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
+          'bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-400',
       },
       {
         id: 'mitras',
@@ -192,7 +192,7 @@ export function AdminNotificationBell() {
         href: '/dashboard/admin/mitras',
         icon: Store,
         color:
-          'bg-teal-50 text-teal-600 dark:bg-teal-950/50 dark:text-teal-400',
+          'bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-400',
       },
       ...(counts.users > 0
         ? [
@@ -204,7 +204,7 @@ export function AdminNotificationBell() {
               href: '/dashboard/admin/users',
               icon: Users,
               color:
-                'bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400',
+                'bg-slate-100 text-slate-700 dark:bg-slate-900/50 dark:text-slate-400',
             },
           ]
         : []),
@@ -232,8 +232,8 @@ export function AdminNotificationBell() {
 
         {/* Pulsing Alert Indicator - vanishes on single click */}
         {showBellBadge && (
-          <span className="shadow-xs absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-60" />
+          <span className="shadow-xs absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange-600 px-1 text-[9px] font-black text-white">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-60" />
             <span className="relative">
               {counts.total > 99 ? '99+' : counts.total}
             </span>
@@ -306,7 +306,7 @@ export function AdminNotificationBell() {
                             <span className="truncate whitespace-nowrap text-xs font-bold text-slate-900 transition group-hover:text-orange-600 dark:text-white dark:group-hover:text-orange-400">
                               {item.title}
                             </span>
-                            <span className="shrink-0 whitespace-nowrap rounded-full bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                            <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-700/10 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-400">
                               {item.count}
                             </span>
                           </div>

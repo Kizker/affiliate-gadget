@@ -172,7 +172,7 @@ export default function WhatsAppGatewayPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-4 dark:border-slate-800">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-            <MessageSquare className="h-6 w-6 text-emerald-600" />
+            <MessageSquare className="h-6 w-6 text-orange-600" />
             WhatsApp Gateway (OpenWA)
           </h1>
           <p className="mt-1 text-xs text-slate-500">
@@ -198,9 +198,9 @@ export default function WhatsAppGatewayPage() {
       <div
         className={`flex items-center justify-between gap-4 rounded-3xl border p-5 sm:p-6 ${
           isConnected
-            ? 'border-emerald-200/90 bg-emerald-50/70 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200'
+            ? 'border-orange-200/90 bg-orange-50/70 text-orange-700 dark:border-orange-800/60 dark:bg-orange-950/30 dark:text-orange-300'
             : isQrReady
-              ? 'border-amber-200/90 bg-amber-50/70 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200'
+              ? 'border-orange-200/90 bg-orange-50/70 text-orange-700 dark:border-orange-800/60 dark:bg-orange-950/30 dark:text-orange-300'
               : 'border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-white'
         }`}
       >
@@ -208,9 +208,9 @@ export default function WhatsAppGatewayPage() {
           <div
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
               isConnected
-                ? 'bg-emerald-600 text-white'
+                ? 'bg-orange-500 text-white'
                 : isQrReady
-                  ? 'bg-amber-500 text-white'
+                  ? 'bg-orange-500 text-white'
                   : 'bg-slate-300 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
             }`}
           >
@@ -234,9 +234,9 @@ export default function WhatsAppGatewayPage() {
               <span
                 className={`h-2.5 w-2.5 rounded-full ${
                   isConnected
-                    ? 'animate-pulse bg-emerald-500'
+                    ? 'animate-pulse bg-orange-500'
                     : isQrReady
-                      ? 'animate-ping bg-amber-500'
+                      ? 'animate-ping bg-orange-500'
                       : 'bg-slate-400'
                 }`}
               />
@@ -265,14 +265,14 @@ export default function WhatsAppGatewayPage() {
         {/* Box 1: QR Code Scanner */}
         <div className="rounded-3xl border border-slate-200/80 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-            <QrCode className="h-4 w-4 text-emerald-600" />
+            <QrCode className="h-4 w-4 text-orange-600" />
             <span>Pindai Kode QR WhatsApp</span>
           </h2>
 
           <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-6 dark:border-slate-800 dark:bg-slate-800/30">
             {isConnected ? (
               <div className="flex flex-col items-center py-6 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-orange-950 dark:text-orange-400">
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
                 <p className="mt-3 text-sm font-bold text-slate-900 dark:text-white">
@@ -307,8 +307,8 @@ export default function WhatsAppGatewayPage() {
               </div>
             ) : isAuthenticating ? (
               <div className="flex flex-col items-center py-8 text-center">
-                <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
-                <p className="mt-3 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                <Loader2 className="h-8 w-8 animate-spin text-orange-600" />
+                <p className="mt-3 text-xs font-bold text-orange-700 dark:text-orange-400">
                   Menyinkronkan koneksi dengan smartphone Anda...
                 </p>
                 <p className="mt-1 text-[11px] text-slate-500">

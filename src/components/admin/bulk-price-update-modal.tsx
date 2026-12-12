@@ -472,7 +472,7 @@ export function BulkPriceUpdateModal({
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
                           ✓ Selesai ({task.totalCount} item)
                         </span>
                       </div>
@@ -524,9 +524,9 @@ export function BulkPriceUpdateModal({
                     </p>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3.5 dark:border-emerald-900/50 dark:bg-emerald-950/30">
+                  <div className="flex items-center justify-between rounded-2xl border border-orange-200/80 bg-orange-50/50 p-3.5 dark:border-orange-800/50 dark:bg-orange-950/30">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-white">
                         <FileCheck className="h-5 w-5" />
                       </div>
                       <div className="min-w-0">
@@ -627,8 +627,8 @@ export function BulkPriceUpdateModal({
                           <span
                             className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
                               task.status === 'COMPLETED'
-                                ? 'bg-emerald-100 text-emerald-700'
-                                : 'bg-rose-100 text-rose-700'
+                                ? 'bg-orange-100 text-orange-700'
+                                : 'bg-slate-100 text-slate-800'
                             }`}
                           >
                             {task.processedCount} / {task.totalCount} Sukses
@@ -642,8 +642,8 @@ export function BulkPriceUpdateModal({
             ) : (
               /* Upload Result Screen */
               <div className="space-y-4">
-                <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-4 dark:border-emerald-950/40 dark:bg-emerald-950/20">
-                  <p className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
+                <div className="rounded-2xl border border-orange-200/80 bg-orange-50/50 p-4 dark:border-orange-800/40 dark:bg-orange-950/20">
+                  <p className="text-xs font-bold text-orange-700 dark:text-orange-300">
                     {result.message}
                   </p>
 
@@ -660,7 +660,7 @@ export function BulkPriceUpdateModal({
                       <span className="block text-[10px] text-slate-400">
                         Diperbarui
                       </span>
-                      <span className="font-bold text-emerald-600">
+                      <span className="font-bold text-orange-600">
                         {result.updatedCount}
                       </span>
                     </div>
@@ -676,7 +676,7 @@ export function BulkPriceUpdateModal({
                       <span className="block text-[10px] text-slate-400">
                         Dilewati/Gagal
                       </span>
-                      <span className="font-bold text-rose-600">
+                      <span className="font-bold text-slate-700">
                         {result.skippedCount}
                       </span>
                     </div>
@@ -685,15 +685,15 @@ export function BulkPriceUpdateModal({
 
                 {/* Error Log per Baris bila ada */}
                 {result.errors && result.errors.length > 0 && (
-                  <div className="space-y-1.5 rounded-2xl border border-rose-200 bg-rose-50/60 p-3.5 dark:border-rose-950/40 dark:bg-rose-950/20">
-                    <span className="text-xs font-bold text-rose-800 dark:text-rose-300">
+                  <div className="space-y-1.5 rounded-2xl border border-slate-200 bg-slate-100/60 p-3.5 dark:border-slate-700/40 dark:bg-slate-900/20">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-300">
                       Rincian Alasan Kegagalan Baris ({result.errors.length}):
                     </span>
                     <div className="max-h-36 space-y-1 overflow-y-auto">
                       {result.errors.map((err, i) => (
                         <p
                           key={i}
-                          className="text-[11px] text-rose-700 dark:text-rose-400"
+                          className="text-[11px] text-slate-800 dark:text-slate-400"
                         >
                           • Baris {err.row} ({err.sku}): {err.reason}
                         </p>

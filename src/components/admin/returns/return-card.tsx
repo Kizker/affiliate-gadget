@@ -84,7 +84,7 @@ export function ReturnCard({
               >
                 <span>#{item.order?.orderNumber}</span>
                 {copiedId === item.id ? (
-                  <Check className="h-3 w-3 text-emerald-500" />
+                  <Check className="h-3 w-3 text-orange-500" />
                 ) : (
                   <Copy className="h-3 w-3 text-slate-400" />
                 )}
@@ -120,7 +120,7 @@ export function ReturnCard({
             className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold ${
               item.type === 'REFUND'
                 ? 'border border-orange-200/80 bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300'
-                : 'border border-blue-200/80 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
+                : 'border border-slate-200/80 bg-slate-100 text-slate-800 dark:bg-slate-900/40 dark:text-slate-300'
             }`}
           >
             {item.type === 'REFUND' ? (
@@ -273,7 +273,7 @@ export function ReturnCard({
                         {item.bankName} - {item.bankAccountNumber || '-'}
                       </span>
                       {copiedId === `bank-${item.id}` ? (
-                        <Check className="h-3 w-3 shrink-0 text-emerald-500" />
+                        <Check className="h-3 w-3 shrink-0 text-orange-500" />
                       ) : (
                         <Copy className="h-3 w-3 shrink-0 text-slate-400" />
                       )}
@@ -291,10 +291,10 @@ export function ReturnCard({
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between border-b border-slate-200/60 pb-2 dark:border-slate-700/60">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-slate-950 dark:text-white">
-                    <RefreshCw className="h-3.5 w-3.5 text-blue-500" />
+                    <RefreshCw className="h-3.5 w-3.5 text-slate-500" />
                     <span>Solusi Penukaran Unit</span>
                   </div>
-                  <span className="rounded-full border border-blue-200/60 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-950/50">
+                  <span className="rounded-full border border-slate-200/60 bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-800 dark:bg-slate-900/50">
                     Unit Pengganti Teruji
                   </span>
                 </div>
@@ -309,12 +309,12 @@ export function ReturnCard({
 
             {/* Tanggapan Toko / Store Response */}
             {item.storeResponse && (
-              <div className="space-y-1 rounded-xl border border-emerald-200/70 bg-emerald-50/60 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/30">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <div className="space-y-1 rounded-xl border border-orange-200/70 bg-orange-50/60 p-3 dark:border-orange-800/50 dark:bg-orange-950/30">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-orange-700 dark:text-orange-300">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-orange-600" />
                   <span>Tanggapan Resmi Toko:</span>
                 </div>
-                <p className="text-xs leading-relaxed text-emerald-950 dark:text-emerald-200">
+                <p className="text-xs leading-relaxed text-orange-700 dark:text-orange-300">
                   {item.storeResponse}
                 </p>
               </div>
@@ -349,7 +349,7 @@ export function ReturnCard({
                     type="button"
                     onClick={() => onPrintThermalLabel(item.orderId)}
                     disabled={isPrintingThermal}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 transition hover:bg-blue-100 disabled:opacity-50 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300"
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-800 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700/60 dark:bg-slate-900/40 dark:text-slate-300"
                     title="Cetak Label Thermal Biteship"
                   >
                     <Printer className="h-3 w-3 shrink-0" />
@@ -387,7 +387,7 @@ export function ReturnCard({
               onClick={() => onOpenActionModal(item, 'REJECT')}
               className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 sm:w-auto"
             >
-              <XCircle className="h-3.5 w-3.5 text-rose-500" />
+              <XCircle className="h-3.5 w-3.5 text-slate-500" />
               <span>Tolak</span>
             </button>
           </>

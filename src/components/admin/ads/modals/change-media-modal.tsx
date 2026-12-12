@@ -105,11 +105,11 @@ export function ChangeMediaModal({
 
         {/* Notice untuk Admin Toko */}
         {!isSuperAdmin && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-orange-200 bg-orange-50 p-3.5 text-xs text-orange-700 dark:border-orange-800/60 dark:bg-orange-950/40 dark:text-orange-300">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-orange-600 dark:text-orange-400" />
             <div>
               <p className="font-bold">Ketentuan Persetujuan Superadmin</p>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
+              <p className="mt-0.5 text-[11px] leading-relaxed text-orange-700 dark:text-orange-300">
                 Setiap perubahan foto, video, judul, atau target link oleh Admin
                 Toko akan otomatis mengubah status iklan menjadi{' '}
                 <strong>Menunggu Persetujuan (Pending)</strong> dan memerlukan

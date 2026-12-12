@@ -13,7 +13,7 @@ export default function ReportsRedirectPage() {
 
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
-      <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      <Loader2 className="h-8 w-8 animate-spin text-slate-700" />
       <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
         Mengalihkan ke Pusat Keuangan & Laporan Finansial...
       </p>

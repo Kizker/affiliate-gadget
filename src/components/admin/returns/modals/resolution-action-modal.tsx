@@ -89,8 +89,8 @@ export function ResolutionActionModal({
           className={`shadow-2xs flex w-full cursor-pointer items-center justify-between rounded-2xl border bg-white p-3 text-left transition dark:bg-slate-800 ${
             courierDropdownOpen
               ? theme === 'blue'
-                ? 'border-blue-500 ring-2 ring-blue-500/20'
-                : 'border-emerald-500 ring-2 ring-emerald-500/20'
+                ? 'border-slate-400 ring-2 ring-slate-400/20'
+                : 'border-orange-500 ring-2 ring-orange-500/20'
               : 'border-slate-200 hover:border-slate-300 dark:border-slate-700'
           }`}
         >
@@ -98,8 +98,8 @@ export function ResolutionActionModal({
             <div
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                 selectedObj.courierCode === 'GOJEK'
-                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                  : 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
+                  ? 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300'
+                  : 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-300'
               }`}
             >
               <Truck className="h-4.5 w-4.5" />
@@ -153,8 +153,8 @@ export function ResolutionActionModal({
                     className={`flex w-full cursor-pointer items-start justify-between rounded-xl p-2.5 text-left transition ${
                       isSelected
                         ? theme === 'blue'
-                          ? 'bg-blue-50/90 text-blue-950 ring-1 ring-blue-500/30 dark:bg-blue-950/60 dark:text-blue-100'
-                          : 'bg-emerald-50/90 text-emerald-950 ring-1 ring-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-100'
+                          ? 'bg-slate-100/90 text-slate-800 ring-1 ring-slate-400/30 dark:bg-slate-900/60 dark:text-slate-200'
+                          : 'bg-orange-50/90 text-orange-700 ring-1 ring-orange-500/30 dark:bg-orange-950/60 dark:text-orange-300'
                         : 'text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700/60'
                     }`}
                   >
@@ -162,8 +162,8 @@ export function ResolutionActionModal({
                       <div
                         className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                           c.courierCode === 'GOJEK'
-                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                            : 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
+                            ? 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300'
+                            : 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-300'
                         }`}
                       >
                         <Truck className="h-3.5 w-3.5" />
@@ -192,8 +192,8 @@ export function ResolutionActionModal({
                       <Check
                         className={`ml-2 mt-1 h-4 w-4 shrink-0 ${
                           theme === 'blue'
-                            ? 'text-blue-600 dark:text-blue-400'
-                            : 'text-emerald-600 dark:text-emerald-400'
+                            ? 'text-slate-700 dark:text-slate-400'
+                            : 'text-orange-600 dark:text-orange-400'
                         }`}
                       />
                     )}
@@ -221,12 +221,12 @@ export function ResolutionActionModal({
               <div
                 className={`flex h-10 w-10 items-center justify-center rounded-2xl ${
                   actionModalType === 'REJECT'
-                    ? 'bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-400'
+                    ? 'bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-400'
                     : resolutionAction === 'REPLACEMENT'
-                      ? 'bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400'
+                      ? 'bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-400'
                       : resolutionAction === 'REFUND'
                         ? 'bg-orange-50 text-orange-600 dark:bg-orange-950 dark:text-orange-400'
-                        : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400'
+                        : 'bg-orange-50 text-orange-600 dark:bg-orange-950 dark:text-orange-400'
                 }`}
               >
                 {actionModalType === 'REJECT' ? (
@@ -274,7 +274,7 @@ export function ResolutionActionModal({
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
                   placeholder="Contoh: Unit mengalami kerusakan fisik akibat kelalaian pemakaian setelah masa unboxing, segel garansi rusak..."
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 text-xs leading-relaxed outline-none transition focus:border-rose-500 focus:bg-white focus:ring-2 focus:ring-rose-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 text-xs leading-relaxed outline-none transition focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   required
                 />
               </div>
@@ -324,7 +324,7 @@ export function ResolutionActionModal({
                       }}
                       className={`flex cursor-pointer flex-col gap-1 rounded-2xl border p-3 text-left transition ${
                         resolutionAction === 'REPLACEMENT'
-                          ? 'shadow-xs border-blue-500 bg-blue-50/80 ring-2 ring-blue-500/20 dark:border-blue-500 dark:bg-blue-950/40'
+                          ? 'shadow-xs border-slate-400 bg-slate-100/80 ring-2 ring-slate-400/20 dark:border-slate-400 dark:bg-slate-900/40'
                           : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-800/60'
                       }`}
                     >
@@ -332,14 +332,14 @@ export function ResolutionActionModal({
                         <span
                           className={`flex h-7 w-7 items-center justify-center rounded-xl ${
                             resolutionAction === 'REPLACEMENT'
-                              ? 'bg-blue-600 text-white'
+                              ? 'bg-slate-900 text-white'
                               : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
                           }`}
                         >
                           <RefreshCw className="h-3.5 w-3.5" />
                         </span>
                         {resolutionAction === 'REPLACEMENT' && (
-                          <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[9px] font-bold text-blue-700 dark:bg-blue-900/60 dark:text-blue-300">
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-bold text-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                             Dipilih
                           </span>
                         )}
@@ -420,7 +420,7 @@ export function ResolutionActionModal({
                       }}
                       className={`flex cursor-pointer flex-col gap-1 rounded-2xl border p-3 text-left transition ${
                         resolutionAction === 'REPAIR'
-                          ? 'shadow-xs border-emerald-500 bg-emerald-50/80 ring-2 ring-emerald-500/20 dark:border-emerald-500 dark:bg-emerald-950/40'
+                          ? 'shadow-xs border-orange-500 bg-orange-50/80 ring-2 ring-orange-500/20 dark:border-orange-500 dark:bg-orange-950/40'
                           : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-800/60'
                       }`}
                     >
@@ -428,14 +428,14 @@ export function ResolutionActionModal({
                         <span
                           className={`flex h-7 w-7 items-center justify-center rounded-xl ${
                             resolutionAction === 'REPAIR'
-                              ? 'bg-emerald-600 text-white'
+                              ? 'bg-orange-500 text-white'
                               : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
                           }`}
                         >
                           <Wrench className="h-3.5 w-3.5" />
                         </span>
                         {resolutionAction === 'REPAIR' && (
-                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-bold text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
+                          <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[9px] font-bold text-orange-700 dark:bg-orange-950/60 dark:text-orange-300">
                             Dipilih
                           </span>
                         )}
@@ -452,9 +452,9 @@ export function ResolutionActionModal({
 
                 {/* Operational Workflow Form Details */}
                 {resolutionAction === 'REPLACEMENT' && (
-                  <div className="space-y-3 rounded-2xl border border-blue-200/80 bg-blue-50/40 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                  <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-100/40 p-4 dark:border-slate-700/60 dark:bg-slate-900/30">
                     <div className="flex items-center gap-2">
-                      <Truck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                      <Truck className="h-4 w-4 text-slate-700 dark:text-slate-400" />
                       <span className="font-bold text-slate-900 dark:text-white">
                         Alur 1: Ganti Unit Baru & Pengiriman Langsung
                       </span>
@@ -472,15 +472,15 @@ export function ResolutionActionModal({
                         <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
                           Kurir Pengiriman Baru (Biteship Official):
                         </label>
-                        <span className="flex items-center gap-1 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                        <span className="flex items-center gap-1 text-[10px] font-semibold text-slate-700 dark:text-slate-400">
                           <Zap className="h-3 w-3" /> Resi Otomatis Terbit
                         </span>
                       </div>
 
                       {renderCourierDropdown('blue')}
 
-                      <div className="flex items-center gap-2 rounded-xl border border-blue-200/60 bg-blue-50/70 p-2.5 text-[11px] text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300">
-                        <Zap className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
+                      <div className="flex items-center gap-2 rounded-xl border border-slate-200/60 bg-slate-100/70 p-2.5 text-[11px] text-slate-800 dark:border-slate-700/50 dark:bg-slate-900/30 dark:text-slate-300">
+                        <Zap className="h-4 w-4 shrink-0 text-slate-700 dark:text-slate-400" />
                         <span>
                           Nomor resi resmi (AWB) Biteship akan langsung
                           diterbitkan otomatis dan ditampilkan seketika setelah
@@ -498,7 +498,7 @@ export function ResolutionActionModal({
                         value={responseText}
                         onChange={(e) => setResponseText(e.target.value)}
                         placeholder="Unit baru pengganti telah disiapkan dan dikirimkan..."
-                        className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                       />
                     </div>
                   </div>
@@ -513,7 +513,7 @@ export function ResolutionActionModal({
                       </span>
                     </div>
 
-                    <div className="rounded-xl border border-amber-200/80 bg-amber-50/80 p-2.5 text-[11px] leading-relaxed text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                    <div className="rounded-xl border border-orange-200/80 bg-orange-50/80 p-2.5 text-[11px] leading-relaxed text-orange-700 dark:border-orange-800/50 dark:bg-orange-950/30 dark:text-orange-300">
                       <strong>Keterangan Dana Tertahan:</strong> Karena pembeli
                       belum mengonfirmasi pesanan selesai, dana pesanan sebesar{' '}
                       <strong>
@@ -578,10 +578,10 @@ export function ResolutionActionModal({
                 )}
 
                 {resolutionAction === 'REPAIR' && (
-                  <div className="space-y-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+                  <div className="space-y-3 rounded-2xl border border-orange-200/80 bg-orange-50/40 p-4 dark:border-orange-800/60 dark:bg-orange-950/30">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <Wrench className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                        <Wrench className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                         <span className="font-bold text-slate-900 dark:text-white">
                           Alur 3: Perbaiki Barang (Servis Garansi 30 Hari)
                         </span>
@@ -595,7 +595,7 @@ export function ResolutionActionModal({
                         onClick={() => setRepairStage('IN_PROGRESS')}
                         className={`rounded-xl border p-2 text-center text-xs font-bold transition ${
                           repairStage === 'IN_PROGRESS'
-                            ? 'shadow-xs border-emerald-600 bg-emerald-600 text-white'
+                            ? 'shadow-xs border-orange-600 bg-orange-500 text-white'
                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                         }`}
                       >
@@ -606,7 +606,7 @@ export function ResolutionActionModal({
                         onClick={() => setRepairStage('COMPLETED')}
                         className={`rounded-xl border p-2 text-center text-xs font-bold transition ${
                           repairStage === 'COMPLETED'
-                            ? 'shadow-xs border-emerald-600 bg-emerald-600 text-white'
+                            ? 'shadow-xs border-orange-600 bg-orange-500 text-white'
                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                         }`}
                       >
@@ -638,7 +638,7 @@ export function ResolutionActionModal({
                                 onClick={() => setRepairEstimatedDays(preset)}
                                 className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                                   repairEstimatedDays === preset
-                                    ? 'border-emerald-600 bg-emerald-100 font-bold text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200'
+                                    ? 'border-orange-600 bg-orange-100 font-bold text-orange-700 dark:border-orange-500 dark:bg-orange-950/60 dark:text-orange-300'
                                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                                 }`}
                               >
@@ -657,7 +657,7 @@ export function ResolutionActionModal({
                             value={repairNotes}
                             onChange={(e) => setRepairNotes(e.target.value)}
                             placeholder="Contoh: Penggantian modul display LCD original, pengetesan daya tahan baterai, dan kalibrasi..."
-                            className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                            className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           />
                         </div>
                       </div>
@@ -676,15 +676,15 @@ export function ResolutionActionModal({
                             <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
                               Kurir Pengiriman Balik (Biteship Official):
                             </label>
-                            <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                            <span className="flex items-center gap-1 text-[10px] font-semibold text-orange-600 dark:text-orange-400">
                               <Zap className="h-3 w-3" /> Resi Otomatis Terbit
                             </span>
                           </div>
 
                           {renderCourierDropdown('emerald')}
 
-                          <div className="flex items-center gap-2 rounded-xl border border-emerald-200/60 bg-emerald-50/70 p-2.5 text-[11px] text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
-                            <Zap className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          <div className="flex items-center gap-2 rounded-xl border border-orange-200/60 bg-orange-50/70 p-2.5 text-[11px] text-orange-700 dark:border-orange-800/50 dark:bg-orange-950/30 dark:text-orange-300">
+                            <Zap className="h-4 w-4 shrink-0 text-orange-600 dark:text-orange-400" />
                             <span>
                               Nomor resi resmi (AWB) Biteship akan langsung
                               diterbitkan otomatis dan ditampilkan seketika
@@ -702,7 +702,7 @@ export function ResolutionActionModal({
                             value={responseText}
                             onChange={(e) => setResponseText(e.target.value)}
                             placeholder="Perbaikan unit telah selesai 100% dan lulus uji QC teknisi..."
-                            className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                            className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                           />
                         </div>
                       </div>
@@ -729,12 +729,12 @@ export function ResolutionActionModal({
               onClick={onExecuteResolution}
               className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-2.5 text-xs font-bold text-white shadow-sm transition active:scale-95 disabled:opacity-50 sm:w-auto ${
                 actionModalType === 'REJECT'
-                  ? 'bg-rose-600 hover:bg-rose-700'
+                  ? 'bg-slate-900 hover:bg-slate-800'
                   : resolutionAction === 'REPLACEMENT'
-                    ? 'bg-blue-600 shadow-blue-500/25 hover:bg-blue-700'
+                    ? 'bg-slate-900 shadow-slate-900/15 hover:bg-slate-800'
                     : resolutionAction === 'REFUND'
                       ? 'bg-orange-500 shadow-orange-500/25 hover:bg-orange-600'
-                      : 'bg-emerald-600 shadow-emerald-500/25 hover:bg-emerald-700'
+                      : 'bg-orange-500 shadow-orange-500/25 hover:bg-orange-600'
               }`}
             >
               {isProcessing ? (

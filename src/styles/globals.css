@@ -137,6 +137,13 @@
     -webkit-transform: translate3d(0, 0, 0) !important;
   }
 
+  .mobile-bottom-nav-fixed a,
+  .mobile-bottom-nav-fixed button {
+    pointer-events: auto;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     @apply bg-background text-foreground;
     font-size: 1rem; /* 16px (8 * 2) */

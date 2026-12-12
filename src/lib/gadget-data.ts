@@ -142,8 +142,8 @@ async function fetchGadgetDetailInternal(
   id: string
 ): Promise<GadgetDetailData | null> {
   try {
-    // 1. Cek apakah ID adalah Etalase ID atau Product ID yang terdaftar di Etalase
-    const etalase = await getEtalaseByIdOrProductId(id)
+    // 1. Cek apakah ID adalah Etalase ID atau Product ID yang terdaftar di Etalase (hanya yang aktif)
+    const etalase = await getEtalaseByIdOrProductId(id, { onlyActive: true })
     if (etalase && etalase.defaultProduct) {
       const defProd = etalase.defaultProduct
       const allEtalases = await getEtalases({ onlyActive: true })
@@ -277,6 +277,11 @@ async function fetchGadgetDetailInternal(
       },
     })
 
+    // Jika produk ditemukan namun disembunyikan (isActive === false), jangan tampilkan di publik
+    if (product && product.isActive === false) {
+      return null
+    }
+
     if (!product) {
       const searchName = id.replace(/^product-/, '').replace(/-/g, ' ')
       product = await prisma.product.findFirst({
@@ -320,7 +325,7 @@ async function fetchGadgetDetailInternal(
       }
     }
 
-    if (!product) {
+    if (!product || product.isActive === false) {
       return null
     }
 

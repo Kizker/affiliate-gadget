@@ -17,7 +17,7 @@ const TinyMCEEditor = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex h-[600px] items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <Loader2 className="h-8 w-8 animate-spin text-slate-700" />
       </div>
     ),
   }
@@ -112,7 +112,7 @@ export default function NewBlogPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30 pb-12">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-slate-50/30 pb-12">
       {/* Header */}
       <div className="sticky top-0 z-10 border-b border-gray-200 bg-white/80 backdrop-blur-sm">
         <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
@@ -136,7 +136,7 @@ export default function NewBlogPage() {
               <button
                 onClick={() => handleSubmit(true)}
                 disabled={loading}
-                className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 px-6 py-2 font-medium text-white shadow-lg hover:shadow-xl disabled:opacity-50"
+                className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-slate-600 to-slate-600 px-6 py-2 font-medium text-white shadow-lg hover:shadow-xl disabled:opacity-50"
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -165,7 +165,7 @@ export default function NewBlogPage() {
                   value={formData.title}
                   onChange={(e) => handleTitleChange(e.target.value)}
                   placeholder="Enter your article title..."
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-lg font-medium focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-lg font-medium focus:border-orange-500 focus:outline-none"
                 />
               </div>
               <div>
@@ -179,7 +179,7 @@ export default function NewBlogPage() {
                     setFormData({ ...formData, slug: e.target.value })
                   }
                   placeholder="auto-generated-from-title"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2 font-mono text-sm focus:border-orange-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -188,7 +188,7 @@ export default function NewBlogPage() {
           {/* Template Selector Button */}
           <button
             onClick={() => setShowTemplateSelector(true)}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-blue-300 bg-blue-50 p-4 text-blue-600 transition-colors hover:border-blue-400 hover:bg-blue-100"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-100 p-4 text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-100"
           >
             <Sparkles className="h-5 w-5" />
             <span className="font-medium">Choose Template</span>
@@ -232,7 +232,7 @@ export default function NewBlogPage() {
                     reader.readAsDataURL(file)
                   }
                 }}
-                className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
               />
               {formData.coverImage && (
                 <div className="relative mt-3">
@@ -244,7 +244,7 @@ export default function NewBlogPage() {
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, coverImage: '' })}
-                    className="absolute right-2 top-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600"
+                    className="absolute right-2 top-2 rounded-full bg-slate-700 p-1 text-white hover:bg-slate-900"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -285,7 +285,7 @@ export default function NewBlogPage() {
                 }
                 placeholder="Brief description of your article..."
                 rows={3}
-                className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
               />
             </div>
 
@@ -302,11 +302,11 @@ export default function NewBlogPage() {
                     e.key === 'Enter' && (e.preventDefault(), handleAddTag())
                   }
                   placeholder="Add a tag..."
-                  className="flex-1 rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="flex-1 rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                 />
                 <button
                   onClick={handleAddTag}
-                  className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+                  className="rounded-lg bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-800"
                 >
                   Add
                 </button>
@@ -316,12 +316,12 @@ export default function NewBlogPage() {
                   {formData.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="flex items-center gap-1 rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-700"
+                      className="flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-800"
                     >
                       {tag}
                       <button
                         onClick={() => handleRemoveTag(tag)}
-                        className="hover:text-blue-900"
+                        className="hover:text-slate-800"
                       >
                         <X className="h-3 w-3" />
                       </button>

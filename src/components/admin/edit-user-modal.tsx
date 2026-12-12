@@ -208,8 +208,8 @@ export default function EditUserModal({
             <span
               className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
                 formData.isActive
-                  ? 'border-emerald-200/60 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-                  : 'border-rose-200/60 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400'
+                  ? 'border-orange-200/60 bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-400'
+                  : 'border-slate-200/60 bg-slate-100 text-slate-800 dark:bg-slate-900/40 dark:text-slate-400'
               }`}
             >
               {formData.isActive ? '● Aktif' : '● Nonaktif'}
@@ -217,12 +217,12 @@ export default function EditUserModal({
           </div>
 
           {isSuperAdmin ? (
-            <div className="rounded-2xl border border-amber-200/80 bg-amber-50/60 p-4 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
+            <div className="rounded-2xl border border-orange-200/80 bg-orange-50/60 p-4 text-orange-700 dark:border-orange-800/60 dark:bg-orange-950/30 dark:text-orange-300">
               <div className="flex items-center gap-2 text-xs font-bold">
-                <AlertCircle className="h-4 w-4 text-amber-600" />
+                <AlertCircle className="h-4 w-4 text-orange-600" />
                 <span>Akun Super Admin Terproteksi</span>
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-amber-700/90 dark:text-amber-400">
+              <p className="mt-1.5 text-[11px] leading-relaxed text-orange-700/90 dark:text-orange-400">
                 Hak akses akun Super Admin dilindungi oleh sistem keamanan
                 platform dan tidak dapat diubah maupun dinonaktifkan.
               </p>
@@ -284,7 +284,7 @@ export default function EditUserModal({
                   }
                   className={`flex cursor-pointer select-none items-center justify-between rounded-2xl border p-4 transition ${
                     formData.isActive
-                      ? 'border-emerald-200/80 bg-emerald-50/30 dark:border-emerald-800/40 dark:bg-emerald-950/20'
+                      ? 'border-orange-200/80 bg-orange-50/30 dark:border-orange-800/40 dark:bg-orange-950/20'
                       : 'dark:bg-slate-850 border-slate-200/80 bg-slate-50/70 dark:border-slate-800'
                   }`}
                 >

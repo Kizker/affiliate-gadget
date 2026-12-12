@@ -13,6 +13,10 @@ import {
 } from '@/lib/media-upload-client'
 import { CreatableCombobox } from '@/components/ui/creatable-combobox'
 import { ProductNewMobileView } from '@/components/admin/products/product-new-mobile-view'
+import {
+  ProductGalleryLightbox,
+  type GalleryImageMeta,
+} from '@/components/gadget/product-gallery-lightbox'
 
 const BRAND_OPTIONS = [
   'Apple',
@@ -80,6 +84,12 @@ export default function NewGadgetProductPage() {
   const [uploadingImages, setUploadingImages] = useState(false)
   // Preview blobs for display before URL is confirmed
   const [imagePreviews, setImagePreviews] = useState<string[]>([])
+
+  // Fullscreen Gallery Lightbox (Etalase-style)
+  const [lightboxOpen, setLightboxOpen] = useState(false)
+  const [lightboxImages, setLightboxImages] = useState<string[]>([])
+  const [lightboxMeta, setLightboxMeta] = useState<GalleryImageMeta[]>([])
+  const [lightboxIndex, setLightboxIndex] = useState(0)
 
   const [form, setForm] = useState({
     name: '',
@@ -207,6 +217,38 @@ export default function NewGadgetProductPage() {
       return updated
     })
   }
+
+  const openVariantLightbox = useCallback(
+    (variantIndex: number) => {
+      const targetVariant = variants[variantIndex]
+      if (!targetVariant?.image) return
+
+      const itemsWithImg = variants
+        .map((item, idx) => ({
+          url: item.image,
+          productName: form.name || 'Produk Gadget Baru',
+          variantName: item.name || `Varian #${idx + 1}`,
+          origIdx: idx,
+        }))
+        .filter((item) => Boolean(item.url))
+
+      const startIdx = Math.max(
+        0,
+        itemsWithImg.findIndex((item) => item.origIdx === variantIndex)
+      )
+      setLightboxImages(itemsWithImg.map((item) => item.url))
+      setLightboxMeta(
+        itemsWithImg.map((item) => ({
+          url: item.url,
+          productName: item.productName,
+          variantName: item.variantName,
+        }))
+      )
+      setLightboxIndex(startIdx)
+      setLightboxOpen(true)
+    },
+    [variants, form.name]
+  )
 
   const handleVariantImageUpload = async (index: number, file: File) => {
     try {
@@ -508,6 +550,7 @@ export default function NewGadgetProductPage() {
         removeVariant={removeVariant}
         updateVariant={updateVariant}
         handleVariantImageUpload={handleVariantImageUpload}
+        onPreviewVariantImage={openVariantLightbox}
         loading={loading}
       />
 
@@ -551,7 +594,8 @@ export default function NewGadgetProductPage() {
                 {/* Nama Lengkap Gadget */}
                 <div className="space-y-1.5">
                   <label className="font-bold text-slate-700 dark:text-slate-300">
-                    Nama Lengkap Gadget <span className="text-rose-500">*</span>
+                    Nama Lengkap Gadget{' '}
+                    <span className="text-slate-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -582,7 +626,7 @@ export default function NewGadgetProductPage() {
 
                   <div className="space-y-1.5">
                     <label className="font-bold text-slate-700 dark:text-slate-300">
-                      Toko Pemilik <span className="text-rose-500">*</span>
+                      Toko Pemilik <span className="text-slate-500">*</span>
                     </label>
                     {isStoreAdmin ? (
                       <div className="flex items-center justify-between rounded-2xl border border-slate-200/90 bg-slate-50 px-4 py-2.5 dark:border-slate-700 dark:bg-slate-800/60">
@@ -617,7 +661,7 @@ export default function NewGadgetProductPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <label className="font-bold text-slate-700 dark:text-slate-300">
-                      Merek (Brand) <span className="text-rose-500">*</span>
+                      Merek (Brand) <span className="text-slate-500">*</span>
                     </label>
                     <CreatableCombobox
                       value={form.brand}
@@ -629,7 +673,7 @@ export default function NewGadgetProductPage() {
 
                   <div className="space-y-1.5">
                     <label className="font-bold text-slate-700 dark:text-slate-300">
-                      Kondisi Fisik <span className="text-rose-500">*</span>
+                      Kondisi Fisik <span className="text-slate-500">*</span>
                     </label>
                     <CreatableCombobox
                       value={form.condition}
@@ -727,14 +771,14 @@ export default function NewGadgetProductPage() {
                               className="h-full w-full object-cover"
                             />
                             {i === 0 && (
-                              <span className="absolute left-1.5 top-1.5 z-10 rounded-full bg-blue-600 px-2 py-0.5 text-[9px] font-bold text-white shadow">
+                              <span className="absolute left-1.5 top-1.5 z-10 rounded-full bg-slate-900 px-2 py-0.5 text-[9px] font-bold text-white shadow">
                                 Cover
                               </span>
                             )}
                             <button
                               type="button"
                               onClick={() => removeImage(i)}
-                              className="shadow-xs absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                              className="shadow-xs absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-700 text-white opacity-0 transition-opacity group-hover:opacity-100"
                               title="Hapus media"
                             >
                               <X className="h-3 w-3" />
@@ -845,10 +889,37 @@ export default function NewGadgetProductPage() {
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <label className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                      <div className="flex items-center gap-2.5">
+                        {v.image && (
+                          <div className="relative shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => openVariantLightbox(i)}
+                              className="shadow-2xs block h-10 w-10 cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition hover:scale-105 hover:border-orange-500 dark:border-slate-700 dark:bg-slate-800"
+                              title="Klik untuk melihat foto ukuran penuh"
+                              aria-label={`Lihat pratinjau foto ${v.name || `Varian ${i + 1}`}`}
+                            >
+                              <img
+                                src={v.image}
+                                alt={`Foto Varian ${i + 1}`}
+                                className="h-full w-full object-cover"
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateVariant(i, 'image', '')}
+                              className="absolute -right-1.5 -top-1.5 z-10 flex h-4 w-4 cursor-pointer items-center justify-center rounded-full bg-slate-900 text-white shadow-sm transition hover:bg-slate-700"
+                              title="Hapus Foto Varian"
+                              aria-label={`Hapus foto ${v.name || `Varian ${i + 1}`}`}
+                            >
+                              <X className="h-2.5 w-2.5" />
+                            </button>
+                          </div>
+                        )}
+
+                        <label className="shadow-2xs inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                           <Upload className="h-3.5 w-3.5" />
-                          <span>Foto Varian</span>
+                          <span>{v.image ? 'Ganti Foto' : 'Foto Varian'}</span>
                           <input
                             type="file"
                             accept="image/jpeg,image/png"
@@ -865,7 +936,7 @@ export default function NewGadgetProductPage() {
                           <button
                             type="button"
                             onClick={() => removeVariant(i)}
-                            className="flex h-8 w-8 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100"
+                            className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -947,7 +1018,7 @@ export default function NewGadgetProductPage() {
                       </div>
                       <div className="col-span-2 space-y-1">
                         <label className="block truncate whitespace-nowrap font-semibold text-slate-500">
-                          Harga Jual <span className="text-rose-500">*</span>
+                          Harga Jual <span className="text-slate-500">*</span>
                         </label>
                         <input
                           type="text"
@@ -984,7 +1055,7 @@ export default function NewGadgetProductPage() {
                     <div className="grid grid-cols-12 gap-3 pt-1 text-xs">
                       <div className="col-span-4 space-y-1 sm:col-span-2">
                         <label className="block truncate whitespace-nowrap font-semibold text-slate-500">
-                          Stok <span className="text-rose-500">*</span>
+                          Stok <span className="text-slate-500">*</span>
                         </label>
                         <input
                           type="number"
@@ -1073,6 +1144,16 @@ export default function NewGadgetProductPage() {
           </form>
         </div>
       </div>
+
+      {/* Fullscreen Etalase-Style Gallery Lightbox */}
+      <ProductGalleryLightbox
+        isOpen={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+        images={lightboxImages}
+        imagesMeta={lightboxMeta}
+        initialIndex={lightboxIndex}
+        productName={form.name || 'Produk Gadget Baru'}
+      />
     </div>
   )
 }

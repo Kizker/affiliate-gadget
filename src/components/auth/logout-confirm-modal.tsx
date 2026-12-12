@@ -123,10 +123,6 @@ export function LogoutConfirmModal({
 
       {/* Modal Dialog Card */}
       <div className="ag-confirm-card-in relative w-full max-w-[330px] overflow-hidden rounded-[28px] border border-white/85 bg-white/95 p-5 shadow-[0_24px_60px_-14px_rgba(15,23,42,0.32),0_4px_14px_rgba(15,23,42,0.08)] ring-1 ring-slate-900/[0.06] backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-slate-900/95 dark:ring-white/10">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-10 top-0 h-[2.5px] rounded-full bg-gradient-to-r from-rose-400 via-rose-500 to-orange-500"
-        />
         {/* Close Button */}
         <button
           type="button"

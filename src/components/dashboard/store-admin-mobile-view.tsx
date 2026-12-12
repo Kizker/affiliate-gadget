@@ -114,7 +114,7 @@ export function StoreAdminMobileView({
           href="/dashboard/admin/returns"
           className="shadow-xs flex flex-col items-center justify-center rounded-2xl border border-slate-200/90 bg-white p-3 text-center transition active:scale-95 dark:border-slate-800 dark:bg-slate-900"
         >
-          <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
+          <span className="text-[11px] font-bold text-slate-700 dark:text-slate-400">
             Retur / Batal
           </span>
           <span className="mt-1 text-2xl font-black text-slate-950 dark:text-white">
@@ -150,7 +150,7 @@ export function StoreAdminMobileView({
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Perlu Proses
               </span>
-              <span className="h-2 w-2 rounded-full bg-amber-400" />
+              <span className="h-2 w-2 rounded-full bg-orange-400" />
             </div>
             <span className="mt-2 text-2xl font-black text-slate-950 dark:text-white">
               {paidCount}
@@ -166,7 +166,7 @@ export function StoreAdminMobileView({
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Diproses
               </span>
-              <span className="h-2 w-2 rounded-full bg-blue-500" />
+              <span className="h-2 w-2 rounded-full bg-slate-700" />
             </div>
             <span className="mt-2 text-2xl font-black text-slate-950 dark:text-white">
               {inProgressCount}
@@ -182,7 +182,7 @@ export function StoreAdminMobileView({
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Dikirim
               </span>
-              <span className="h-2 w-2 rounded-full bg-indigo-500" />
+              <span className="h-2 w-2 rounded-full bg-slate-700" />
             </div>
             <span className="mt-2 text-2xl font-black text-slate-950 dark:text-white">
               {shippedCount}
@@ -198,7 +198,7 @@ export function StoreAdminMobileView({
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Selesai
               </span>
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="h-2 w-2 rounded-full bg-orange-500" />
             </div>
             <span className="mt-2 text-2xl font-black text-slate-950 dark:text-white">
               {completedCount}
@@ -222,7 +222,7 @@ export function StoreAdminMobileView({
             className="text-slate-400 transition hover:text-slate-600"
           >
             Retur / Batal:{' '}
-            <span className="font-bold text-rose-500">{returBatalTotal}</span>
+            <span className="font-bold text-slate-500">{returBatalTotal}</span>
           </Link>
         </div>
       </div>
@@ -315,12 +315,12 @@ export function StoreAdminMobileView({
                       : 'Diproses'
 
               const statusColor = isCancelled
-                ? 'bg-rose-50 text-rose-600'
+                ? 'bg-slate-100 text-slate-700'
                 : isCompleted
-                  ? 'bg-emerald-50 text-emerald-600'
+                  ? 'bg-orange-50 text-orange-600'
                   : isPaid
-                    ? 'bg-amber-50 text-amber-700'
-                    : 'bg-blue-50 text-blue-600'
+                    ? 'bg-orange-50 text-orange-700'
+                    : 'bg-slate-100 text-slate-700'
 
               const buyerName =
                 order.user?.name || order.user?.email || 'Pembeli'
@@ -388,7 +388,7 @@ export function StoreAdminMobileView({
       <div className="shadow-xs rounded-3xl border border-slate-200/90 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between text-xs font-bold">
           <div className="flex items-center gap-2">
-            <span className="h-4 w-1.5 rounded-full bg-rose-500" />
+            <span className="h-4 w-1.5 rounded-full bg-slate-700" />
             <span className="font-bold uppercase tracking-wider text-slate-950 dark:text-white">
               PENGEMBALIAN &amp; RETUR
             </span>
@@ -439,8 +439,8 @@ export function StoreAdminMobileView({
                 const isPending = ret.status === 'PENDING'
                 const statusBadge = isPending ? 'Menunggu Review' : 'Selesai'
                 const statusColor = isPending
-                  ? 'bg-amber-50 text-amber-700'
-                  : 'bg-emerald-50 text-emerald-600'
+                  ? 'bg-orange-50 text-orange-700'
+                  : 'bg-orange-50 text-orange-600'
                 const solutionType =
                   ret.type === 'REPLACEMENT'
                     ? 'Ganti Unit Baru'
@@ -499,7 +499,7 @@ export function StoreAdminMobileView({
                   <span className="font-mono font-bold text-slate-950 dark:text-white">
                     #{ord.orderNumber?.slice(0, 18)}
                   </span>
-                  <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600">
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
                     Dibatalkan
                   </span>
                 </div>

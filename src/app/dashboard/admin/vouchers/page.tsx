@@ -536,7 +536,7 @@ export default function VouchersPage() {
             <span className="truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400 sm:text-xs">
               Total Terbit
             </span>
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 sm:h-8 sm:w-8 sm:rounded-xl">
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700 dark:bg-slate-900/40 dark:text-slate-400 sm:h-8 sm:w-8 sm:rounded-xl">
               <Layers className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </div>
           </div>
@@ -550,11 +550,11 @@ export default function VouchersPage() {
             <span className="truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400 sm:text-xs">
               Voucher Aktif
             </span>
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 sm:h-8 sm:w-8 sm:rounded-xl">
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-400 sm:h-8 sm:w-8 sm:rounded-xl">
               <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </div>
           </div>
-          <div className="mt-1 text-lg font-black text-emerald-600 dark:text-emerald-400 sm:mt-2 sm:text-2xl">
+          <div className="mt-1 text-lg font-black text-orange-600 dark:text-orange-400 sm:mt-2 sm:text-2xl">
             {stats.active}
           </div>
         </div>
@@ -680,7 +680,7 @@ export default function VouchersPage() {
                             className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
                           >
                             {copiedCode === v.code ? (
-                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              <Check className="h-3.5 w-3.5 text-orange-600" />
                             ) : (
                               <Copy className="h-3.5 w-3.5" />
                             )}
@@ -693,11 +693,11 @@ export default function VouchersPage() {
                         )}
                         <div className="mt-1">
                           {v.isStackable === false ? (
-                            <span className="inline-flex items-center rounded-md bg-rose-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                            <span className="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-800 dark:bg-slate-900/50 dark:text-slate-300">
                               Tidak dapat ditumpuk
                             </span>
                           ) : (
-                            <span className="inline-flex items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                            <span className="inline-flex items-center rounded-md bg-orange-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-orange-700 dark:bg-orange-950/50 dark:text-orange-300">
                               Dapat ditumpuk
                             </span>
                           )}
@@ -708,12 +708,12 @@ export default function VouchersPage() {
                       {!isStoreAdmin && (
                         <td className="px-5 py-4">
                           {v.store ? (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                               <Store className="h-2.5 w-2.5" />
                               {v.store.name}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center rounded-md bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
+                            <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                               Platform Global
                             </span>
                           )}
@@ -725,7 +725,7 @@ export default function VouchersPage() {
                         {isFixed ? (
                           <div className="font-bold text-slate-900 dark:text-white">
                             Rp {(v.discountAmount || 0).toLocaleString('id-ID')}
-                            <span className="ml-1 rounded bg-amber-50 px-1 py-0.5 text-[9px] font-bold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                            <span className="ml-1 rounded bg-orange-50 px-1 py-0.5 text-[9px] font-bold text-orange-700 dark:bg-orange-950/60 dark:text-orange-300">
                               Nominal
                             </span>
                           </div>
@@ -791,7 +791,7 @@ export default function VouchersPage() {
                             )}
                           </p>
                           {isExpired && (
-                            <span className="inline-block text-[10px] font-bold text-red-500">
+                            <span className="inline-block text-[10px] font-bold text-slate-500">
                               Kadaluarsa
                             </span>
                           )}
@@ -804,14 +804,14 @@ export default function VouchersPage() {
                           onClick={() => handleToggleActive(v)}
                           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
                             v.isActive && !isExpired
-                              ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300'
+                              ? 'bg-orange-50 text-orange-700 hover:bg-orange-100 dark:bg-orange-950/40 dark:text-orange-300'
                               : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400'
                           }`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
                               v.isActive && !isExpired
-                                ? 'bg-emerald-500'
+                                ? 'bg-orange-500'
                                 : 'bg-slate-400'
                             }`}
                           />
@@ -848,7 +848,7 @@ export default function VouchersPage() {
                           <button
                             onClick={() => openDeleteModal(v)}
                             title="Hapus Voucher"
-                            className="flex h-8 w-8 items-center justify-center rounded-xl text-red-500 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"
+                            className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-900/40"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -1695,7 +1695,7 @@ export default function VouchersPage() {
                             <td className="px-4 py-3 font-mono text-[11px] font-bold text-slate-600 dark:text-slate-400">
                               #{u.order.orderNumber}
                             </td>
-                            <td className="px-4 py-3 font-bold text-emerald-600 dark:text-emerald-400">
+                            <td className="px-4 py-3 font-bold text-orange-600 dark:text-orange-400">
                               Rp {u.discountApplied.toLocaleString('id-ID')}
                             </td>
                             <td className="px-4 py-3 text-[11px] text-slate-500">
@@ -1761,7 +1761,7 @@ export default function VouchersPage() {
               {/* Scrollable Modal Body */}
               <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
                 {/* ─── Visual Voucher Ticket Card ─── */}
-                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 p-5 text-white shadow-lg">
+                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-orange-500 via-orange-500 to-slate-700 p-5 text-white shadow-lg">
                   {/* Left & Right Notch Cutouts for ticket effect */}
                   <div className="absolute -left-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-white shadow-inner dark:bg-slate-900" />
                   <div className="absolute -right-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-white shadow-inner dark:bg-slate-900" />
@@ -1834,7 +1834,7 @@ export default function VouchersPage() {
                       >
                         {copiedCode === voucherToShare.code ? (
                           <>
-                            <Check className="h-3 w-3 text-emerald-600" />
+                            <Check className="h-3 w-3 text-orange-600" />
                             <span>Tersalin</span>
                           </>
                         ) : (
@@ -1879,7 +1879,7 @@ export default function VouchersPage() {
                   <button
                     type="button"
                     onClick={() => handleCopyShareLink(voucherToShare.code)}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 py-3 text-xs font-bold text-white shadow-md transition hover:from-orange-600 hover:to-amber-600 active:scale-[0.99]"
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-orange-500 py-3 text-xs font-bold text-white shadow-md transition hover:from-orange-600 hover:to-orange-600 active:scale-[0.99]"
                   >
                     {shareCopied ? (
                       <>
@@ -1907,7 +1907,7 @@ export default function VouchersPage() {
         createPortal(
           <div className="backdrop-blur-xs fixed inset-0 z-[99999] flex items-center justify-center bg-black/75 p-3 sm:p-4">
             <div className="relative flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
                 <AlertTriangle className="h-6 w-6" />
               </div>
 
@@ -1937,7 +1937,7 @@ export default function VouchersPage() {
                       handleToggleActive(selectedVoucher)
                       setShowDeleteModal(false)
                     }}
-                    className="rounded-xl bg-amber-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-amber-700"
+                    className="rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-orange-600"
                   >
                     Nonaktifkan Voucher
                   </button>
@@ -1946,7 +1946,7 @@ export default function VouchersPage() {
                     type="button"
                     disabled={submitting}
                     onClick={handleDeleteSubmit}
-                    className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-50"
                   >
                     {submitting ? (
                       <Loader2 className="h-4 w-4 animate-spin" />

@@ -1368,7 +1368,7 @@ export default function AdminSettingsPage() {
                   {storeForm.companyName}
                 </p>
                 <div className="mt-1 flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/60 bg-emerald-50 px-2 py-0.5 text-[9px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-orange-200/60 bg-orange-50 px-2 py-0.5 text-[9px] font-semibold text-orange-700 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300">
                     <CheckCircle2 className="h-2.5 w-2.5" />
                     <span>Terverifikasi</span>
                   </span>
@@ -1475,7 +1475,7 @@ export default function AdminSettingsPage() {
           {/* Card Alamat Fisik Mobile */}
           <div className="shadow-2xs space-y-3.5 rounded-3xl border border-slate-200/90 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3 dark:border-slate-800">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/50">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-700 dark:bg-slate-900/50">
                 <MapPin className="h-3.5 w-3.5" />
               </div>
               <h4 className="text-xs font-bold text-slate-950 dark:text-white">
@@ -1532,7 +1532,7 @@ export default function AdminSettingsPage() {
           {/* Card Rekening Bank PT Mobile */}
           <div className="shadow-2xs space-y-3.5 rounded-3xl border border-slate-200/90 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3 dark:border-slate-800">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-50 text-orange-600 dark:bg-orange-950/50">
                 <Landmark className="h-3.5 w-3.5" />
               </div>
               <h4 className="text-xs font-bold text-slate-950 dark:text-white">
@@ -1540,12 +1540,12 @@ export default function AdminSettingsPage() {
               </h4>
             </div>
 
-            <div className="shadow-xs relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-950 to-blue-950 p-4 text-white">
+            <div className="shadow-xs relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-950 to-slate-950 p-4 text-white">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-wider text-blue-300">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-300">
                   {storeForm.bankName || 'BANK CENTRAL ASIA (BCA)'}
                 </span>
-                <Landmark className="h-3.5 w-3.5 text-blue-300/80" />
+                <Landmark className="h-3.5 w-3.5 text-slate-300/80" />
               </div>
               <p className="my-2 font-mono text-lg font-bold tracking-widest text-white">
                 {storeForm.accountNumber || '5270918234'}
@@ -1657,7 +1657,7 @@ export default function AdminSettingsPage() {
                         <h2 className="text-base font-bold text-slate-900 dark:text-white sm:text-lg">
                           {storeForm.storeName || 'Toko Cabang Resmi'}
                         </h2>
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/60 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-orange-200/60 bg-orange-50 px-2.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300">
                           <CheckCircle2 className="h-3 w-3" />
                           <span>Badan Usaha Terverifikasi</span>
                         </span>
@@ -1688,7 +1688,7 @@ export default function AdminSettingsPage() {
                               onClick={() =>
                                 setStoreForm((prev) => ({ ...prev, logo: '' }))
                               }
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-500 transition hover:text-red-700"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 transition hover:text-slate-800"
                             >
                               <Trash2 className="h-3 w-3" />
                               <span>Hapus</span>
@@ -1704,9 +1704,9 @@ export default function AdminSettingsPage() {
                       href={`https://wa.me/${storeForm.whatsapp.replace(/[^0-9]/g, '')}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="shadow-2xs inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200/90 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                      className="shadow-2xs inline-flex shrink-0 items-center gap-1.5 rounded-full border border-orange-200/90 bg-orange-50 px-4 py-2 text-xs font-bold text-orange-700 transition hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300"
                     >
-                      <MessageSquare className="h-3.5 w-3.5 text-emerald-600" />
+                      <MessageSquare className="h-3.5 w-3.5 text-orange-600" />
                       <span>Hotline WA: {storeForm.whatsapp}</span>
                     </a>
                   )}
@@ -1855,7 +1855,7 @@ export default function AdminSettingsPage() {
                   <div className="shadow-2xs space-y-5 rounded-3xl border border-slate-200/80 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-7">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/50">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-900/50">
                           <MapPin className="h-4 w-4" />
                         </div>
                         <div>
@@ -1873,7 +1873,7 @@ export default function AdminSettingsPage() {
                         type="button"
                         onClick={handleDetectStoreGps}
                         disabled={isDetectingGps}
-                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/70 px-3.5 py-1.5 text-[11px] font-bold text-blue-700 transition hover:bg-blue-100 active:scale-95 disabled:opacity-60 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300"
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100/70 px-3.5 py-1.5 text-[11px] font-bold text-slate-800 transition hover:bg-slate-100 active:scale-95 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300"
                       >
                         {isDetectingGps ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1897,7 +1897,7 @@ export default function AdminSettingsPage() {
                         {storeForm.latitude !== null &&
                           storeForm.longitude !== null && (
                             <div className="flex items-center gap-2">
-                              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                              <span className="rounded-full bg-orange-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
                                 {storeForm.latitude.toFixed(5)},{' '}
                                 {storeForm.longitude.toFixed(5)}
                               </span>
@@ -1905,7 +1905,7 @@ export default function AdminSettingsPage() {
                                 href={`https://maps.google.com/?q=${storeForm.latitude},${storeForm.longitude}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="font-bold text-blue-600 hover:underline dark:text-blue-400"
+                                className="font-bold text-slate-700 hover:underline dark:text-slate-400"
                               >
                                 Cek Google Maps &#8599;
                               </a>
@@ -2068,7 +2068,7 @@ export default function AdminSettingsPage() {
                 <div className="space-y-5 lg:col-span-4">
                   <div className="shadow-2xs space-y-5 rounded-3xl border border-slate-200/80 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
                     <div className="flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-950/50">
                         <Landmark className="h-4 w-4" />
                       </div>
                       <div>
@@ -2082,14 +2082,14 @@ export default function AdminSettingsPage() {
                     </div>
 
                     {/* Bank Mandiri Visual Card */}
-                    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-950 to-blue-950 p-5 text-white shadow-md">
-                      <div className="absolute right-0 top-0 -mr-6 -mt-6 h-28 w-28 rounded-full bg-blue-500/10 blur-xl" />
+                    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-950 to-slate-950 p-5 text-white shadow-md">
+                      <div className="absolute right-0 top-0 -mr-6 -mt-6 h-28 w-28 rounded-full bg-slate-700/10 blur-xl" />
                       <div className="relative z-10 space-y-4">
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-black uppercase tracking-wider text-blue-300">
+                          <span className="text-[11px] font-black uppercase tracking-wider text-slate-300">
                             {storeForm.bankName || 'BANK MANDIRI'}
                           </span>
-                          <Landmark className="h-4 w-4 text-blue-300/80" />
+                          <Landmark className="h-4 w-4 text-slate-300/80" />
                         </div>
                         <p className="font-mono text-xl font-black tracking-widest text-white">
                           {storeForm.accountNumber || '•••• •••• ••••'}
@@ -2106,8 +2106,8 @@ export default function AdminSettingsPage() {
                             </p>
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <span className="inline-block h-4 w-4 rounded-full bg-emerald-400/80" />
-                            <span className="-ml-2 inline-block h-4 w-4 rounded-full bg-blue-400/80" />
+                            <span className="inline-block h-4 w-4 rounded-full bg-orange-400/80" />
+                            <span className="-ml-2 inline-block h-4 w-4 rounded-full bg-slate-400/80" />
                           </div>
                         </div>
                       </div>
@@ -2194,7 +2194,7 @@ export default function AdminSettingsPage() {
                     <h2 className="text-base font-bold text-slate-950 dark:text-white sm:text-lg">
                       Kustomisasi Halaman Detail Toko
                     </h2>
-                    <span className="rounded-full border border-sky-200/60 bg-sky-50 px-2.5 py-0.5 text-[10px] font-bold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300">
+                    <span className="rounded-full border border-slate-200/60 bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">
                       Tampilan Publik Dinamis
                     </span>
                   </div>
@@ -2329,7 +2329,7 @@ export default function AdminSettingsPage() {
                         onClick={() =>
                           setStoreForm((prev) => ({ ...prev, heroImage: '' }))
                         }
-                        className="backdrop-blur-xs absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-red-600/80 px-2 py-1 text-[10px] font-semibold text-white transition hover:bg-red-600"
+                        className="backdrop-blur-xs absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-slate-900/80 px-2 py-1 text-[10px] font-semibold text-white transition hover:bg-slate-900"
                       >
                         <Trash2 className="h-3 w-3" />
                         <span>Hapus</span>
@@ -2411,7 +2411,7 @@ export default function AdminSettingsPage() {
                             heroMobileImage: '',
                           }))
                         }
-                        className="backdrop-blur-xs absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-red-600/80 px-2 py-1 text-[10px] font-semibold text-white transition hover:bg-red-600"
+                        className="backdrop-blur-xs absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-slate-900/80 px-2 py-1 text-[10px] font-semibold text-white transition hover:bg-slate-900"
                       >
                         <Trash2 className="h-3 w-3" />
                         <span>Hapus</span>
@@ -2509,7 +2509,7 @@ export default function AdminSettingsPage() {
             <div className="shadow-2xs space-y-5 rounded-3xl border border-slate-200/80 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-7">
               <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-950/50">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-900/50">
                     <Sparkles className="h-4 w-4" />
                   </div>
                   <div>
@@ -2553,9 +2553,9 @@ export default function AdminSettingsPage() {
               </div>
 
               {/* Pilihan Produk Target Beli Kampanye */}
-              <div className="space-y-2 rounded-2xl border border-sky-200/80 bg-sky-50/40 p-4 dark:border-sky-900/40 dark:bg-sky-950/20">
+              <div className="space-y-2 rounded-2xl border border-slate-200/80 bg-slate-100/40 p-4 dark:border-slate-700/40 dark:bg-slate-900/20">
                 <div className="flex items-center gap-2">
-                  <ShoppingBag className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                  <ShoppingBag className="h-4 w-4 text-slate-700 dark:text-slate-400" />
                   <label className="text-xs font-bold text-slate-900 dark:text-white">
                     Pilih Produk yang Dibeli pada Tombol &quot;Beli
                     Sekarang&quot;
@@ -2606,7 +2606,7 @@ export default function AdminSettingsPage() {
                       onClick={() =>
                         setStoreForm((prev) => ({ ...prev, banner: '' }))
                       }
-                      className="backdrop-blur-xs inline-flex items-center gap-1 rounded-lg bg-red-600/80 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-red-600"
+                      className="backdrop-blur-xs inline-flex items-center gap-1 rounded-lg bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-slate-900"
                     >
                       <Trash2 className="h-3 w-3" />
                       <span>Hapus</span>
@@ -2721,7 +2721,7 @@ export default function AdminSettingsPage() {
             <div className="shadow-2xs space-y-5 rounded-3xl border border-slate-200/80 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-7">
               <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-950/50">
                     <ShieldCheck className="h-4 w-4" />
                   </div>
                   <div>
@@ -2787,7 +2787,7 @@ export default function AdminSettingsPage() {
                           secondaryBanner: '',
                         }))
                       }
-                      className="backdrop-blur-xs inline-flex items-center gap-1 rounded-lg bg-red-600/80 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-red-600"
+                      className="backdrop-blur-xs inline-flex items-center gap-1 rounded-lg bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-slate-900"
                     >
                       <Trash2 className="h-3 w-3" />
                       <span>Hapus</span>
@@ -2868,7 +2868,7 @@ export default function AdminSettingsPage() {
             {/* 4. Slogan & Deskripsi Profil Toko (Informasi Gerai) */}
             <div className="shadow-2xs space-y-5 rounded-3xl border border-slate-200/80 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-7">
               <div className="flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-950/50">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-900/50">
                   <Building2 className="h-4 w-4" />
                 </div>
                 <div>
@@ -2970,9 +2970,9 @@ export default function AdminSettingsPage() {
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
                         isSuperAdmin
-                          ? 'border-purple-200 bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300'
+                          ? 'border-slate-200 bg-slate-100 text-slate-800 dark:bg-slate-900/40 dark:text-slate-300'
                           : isAdminPlatform
-                            ? 'border-blue-200 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
+                            ? 'border-slate-200 bg-slate-100 text-slate-800 dark:bg-slate-900/40 dark:text-slate-300'
                             : 'border-orange-200 bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-400'
                       }`}
                     >
@@ -3065,19 +3065,19 @@ export default function AdminSettingsPage() {
                   </span>
                   <div className="grid grid-cols-1 gap-2 text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-2">
                     <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-orange-600" />
                       <span>Katalog Gadget Publik</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-orange-600" />
                       <span>Verifikasi Cabang Toko</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-orange-600" />
                       <span>Pusat Klaim Garansi 30 Hari</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-orange-600" />
                       <span>Konfigurasi Akun Pengelola</span>
                     </div>
                   </div>
@@ -3118,8 +3118,8 @@ export default function AdminSettingsPage() {
               </div>
 
               {resetError && (
-                <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-300">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+                <div className="flex items-start gap-2 rounded-2xl border border-slate-200 bg-slate-100 p-3 text-xs font-medium text-slate-800 dark:border-slate-700/40 dark:bg-slate-900/30 dark:text-slate-300">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
                   <span className="flex-1 leading-relaxed">{resetError}</span>
                 </div>
               )}
@@ -3256,7 +3256,7 @@ export default function AdminSettingsPage() {
                     {/* Dev OTP preview helper */}
                     {resetOtpPreview &&
                       process.env.NODE_ENV !== 'production' && (
-                        <div className="flex items-center justify-between rounded-xl bg-blue-50 px-3 py-1.5 text-[11px] text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+                        <div className="flex items-center justify-between rounded-xl bg-slate-100 px-3 py-1.5 text-[11px] text-slate-800 dark:bg-slate-900/50 dark:text-slate-300">
                           <span>
                             Kode OTP (Dev):{' '}
                             <strong className="font-mono font-bold tracking-wider">
@@ -3269,7 +3269,7 @@ export default function AdminSettingsPage() {
                               setResetOtp(resetOtpPreview)
                               handleVerifyResetOtp(resetOtpPreview)
                             }}
-                            className="rounded-lg bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-blue-700"
+                            className="rounded-lg bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-slate-800"
                           >
                             Gunakan
                           </button>
@@ -3296,7 +3296,7 @@ export default function AdminSettingsPage() {
                         placeholder="••••••"
                         className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-center font-mono text-lg font-bold tracking-[0.3em] outline-none transition dark:bg-slate-900 ${
                           isResetOtpVerified
-                            ? 'border-emerald-500 bg-emerald-50/30 text-emerald-700 dark:border-emerald-500/50 dark:text-emerald-300'
+                            ? 'border-orange-500 bg-orange-50/30 text-orange-700 dark:border-orange-500/50 dark:text-orange-300'
                             : 'border-slate-200/80 focus:border-orange-500 dark:border-slate-700 dark:text-white'
                         }`}
                       />
@@ -3304,7 +3304,7 @@ export default function AdminSettingsPage() {
 
                     <div className="flex items-center justify-between pt-1">
                       {isResetOtpVerified ? (
-                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-orange-600 dark:text-orange-400">
                           <CheckCircle2 className="h-4 w-4" />
                           <span>Kode OTP Terverifikasi</span>
                         </div>
@@ -3327,7 +3327,7 @@ export default function AdminSettingsPage() {
                         type="button"
                         onClick={handleResendResetOtp}
                         disabled={resetCooldown > 0 || isSendingResetOtp}
-                        className="flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-blue-700 disabled:cursor-not-allowed disabled:text-slate-400 dark:text-blue-400"
+                        className="flex items-center gap-1 text-[11px] font-bold text-slate-700 hover:text-slate-800 disabled:cursor-not-allowed disabled:text-slate-400 dark:text-slate-400"
                       >
                         <RefreshCw
                           className={`h-3 w-3 ${isSendingResetOtp ? 'animate-spin' : ''}`}
@@ -3479,7 +3479,7 @@ export default function AdminSettingsPage() {
 
               {/* Dev Preview if available */}
               {profileOtpPreview && (
-                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs font-semibold text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-300">
+                <div className="mt-3 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-center text-xs font-semibold text-orange-700 dark:border-orange-800/40 dark:bg-orange-950/30 dark:text-orange-300">
                   🔑 Kode OTP (Dev):{' '}
                   <strong className="font-mono text-sm tracking-widest text-orange-600">
                     {profileOtpPreview}
@@ -3489,8 +3489,8 @@ export default function AdminSettingsPage() {
 
               {/* Error Message */}
               {profileOtpError && (
-                <div className="mt-3 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-300">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+                <div className="mt-3 flex items-start gap-2 rounded-2xl border border-slate-200 bg-slate-100 p-3 text-xs font-medium text-slate-800 dark:border-slate-700/40 dark:bg-slate-900/30 dark:text-slate-300">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
                   <span className="flex-1 leading-relaxed">
                     {profileOtpError}
                   </span>

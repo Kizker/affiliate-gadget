@@ -93,9 +93,9 @@ export function AdCard({
 
   // Dynamic card border styling based on status / queue
   const cardBorderClass = isStreamingNow
-    ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-md'
+    ? 'border-slate-400 ring-2 ring-slate-400/20 shadow-md'
     : timing.isUrgent && timing.isCurrentlyActive
-      ? 'border-amber-400 dark:border-amber-600 ring-2 ring-amber-500/20 shadow-sm'
+      ? 'border-orange-500 dark:border-orange-600 ring-2 ring-orange-500/20 shadow-sm'
       : 'border-slate-200/80 dark:border-slate-800'
 
   return (
@@ -106,28 +106,28 @@ export function AdCard({
         {/* Antrean / Sisa Waktu Strip */}
         {levelFilter === 'LEVEL_1' ? (
           isStreamingNow ? (
-            <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/90 px-3 py-1.5 text-xs dark:border-blue-900/60 dark:bg-blue-950/40">
+            <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-100/90 px-3 py-1.5 text-xs dark:border-slate-700/60 dark:bg-slate-900/40">
               <div className="flex min-w-0 items-center gap-1.5">
-                <span className="flex h-2 w-2 shrink-0 animate-pulse rounded-full bg-blue-600" />
-                <span className="truncate whitespace-nowrap text-[11px] font-bold text-blue-900 dark:text-blue-300">
+                <span className="flex h-2 w-2 shrink-0 animate-pulse rounded-full bg-slate-900" />
+                <span className="truncate whitespace-nowrap text-[11px] font-bold text-slate-800 dark:text-slate-300">
                   Sedang Ditayangkan
                 </span>
               </div>
-              <span className="shrink-0 whitespace-nowrap text-[11px] font-bold text-blue-700 dark:text-blue-400">
+              <span className="shrink-0 whitespace-nowrap text-[11px] font-bold text-slate-800 dark:text-slate-400">
                 Sisa {timing.compactRemainingText}
               </span>
             </div>
           ) : queueIndex > 0 ? (
-            <div className="mb-3 flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-1.5 text-xs dark:border-amber-900/60 dark:bg-amber-950/40">
-              <Timer className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-              <span className="truncate whitespace-nowrap text-[11px] font-bold text-amber-900 dark:text-amber-300">
+            <div className="mb-3 flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50/90 px-3 py-1.5 text-xs dark:border-orange-800/60 dark:bg-orange-950/40">
+              <Timer className="h-3.5 w-3.5 shrink-0 text-orange-600" />
+              <span className="truncate whitespace-nowrap text-[11px] font-bold text-orange-700 dark:text-orange-300">
                 Antrean ke-{queueIndex}
               </span>
             </div>
           ) : isPending ? (
-            <div className="mb-3 flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs dark:border-amber-900/60 dark:bg-amber-950/40">
-              <Clock className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-              <span className="truncate whitespace-nowrap text-[11px] font-bold text-amber-800 dark:text-amber-300">
+            <div className="mb-3 flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs dark:border-orange-800/60 dark:bg-orange-950/40">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-orange-600" />
+              <span className="truncate whitespace-nowrap text-[11px] font-bold text-orange-700 dark:text-orange-300">
                 Menunggu Persetujuan
               </span>
             </div>
@@ -139,23 +139,23 @@ export function AdCard({
             </div>
           )
         ) : timing.isCurrentlyActive ? (
-          <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-1.5 text-xs dark:border-emerald-900/60 dark:bg-emerald-950/40">
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50/80 px-3 py-1.5 text-xs dark:border-orange-800/60 dark:bg-orange-950/40">
             <div className="flex min-w-0 items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-              <span className="truncate whitespace-nowrap text-[11px] font-bold text-emerald-900 dark:text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-orange-600" />
+              <span className="truncate whitespace-nowrap text-[11px] font-bold text-orange-700 dark:text-orange-300">
                 Sedang Ditayangkan
               </span>
             </div>
             {ad.endDate && (
-              <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+              <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-orange-700 dark:text-orange-400">
                 Sisa {timing.compactRemainingText}
               </span>
             )}
           </div>
         ) : isPending ? (
-          <div className="mb-3 flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs dark:border-amber-900/60 dark:bg-amber-950/40">
-            <Clock className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-            <span className="truncate whitespace-nowrap text-[11px] font-bold text-amber-800 dark:text-amber-300">
+          <div className="mb-3 flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs dark:border-orange-800/60 dark:bg-orange-950/40">
+            <Clock className="h-3.5 w-3.5 shrink-0 text-orange-600" />
+            <span className="truncate whitespace-nowrap text-[11px] font-bold text-orange-700 dark:text-orange-300">
               Menunggu Persetujuan
             </span>
           </div>
@@ -172,7 +172,7 @@ export function AdCard({
           <span
             className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
               ad.placement === 'HOMEPAGE_HERO'
-                ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400'
+                ? 'bg-slate-100 text-slate-800 dark:bg-slate-900/40 dark:text-slate-400'
                 : 'bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-400'
             }`}
           >
@@ -183,14 +183,14 @@ export function AdCard({
           <span
             className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
               timing.isExpired && isApproved
-                ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400'
+                ? 'bg-slate-100 text-slate-800 dark:bg-slate-900/40 dark:text-slate-400'
                 : isApproved && ad.isActive
-                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
+                  ? 'bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-400'
                   : isApproved && !ad.isActive
                     ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                     : isPending
-                      ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'
-                      : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400'
+                      ? 'bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-400'
+                      : 'bg-slate-100 text-slate-800 dark:bg-slate-900/40 dark:text-slate-400'
             }`}
           >
             {timing.isExpired && isApproved
@@ -310,7 +310,7 @@ export function AdCard({
               }
               target="_blank"
               rel="noreferrer"
-              className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-blue-600 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/50"
+              className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-900/50"
             >
               <ExternalLink className="h-3 w-3" />
               <span>Kunjungi</span>
@@ -319,8 +319,8 @@ export function AdCard({
 
           {/* Rejection Alert Box */}
           {isRejected && ad.rejectionReason && (
-            <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50/80 p-2.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-100/80 p-2.5 text-xs text-slate-800 dark:border-slate-700/60 dark:bg-slate-900/40 dark:text-slate-300">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-slate-700" />
               <div>
                 <p className="text-[11px] font-bold">
                   Catatan Penolakan Superadmin:
@@ -336,7 +336,7 @@ export function AdCard({
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800/80">
         <div className="flex items-center gap-2">
           {ad.placement === 'HOMEPAGE_HERO' ? (
-            <span className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200/80 bg-blue-50/80 px-2.5 py-1 text-[11px] font-bold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
+            <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/80 px-2.5 py-1 text-[11px] font-bold text-slate-800 dark:border-slate-700/60 dark:bg-slate-900/40 dark:text-slate-300">
               <Calendar className="h-3 w-3" />
               <span>
                 {calculateDurationText(ad.startDate, ad.endDate, 'LEVEL_1')}
@@ -360,7 +360,7 @@ export function AdCard({
                 type="button"
                 onClick={() => onApprove(ad)}
                 disabled={actionLoading === ad.id}
-                className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700 active:scale-95 disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-xl bg-orange-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-orange-600 active:scale-95 disabled:opacity-50"
               >
                 <Check className="h-3.5 w-3.5" />
                 <span>Setujui</span>
@@ -369,7 +369,7 @@ export function AdCard({
                 type="button"
                 onClick={() => onReject(ad)}
                 disabled={actionLoading === ad.id}
-                className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700/60 dark:bg-slate-900/40 dark:text-slate-300"
               >
                 <X className="h-3.5 w-3.5" />
                 <span>Tolak</span>
@@ -383,7 +383,7 @@ export function AdCard({
               type="button"
               onClick={() => onCancel(ad)}
               disabled={actionLoading === ad.id}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 active:scale-95 disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 active:scale-95 disabled:opacity-50 dark:border-slate-700/60 dark:bg-slate-900/40 dark:text-slate-300"
             >
               <X className="h-3.5 w-3.5" />
               <span>Batalkan Pengajuan</span>
@@ -399,7 +399,7 @@ export function AdCard({
               className={`rounded-xl px-2.5 py-1 text-[11px] font-semibold transition ${
                 ad.isActive
                   ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-                  : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'bg-orange-500 text-white hover:bg-orange-600'
               }`}
             >
               {ad.isActive ? 'Nonaktifkan' : 'Aktifkan'}
@@ -412,14 +412,14 @@ export function AdCard({
               type="button"
               onClick={() => onDelete(ad)}
               disabled={actionLoading === ad.id}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/80 px-2.5 py-1 text-[11px] font-bold text-rose-700 transition hover:border-rose-300 hover:bg-rose-100 hover:text-rose-800 active:scale-95 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100/80 px-2.5 py-1 text-[11px] font-bold text-slate-800 transition hover:border-slate-200 hover:bg-slate-100 hover:text-slate-800 active:scale-95 dark:border-slate-700/60 dark:bg-slate-900/40 dark:text-slate-300"
               title={
                 isSuperAdmin
                   ? 'Hapus Iklan dari Sistem'
                   : 'Hapus Iklan / Pengajuan Toko'
               }
             >
-              <Trash2 className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
+              <Trash2 className="h-3.5 w-3.5 text-slate-700 dark:text-slate-400" />
               <span>Hapus</span>
             </button>
           )}

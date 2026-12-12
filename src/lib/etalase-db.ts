@@ -418,6 +418,162 @@ export async function syncProductTo1to1Etalase(
 }
 
 /**
+ * Menyinkronkan perubahan status aktif/sembunyikan suatu Produk ke Etalase terkait
+ * agar produk yang disembunyikan (isActive: false) langsung hilang dari seluruh halaman publik.
+ */
+export async function syncProductVisibilityToEtalases(
+  client: any,
+  productId: string,
+  isActive: boolean
+): Promise<void> {
+  if (!productId) return
+  const db = client || prisma
+
+  try {
+    if (
+      typeof db?.etalaseProduct?.findMany !== 'function' ||
+      typeof db?.etalase?.findMany !== 'function'
+    ) {
+      invalidatePublicGadgetsCache()
+      return
+    }
+
+    const [linkedItems, coverEtalases] = await Promise.all([
+      db.etalaseProduct.findMany({
+        where: { productId },
+        select: { etalaseId: true },
+      }),
+      db.etalase.findMany({
+        where: { coverProductId: productId },
+        select: { id: true },
+      }),
+    ])
+
+    const etalaseIds = Array.from(
+      new Set<string>([
+        ...(linkedItems || []).map((i: any) => String(i.etalaseId)),
+        ...(coverEtalases || []).map((e: any) => String(e.id)),
+      ])
+    )
+
+    if (etalaseIds.length === 0) {
+      if (isActive) {
+        await syncProductTo1to1Etalase(db, productId).catch(() => {})
+      }
+      invalidatePublicGadgetsCache()
+      return
+    }
+
+    for (const etaId of etalaseIds) {
+      const [eta, itemsInEta] = await Promise.all([
+        db.etalase.findUnique({
+          where: { id: etaId },
+          select: { id: true, coverProductId: true, isActive: true },
+        }),
+        db.etalaseProduct.findMany({
+          where: { etalaseId: etaId },
+          select: {
+            productId: true,
+            product: { select: { isActive: true } },
+          },
+        }),
+      ])
+      if (!eta) continue
+
+      const totalItems = itemsInEta.length
+      const activeItems = itemsInEta.filter(
+        (i: any) => i.product?.isActive === true
+      ).length
+
+      if (!isActive) {
+        if (activeItems === 0 && eta.isActive) {
+          await db.etalase.update({
+            where: { id: etaId },
+            data: { isActive: false, updatedAt: new Date() },
+          })
+        }
+      } else {
+        const isOneToOneOrCover =
+          totalItems <= 1 || eta.coverProductId === productId
+        if (isOneToOneOrCover && !eta.isActive) {
+          await db.etalase.update({
+            where: { id: etaId },
+            data: { isActive: true, updatedAt: new Date() },
+          })
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[syncProductVisibilityToEtalases Warning]:', err)
+  } finally {
+    invalidatePublicGadgetsCache()
+  }
+}
+
+/**
+ * Membersihkan relasi Etalase saat produk dihapus permanen
+ */
+export async function removeProductFromEtalases(
+  client: any,
+  productId: string
+): Promise<void> {
+  if (!productId) return
+  const db = client || prisma
+
+  try {
+    if (
+      typeof db?.etalaseProduct?.findMany !== 'function' ||
+      typeof db?.etalase?.findMany !== 'function'
+    ) {
+      invalidatePublicGadgetsCache()
+      return
+    }
+
+    const [linkedItems, coverEtalases] = await Promise.all([
+      db.etalaseProduct.findMany({
+        where: { productId },
+        select: { etalaseId: true },
+      }),
+      db.etalase.findMany({
+        where: { coverProductId: productId },
+        select: { id: true },
+      }),
+    ])
+
+    const etalaseIds = Array.from(
+      new Set<string>([
+        ...(linkedItems || []).map((i: any) => String(i.etalaseId)),
+        ...(coverEtalases || []).map((e: any) => String(e.id)),
+      ])
+    )
+
+    await db.etalaseProduct.deleteMany({ where: { productId } })
+
+    for (const etaId of etalaseIds) {
+      const remaining = await db.etalaseProduct.findMany({
+        where: { etalaseId: etaId },
+        orderBy: { sortOrder: 'asc' },
+        select: { productId: true },
+      })
+      if (remaining.length === 0) {
+        await db.etalase.delete({ where: { id: etaId } }).catch(() => {})
+      } else {
+        await db.etalase
+          .updateMany({
+            where: { id: etaId, coverProductId: productId },
+            data: { coverProductId: remaining[0].productId },
+          })
+          .catch(() => {})
+      }
+    }
+  } catch (err) {
+    console.warn('[removeProductFromEtalases Warning]:', err)
+  } finally {
+    invalidatePublicGadgetsCache()
+  }
+}
+
+/**
  * Menyinkronkan seluruh produk aktif ke dalam etalase 1:1
  */
 export async function syncAllProductsTo1to1Etalases(
@@ -579,7 +735,10 @@ async function fetchEtalasesUncached(options?: {
   const [products, stores, salesGroup] = await Promise.all([
     productIds.length > 0
       ? prisma.product.findMany({
-          where: { id: { in: productIds } },
+          where: {
+            id: { in: productIds },
+            ...(onlyActive ? { isActive: true } : {}),
+          },
           include: {
             variants: true,
             store: {
@@ -590,6 +749,7 @@ async function fetchEtalasesUncached(options?: {
                 companyName: true,
                 city: true,
                 rating: true,
+                isActive: true,
                 isPkp: true,
                 vatRate: true,
                 taxType: true,
@@ -608,6 +768,7 @@ async function fetchEtalasesUncached(options?: {
             companyName: true,
             city: true,
             rating: true,
+            isActive: true,
             isPkp: true,
             vatRate: true,
             taxType: true,
@@ -662,6 +823,7 @@ async function fetchEtalasesUncached(options?: {
   for (const raw of rawEtalases) {
     const eItems = itemsByEtalase.get(raw.id) || []
     const storeObj = storesMap.get(raw.storeId) || null
+    if (onlyActive && storeObj && storeObj.isActive === false) continue
     const evaluated = evaluateEtalase(
       { ...raw, store: storeObj },
       eItems,
@@ -759,10 +921,12 @@ async function fetchEtalasesUncached(options?: {
  * Mencari Etalase berdasarkan SEO Slug, ID Etalase, ATAU ID Produk yang ada di dalamnya
  */
 export async function getEtalaseByIdOrProductId(
-  idOrSlug: string
+  idOrSlug: string,
+  options?: { onlyActive?: boolean }
 ): Promise<EvaluatedEtalase | null> {
   if (typeof (prisma as any)?.$queryRawUnsafe !== 'function') return null
 
+  const onlyActive = Boolean(options?.onlyActive)
   const normalizedKey = decodeURIComponent(String(idOrSlug || '')).trim()
   if (!normalizedKey) return null
 
@@ -799,6 +963,7 @@ export async function getEtalaseByIdOrProductId(
   }
 
   if (!rawEtalase) return null
+  if (onlyActive && rawEtalase.isActive === false) return null
 
   const rawItems: any[] = await prisma.$queryRawUnsafe(
     `SELECT * FROM "etalase_products" WHERE "etalaseId" = $1 ORDER BY "sortOrder" ASC, "createdAt" ASC`,
@@ -816,7 +981,10 @@ export async function getEtalaseByIdOrProductId(
   const [products, store, salesGroup] = await Promise.all([
     productIds.length > 0
       ? prisma.product.findMany({
-          where: { id: { in: productIds } },
+          where: {
+            id: { in: productIds },
+            ...(onlyActive ? { isActive: true } : {}),
+          },
           include: {
             variants: true,
           },
@@ -891,6 +1059,15 @@ export async function getEtalaseByIdOrProductId(
     if (s.productId) salesMap.set(s.productId, s._sum.quantity || 0)
   })
 
+  if (onlyActive && store && store.isActive === false) return null
+  if (
+    onlyActive &&
+    requestedProductId &&
+    !productsMap.has(requestedProductId)
+  ) {
+    return null
+  }
+
   const evaluated = evaluateEtalase(
     { ...rawEtalase, store },
     rawItems,
@@ -898,6 +1075,7 @@ export async function getEtalaseByIdOrProductId(
     salesMap,
     requestedProductId
   )
+  if (onlyActive && evaluated.productCount === 0) return null
   evaluated.slug =
     slugIndex.idToSlug.get(evaluated.id) ||
     slugifySeo(evaluated.name) ||

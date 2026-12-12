@@ -183,18 +183,6 @@ export function BrandConfirmDialogHost() {
           isClosing ? 'ag-confirm-card-out' : 'ag-confirm-card-in'
         }`}
       >
-        {/* Top subtle accent shimmer */}
-        <span
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-10 top-0 h-[2.5px] rounded-full ${
-            variant === 'danger'
-              ? 'bg-gradient-to-r from-rose-400 via-rose-500 to-orange-500'
-              : variant === 'warning'
-                ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-amber-400'
-                : 'bg-gradient-to-r from-orange-400 via-orange-500 to-amber-400'
-          }`}
-        />
-
         {/* Animated Brand Icon */}
         <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center">
           <span className="relative flex h-12 w-12 items-center justify-center">

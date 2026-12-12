@@ -12,73 +12,73 @@ export function EscrowView({ courierBreakdown }: EscrowViewProps) {
     <div className="space-y-5 duration-200 animate-in fade-in">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Shipped */}
-        <div className="rounded-2xl border border-blue-200/80 bg-blue-50/50 p-5 dark:border-blue-900/40 dark:bg-blue-950/20">
+        <div className="rounded-2xl border border-slate-200/80 bg-slate-100/50 p-5 dark:border-slate-700/40 dark:bg-slate-900/20">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-blue-900 dark:text-blue-300">
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-300">
               Dalam Pengiriman Kurir
             </span>
-            <span className="rounded-full bg-blue-200 px-2 py-0.5 text-[10px] font-black text-blue-800">
+            <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-black text-slate-800">
               SHIPPED
             </span>
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold text-blue-950 dark:text-blue-200">
+          <p className="mt-3 font-mono text-2xl font-bold text-slate-800 dark:text-slate-200">
             {courierBreakdown.shippedCount}
           </p>
-          <p className="mt-1 text-[11px] text-blue-700 dark:text-blue-300">
+          <p className="mt-1 text-[11px] text-slate-800 dark:text-slate-300">
             Kurir JNE / Gojek sedang menuju alamat pembeli
           </p>
         </div>
 
         {/* In Progress */}
-        <div className="rounded-2xl border border-amber-200/80 bg-amber-50/50 p-5 dark:border-amber-900/40 dark:bg-amber-950/20">
+        <div className="rounded-2xl border border-orange-200/80 bg-orange-50/50 p-5 dark:border-orange-800/40 dark:bg-orange-950/20">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-amber-900 dark:text-amber-300">
+            <span className="text-xs font-bold text-orange-700 dark:text-orange-300">
               Sedang Dipacking Toko
             </span>
-            <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-black text-amber-800">
+            <span className="rounded-full bg-orange-200 px-2 py-0.5 text-[10px] font-black text-orange-700">
               IN_PROGRESS
             </span>
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold text-amber-950 dark:text-amber-200">
+          <p className="mt-3 font-mono text-2xl font-bold text-orange-700 dark:text-orange-300">
             {courierBreakdown.inProgressCount}
           </p>
-          <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">
+          <p className="mt-1 text-[11px] text-orange-700 dark:text-orange-300">
             Menunggu kurir Biteship melakukan pickup
           </p>
         </div>
 
         {/* Paid */}
-        <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-5 dark:border-emerald-900/40 dark:bg-emerald-950/20">
+        <div className="rounded-2xl border border-orange-200/80 bg-orange-50/50 p-5 dark:border-orange-800/40 dark:bg-orange-950/20">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-emerald-900 dark:text-emerald-300">
+            <span className="text-xs font-bold text-orange-700 dark:text-orange-300">
               Pembayaran Terverifikasi
             </span>
-            <span className="rounded-full bg-emerald-200 px-2 py-0.5 text-[10px] font-black text-emerald-800">
+            <span className="rounded-full bg-orange-200 px-2 py-0.5 text-[10px] font-black text-orange-700">
               PAID
             </span>
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold text-emerald-950 dark:text-emerald-200">
+          <p className="mt-3 font-mono text-2xl font-bold text-orange-700 dark:text-orange-300">
             {courierBreakdown.paidCount}
           </p>
-          <p className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-300">
+          <p className="mt-1 text-[11px] text-orange-700 dark:text-orange-300">
             Dana aman tersimpan di Rekening Escrow Midtrans
           </p>
         </div>
 
         {/* Complained */}
-        <div className="rounded-2xl border border-rose-200/80 bg-rose-50/50 p-5 dark:border-rose-900/40 dark:bg-rose-950/20">
+        <div className="rounded-2xl border border-slate-200/80 bg-slate-100/50 p-5 dark:border-slate-700/40 dark:bg-slate-900/20">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-rose-900 dark:text-rose-300">
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-300">
               Ditahan Komplain Retur
             </span>
-            <span className="rounded-full bg-rose-200 px-2 py-0.5 text-[10px] font-black text-rose-800">
+            <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-black text-slate-800">
               COMPLAINED
             </span>
           </div>
-          <p className="mt-3 font-mono text-2xl font-bold text-rose-950 dark:text-rose-200">
+          <p className="mt-3 font-mono text-2xl font-bold text-slate-800 dark:text-slate-200">
             {courierBreakdown.complainedCount}
           </p>
-          <p className="mt-1 text-[11px] text-rose-700 dark:text-rose-300">
+          <p className="mt-1 text-[11px] text-slate-800 dark:text-slate-300">
             Dana ditahan hingga investigasi retur garansi selesai
           </p>
         </div>
@@ -94,7 +94,7 @@ export function EscrowView({ courierBreakdown }: EscrowViewProps) {
             secara aman di Rekening Escrow resmi Midtrans dan otomatis
             dilepaskan ke <strong>Saldo Siap Cair</strong> saat pesanan
             berstatus{' '}
-            <span className="font-bold text-emerald-600 dark:text-emerald-400">
+            <span className="font-bold text-orange-600 dark:text-orange-400">
               COMPLETED
             </span>{' '}
             (pembeli mengonfirmasi pesanan diterima atau 3 hari pasca tiba

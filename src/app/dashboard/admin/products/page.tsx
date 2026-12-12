@@ -173,6 +173,26 @@ export default function ProductsPage() {
     }
   }, [])
 
+  // Close product action menu on outside click or Escape
+  useEffect(() => {
+    if (!activeMenuId) return
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null
+      if (!target?.closest?.('[data-product-action-menu]')) {
+        setActiveMenuId(null)
+      }
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveMenuId(null)
+    }
+    document.addEventListener('mousedown', handlePointerDown)
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [activeMenuId])
+
   // Load stores list
   useEffect(() => {
     fetch('/api/stores?scoped=true')
@@ -917,7 +937,7 @@ export default function ProductsPage() {
             <span
               className={`ml-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                 activeTab === 'LIVE'
-                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                  ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300'
                   : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
               }`}
             >
@@ -938,7 +958,7 @@ export default function ProductsPage() {
             <span
               className={`ml-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                 tabCounts.actionRequiredCount > 0
-                  ? 'bg-rose-500 text-white'
+                  ? 'bg-slate-700 text-white'
                   : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
               }`}
             >
@@ -1008,8 +1028,8 @@ export default function ProductsPage() {
 
       {/* Sub-filters for "Perlu Tindakan" */}
       {activeTab === 'ACTION_REQUIRED' && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-rose-200/60 bg-rose-50/40 p-2.5 dark:border-rose-950/40 dark:bg-rose-950/10">
-          <span className="text-[11px] font-bold text-rose-700 dark:text-rose-400">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200/60 bg-slate-100/40 p-2.5 dark:border-slate-700/40 dark:bg-slate-900/10">
+          <span className="text-[11px] font-bold text-slate-800 dark:text-slate-400">
             Filter Masalah:
           </span>
           {[
@@ -1026,8 +1046,8 @@ export default function ProductsPage() {
               onClick={() => setActiveIssueFilter(sub.key as IssueFilter)}
               className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                 activeIssueFilter === sub.key
-                  ? 'shadow-xs bg-rose-600 text-white'
-                  : 'bg-white/80 text-rose-800 hover:bg-white dark:bg-slate-900 dark:text-rose-300'
+                  ? 'shadow-xs bg-slate-900 text-white'
+                  : 'bg-white/80 text-slate-800 hover:bg-white dark:bg-slate-900 dark:text-slate-300'
               }`}
             >
               {sub.label}
@@ -1173,7 +1193,9 @@ export default function ProductsPage() {
             return (
               <div
                 key={p.id}
-                className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition-all hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900"
+                className={`relative rounded-2xl border border-slate-200/80 bg-white transition-all hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 ${
+                  activeMenuId === p.id ? 'z-40' : ''
+                }`}
               >
                 {/* Surface Baris Utama Produk */}
                 <div className="p-3.5 sm:p-4">
@@ -1301,9 +1323,9 @@ export default function ProductsPage() {
                         <span
                           className={`text-xs font-bold ${
                             p.totalStock <= 0
-                              ? 'text-rose-600 dark:text-rose-400'
+                              ? 'text-slate-700 dark:text-slate-400'
                               : p.totalStock <= 5
-                                ? 'text-amber-600 dark:text-amber-400'
+                                ? 'text-orange-600 dark:text-orange-400'
                                 : 'text-slate-900 dark:text-white'
                           }`}
                         >
@@ -1326,17 +1348,17 @@ export default function ProductsPage() {
                             </span>
                           ) : p.issues.length > 0 ? (
                             <div className="inline-flex flex-col items-center">
-                              <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-                                <AlertTriangle className="h-3 w-3 text-rose-600" />
+                              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-800 dark:bg-slate-900/40 dark:text-slate-300">
+                                <AlertTriangle className="h-3 w-3 text-slate-700" />
                                 <span>Perlu tindakan</span>
                               </span>
-                              <span className="mt-0.5 text-[10px] font-medium text-rose-600">
+                              <span className="mt-0.5 text-[10px] font-medium text-slate-700">
                                 {p.issues[0].label}
                               </span>
                             </div>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                            <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
+                              <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
                               <span>Live</span>
                             </span>
                           )}
@@ -1355,12 +1377,13 @@ export default function ProductsPage() {
                       </Link>
 
                       {/* Dropdown Menu ... */}
-                      <div className="relative">
+                      <div className="relative" data-product-action-menu>
                         <button
                           type="button"
                           onClick={() =>
                             setActiveMenuId(activeMenuId === p.id ? null : p.id)
                           }
+                          aria-expanded={activeMenuId === p.id}
                           className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
                           title="Menu Tindakan Lainnya"
                         >
@@ -1368,7 +1391,7 @@ export default function ProductsPage() {
                         </button>
 
                         {activeMenuId === p.id && (
-                          <div className="absolute right-0 top-full z-30 mt-1 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-800 dark:bg-slate-900">
+                          <div className="absolute right-0 top-full z-50 mt-1 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-800 dark:bg-slate-900">
                             <Link
                               href={`/gadget/${p.id}`}
                               target="_blank"
@@ -1395,7 +1418,7 @@ export default function ProductsPage() {
                                 </>
                               ) : (
                                 <>
-                                  <Eye className="h-3.5 w-3.5 text-emerald-600" />
+                                  <Eye className="h-3.5 w-3.5 text-orange-600" />
                                   <span>Tampilkan (Live)</span>
                                 </>
                               )}
@@ -1424,7 +1447,7 @@ export default function ProductsPage() {
                                 setProductToDelete(p.raw)
                                 setIsDeleteOpen(true)
                               }}
-                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/20"
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-900/20"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                               <span>Hapus Produk</span>
@@ -1438,7 +1461,7 @@ export default function ProductsPage() {
 
                 {/* Sub-baris Variasi (Expandable accordion) */}
                 {isExpanded && p.variants.length > 0 && (
-                  <div className="border-t border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50">
+                  <div className="rounded-b-2xl border-t border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50">
                     <div className="space-y-2">
                       <div className="hidden grid-cols-12 gap-2 text-[10px] font-bold uppercase text-slate-400 md:grid">
                         <div className="col-span-4">Variasi &amp; Warna</div>
@@ -1589,7 +1612,7 @@ export default function ProductsPage() {
                                     }
                                     disabled={syncingSku === v.sku}
                                     title="Samakan stok seluruh variasi ber-SKU ini"
-                                    className="shrink-0 rounded-md bg-amber-100 p-1 text-amber-700 hover:bg-amber-200 dark:bg-amber-950/60 dark:text-amber-300"
+                                    className="shrink-0 rounded-md bg-orange-100 p-1 text-orange-700 hover:bg-orange-200 dark:bg-orange-950/60 dark:text-orange-300"
                                   >
                                     <RotateCcw
                                       className={`h-3 w-3 ${syncingSku === v.sku ? 'animate-spin' : ''}`}
@@ -1916,7 +1939,7 @@ export default function ProductsPage() {
                   type="button"
                   onClick={() => handleBatchSetActive(true)}
                   disabled={bulkUpdating}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 active:scale-95 disabled:opacity-50 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs font-bold text-orange-700 transition hover:bg-orange-100 active:scale-95 disabled:opacity-50 dark:border-orange-800/50 dark:bg-orange-950/30 dark:text-orange-300"
                 >
                   {bulkUpdating ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1930,7 +1953,7 @@ export default function ProductsPage() {
                   type="button"
                   onClick={() => handleBatchSetActive(false)}
                   disabled={bulkUpdating}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-700 transition hover:bg-amber-100 active:scale-95 disabled:opacity-50 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs font-bold text-orange-700 transition hover:bg-orange-100 active:scale-95 disabled:opacity-50 dark:border-orange-800/50 dark:bg-orange-950/30 dark:text-orange-300"
                 >
                   {bulkUpdating ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1945,7 +1968,7 @@ export default function ProductsPage() {
                 type="button"
                 onClick={handleBatchDelete}
                 disabled={bulkUpdating}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 active:scale-95 disabled:opacity-50 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 active:scale-95 disabled:opacity-50 dark:border-slate-700/50 dark:bg-slate-900/30 dark:text-slate-300"
               >
                 {bulkUpdating ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1995,7 +2018,7 @@ export default function ProductsPage() {
               type="button"
               onClick={confirmDeleteProduct}
               disabled={deleteLoading}
-              className="shadow-xs rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-700 active:scale-95"
+              className="shadow-xs rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800 active:scale-95"
             >
               {deleteLoading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

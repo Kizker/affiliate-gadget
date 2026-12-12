@@ -57,13 +57,13 @@ export function ReturnsHeaderAndMetrics({
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Perlu Verifikasi
             </span>
-            <div className="flex h-2 w-2 animate-pulse rounded-full bg-amber-500" />
+            <div className="flex h-2 w-2 animate-pulse rounded-full bg-orange-500" />
           </div>
           <div className="mt-3">
             <div className="flex items-baseline gap-2 font-mono text-2xl font-black tracking-tight text-slate-950 dark:text-white sm:text-3xl">
               <span>{metrics.pending}</span>
               {metrics.pending > 0 && (
-                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-600 dark:bg-amber-950/50">
+                <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-orange-600 dark:bg-orange-950/50">
                   Antrean Baru
                 </span>
               )}

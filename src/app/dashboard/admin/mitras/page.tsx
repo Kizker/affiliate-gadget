@@ -548,9 +548,10 @@ export default function MitrasPage() {
   ) => {
     const applicant = mitras.find((m) => m.id === id)
     if (
-      id.startsWith('applicant_') ||
-      applicant?.source === 'pending_applicant' ||
-      applicant?.user?.mitraStatus === 'PENDING'
+      !currentStatus &&
+      (id.startsWith('applicant_') ||
+        applicant?.source === 'pending_applicant' ||
+        applicant?.user?.mitraStatus === 'PENDING')
     ) {
       if (applicant) {
         return handleOpenApproveModal(applicant)

@@ -167,20 +167,20 @@ const statusConfig: Record<
   PENDING_PAYMENT: {
     label: 'Belum Dibayar',
     badgeClass:
-      'bg-amber-50 text-amber-800 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/80',
-    dotClass: 'bg-amber-500',
+      'bg-orange-50 text-orange-700 border border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/80',
+    dotClass: 'bg-orange-500',
   },
   PAID: {
     label: 'Perlu Diproses',
     badgeClass:
-      'bg-blue-50 text-blue-800 border border-blue-200/80 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/80',
-    dotClass: 'bg-blue-500',
+      'bg-slate-100 text-slate-800 border border-slate-200/80 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700/80',
+    dotClass: 'bg-slate-700',
   },
   IN_PROGRESS: {
     label: 'Sedang Diproses',
     badgeClass:
-      'bg-indigo-50 text-indigo-800 border border-indigo-200/80 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/80',
-    dotClass: 'bg-indigo-500',
+      'bg-slate-100 text-slate-800 border border-slate-200/80 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700/80',
+    dotClass: 'bg-slate-700',
   },
   SHIPPED: {
     label: 'Sedang Dikirim',
@@ -191,14 +191,14 @@ const statusConfig: Record<
   COMPLETED: {
     label: 'Selesai',
     badgeClass:
-      'bg-emerald-50 text-emerald-800 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/80',
-    dotClass: 'bg-emerald-500',
+      'bg-orange-50 text-orange-700 border border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/80',
+    dotClass: 'bg-orange-500',
   },
   CANCELLED: {
     label: 'Dibatalkan',
     badgeClass:
-      'bg-rose-50 text-rose-800 border border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/80',
-    dotClass: 'bg-rose-500',
+      'bg-slate-100 text-slate-800 border border-slate-200/80 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700/80',
+    dotClass: 'bg-slate-700',
   },
 }
 
@@ -214,8 +214,8 @@ function getReturnStatusInfo(ret: {
       label: 'Menunggu Telaah After Sales',
       shortLabel: 'Telaah After Sales',
       badgeClass:
-        'border border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/80 dark:bg-amber-950/40 dark:text-amber-300',
-      dotClass: 'bg-amber-500',
+        'border border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800/80 dark:bg-orange-950/40 dark:text-orange-300',
+      dotClass: 'bg-orange-500',
     }
   }
   if (ret.status === 'IN_REVIEW') {
@@ -227,8 +227,8 @@ function getReturnStatusInfo(ret: {
         label: 'Paket Tiba di Toko (Sedang QC Fisik)',
         shortLabel: 'Tiba di Toko (QC)',
         badgeClass:
-          'border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/80 dark:bg-emerald-950/40 dark:text-emerald-300',
-        dotClass: 'bg-emerald-500',
+          'border border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800/80 dark:bg-orange-950/40 dark:text-orange-300',
+        dotClass: 'bg-orange-500',
       }
     }
     if (ret.returnTrackingNumber) {
@@ -236,16 +236,16 @@ function getReturnStatusInfo(ret: {
         label: 'Paket Menuju Toko (QC Fisik)',
         shortLabel: 'Paket Dikirim (QC)',
         badgeClass:
-          'border border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-800/80 dark:bg-indigo-950/40 dark:text-indigo-300',
-        dotClass: 'bg-indigo-500',
+          'border border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700/80 dark:bg-slate-900/40 dark:text-slate-300',
+        dotClass: 'bg-slate-700',
       }
     }
     return {
       label: 'Menunggu ACC Superadmin',
       shortLabel: 'Menunggu ACC Superadmin',
       badgeClass:
-        'border border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800/80 dark:bg-blue-950/40 dark:text-blue-300',
-      dotClass: 'bg-blue-500',
+        'border border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700/80 dark:bg-slate-900/40 dark:text-slate-300',
+      dotClass: 'bg-slate-700',
     }
   }
   if (ret.status === 'APPROVED') {
@@ -253,8 +253,8 @@ function getReturnStatusInfo(ret: {
       label: 'ACC Disetujui (Kirim Barang Balik)',
       shortLabel: 'ACC Disetujui',
       badgeClass:
-        'border border-cyan-200 bg-cyan-50 text-cyan-800 dark:border-cyan-800/80 dark:bg-cyan-950/40 dark:text-cyan-300',
-      dotClass: 'bg-cyan-500',
+        'border border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700/80 dark:bg-slate-900/40 dark:text-slate-300',
+      dotClass: 'bg-slate-700',
     }
   }
   if (ret.status === 'COMPLETED') {
@@ -266,8 +266,8 @@ function getReturnStatusInfo(ret: {
       shortLabel:
         ret.type === 'REFUND' ? 'Refund Selesai' : 'Tukar Unit Selesai',
       badgeClass:
-        'border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/80 dark:bg-emerald-950/40 dark:text-emerald-300',
-      dotClass: 'bg-emerald-500',
+        'border border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800/80 dark:bg-orange-950/40 dark:text-orange-300',
+      dotClass: 'bg-orange-500',
     }
   }
   if (ret.status === 'REJECTED') {
@@ -275,8 +275,8 @@ function getReturnStatusInfo(ret: {
       label: 'Klaim Retur Ditolak',
       shortLabel: 'Klaim Ditolak',
       badgeClass:
-        'border border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/80 dark:bg-rose-950/40 dark:text-rose-300',
-      dotClass: 'bg-rose-500',
+        'border border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700/80 dark:bg-slate-900/40 dark:text-slate-300',
+      dotClass: 'bg-slate-700',
     }
   }
   return {
@@ -293,23 +293,23 @@ function renderSimpleStatusBadge(order: Order) {
   if (activeReturn) {
     if (activeReturn.status === 'PENDING') {
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 dark:text-orange-400">
+          <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
           <span>Telaah Unit</span>
         </span>
       )
     }
     if (activeReturn.type === 'REFUND') {
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-600 dark:text-purple-400">
-          <span className="h-1.5 w-1.5 rounded-full bg-purple-500" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-400">
+          <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
           <span>Retur/Refund</span>
         </span>
       )
     }
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-400">
+        <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
         <span>Tukar Unit</span>
       </span>
     )
@@ -317,8 +317,8 @@ function renderSimpleStatusBadge(order: Order) {
 
   if (order.status === 'COMPLETED') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 dark:text-orange-400">
+        <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
         <span>Selesai</span>
       </span>
     )
@@ -326,24 +326,24 @@ function renderSimpleStatusBadge(order: Order) {
   const cancelReq = parseCancelRequest(order.notes)
   if (cancelReq?.status === 'PENDING' && order.status !== 'CANCELLED') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-500" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-400">
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-slate-700" />
         <span>Pengajuan Batal</span>
       </span>
     )
   }
   if (order.status === 'PAID') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-400">
+        <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
         <span>Perlu Diproses</span>
       </span>
     )
   }
   if (order.status === 'IN_PROGRESS') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-400">
+        <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
         <span>Diproses</span>
       </span>
     )
@@ -358,16 +358,16 @@ function renderSimpleStatusBadge(order: Order) {
   }
   if (order.status === 'PENDING_PAYMENT') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 dark:text-orange-400">
+        <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
         <span>Belum Bayar</span>
       </span>
     )
   }
   if (order.status === 'CANCELLED') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-400">
+        <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
         <span>Dibatalkan</span>
       </span>
     )
@@ -1568,14 +1568,14 @@ export default function AdminOrdersPage() {
                         <div
                           className={`shadow-2xs inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold sm:px-3 sm:py-1 sm:text-xs ${
                             isPendingCancel
-                              ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300'
+                              ? 'border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700/60 dark:bg-slate-900/40 dark:text-slate-300'
                               : 'border-slate-200/90 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                           }`}
                         >
                           <span
                             className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                               isPendingCancel
-                                ? 'animate-pulse bg-rose-500'
+                                ? 'animate-pulse bg-slate-700'
                                 : 'bg-slate-500 dark:bg-slate-400'
                             }`}
                           />
@@ -1606,8 +1606,8 @@ export default function AdminOrdersPage() {
                       >
                         {copiedId ? (
                           <>
-                            <Check className="h-3 w-3 text-emerald-600" />
-                            <span className="text-emerald-600">Tersalin</span>
+                            <Check className="h-3 w-3 text-orange-600" />
+                            <span className="text-orange-600">Tersalin</span>
                           </>
                         ) : (
                           <>
@@ -1647,32 +1647,32 @@ export default function AdminOrdersPage() {
                       selectedOrder.status !== 'CANCELLED'
                     ) {
                       return (
-                        <div className="space-y-2.5 rounded-2xl border border-rose-200 bg-rose-50/80 p-4 text-xs text-rose-950 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-100">
+                        <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-100/80 p-4 text-xs text-slate-800 dark:border-slate-700/60 dark:bg-slate-900/30 dark:text-slate-200">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 font-bold">
-                              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                              <AlertTriangle className="h-4 w-4 shrink-0 text-slate-700 dark:text-slate-400" />
                               <span className="text-sm font-bold">
                                 Permintaan Pembatalan dari Pembeli
                               </span>
                             </div>
-                            <span className="shrink-0 whitespace-nowrap rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-900/60 dark:text-rose-200">
+                            <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-800 dark:bg-slate-900/60 dark:text-slate-200">
                               Menunggu Persetujuan Toko
                             </span>
                           </div>
-                          <p className="text-xs leading-relaxed text-rose-900/90 dark:text-rose-200">
+                          <p className="text-xs leading-relaxed text-slate-800/90 dark:text-slate-200">
                             Alasan pembeli:{' '}
                             <span className="font-semibold">
                               &ldquo;{cancelReq.reason}&rdquo;
                             </span>
                           </p>
-                          <div className="space-y-1.5 rounded-xl border border-rose-200/70 bg-white/80 p-3 dark:border-rose-900/50 dark:bg-slate-900/60">
+                          <div className="space-y-1.5 rounded-xl border border-slate-200/70 bg-white/80 p-3 dark:border-slate-700/50 dark:bg-slate-900/60">
                             <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
                               <span>Dana Escrow Dibayar Pembeli</span>
                               <span className="font-mono font-semibold text-slate-900 dark:text-white">
                                 {formatPrice(cancelReq.originalPaidAmount)}
                               </span>
                             </div>
-                            <div className="flex items-center justify-between text-[11px] text-rose-600 dark:text-rose-400">
+                            <div className="flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-400">
                               <span>Potongan Biaya Transfer Midtrans</span>
                               <span className="font-mono font-semibold">
                                 - {formatPrice(cancelReq.midtransTransferFee)}
@@ -1682,7 +1682,7 @@ export default function AdminOrdersPage() {
                               <span>
                                 Dana Dikembalikan Otomatis via Midtrans
                               </span>
-                              <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                              <span className="font-mono text-orange-600 dark:text-orange-400">
                                 {formatPrice(cancelReq.refundAmount)}
                               </span>
                             </div>
@@ -1697,9 +1697,9 @@ export default function AdminOrdersPage() {
                       cancelReq.refundAmount > 0
                     ) {
                       return (
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200">
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-orange-200/80 bg-orange-50/70 px-4 py-3 text-xs text-orange-700 dark:border-orange-800/50 dark:bg-orange-950/30 dark:text-orange-300">
                           <div className="flex items-center gap-2">
-                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-orange-600 dark:text-orange-400" />
                             <span>
                               Dana escrow{' '}
                               <span className="font-mono font-bold">
@@ -1714,7 +1714,7 @@ export default function AdminOrdersPage() {
                             </span>
                           </div>
                           {cancelReq.midtransRefundKey && (
-                            <span className="font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                            <span className="font-mono text-[10px] font-semibold text-orange-700 dark:text-orange-300">
                               Ref: {cancelReq.midtransRefundKey}
                             </span>
                           )}
@@ -1734,11 +1734,11 @@ export default function AdminOrdersPage() {
                       const isReplacement = ret.type === 'REPLACEMENT'
 
                       return (
-                        <div className="space-y-3 rounded-2xl border border-blue-200/90 bg-blue-50/70 p-4 text-xs text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
+                        <div className="space-y-3 rounded-2xl border border-slate-200/90 bg-slate-100/70 p-4 text-xs text-slate-800 dark:border-slate-700/60 dark:bg-slate-900/30 dark:text-slate-200">
                           {/* Header Retur / Garansi */}
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-200/60 pb-2.5 dark:border-blue-900/60">
-                            <div className="flex items-center gap-2 font-bold text-blue-950 dark:text-blue-100">
-                              <RotateCcw className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 pb-2.5 dark:border-slate-700/60">
+                            <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-200">
+                              <RotateCcw className="h-4 w-4 text-slate-700 dark:text-slate-400" />
                               <span className="text-sm font-bold">
                                 {isReplacement
                                   ? 'Klaim Garansi: Penukaran Unit Baru'
@@ -1756,7 +1756,7 @@ export default function AdminOrdersPage() {
                               </span>
                               <Link
                                 href={`/dashboard/admin/returns?search=${selectedOrder.orderNumber}`}
-                                className="shadow-2xs inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-white px-2 py-1 text-[10.5px] font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-800"
+                                className="shadow-2xs inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
                               >
                                 <span>
                                   {session?.user?.role === 'STORE_ADMIN' ||
@@ -1783,7 +1783,7 @@ export default function AdminOrdersPage() {
                             </div>
                             {ret.storeResponse && (
                               <div className="flex items-start gap-1.5 border-t border-slate-100 pt-1 text-[10.5px] dark:border-slate-800">
-                                <span className="shrink-0 font-bold text-blue-700 dark:text-blue-400">
+                                <span className="shrink-0 font-bold text-slate-800 dark:text-slate-400">
                                   Telaah After Sales:
                                 </span>
                                 <span className="italic text-slate-600 dark:text-slate-400">
@@ -1794,22 +1794,22 @@ export default function AdminOrdersPage() {
                           </div>
 
                           {/* Pelacakan 1: Resi Kirim Balik Pembeli */}
-                          <div className="space-y-1.5 rounded-xl border border-purple-200/80 bg-white p-3 dark:border-purple-900/60 dark:bg-slate-900">
+                          <div className="space-y-1.5 rounded-xl border border-slate-200/80 bg-white p-3 dark:border-slate-700/60 dark:bg-slate-900">
                             <div className="flex items-center justify-between">
-                              <span className="inline-flex items-center gap-1.5 font-bold text-purple-950 dark:text-purple-200">
-                                <Package className="h-3.5 w-3.5 text-purple-600" />
+                              <span className="inline-flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
+                                <Package className="h-3.5 w-3.5 text-slate-700" />
                                 Pengiriman Balik dari Pembeli (Retur)
                               </span>
                               {ret.packageReceivedAt ? (
-                                <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                                <span className="rounded bg-orange-100 px-1.5 py-0.5 text-[9.5px] font-bold text-orange-700 dark:bg-orange-950 dark:text-orange-300">
                                   Paket Telah Tiba di Toko (QC)
                                 </span>
                               ) : ret.returnTrackingNumber ? (
-                                <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[9.5px] font-bold text-purple-700 dark:bg-purple-950 dark:text-purple-300">
+                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-800 dark:bg-slate-900 dark:text-slate-300">
                                   Paket Dalam Pengiriman
                                 </span>
                               ) : (
-                                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                                <span className="rounded bg-orange-100 px-1.5 py-0.5 text-[9.5px] font-bold text-orange-700 dark:bg-orange-950 dark:text-orange-300">
                                   Menunggu Resi Pembeli
                                 </span>
                               )}
@@ -1842,7 +1842,7 @@ export default function AdminOrdersPage() {
                                         )
                                         setShowCheckResiModal(true)
                                       }}
-                                      className="shadow-2xs inline-flex cursor-pointer items-center gap-1 rounded-lg bg-purple-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-purple-700 active:scale-95"
+                                      className="shadow-2xs inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-slate-800 active:scale-95"
                                     >
                                       <Search className="h-3 w-3" />
                                       <span>Lacak Resi Pembeli (Biteship)</span>
@@ -1855,7 +1855,7 @@ export default function AdminOrdersPage() {
                                 ret.storeResponse?.includes(
                                   '[Paket Fisik Tiba di Cabang]'
                                 ) ? (
-                                  <div className="rounded-lg bg-emerald-50 p-2 text-[10.5px] text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+                                  <div className="rounded-lg bg-orange-50 p-2 text-[10.5px] text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
                                     <span className="font-bold">
                                       Diterima di Cabang:{' '}
                                     </span>
@@ -1889,8 +1889,8 @@ export default function AdminOrdersPage() {
                                   ret.status !== 'REJECTED' &&
                                   (session?.user?.role === 'STORE_ADMIN' ||
                                   session?.user?.role === 'STORE_SALES' ? (
-                                    <div className="flex items-center gap-2 rounded-lg bg-blue-50/70 p-2 text-[10.5px] text-blue-800 dark:bg-blue-950/40 dark:text-blue-300">
-                                      <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+                                    <div className="flex items-center gap-2 rounded-lg bg-slate-100/70 p-2 text-[10.5px] text-slate-800 dark:bg-slate-900/40 dark:text-slate-300">
+                                      <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-slate-700" />
                                       <span>
                                         Mode Pantau Toko: Paket retur &amp;
                                         klaim purna jual ditangani sepenuhnya
@@ -1912,7 +1912,7 @@ export default function AdminOrdersPage() {
                                             ret.id
                                           )
                                         }
-                                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-indigo-600 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-500 dark:bg-indigo-950/40 dark:text-indigo-300"
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-600 bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-400 dark:bg-slate-900/40 dark:text-slate-300"
                                       >
                                         {confirmingArrivalId === ret.id ? (
                                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -1938,13 +1938,13 @@ export default function AdminOrdersPage() {
 
                           {/* Pelacakan 2 (Khusus REPLACEMENT): Resi Unit Pengganti */}
                           {isReplacement && selectedOrder.trackingNumber && (
-                            <div className="space-y-1.5 rounded-xl border border-blue-200/80 bg-white p-3 dark:border-blue-900/60 dark:bg-slate-900">
+                            <div className="space-y-1.5 rounded-xl border border-slate-200/80 bg-white p-3 dark:border-slate-700/60 dark:bg-slate-900">
                               <div className="flex items-center justify-between">
-                                <span className="inline-flex items-center gap-1.5 font-bold text-blue-950 dark:text-blue-200">
-                                  <Truck className="h-3.5 w-3.5 text-blue-600" />
+                                <span className="inline-flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
+                                  <Truck className="h-3.5 w-3.5 text-slate-700" />
                                   Pengiriman Unit Baru Pengganti
                                 </span>
-                                <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[9.5px] font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-800 dark:bg-slate-900 dark:text-slate-300">
                                   UNIT DALAM PENGIRIMAN
                                 </span>
                               </div>
@@ -1966,7 +1966,7 @@ export default function AdminOrdersPage() {
                                     )
                                     setShowCheckResiModal(true)
                                   }}
-                                  className="shadow-2xs inline-flex cursor-pointer items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-blue-700 active:scale-95"
+                                  className="shadow-2xs inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-slate-800 active:scale-95"
                                 >
                                   <Search className="h-3 w-3" />
                                   <span>Lacak Unit Pengganti (Biteship)</span>
@@ -1977,17 +1977,17 @@ export default function AdminOrdersPage() {
 
                           {/* Pelacakan 3 (Khusus REFUND): Rincian Rekening & Pengembalian Dana */}
                           {!isReplacement && (
-                            <div className="space-y-1.5 rounded-xl border border-emerald-200/80 bg-white p-3 dark:border-emerald-900/60 dark:bg-slate-900">
+                            <div className="space-y-1.5 rounded-xl border border-orange-200/80 bg-white p-3 dark:border-orange-800/60 dark:bg-slate-900">
                               <div className="flex items-center justify-between">
-                                <span className="inline-flex items-center gap-1.5 font-bold text-emerald-950 dark:text-emerald-200">
-                                  <Banknote className="h-3.5 w-3.5 text-emerald-600" />
+                                <span className="inline-flex items-center gap-1.5 font-bold text-orange-700 dark:text-orange-300">
+                                  <Banknote className="h-3.5 w-3.5 text-orange-600" />
                                   Rincian Pengembalian Dana (Refund Escrow)
                                 </span>
                                 <span
                                   className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold ${
                                     ret.status === 'COMPLETED'
-                                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                                      : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                      ? 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300'
+                                      : 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300'
                                   }`}
                                 >
                                   {ret.status === 'COMPLETED'
@@ -2001,7 +2001,7 @@ export default function AdminOrdersPage() {
                                   <span className="text-[10px] text-slate-400">
                                     Nominal Refund:
                                   </span>
-                                  <p className="text-sm font-black text-emerald-700 dark:text-emerald-400">
+                                  <p className="text-sm font-black text-orange-700 dark:text-orange-400">
                                     Rp{' '}
                                     {(
                                       ret.refundAmount || selectedOrder.total
@@ -2036,7 +2036,7 @@ export default function AdminOrdersPage() {
                     selectedOrder.bonusCaseIncluded ||
                     true) && (
                     <div className="flex items-center gap-2 rounded-xl border border-slate-200/60 bg-white px-3 py-2 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                      <Gift className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <Gift className="h-3.5 w-3.5 shrink-0 text-orange-600 dark:text-orange-400" />
                       <span>
                         Bonus 3-in-1 Gratis: Charger, Tempered Glass &amp;
                         Softcase
@@ -2129,7 +2129,7 @@ export default function AdminOrdersPage() {
                                   title="Salin Resi"
                                 >
                                   {copiedAWB ? (
-                                    <Check className="h-3 w-3 text-emerald-600" />
+                                    <Check className="h-3 w-3 text-orange-600" />
                                   ) : (
                                     <Copy className="h-3 w-3" />
                                   )}
@@ -2183,14 +2183,14 @@ export default function AdminOrdersPage() {
                 </div>
                 {/* Live Tracking Card (if toggled) */}
                 {showLiveTracker && (
-                  <div className="mt-4 space-y-2 rounded-3xl border border-blue-100 bg-blue-50/20 p-3.5 dark:border-blue-950 dark:bg-blue-950/10 sm:p-4">
+                  <div className="mt-4 space-y-2 rounded-3xl border border-slate-200 bg-slate-100/20 p-3.5 dark:border-slate-700 dark:bg-slate-900/10 sm:p-4">
                     <div className="flex items-center justify-between px-1">
                       <div className="flex items-center gap-2">
                         <span className="relative flex h-2.5 w-2.5">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75"></span>
-                          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-blue-500"></span>
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-slate-400 opacity-75"></span>
+                          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-slate-700"></span>
                         </span>
-                        <span className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-300">
                           Pelacakan Kurir Real-Time
                         </span>
                       </div>
@@ -2233,9 +2233,9 @@ export default function AdminOrdersPage() {
                       <button
                         type="button"
                         onClick={() => setCancelModalOrder(selectedOrder)}
-                        className="shadow-2xs inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-rose-200/90 bg-rose-50/80 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 hover:text-rose-900 active:scale-95 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 sm:gap-1.5 sm:rounded-2xl sm:px-4 sm:py-2.5"
+                        className="shadow-2xs inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-slate-200/90 bg-slate-100/80 px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-slate-100 hover:text-slate-800 active:scale-95 dark:border-slate-700/60 dark:bg-slate-900/40 dark:text-slate-300 sm:gap-1.5 sm:rounded-2xl sm:px-4 sm:py-2.5"
                       >
-                        <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-600" />
+                        <XCircle className="h-3.5 w-3.5 shrink-0 text-slate-700" />
                         <span className="sm:hidden">Batalkan</span>
                         <span className="hidden sm:inline">
                           Batalkan Pesanan
@@ -2247,7 +2247,7 @@ export default function AdminOrdersPage() {
                     <button
                       type="button"
                       onClick={() => setTaxInvoiceOrder(selectedOrder)}
-                      className="shadow-2xs inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 hover:text-emerald-950 active:scale-95 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300 sm:gap-1.5 sm:rounded-2xl sm:px-4 sm:py-2.5"
+                      className="shadow-2xs inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-orange-200/80 bg-orange-50/70 px-3 py-2 text-xs font-bold text-orange-700 transition hover:bg-orange-100 hover:text-orange-700 active:scale-95 dark:border-orange-800/60 dark:bg-orange-950/40 dark:text-orange-300 sm:gap-1.5 sm:rounded-2xl sm:px-4 sm:py-2.5"
                       title="Cetak Faktur Pajak Elektronik Standar DJP"
                     >
                       <Printer className="h-3.5 w-3.5 shrink-0" />
@@ -2302,7 +2302,7 @@ export default function AdminOrdersPage() {
                           handleApproveCancelRequest(selectedOrder)
                         }
                         disabled={cancelDecisionLoading !== null}
-                        className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 active:scale-95 disabled:opacity-50 sm:gap-2 sm:rounded-2xl sm:px-5 sm:py-2.5"
+                        className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 active:scale-95 disabled:opacity-50 sm:gap-2 sm:rounded-2xl sm:px-5 sm:py-2.5"
                       >
                         {cancelDecisionLoading === 'approve' ? (
                           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin sm:h-4 sm:w-4" />
@@ -2382,8 +2382,8 @@ export default function AdminOrdersPage() {
                       (selectedOrder.returnRequests &&
                         selectedOrder.returnRequests.length > 0)
                     ) ? (
-                      <div className="inline-flex items-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-bold text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-300">
-                        <ShieldCheck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                      <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-800 dark:border-slate-700/50 dark:bg-slate-900/40 dark:text-slate-300">
+                        <ShieldCheck className="h-4 w-4 text-slate-700 dark:text-slate-400" />
                         <span>
                           {selectedOrder.returnRequests &&
                           selectedOrder.returnRequests.length > 0
@@ -2410,22 +2410,22 @@ export default function AdminOrdersPage() {
                     ))}
 
                   {selectedOrder.status === 'COMPLETED' && (
-                    <div className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <div className="inline-flex items-center gap-2 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-2.5 text-xs font-bold text-orange-700 dark:border-orange-800/50 dark:bg-orange-950/40 dark:text-orange-300">
+                      <CheckCircle2 className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                       <span>Pesanan Telah Selesai</span>
                     </div>
                   )}
 
                   {selectedOrder.status === 'COMPLAINED' && (
-                    <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
-                      <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                    <div className="inline-flex items-center gap-2 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-2.5 text-xs font-bold text-orange-700 dark:border-orange-800/50 dark:bg-orange-950/40 dark:text-orange-300">
+                      <AlertTriangle className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                       <span>Dalam Status Komplain / Retur</span>
                     </div>
                   )}
 
                   {selectedOrder.status === 'CANCELLED' && (
-                    <div className="inline-flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
-                      <X className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+                    <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-800 dark:border-slate-700/50 dark:bg-slate-900/40 dark:text-slate-300">
+                      <X className="h-4 w-4 text-slate-700 dark:text-slate-400" />
                       <span>Pesanan Dibatalkan</span>
                     </div>
                   )}
@@ -2478,7 +2478,7 @@ export default function AdminOrdersPage() {
           <div className="backdrop-blur-xs fixed inset-0 z-[99999] flex items-center justify-center bg-black/75 p-4 animate-in fade-in">
             <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
                   <XCircle className="h-5 w-5" />
                 </div>
                 <div>
@@ -2507,7 +2507,7 @@ export default function AdminOrdersPage() {
                         key={preset}
                         className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 text-xs transition ${
                           cancelReasonPreset === preset
-                            ? 'border-rose-500 bg-rose-50/60 font-semibold text-rose-900 dark:border-rose-600 dark:bg-rose-950/40 dark:text-rose-200'
+                            ? 'border-slate-400 bg-slate-100/60 font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900/40 dark:text-slate-200'
                             : 'border-slate-200 bg-slate-50/50 text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-300'
                         }`}
                       >
@@ -2516,7 +2516,7 @@ export default function AdminOrdersPage() {
                           name="cancelReason"
                           checked={cancelReasonPreset === preset}
                           onChange={() => setCancelReasonPreset(preset)}
-                          className="mt-0.5 text-rose-600 focus:ring-rose-500"
+                          className="mt-0.5 text-slate-700 focus:ring-orange-500"
                         />
                         <span>{preset}</span>
                       </label>
@@ -2533,11 +2533,11 @@ export default function AdminOrdersPage() {
                     onChange={(e) => setCancelCustomNotes(e.target.value)}
                     placeholder="Tuliskan catatan penjelasan pembatalan jika ada..."
                     rows={2}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-900 outline-none transition focus:border-rose-500 focus:bg-white dark:border-slate-800 dark:bg-slate-800 dark:text-white"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-900 outline-none transition focus:border-orange-500 focus:bg-white dark:border-slate-800 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
 
-                <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-3 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+                <div className="rounded-xl border border-orange-200/80 bg-orange-50/70 p-3 text-[11px] text-orange-700 dark:border-orange-800/50 dark:bg-orange-950/30 dark:text-orange-300">
                   <span className="font-bold">Perhatian:</span> Status pesanan
                   akan berubah menjadi <strong>Dibatalkan</strong>, dan unit
                   stok fisik produk serta varian akan otomatis dikembalikan ke
@@ -2561,7 +2561,7 @@ export default function AdminOrdersPage() {
                   type="button"
                   onClick={handleCancelOrder}
                   disabled={isCancellingOrder}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-700 active:scale-95 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800 active:scale-95 disabled:opacity-50"
                 >
                   {isCancellingOrder ? (
                     <>

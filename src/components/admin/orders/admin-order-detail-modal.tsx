@@ -150,20 +150,20 @@ const statusConfig: Record<
   PENDING_PAYMENT: {
     label: 'Belum Dibayar',
     badgeClass:
-      'bg-amber-50 text-amber-800 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/80',
-    dotClass: 'bg-amber-500',
+      'bg-orange-50 text-orange-700 border border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/80',
+    dotClass: 'bg-orange-500',
   },
   PAID: {
     label: 'Perlu Diproses',
     badgeClass:
-      'bg-blue-50 text-blue-800 border border-blue-200/80 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/80',
-    dotClass: 'bg-blue-500',
+      'bg-slate-100 text-slate-800 border border-slate-200/80 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700/80',
+    dotClass: 'bg-slate-700',
   },
   IN_PROGRESS: {
     label: 'Sedang Diproses',
     badgeClass:
-      'bg-indigo-50 text-indigo-800 border border-indigo-200/80 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/80',
-    dotClass: 'bg-indigo-500',
+      'bg-slate-100 text-slate-800 border border-slate-200/80 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700/80',
+    dotClass: 'bg-slate-700',
   },
   SHIPPED: {
     label: 'Sedang Dikirim',
@@ -174,26 +174,26 @@ const statusConfig: Record<
   COMPLETED: {
     label: 'Selesai',
     badgeClass:
-      'bg-emerald-50 text-emerald-800 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/80',
-    dotClass: 'bg-emerald-500',
+      'bg-orange-50 text-orange-700 border border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/80',
+    dotClass: 'bg-orange-500',
   },
   CANCELLED: {
     label: 'Dibatalkan',
     badgeClass:
-      'bg-rose-50 text-rose-800 border border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/80',
-    dotClass: 'bg-rose-500',
+      'bg-slate-100 text-slate-800 border border-slate-200/80 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700/80',
+    dotClass: 'bg-slate-700',
   },
   COMPLAINED: {
     label: 'Komplain Garansi',
     badgeClass:
-      'bg-amber-50 text-amber-800 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/80',
-    dotClass: 'bg-amber-500',
+      'bg-orange-50 text-orange-700 border border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/80',
+    dotClass: 'bg-orange-500',
   },
   RETURNED: {
     label: 'Retur Disetujui',
     badgeClass:
-      'bg-purple-50 text-purple-800 border border-purple-200/80 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800/80',
-    dotClass: 'bg-purple-500',
+      'bg-slate-100 text-slate-800 border border-slate-200/80 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700/80',
+    dotClass: 'bg-slate-700',
   },
 }
 
@@ -424,8 +424,8 @@ export function AdminOrderDetailModal({
                     >
                       {copiedId ? (
                         <>
-                          <Check className="h-3 w-3 text-emerald-600" />
-                          <span className="text-emerald-700">Tersalin</span>
+                          <Check className="h-3 w-3 text-orange-600" />
+                          <span className="text-orange-700">Tersalin</span>
                         </>
                       ) : (
                         <>
@@ -459,17 +459,17 @@ export function AdminOrderDetailModal({
               <div className="w-full space-y-4 text-xs">
                 {/* 1. Retur / Penukaran Unit Info Banner (Jika ada) */}
                 {returnReq && (
-                  <div className="space-y-3 rounded-2xl border border-blue-200/90 bg-blue-50/70 p-4 text-xs text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-200/60 pb-2.5 dark:border-blue-900/60">
-                      <div className="flex items-center gap-2 font-bold text-blue-950 dark:text-blue-100">
-                        <RotateCcw className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                  <div className="space-y-3 rounded-2xl border border-slate-200/90 bg-slate-100/70 p-4 text-xs text-slate-800 dark:border-slate-700/60 dark:bg-slate-900/30 dark:text-slate-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 pb-2.5 dark:border-slate-700/60">
+                      <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-200">
+                        <RotateCcw className="h-4 w-4 text-slate-700 dark:text-slate-400" />
                         <span className="text-sm font-bold">
                           {isReplacement
                             ? 'Klaim Garansi: Penukaran Unit Baru'
                             : 'Klaim Garansi: Retur & Refund Dana'}
                         </span>
                       </div>
-                      <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[10px] font-bold text-blue-800 dark:bg-blue-900/80 dark:text-blue-200">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-800 dark:bg-slate-900/80 dark:text-slate-200">
                         {returnReq.status}
                       </span>
                     </div>
@@ -504,7 +504,7 @@ export function AdminOrderDetailModal({
                               )
                               setShowCheckResiModal(true)
                             }}
-                            className="rounded bg-blue-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-blue-700"
+                            className="rounded bg-slate-900 px-2 py-1 text-[10px] font-bold text-white hover:bg-slate-800"
                           >
                             Lacak Resi
                           </button>
@@ -516,7 +516,7 @@ export function AdminOrderDetailModal({
 
                 {/* 2. Bonus 3-in-1 Callout */}
                 <div className="flex items-center gap-2 rounded-xl border border-slate-200/60 bg-white px-3 py-2 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                  <Gift className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <Gift className="h-3.5 w-3.5 shrink-0 text-orange-600 dark:text-orange-400" />
                   <span>
                     Bonus 3-in-1 Gratis: Charger, Tempered Glass &amp; Softcase
                   </span>
@@ -592,7 +592,7 @@ export function AdminOrderDetailModal({
                             title="Salin Resi"
                           >
                             {copiedAWB ? (
-                              <Check className="h-3 w-3 text-emerald-600" />
+                              <Check className="h-3 w-3 text-orange-600" />
                             ) : (
                               <Copy className="h-3 w-3" />
                             )}
@@ -643,14 +643,14 @@ export function AdminOrderDetailModal({
 
               {/* Live Tracking Card (if toggled) */}
               {showLiveTracker && (
-                <div className="mt-4 space-y-2 rounded-3xl border border-blue-100 bg-blue-50/20 p-3.5 dark:border-blue-950 dark:bg-blue-950/10 sm:p-4">
+                <div className="mt-4 space-y-2 rounded-3xl border border-slate-200 bg-slate-100/20 p-3.5 dark:border-slate-700 dark:bg-slate-900/10 sm:p-4">
                   <div className="flex items-center justify-between px-1">
                     <div className="flex items-center gap-2">
                       <span className="relative flex h-2.5 w-2.5">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75"></span>
-                        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-blue-500"></span>
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-slate-400 opacity-75"></span>
+                        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-slate-700"></span>
                       </span>
-                      <span className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-300">
                         Pelacakan Kurir Real-Time
                       </span>
                     </div>
@@ -741,8 +741,8 @@ export function AdminOrderDetailModal({
                     ((order as any).returnRequests &&
                       (order as any).returnRequests.length > 0)
                   ) ? (
-                    <div className="inline-flex items-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-bold text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-300">
-                      <ShieldCheck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-800 dark:border-slate-700/50 dark:bg-slate-900/40 dark:text-slate-300">
+                      <ShieldCheck className="h-4 w-4 text-slate-700 dark:text-slate-400" />
                       <span>
                         {(order as any).returnRequests &&
                         (order as any).returnRequests.length > 0
@@ -767,15 +767,15 @@ export function AdminOrderDetailModal({
                   ))}
 
                 {order.status === 'COMPLETED' && (
-                  <div className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <div className="inline-flex items-center gap-2 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-2.5 text-xs font-bold text-orange-700 dark:border-orange-800/50 dark:bg-orange-950/40 dark:text-orange-300">
+                    <CheckCircle2 className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                     <span>Pesanan Telah Selesai</span>
                   </div>
                 )}
 
                 {order.status === 'CANCELLED' && (
-                  <div className="inline-flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
-                    <X className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+                  <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-800 dark:border-slate-700/50 dark:bg-slate-900/40 dark:text-slate-300">
+                    <X className="h-4 w-4 text-slate-700 dark:text-slate-400" />
                     <span>Pesanan Dibatalkan</span>
                   </div>
                 )}

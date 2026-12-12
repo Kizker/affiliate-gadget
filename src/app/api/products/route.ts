@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
 import { auth } from '@/auth'
 import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
+import {
+  invalidatePublicGadgetsCache,
+  syncProductTo1to1Etalase,
+} from '@/lib/etalase-db'
 
 export async function GET(request: NextRequest) {
   try {
@@ -458,6 +462,9 @@ export async function POST(request: NextRequest) {
         store: true,
       },
     })
+
+    await syncProductTo1to1Etalase(prisma, newProduct.id).catch(() => {})
+    invalidatePublicGadgetsCache()
 
     return NextResponse.json({
       success: true,

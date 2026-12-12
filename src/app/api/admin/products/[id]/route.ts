@@ -3,6 +3,11 @@ import { auth } from '@/auth'
 import prisma from '@/lib/db'
 import { checkSuperadminStepUp } from '@/lib/superadmin-stepup'
 import { isAdminStaffRole } from '@/lib/dashboard-utils'
+import {
+  invalidatePublicGadgetsCache,
+  removeProductFromEtalases,
+  syncProductVisibilityToEtalases,
+} from '@/lib/etalase-db'
 
 export async function GET(
   request: NextRequest,
@@ -207,6 +212,17 @@ export async function PATCH(
       },
     })
 
+    await syncProductVisibilityToEtalases(
+      prisma,
+      id,
+      Boolean(updatedProduct.isActive)
+    ).catch((err) =>
+      console.warn(
+        '[PATCH /api/admin/products/[id]] etalase sync warning:',
+        err
+      )
+    )
+
     return NextResponse.json({ product: updatedProduct })
   } catch (error) {
     console.error('Error updating product:', error)
@@ -259,6 +275,7 @@ export async function DELETE(
     }
 
     // Delete product and variants
+    await removeProductFromEtalases(prisma, id).catch(() => {})
     await prisma.$transaction(async (tx) => {
       await tx.productVariant.deleteMany({
         where: { productId: id },
@@ -267,6 +284,7 @@ export async function DELETE(
         where: { id },
       })
     })
+    invalidatePublicGadgetsCache()
 
     return NextResponse.json({ message: 'Product deleted successfully' })
   } catch (error) {

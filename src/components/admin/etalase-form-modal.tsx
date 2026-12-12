@@ -682,7 +682,7 @@ export function EtalaseFormModal({
                             <button
                               type="button"
                               onClick={() => toggleProductInEtalase(prod)}
-                              className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                               title="Keluarkan dari etalase"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -713,7 +713,7 @@ export function EtalaseFormModal({
                       className="object-cover"
                     />
                     <div className="shadow-xs absolute left-2 top-2 flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-slate-900">
-                      <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
+                      <Star className="h-2.5 w-2.5 fill-orange-400 text-orange-400" />
                       <span>5.0</span>
                     </div>
                   </div>

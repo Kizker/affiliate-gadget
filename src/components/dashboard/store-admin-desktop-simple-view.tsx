@@ -138,7 +138,7 @@ export function StoreAdminDesktopSimpleView({
         {/* Card 3: Stok Kritis */}
         <Link
           href="/dashboard/admin/products"
-          className="shadow-2xs rounded-3xl border border-slate-200/90 bg-white p-5 transition hover:border-amber-300 dark:border-slate-800 dark:bg-slate-900"
+          className="shadow-2xs rounded-3xl border border-slate-200/90 bg-white p-5 transition hover:border-orange-200 dark:border-slate-800 dark:bg-slate-900"
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -147,7 +147,7 @@ export function StoreAdminDesktopSimpleView({
             {(storeStats?.lowStockCount ?? 0) +
               (storeStats?.outOfStockCount ?? 0) >
               0 && (
-              <span className="inline-block h-2 w-2 rounded-full bg-amber-500" />
+              <span className="inline-block h-2 w-2 rounded-full bg-orange-500" />
             )}
           </div>
 
@@ -165,14 +165,14 @@ export function StoreAdminDesktopSimpleView({
         {/* Card 4: Retur / Batal */}
         <Link
           href="/dashboard/admin/returns"
-          className="shadow-2xs rounded-3xl border border-slate-200/90 bg-white p-5 transition hover:border-rose-300 dark:border-slate-800 dark:bg-slate-900"
+          className="shadow-2xs rounded-3xl border border-slate-200/90 bg-white p-5 transition hover:border-slate-200 dark:border-slate-800 dark:bg-slate-900"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">
               RETUR / BATAL
             </span>
             {returBatalTotal > 0 && (
-              <span className="inline-block h-2 w-2 rounded-full bg-rose-500" />
+              <span className="inline-block h-2 w-2 rounded-full bg-slate-700" />
             )}
           </div>
 
@@ -213,7 +213,7 @@ export function StoreAdminDesktopSimpleView({
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Perlu Proses
               </span>
-              <span className="h-2 w-2 rounded-full bg-amber-400" />
+              <span className="h-2 w-2 rounded-full bg-orange-400" />
             </div>
             <span className="mt-3 font-mono text-2xl font-black text-slate-950 dark:text-white">
               {paidCount}
@@ -223,13 +223,13 @@ export function StoreAdminDesktopSimpleView({
           {/* Diproses */}
           <Link
             href="/dashboard/admin/orders?status=IN_PROGRESS"
-            className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-slate-50/70 p-4 transition hover:border-blue-200 dark:border-slate-800 dark:bg-slate-800/50"
+            className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-slate-50/70 p-4 transition hover:border-slate-200 dark:border-slate-800 dark:bg-slate-800/50"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Diproses
               </span>
-              <span className="h-2 w-2 rounded-full bg-blue-500" />
+              <span className="h-2 w-2 rounded-full bg-slate-700" />
             </div>
             <span className="mt-3 font-mono text-2xl font-black text-slate-950 dark:text-white">
               {inProgressCount}
@@ -239,13 +239,13 @@ export function StoreAdminDesktopSimpleView({
           {/* Dikirim */}
           <Link
             href="/dashboard/admin/orders?status=SHIPPED"
-            className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-slate-50/70 p-4 transition hover:border-indigo-200 dark:border-slate-800 dark:bg-slate-800/50"
+            className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-slate-50/70 p-4 transition hover:border-slate-200 dark:border-slate-800 dark:bg-slate-800/50"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Dikirim
               </span>
-              <span className="h-2 w-2 rounded-full bg-indigo-500" />
+              <span className="h-2 w-2 rounded-full bg-slate-700" />
             </div>
             <span className="mt-3 font-mono text-2xl font-black text-slate-950 dark:text-white">
               {shippedCount}
@@ -255,13 +255,13 @@ export function StoreAdminDesktopSimpleView({
           {/* Selesai */}
           <Link
             href="/dashboard/admin/orders?status=COMPLETED"
-            className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-slate-50/70 p-4 transition hover:border-emerald-200 dark:border-slate-800 dark:bg-slate-800/50"
+            className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-slate-50/70 p-4 transition hover:border-orange-200 dark:border-slate-800 dark:bg-slate-800/50"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Selesai
               </span>
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="h-2 w-2 rounded-full bg-orange-500" />
             </div>
             <span className="mt-3 font-mono text-2xl font-black text-slate-950 dark:text-white">
               {completedCount}
@@ -284,7 +284,7 @@ export function StoreAdminDesktopSimpleView({
             className="text-slate-400 transition hover:text-slate-600"
           >
             Retur / Batal:{' '}
-            <span className="font-bold text-rose-500">{returBatalTotal}</span>
+            <span className="font-bold text-slate-500">{returBatalTotal}</span>
           </Link>
         </div>
       </div>
@@ -379,12 +379,12 @@ export function StoreAdminDesktopSimpleView({
                         : 'Diproses'
 
                 const statusColor = isCancelled
-                  ? 'bg-rose-50 text-rose-600'
+                  ? 'bg-slate-100 text-slate-700'
                   : isCompleted
-                    ? 'bg-emerald-50 text-emerald-600'
+                    ? 'bg-orange-50 text-orange-600'
                     : isPaid
-                      ? 'bg-amber-50 text-amber-700'
-                      : 'bg-blue-50 text-blue-600'
+                      ? 'bg-orange-50 text-orange-700'
+                      : 'bg-slate-100 text-slate-700'
 
                 const buyerName =
                   order.user?.name || order.user?.email || 'Pembeli'
@@ -443,14 +443,14 @@ export function StoreAdminDesktopSimpleView({
         <div className="shadow-2xs col-span-5 rounded-3xl border border-slate-200/90 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4 text-xs font-bold dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <span className="h-4 w-1.5 rounded-full bg-rose-500" />
+              <span className="h-4 w-1.5 rounded-full bg-slate-700" />
               <span className="font-bold uppercase tracking-wider text-slate-950 dark:text-white">
                 PENGEMBALIAN &amp; RETUR
               </span>
             </div>
             <Link
               href="/dashboard/admin/returns"
-              className="font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400"
+              className="font-semibold text-slate-700 hover:text-slate-800 dark:text-slate-400"
             >
               Lihat Retur &rsaquo;
             </Link>
@@ -463,7 +463,7 @@ export function StoreAdminDesktopSimpleView({
               onClick={() => setMobileReturnTab('RETUR')}
               className={`rounded-xl py-2 text-center font-bold transition ${
                 mobileReturnTab === 'RETUR'
-                  ? 'shadow-2xs bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
+                  ? 'shadow-2xs bg-slate-100 text-slate-800 dark:bg-slate-900/40 dark:text-slate-300'
                   : 'bg-slate-50 text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-400'
               }`}
             >
@@ -474,7 +474,7 @@ export function StoreAdminDesktopSimpleView({
               onClick={() => setMobileReturnTab('BATAL')}
               className={`rounded-xl py-2 text-center font-bold transition ${
                 mobileReturnTab === 'BATAL'
-                  ? 'shadow-2xs bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
+                  ? 'shadow-2xs bg-slate-100 text-slate-800 dark:bg-slate-900/40 dark:text-slate-300'
                   : 'bg-slate-50 text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-400'
               }`}
             >
@@ -499,7 +499,7 @@ export function StoreAdminDesktopSimpleView({
                       <span className="font-mono font-bold text-slate-950 dark:text-white">
                         #{ret.order?.orderNumber || 'RETUR'}
                       </span>
-                      <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                      <span className="rounded-md bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-700">
                         {ret.status}
                       </span>
                     </div>
@@ -523,7 +523,7 @@ export function StoreAdminDesktopSimpleView({
                     <span className="font-mono font-bold text-slate-950 dark:text-white">
                       #{ord.orderNumber}
                     </span>
-                    <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600">
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
                       Dibatalkan
                     </span>
                   </div>

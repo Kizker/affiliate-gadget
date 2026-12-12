@@ -239,7 +239,7 @@ export default function EditTechnicianPage({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <Loader2 className="h-8 w-8 animate-spin text-slate-700" />
       </div>
     )
   }
@@ -284,7 +284,7 @@ export default function EditTechnicianPage({
                 setFormData({ ...formData, bio: e.target.value })
               }
               rows={4}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
               placeholder="Deskripsi tentang teknisi..."
             />
           </div>
@@ -304,7 +304,7 @@ export default function EditTechnicianPage({
                     experience: parseInt(e.target.value) || 0,
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
               />
             </div>
 
@@ -321,7 +321,7 @@ export default function EditTechnicianPage({
                     specialtiesText: e.target.value,
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                 placeholder="LCD, Mesin, Software"
               />
               <p className="mt-1 text-sm text-gray-500">
@@ -338,7 +338,7 @@ export default function EditTechnicianPage({
               onChange={(e) =>
                 setFormData({ ...formData, isAvailable: e.target.checked })
               }
-              className="h-4 w-4 rounded border-gray-300 text-blue-600"
+              className="h-4 w-4 rounded border-gray-300 text-slate-700"
             />
             <label
               htmlFor="isAvailable"
@@ -352,7 +352,7 @@ export default function EditTechnicianPage({
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 px-6 py-3 font-medium text-white shadow-lg disabled:opacity-50"
+              className="flex-1 rounded-lg bg-gradient-to-r from-slate-600 to-slate-600 px-6 py-3 font-medium text-white shadow-lg disabled:opacity-50"
             >
               {saving ? (
                 <>
@@ -378,7 +378,7 @@ export default function EditTechnicianPage({
           </div>
           <button
             onClick={handleAddService}
-            className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 px-4 py-2 text-sm font-medium text-white hover:shadow-lg"
+            className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-slate-600 to-slate-600 px-4 py-2 text-sm font-medium text-white hover:shadow-lg"
           >
             <Plus className="h-4 w-4" />
             <span className="hidden sm:inline">Tambah Layanan</span>
@@ -388,7 +388,7 @@ export default function EditTechnicianPage({
 
         {/* Service Form Modal */}
         {showServiceForm && (
-          <div className="mb-6 rounded-lg border-2 border-blue-200 bg-blue-50 p-4 lg:p-6">
+          <div className="mb-6 rounded-lg border-2 border-slate-200 bg-slate-100 p-4 lg:p-6">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-gray-900">
                 {editingService ? 'Edit Layanan' : 'Tambah Layanan Baru'}
@@ -405,7 +405,7 @@ export default function EditTechnicianPage({
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
                   <label className="block text-sm font-medium text-gray-700">
-                    Nama Layanan <span className="text-red-500">*</span>
+                    Nama Layanan <span className="text-slate-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -414,14 +414,14 @@ export default function EditTechnicianPage({
                     onChange={(e) =>
                       setServiceForm({ ...serviceForm, name: e.target.value })
                     }
-                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                     placeholder="Servis LCD iPhone"
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700">
-                    Kategori <span className="text-red-500">*</span>
+                    Kategori <span className="text-slate-500">*</span>
                   </label>
                   <div className="mt-1">
                     <CustomSelect
@@ -444,7 +444,7 @@ export default function EditTechnicianPage({
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700">
-                    Harga (Rp) <span className="text-red-500">*</span>
+                    Harga (Rp) <span className="text-slate-500">*</span>
                   </label>
                   <input
                     type="number"
@@ -457,7 +457,7 @@ export default function EditTechnicianPage({
                         price: parseFloat(e.target.value) || 0,
                       })
                     }
-                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                     placeholder="50000"
                   />
                 </div>
@@ -476,7 +476,7 @@ export default function EditTechnicianPage({
                         duration: parseInt(e.target.value) || 0,
                       })
                     }
-                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                     placeholder="60"
                   />
                 </div>
@@ -495,7 +495,7 @@ export default function EditTechnicianPage({
                     })
                   }
                   rows={3}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-blue-500 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-orange-500 focus:outline-none"
                   placeholder="Detail layanan..."
                 />
               </div>
@@ -511,7 +511,7 @@ export default function EditTechnicianPage({
                       isActive: e.target.checked,
                     })
                   }
-                  className="h-4 w-4 rounded border-gray-300 text-blue-600"
+                  className="h-4 w-4 rounded border-gray-300 text-slate-700"
                 />
                 <label
                   htmlFor="serviceActive"
@@ -525,7 +525,7 @@ export default function EditTechnicianPage({
                 <button
                   type="button"
                   onClick={handleSaveService}
-                  className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                  className="flex-1 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
                 >
                   <Save className="mr-2 inline h-4 w-4" />
                   Simpan Layanan
@@ -548,7 +548,7 @@ export default function EditTechnicianPage({
             <p className="text-gray-500">Belum ada layanan</p>
             <button
               onClick={handleAddService}
-              className="mt-4 text-sm text-blue-600 hover:text-blue-700"
+              className="mt-4 text-sm text-slate-700 hover:text-slate-800"
             >
               Tambah layanan pertama
             </button>
@@ -568,7 +568,7 @@ export default function EditTechnicianPage({
                     <span
                       className={`rounded-full px-2 py-1 text-xs ${
                         service.isActive
-                          ? 'bg-green-100 text-green-700'
+                          ? 'bg-orange-100 text-orange-700'
                           : 'bg-gray-100 text-gray-700'
                       }`}
                     >
@@ -587,7 +587,7 @@ export default function EditTechnicianPage({
                   )}
 
                   <div className="mb-3 flex items-center justify-between text-sm">
-                    <span className="font-semibold text-blue-600">
+                    <span className="font-semibold text-slate-700">
                       Rp {service.price.toLocaleString('id-ID')}
                     </span>
                     {service.duration && (
@@ -601,7 +601,7 @@ export default function EditTechnicianPage({
                 <div className="flex gap-2 border-t pt-3">
                   <button
                     onClick={() => handleEditService(service)}
-                    className="flex-1 rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-600 hover:bg-blue-100"
+                    className="flex-1 rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
                   >
                     <Edit2 className="mr-1 inline h-3 w-3" />
                     Edit
@@ -610,7 +610,7 @@ export default function EditTechnicianPage({
                     onClick={() =>
                       handleDeleteService(service.id, service.name)
                     }
-                    className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-100"
+                    className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>

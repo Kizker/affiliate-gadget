@@ -17,7 +17,7 @@ export function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
       {session?.user && (
         <p className="mt-2 text-sm text-gray-500">
           Selamat datang,{' '}
-          <span className="font-semibold text-cyan-400">
+          <span className="font-semibold text-slate-400">
             {session.user.name}
           </span>
         </p>

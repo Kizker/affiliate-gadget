@@ -181,7 +181,7 @@ export function SuperadminStepupDialog({ userRole }: { userRole?: string }) {
       <DialogContent className="rounded-3xl border-slate-200/90 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:max-w-md">
         <DialogHeader className="space-y-2 text-center sm:text-left">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-400">
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div>
@@ -206,7 +206,7 @@ export function SuperadminStepupDialog({ userRole }: { userRole?: string }) {
                 </p>
                 {maskedPhone && (
                   <div className="mt-3 flex items-center gap-2 font-mono font-semibold text-slate-900 dark:text-white">
-                    <MessageSquare className="h-4 w-4 text-emerald-600" />
+                    <MessageSquare className="h-4 w-4 text-orange-600" />
                     <span>WhatsApp: {maskedPhone}</span>
                   </div>
                 )}
@@ -216,7 +216,7 @@ export function SuperadminStepupDialog({ userRole }: { userRole?: string }) {
                 type="button"
                 onClick={handleRequestOtp}
                 disabled={loading}
-                className="active:scale-98 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-emerald-600/25 transition hover:bg-emerald-700 disabled:opacity-50"
+                className="active:scale-98 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-orange-600/25 transition hover:bg-orange-600 disabled:opacity-50"
               >
                 {loading ? (
                   <>
@@ -236,7 +236,7 @@ export function SuperadminStepupDialog({ userRole }: { userRole?: string }) {
 
           {step === 'OTP_SENT' && (
             <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 text-emerald-900 dark:border-emerald-800/80 dark:bg-emerald-950/40 dark:text-emerald-200">
+              <div className="rounded-2xl border border-orange-200/80 bg-orange-50/60 p-3.5 text-orange-700 dark:border-orange-800/80 dark:bg-orange-950/40 dark:text-orange-300">
                 <p className="leading-relaxed">
                   Kode OTP 6-digit telah dikirim ke WhatsApp{' '}
                   <span className="font-mono font-bold">{maskedPhone}</span>.
@@ -247,7 +247,7 @@ export function SuperadminStepupDialog({ userRole }: { userRole?: string }) {
                   </span>
                 </p>
                 {devCode && (
-                  <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">
+                  <p className="mt-1 text-[11px] text-orange-700 dark:text-orange-300">
                     Mode Dev Code:{' '}
                     <span className="font-mono font-bold">{devCode}</span>
                   </p>
@@ -270,7 +270,7 @@ export function SuperadminStepupDialog({ userRole }: { userRole?: string }) {
                     setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))
                   }
                   placeholder="000000"
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 text-center font-mono text-lg font-black tracking-[0.5em] outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 text-center font-mono text-lg font-black tracking-[0.5em] outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
@@ -280,7 +280,7 @@ export function SuperadminStepupDialog({ userRole }: { userRole?: string }) {
                   type="button"
                   disabled={cooldown > 0 || loading}
                   onClick={handleRequestOtp}
-                  className="inline-flex items-center gap-1 font-semibold text-emerald-600 hover:underline disabled:no-underline disabled:opacity-50"
+                  className="inline-flex items-center gap-1 font-semibold text-orange-600 hover:underline disabled:no-underline disabled:opacity-50"
                 >
                   <RefreshCw
                     className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`}
@@ -305,7 +305,7 @@ export function SuperadminStepupDialog({ userRole }: { userRole?: string }) {
                 <button
                   type="submit"
                   disabled={loading || otpCode.length < 6}
-                  className="active:scale-98 inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 font-bold text-white shadow-sm shadow-emerald-600/25 hover:bg-emerald-700 disabled:opacity-50"
+                  className="active:scale-98 inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-orange-500 font-bold text-white shadow-sm shadow-orange-600/25 hover:bg-orange-600 disabled:opacity-50"
                 >
                   {loading ? (
                     <>

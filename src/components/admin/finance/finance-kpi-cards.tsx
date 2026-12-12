@@ -34,7 +34,7 @@ export function FinanceKpiCards({
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             SALDO SIAP CAIR
           </span>
-          <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
+          <span className="inline-block h-2 w-2 rounded-full bg-orange-500" />
         </div>
         <div className="mt-2.5">
           <div className="flex items-baseline gap-1">
@@ -51,7 +51,7 @@ export function FinanceKpiCards({
             <button
               type="button"
               onClick={onOpenWithdrawModal}
-              className="inline-flex items-center text-xs font-bold text-blue-600 hover:underline dark:text-blue-400"
+              className="inline-flex items-center text-xs font-bold text-slate-700 hover:underline dark:text-slate-400"
             >
               Tarik &gt;
             </button>
@@ -138,7 +138,7 @@ export function FinanceKpiCards({
               ).toLocaleString('id-ID')}
             </p>
           </div>
-          <div className="mt-3 border-t border-slate-100 pt-2.5 text-[11px] font-semibold text-emerald-600 dark:border-slate-800">
+          <div className="mt-3 border-t border-slate-100 pt-2.5 text-[11px] font-semibold text-orange-600 dark:border-slate-800">
             {isPlatformCommissionOnly
               ? '100% Laba Jasa'
               : `Margin ${reportData.financials?.netMarginPct ?? 0}%`}

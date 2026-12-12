@@ -45,7 +45,7 @@ export function MitraPrimaryTabs({
           }`}
         >
           <Wrench
-            className={`h-3.5 w-3.5 ${mainTab === 'SERVICES' ? 'text-blue-500' : 'text-slate-400'}`}
+            className={`h-3.5 w-3.5 ${mainTab === 'SERVICES' ? 'text-slate-500' : 'text-slate-400'}`}
           />
           <span>Mitra Servis ({serviceStats.total})</span>
         </button>

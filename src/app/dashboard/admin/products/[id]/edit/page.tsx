@@ -30,6 +30,10 @@ import {
   validateAndCompressImage,
   validateVideo,
 } from '@/lib/media-upload-client'
+import {
+  ProductGalleryLightbox,
+  type GalleryImageMeta,
+} from '@/components/gadget/product-gallery-lightbox'
 
 const BRAND_OPTIONS = [
   'Apple',
@@ -301,6 +305,11 @@ export default function EditProductPage() {
     setVariants((prev) => prev.filter((_, i) => i !== index))
   }
 
+  const [lightboxOpen, setLightboxOpen] = useState(false)
+  const [lightboxImages, setLightboxImages] = useState<string[]>([])
+  const [lightboxMeta, setLightboxMeta] = useState<GalleryImageMeta[]>([])
+  const [lightboxIndex, setLightboxIndex] = useState(0)
+
   const updateVariant = (index: number, field: string, value: string) => {
     setVariants((prev) => {
       const updated = [...prev]
@@ -308,6 +317,38 @@ export default function EditProductPage() {
       return updated
     })
   }
+
+  const openVariantLightbox = useCallback(
+    (variantIndex: number) => {
+      const targetVariant = variants[variantIndex]
+      if (!targetVariant?.image) return
+
+      const itemsWithImg = variants
+        .map((item, idx) => ({
+          url: item.image,
+          productName: form.name || 'Produk Gadget',
+          variantName: item.name || `Varian #${idx + 1}`,
+          origIdx: idx,
+        }))
+        .filter((item) => Boolean(item.url))
+
+      const startIdx = Math.max(
+        0,
+        itemsWithImg.findIndex((item) => item.origIdx === variantIndex)
+      )
+      setLightboxImages(itemsWithImg.map((item) => item.url))
+      setLightboxMeta(
+        itemsWithImg.map((item) => ({
+          url: item.url,
+          productName: item.productName,
+          variantName: item.variantName,
+        }))
+      )
+      setLightboxIndex(startIdx)
+      setLightboxOpen(true)
+    },
+    [variants, form.name]
+  )
 
   const handleVariantImageUpload = async (index: number, file: File) => {
     try {
@@ -620,7 +661,7 @@ export default function EditProductPage() {
             <div className="space-y-1.5 sm:col-span-2">
               <div className="flex h-5 items-center justify-between">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Nama Lengkap Gadget <span className="text-rose-500">*</span>
+                  Nama Lengkap Gadget <span className="text-slate-500">*</span>
                 </label>
                 <span className="text-[10px] text-slate-400">
                   Sertakan Merek, Seri, Storage & Warna
@@ -660,7 +701,7 @@ export default function EditProductPage() {
             <div className="space-y-1.5">
               <div className="flex h-5 items-center justify-between">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Merek (Brand) <span className="text-rose-500">*</span>
+                  Merek (Brand) <span className="text-slate-500">*</span>
                 </label>
               </div>
               <CreatableCombobox
@@ -674,7 +715,7 @@ export default function EditProductPage() {
             <div className="space-y-1.5">
               <div className="flex h-5 items-center justify-between">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Kondisi Fisik <span className="text-rose-500">*</span>
+                  Kondisi Fisik <span className="text-slate-500">*</span>
                 </label>
               </div>
               <CreatableCombobox
@@ -689,7 +730,7 @@ export default function EditProductPage() {
             <div className="space-y-1.5 sm:col-span-2">
               <div className="flex h-5 items-center justify-between">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Toko Pemilik <span className="text-rose-500">*</span>
+                  Toko Pemilik <span className="text-slate-500">*</span>
                 </label>
                 {isStoreAdmin && (
                   <span className="rounded-md bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-600 dark:bg-orange-950/40 dark:text-orange-400">
@@ -728,8 +769,8 @@ export default function EditProductPage() {
             <div
               className={`rounded-2xl border p-5 transition-all duration-200 sm:col-span-2 sm:p-6 ${
                 form.isTaxable
-                  ? 'border-blue-300 bg-blue-50/70 dark:border-blue-800 dark:bg-blue-950/30'
-                  : 'border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30'
+                  ? 'border-slate-200 bg-slate-100/70 dark:border-slate-700 dark:bg-slate-900/30'
+                  : 'border-orange-200 bg-orange-50/70 dark:border-orange-800 dark:bg-orange-950/30'
               }`}
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -739,12 +780,12 @@ export default function EditProductPage() {
                       Status Pajak Produk (PPN Inklusif)
                     </span>
                     {form.isTaxable ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-100/90 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 dark:border-blue-800 dark:bg-blue-900/60 dark:text-blue-300">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100/90 px-2.5 py-0.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300">
                         <Check className="h-3 w-3" /> Dikenakan PPN (Inklusif{' '}
                         {selectedStore?.vatRate ?? 11}%)
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-100/90 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:border-amber-800 dark:bg-amber-900/60 dark:text-amber-300">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-100/90 px-2.5 py-0.5 text-[11px] font-bold text-orange-700 dark:border-orange-800 dark:bg-orange-950/60 dark:text-orange-300">
                         Bebas PPN (Non-Pajak)
                       </span>
                     )}
@@ -765,7 +806,7 @@ export default function EditProductPage() {
                     onChange={(e) =>
                       setForm({ ...form, isTaxable: e.target.checked })
                     }
-                    className="h-5 w-5 cursor-pointer rounded border-slate-300 text-blue-600 accent-blue-600 focus:ring-blue-500"
+                    className="h-5 w-5 cursor-pointer rounded border-slate-300 text-slate-700 accent-slate-600 focus:ring-orange-500"
                   />
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     {form.isTaxable
@@ -859,7 +900,7 @@ export default function EditProductPage() {
                         )}
                         {/* Cover badge */}
                         {i === 0 && (
-                          <span className="absolute left-1.5 top-1.5 z-10 rounded-full bg-blue-600 px-2 py-0.5 text-[9px] font-bold text-white shadow">
+                          <span className="absolute left-1.5 top-1.5 z-10 rounded-full bg-slate-900 px-2 py-0.5 text-[9px] font-bold text-white shadow">
                             Cover
                           </span>
                         )}
@@ -867,7 +908,7 @@ export default function EditProductPage() {
                         <button
                           type="button"
                           onClick={() => removeImage(i)}
-                          className="absolute right-1 top-1 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white opacity-0 transition-opacity hover:bg-red-600 group-hover:opacity-100"
+                          className="absolute right-1 top-1 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white opacity-0 transition-opacity hover:bg-slate-900 group-hover:opacity-100"
                           title="Hapus media"
                         >
                           <X className="h-3.5 w-3.5" />
@@ -941,19 +982,28 @@ export default function EditProductPage() {
                       {/* Variant Photo uploader & preview */}
                       <div className="flex items-center gap-2">
                         {v.image ? (
-                          <div className="group relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-                            <img
-                              src={v.image}
-                              alt={`Foto Varian ${i + 1}`}
-                              className="h-full w-full object-cover"
-                            />
+                          <div className="relative shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => openVariantLightbox(i)}
+                              className="shadow-2xs block h-10 w-10 cursor-pointer overflow-hidden rounded-xl border border-slate-200 transition hover:scale-105 hover:border-orange-500 dark:border-slate-700"
+                              title="Klik untuk melihat foto ukuran penuh"
+                              aria-label={`Lihat pratinjau foto ${v.name || `Varian ${i + 1}`}`}
+                            >
+                              <img
+                                src={v.image}
+                                alt={`Foto Varian ${i + 1}`}
+                                className="h-full w-full object-cover"
+                              />
+                            </button>
                             <button
                               type="button"
                               onClick={() => updateVariant(i, 'image', '')}
-                              className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/60 text-[10px] font-bold text-white opacity-0 transition group-hover:opacity-100"
+                              className="absolute -right-1.5 -top-1.5 z-10 flex h-4 w-4 cursor-pointer items-center justify-center rounded-full bg-slate-900 text-white shadow-sm transition hover:bg-slate-700"
                               title="Hapus Foto Varian"
+                              aria-label={`Hapus foto ${v.name || `Varian ${i + 1}`}`}
                             >
-                              <X className="h-3.5 w-3.5" />
+                              <X className="h-2.5 w-2.5" />
                             </button>
                           </div>
                         ) : (
@@ -1008,7 +1058,7 @@ export default function EditProductPage() {
                         <button
                           type="button"
                           onClick={() => removeVariant(i)}
-                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-950/20"
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700 transition hover:bg-slate-100 dark:border-slate-700/40 dark:bg-slate-900/20"
                           title="Hapus varian ini"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1121,7 +1171,7 @@ export default function EditProductPage() {
 
                     <div className="lg:col-span-3">
                       <label className="mb-1 block truncate whitespace-nowrap text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                        Harga Jual <span className="text-rose-500">*</span>
+                        Harga Jual <span className="text-slate-500">*</span>
                       </label>
                       <input
                         type="text"
@@ -1197,14 +1247,14 @@ export default function EditProductPage() {
                           })
                         }}
                         placeholder="16.500.000"
-                        className="h-9 w-full rounded-xl border border-slate-200 px-3 text-xs font-medium outline-none transition focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        className="h-9 w-full rounded-xl border border-slate-200 px-3 text-xs font-medium outline-none transition focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                         title="Modal / HPP varian"
                       />
                     </div>
 
                     <div className="lg:col-span-2">
                       <label className="mb-1 block truncate whitespace-nowrap text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                        Stok <span className="text-rose-500">*</span>
+                        Stok <span className="text-slate-500">*</span>
                       </label>
                       <input
                         type="number"
@@ -1288,7 +1338,7 @@ export default function EditProductPage() {
 
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-800/30">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
-                <ShieldCheck className="h-4 w-4 text-blue-600" />
+                <ShieldCheck className="h-4 w-4 text-slate-700" />
                 <span>Garansi Resmi Toko Fisik</span>
               </div>
               <div className="space-y-2">
@@ -1383,6 +1433,16 @@ export default function EditProductPage() {
           </div>
         </form>
       </div>
+
+      {/* Fullscreen Etalase-Style Gallery Lightbox */}
+      <ProductGalleryLightbox
+        isOpen={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+        images={lightboxImages}
+        imagesMeta={lightboxMeta}
+        initialIndex={lightboxIndex}
+        productName={form.name || 'Produk Gadget'}
+      />
     </div>
   )
 }

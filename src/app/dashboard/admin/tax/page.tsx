@@ -384,7 +384,7 @@ export default function AdminTaxManagementPage() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Pajak Tertahan (Escrow)
             </span>
-            <span className="rounded-lg bg-blue-500/10 p-2 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
+            <span className="rounded-lg bg-slate-700/10 p-2 text-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
               <Clock className="h-4 w-4" />
             </span>
           </div>
@@ -402,7 +402,7 @@ export default function AdminTaxManagementPage() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Total Dana Pajak Ditarik
             </span>
-            <span className="rounded-lg bg-emerald-500/10 p-2 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
+            <span className="rounded-lg bg-orange-500/10 p-2 text-orange-600 dark:bg-orange-950/40 dark:text-orange-400">
               <CheckCircle2 className="h-4 w-4" />
             </span>
           </div>
@@ -420,7 +420,7 @@ export default function AdminTaxManagementPage() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Kebijakan Pajak
             </span>
-            <span className="rounded-lg bg-purple-500/10 p-2 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400">
+            <span className="rounded-lg bg-slate-700/10 p-2 text-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
               <ShieldCheck className="h-4 w-4" />
             </span>
           </div>
@@ -494,7 +494,7 @@ export default function AdminTaxManagementPage() {
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                               tax.isEnabled
-                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300'
                                 : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                             }`}
                           >
@@ -690,7 +690,7 @@ export default function AdminTaxManagementPage() {
                           ))}
                         </div>
                       </td>
-                      <td className="py-3 text-right font-mono font-bold text-rose-600 dark:text-rose-400">
+                      <td className="py-3 text-right font-mono font-bold text-slate-700 dark:text-slate-400">
                         -{formatRupiah(row.totalTaxDeducted)}
                       </td>
                     </tr>
@@ -738,10 +738,10 @@ export default function AdminTaxManagementPage() {
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-black tracking-wider text-white">
+                      <span className="rounded-md bg-orange-500 px-2 py-0.5 text-[10px] font-black tracking-wider text-white">
                         {w.refNumber}
                       </span>
-                      <span className="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                      <span className="text-[10.5px] font-bold text-orange-600 dark:text-orange-400">
                         ● Berhasil Ditarik
                       </span>
                     </div>
@@ -768,7 +768,7 @@ export default function AdminTaxManagementPage() {
                     <p className="text-[10px] uppercase tracking-wider text-slate-400">
                       Nominal Ditarik
                     </p>
-                    <p className="font-mono text-base font-black text-emerald-600 dark:text-emerald-400">
+                    <p className="font-mono text-base font-black text-orange-600 dark:text-orange-400">
                       {formatRupiah(w.amount)}
                     </p>
                   </div>
@@ -831,7 +831,7 @@ export default function AdminTaxManagementPage() {
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                     Nominal Penarikan (Rp):{' '}
-                    <span className="text-rose-500">*</span>
+                    <span className="text-slate-500">*</span>
                   </label>
                   <button
                     type="button"
@@ -878,11 +878,11 @@ export default function AdminTaxManagementPage() {
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                     Kode OTP WhatsApp (6 Digit):{' '}
-                    <span className="text-rose-500">*</span>
+                    <span className="text-slate-500">*</span>
                   </label>
                   <div className="flex items-center gap-2 text-[10.5px]">
                     {taxOtpExpiry > 0 && (
-                      <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
+                      <span className="font-mono font-bold text-orange-600 dark:text-orange-400">
                         {Math.floor(taxOtpExpiry / 60)}:
                         {(taxOtpExpiry % 60).toString().padStart(2, '0')}
                       </span>

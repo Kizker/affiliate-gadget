@@ -259,18 +259,18 @@ export default function SuperAdminGroupsPage() {
         <div className="min-w-[170px] flex-1 rounded-2xl border border-slate-200/80 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900 sm:min-w-0 sm:p-4">
           <div className="flex items-center justify-between text-[11px] text-slate-400 sm:text-xs">
             <span>Toko dalam Grup</span>
-            <Building2 className="h-3.5 w-3.5 text-emerald-500 sm:h-4 sm:w-4" />
+            <Building2 className="h-3.5 w-3.5 text-orange-500 sm:h-4 sm:w-4" />
           </div>
-          <p className="mt-1.5 text-xl font-black text-emerald-600 dark:text-emerald-400 sm:text-2xl">
+          <p className="mt-1.5 text-xl font-black text-orange-600 dark:text-orange-400 sm:text-2xl">
             {totalAssignedStores}
           </p>
         </div>
         <div className="min-w-[170px] flex-1 rounded-2xl border border-slate-200/80 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900 sm:min-w-0 sm:p-4">
           <div className="flex items-center justify-between text-[11px] text-slate-400 sm:text-xs">
             <span>Belum Masuk Grup</span>
-            <Store className="h-3.5 w-3.5 text-amber-500 sm:h-4 sm:w-4" />
+            <Store className="h-3.5 w-3.5 text-orange-500 sm:h-4 sm:w-4" />
           </div>
-          <p className="mt-1.5 text-xl font-black text-amber-600 dark:text-amber-400 sm:text-2xl">
+          <p className="mt-1.5 text-xl font-black text-orange-600 dark:text-orange-400 sm:text-2xl">
             {unassignedStores.length}
           </p>
         </div>
@@ -339,7 +339,7 @@ export default function SuperAdminGroupsPage() {
                       onClick={() => handleDelete(group.id)}
                       disabled={deletingId === group.id}
                       title="Hapus Grup"
-                      className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/30"
+                      className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-900/30"
                     >
                       {deletingId === group.id ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -368,7 +368,7 @@ export default function SuperAdminGroupsPage() {
                       </p>
                     </div>
                   ) : (
-                    <p className="mt-1 pl-6 text-xs italic text-amber-600 dark:text-amber-400">
+                    <p className="mt-1 pl-6 text-xs italic text-orange-600 dark:text-orange-400">
                       Belum ditugaskan akun After Sales
                     </p>
                   )}
@@ -431,7 +431,7 @@ export default function SuperAdminGroupsPage() {
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Nama Grup <span className="text-rose-500">*</span>
+                  Nama Grup <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -517,7 +517,7 @@ export default function SuperAdminGroupsPage() {
                           <span className="font-medium text-slate-800 dark:text-slate-200">
                             {store.name} ({store.city})
                             {isAssignedToOtherGroup && (
-                              <span className="ml-1 text-[10px] text-amber-600">
+                              <span className="ml-1 text-[10px] text-orange-600">
                                 (sudah di grup lain)
                               </span>
                             )}

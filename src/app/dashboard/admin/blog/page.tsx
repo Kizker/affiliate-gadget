@@ -166,7 +166,7 @@ export default function BlogAdminPage() {
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
             Artikel Terbit
           </p>
-          <p className="mt-2 text-2xl font-black text-emerald-600 dark:text-emerald-400">
+          <p className="mt-2 text-2xl font-black text-orange-600 dark:text-orange-400">
             {stats.published}
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
@@ -178,7 +178,7 @@ export default function BlogAdminPage() {
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
             Draft Tersimpan
           </p>
-          <p className="mt-2 text-2xl font-black text-amber-600 dark:text-amber-400">
+          <p className="mt-2 text-2xl font-black text-orange-600 dark:text-orange-400">
             {stats.drafts}
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
@@ -256,8 +256,8 @@ export default function BlogAdminPage() {
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                         article.isPublished
-                          ? 'border border-emerald-200/60 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-                          : 'border border-amber-200/60 bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'
+                          ? 'border border-orange-200/60 bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-400'
+                          : 'border border-orange-200/60 bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-400'
                       }`}
                     >
                       {article.isPublished ? 'Terbit' : 'Draft'}
@@ -291,7 +291,7 @@ export default function BlogAdminPage() {
                   </button>
                   <button
                     onClick={() => handleDelete(article.id)}
-                    className="rounded-full p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                    className="rounded-full p-2 text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-900/40"
                     title="Hapus Artikel"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -324,7 +324,7 @@ export default function BlogAdminPage() {
                       onClick={() => setPage(pageNum)}
                       className={`rounded-lg px-4 py-2 ${
                         page === pageNum
-                          ? 'bg-blue-600 text-white'
+                          ? 'bg-slate-900 text-white'
                           : 'border border-gray-300 transition-colors hover:bg-gray-50'
                       }`}
                     >

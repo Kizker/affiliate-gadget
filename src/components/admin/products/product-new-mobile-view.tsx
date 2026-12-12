@@ -40,6 +40,7 @@ interface ProductNewMobileViewProps {
   removeVariant: (index: number) => void
   updateVariant: (index: number, field: string, value: string) => void
   handleVariantImageUpload: (index: number, file: File) => void
+  onPreviewVariantImage?: (index: number) => void
   loading: boolean
 }
 
@@ -61,6 +62,7 @@ export function ProductNewMobileView({
   removeVariant,
   updateVariant,
   handleVariantImageUpload,
+  onPreviewVariantImage,
   loading,
 }: ProductNewMobileViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -89,7 +91,7 @@ export function ProductNewMobileView({
         <div className="space-y-3 text-xs">
           <div className="space-y-1">
             <label className="font-semibold text-slate-600 dark:text-slate-400">
-              Nama Lengkap Gadget <span className="text-rose-500">*</span>
+              Nama Lengkap Gadget <span className="text-slate-500">*</span>
             </label>
             <input
               type="text"
@@ -117,7 +119,7 @@ export function ProductNewMobileView({
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
               <label className="font-semibold text-slate-600 dark:text-slate-400">
-                Merek (Brand) <span className="text-rose-500">*</span>
+                Merek (Brand) <span className="text-slate-500">*</span>
               </label>
               <select
                 value={form.brand}
@@ -134,7 +136,7 @@ export function ProductNewMobileView({
 
             <div className="space-y-1">
               <label className="font-semibold text-slate-600 dark:text-slate-400">
-                Kondisi Fisik <span className="text-rose-500">*</span>
+                Kondisi Fisik <span className="text-slate-500">*</span>
               </label>
               <select
                 value={form.condition}
@@ -154,7 +156,7 @@ export function ProductNewMobileView({
 
           <div className="space-y-1">
             <label className="font-semibold text-slate-600 dark:text-slate-400">
-              Toko Pemilik <span className="text-rose-500">*</span>
+              Toko Pemilik <span className="text-slate-500">*</span>
             </label>
             {isStoreAdmin ? (
               <input
@@ -242,7 +244,7 @@ export function ProductNewMobileView({
                       className="h-full w-full object-cover"
                     />
                     {i === 0 && (
-                      <span className="py-0.2 absolute left-1 top-1 z-10 rounded-full bg-blue-600 px-1.5 text-[8px] font-bold text-white shadow">
+                      <span className="py-0.2 absolute left-1 top-1 z-10 rounded-full bg-slate-900 px-1.5 text-[8px] font-bold text-white shadow">
                         Cover
                       </span>
                     )}
@@ -252,7 +254,7 @@ export function ProductNewMobileView({
                         e.stopPropagation()
                         removeImage(i)
                       }}
-                      className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-white"
+                      className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-700 text-white"
                       title="Hapus media"
                     >
                       <X className="h-2.5 w-2.5" />
@@ -354,22 +356,40 @@ export function ProductNewMobileView({
               {/* Photo & Actions */}
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                  <div className="relative h-12 w-12 shrink-0">
                     {v.image ? (
-                      <img
-                        src={v.image}
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onPreviewVariantImage?.(i)}
+                          className="block h-12 w-12 cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition hover:border-orange-500"
+                          title="Klik untuk melihat foto ukuran penuh"
+                          aria-label={`Lihat pratinjau foto ${v.name || `Varian ${i + 1}`}`}
+                        >
+                          <img
+                            src={v.image}
+                            alt={`Foto Varian ${i + 1}`}
+                            className="h-full w-full object-cover"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateVariant(i, 'image', '')}
+                          className="absolute -right-1.5 -top-1.5 z-10 flex h-4 w-4 cursor-pointer items-center justify-center rounded-full bg-slate-900 text-white shadow-sm"
+                          title="Hapus Foto Varian"
+                        >
+                          <X className="h-2.5 w-2.5" />
+                        </button>
+                      </>
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center text-slate-300">
+                      <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-slate-300">
                         <Camera className="h-5 w-5" />
                       </div>
                     )}
                   </div>
                   <label className="shadow-2xs inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700">
                     <Upload className="h-3 w-3" />
-                    <span>Ubah Foto</span>
+                    <span>{v.image ? 'Ganti Foto' : 'Foto Varian'}</span>
                     <input
                       type="file"
                       accept="image/jpeg,image/png"
@@ -387,7 +407,7 @@ export function ProductNewMobileView({
                   <button
                     type="button"
                     onClick={() => removeVariant(i)}
-                    className="p-1.5 text-slate-400 hover:text-red-500"
+                    className="p-1.5 text-slate-400 hover:text-slate-500"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
