@@ -165,47 +165,130 @@ interface Order {
   }>
 }
 
+type StatusTone =
+  | 'amber'
+  | 'blue'
+  | 'indigo'
+  | 'sky'
+  | 'teal'
+  | 'orange'
+  | 'emerald'
+  | 'purple'
+  | 'violet'
+  | 'rose'
+  | 'slate'
+
+// Satu sumber warna untuk badge & dot status (pesanan dan retur).
+const STATUS_TONE_CLASSES: Record<
+  StatusTone,
+  { badgeClass: string; dotClass: string }
+> = {
+  amber: {
+    badgeClass:
+      'bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/80',
+    dotClass: 'bg-amber-500',
+  },
+  blue: {
+    badgeClass:
+      'bg-blue-50 text-blue-700 border border-blue-200/80 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/80',
+    dotClass: 'bg-blue-500',
+  },
+  indigo: {
+    badgeClass:
+      'bg-indigo-50 text-indigo-700 border border-indigo-200/80 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/80',
+    dotClass: 'bg-indigo-500',
+  },
+  sky: {
+    badgeClass:
+      'bg-sky-50 text-sky-700 border border-sky-200/80 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/80',
+    dotClass: 'bg-sky-500',
+  },
+  teal: {
+    badgeClass:
+      'bg-teal-50 text-teal-700 border border-teal-200/80 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800/80',
+    dotClass: 'bg-teal-500',
+  },
+  orange: {
+    badgeClass:
+      'bg-orange-50 text-orange-700 border border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/80',
+    dotClass: 'bg-orange-500',
+  },
+  emerald: {
+    badgeClass:
+      'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/80',
+    dotClass: 'bg-emerald-500',
+  },
+  purple: {
+    badgeClass:
+      'bg-purple-50 text-purple-700 border border-purple-200/80 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800/80',
+    dotClass: 'bg-purple-500',
+  },
+  violet: {
+    badgeClass:
+      'bg-violet-50 text-violet-700 border border-violet-200/80 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800/80',
+    dotClass: 'bg-violet-500',
+  },
+  rose: {
+    badgeClass:
+      'bg-rose-50 text-rose-700 border border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/80',
+    dotClass: 'bg-rose-500',
+  },
+  slate: {
+    badgeClass:
+      'bg-slate-100 text-slate-700 border border-slate-200/80 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700/80',
+    dotClass: 'bg-slate-500',
+  },
+}
+
+// Class teks ditulis penuh (bukan dibentuk dinamis) agar terdeteksi Tailwind.
+const STATUS_TEXT_CLASSES: Record<StatusTone, string> = {
+  amber: 'text-amber-700 dark:text-amber-400',
+  blue: 'text-blue-700 dark:text-blue-400',
+  indigo: 'text-indigo-700 dark:text-indigo-400',
+  sky: 'text-sky-700 dark:text-sky-400',
+  teal: 'text-teal-700 dark:text-teal-400',
+  orange: 'text-orange-700 dark:text-orange-400',
+  emerald: 'text-emerald-700 dark:text-emerald-400',
+  purple: 'text-purple-700 dark:text-purple-400',
+  violet: 'text-violet-700 dark:text-violet-400',
+  rose: 'text-rose-700 dark:text-rose-400',
+  slate: 'text-slate-600 dark:text-slate-400',
+}
+
+// Pemetaan status pesanan -> tone warna (satu-satunya sumber).
+const ORDER_STATUS_TONE: Record<string, StatusTone> = {
+  PENDING_PAYMENT: 'amber',
+  PAID: 'blue',
+  IN_PROGRESS: 'indigo',
+  SHIPPED: 'sky',
+  RENTED: 'teal',
+  RETURNED: 'orange',
+  COMPLETED: 'emerald',
+  COMPLAINED: 'rose',
+  CANCELLED: 'slate',
+}
+
+const ORDER_STATUS_LABEL: Record<string, string> = {
+  PENDING_PAYMENT: 'Belum Dibayar',
+  PAID: 'Perlu Diproses',
+  IN_PROGRESS: 'Sedang Diproses',
+  SHIPPED: 'Sedang Dikirim',
+  RENTED: 'Disewa',
+  RETURNED: 'Dikembalikan',
+  COMPLETED: 'Selesai',
+  COMPLAINED: 'Komplain',
+  CANCELLED: 'Dibatalkan',
+}
+
 const statusConfig: Record<
   string,
   { label: string; badgeClass: string; dotClass: string }
-> = {
-  PENDING_PAYMENT: {
-    label: 'Belum Dibayar',
-    badgeClass:
-      'bg-orange-50 text-orange-700 border border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/80',
-    dotClass: 'bg-orange-500',
-  },
-  PAID: {
-    label: 'Perlu Diproses',
-    badgeClass:
-      'bg-slate-100 text-slate-800 border border-slate-200/80 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700/80',
-    dotClass: 'bg-slate-700',
-  },
-  IN_PROGRESS: {
-    label: 'Sedang Diproses',
-    badgeClass:
-      'bg-slate-100 text-slate-800 border border-slate-200/80 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700/80',
-    dotClass: 'bg-slate-700',
-  },
-  SHIPPED: {
-    label: 'Sedang Dikirim',
-    badgeClass:
-      'bg-orange-50 text-orange-800 border border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/80',
-    dotClass: 'bg-orange-500',
-  },
-  COMPLETED: {
-    label: 'Selesai',
-    badgeClass:
-      'bg-orange-50 text-orange-700 border border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/80',
-    dotClass: 'bg-orange-500',
-  },
-  CANCELLED: {
-    label: 'Dibatalkan',
-    badgeClass:
-      'bg-slate-100 text-slate-800 border border-slate-200/80 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700/80',
-    dotClass: 'bg-slate-700',
-  },
-}
+> = Object.fromEntries(
+  Object.entries(ORDER_STATUS_LABEL).map(([status, label]) => [
+    status,
+    { label, ...STATUS_TONE_CLASSES[ORDER_STATUS_TONE[status]] },
+  ])
+)
 
 function getReturnStatusInfo(ret: {
   status: string
@@ -218,9 +301,7 @@ function getReturnStatusInfo(ret: {
     return {
       label: 'Menunggu Telaah After Sales',
       shortLabel: 'Telaah After Sales',
-      badgeClass:
-        'border border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800/80 dark:bg-orange-950/40 dark:text-orange-300',
-      dotClass: 'bg-orange-500',
+      ...STATUS_TONE_CLASSES.amber,
     }
   }
   if (ret.status === 'IN_REVIEW') {
@@ -231,35 +312,27 @@ function getReturnStatusInfo(ret: {
       return {
         label: 'Paket Tiba di Toko (Sedang QC Fisik)',
         shortLabel: 'Tiba di Toko (QC)',
-        badgeClass:
-          'border border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800/80 dark:bg-orange-950/40 dark:text-orange-300',
-        dotClass: 'bg-orange-500',
+        ...STATUS_TONE_CLASSES.purple,
       }
     }
     if (ret.returnTrackingNumber) {
       return {
         label: 'Paket Menuju Toko (QC Fisik)',
         shortLabel: 'Paket Dikirim (QC)',
-        badgeClass:
-          'border border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700/80 dark:bg-slate-900/40 dark:text-slate-300',
-        dotClass: 'bg-slate-700',
+        ...STATUS_TONE_CLASSES.purple,
       }
     }
     return {
       label: 'Menunggu ACC Superadmin',
       shortLabel: 'Menunggu ACC Superadmin',
-      badgeClass:
-        'border border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700/80 dark:bg-slate-900/40 dark:text-slate-300',
-      dotClass: 'bg-slate-700',
+      ...STATUS_TONE_CLASSES[ret.type === 'REPLACEMENT' ? 'violet' : 'purple'],
     }
   }
   if (ret.status === 'APPROVED') {
     return {
       label: 'ACC Disetujui (Kirim Barang Balik)',
       shortLabel: 'ACC Disetujui',
-      badgeClass:
-        'border border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700/80 dark:bg-slate-900/40 dark:text-slate-300',
-      dotClass: 'bg-slate-700',
+      ...STATUS_TONE_CLASSES.teal,
     }
   }
   if (ret.status === 'COMPLETED') {
@@ -270,120 +343,55 @@ function getReturnStatusInfo(ret: {
           : 'Tukar Unit Selesai Diterima',
       shortLabel:
         ret.type === 'REFUND' ? 'Refund Selesai' : 'Tukar Unit Selesai',
-      badgeClass:
-        'border border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800/80 dark:bg-orange-950/40 dark:text-orange-300',
-      dotClass: 'bg-orange-500',
+      ...STATUS_TONE_CLASSES.emerald,
     }
   }
   if (ret.status === 'REJECTED') {
     return {
       label: 'Klaim Retur Ditolak',
       shortLabel: 'Klaim Ditolak',
-      badgeClass:
-        'border border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700/80 dark:bg-slate-900/40 dark:text-slate-300',
-      dotClass: 'bg-slate-700',
+      ...STATUS_TONE_CLASSES.rose,
     }
   }
   return {
     label: ret.status,
     shortLabel: ret.status,
-    badgeClass:
-      'border border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300',
-    dotClass: 'bg-slate-500',
+    ...STATUS_TONE_CLASSES.slate,
   }
+}
+
+function renderStatusDot(label: string, tone: StatusTone, pulse = false) {
+  const { dotClass } = STATUS_TONE_CLASSES[tone]
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 text-xs font-semibold ${STATUS_TEXT_CLASSES[tone]}`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${dotClass} ${pulse ? 'animate-pulse' : ''}`}
+      />
+      <span>{label}</span>
+    </span>
+  )
 }
 
 function renderSimpleStatusBadge(order: Order) {
   const activeReturn = order.returnRequests?.[0]
   if (activeReturn) {
-    if (activeReturn.status === 'PENDING') {
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 dark:text-orange-400">
-          <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-          <span>Telaah Unit</span>
-        </span>
-      )
-    }
-    if (activeReturn.type === 'REFUND') {
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-400">
-          <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
-          <span>Retur/Refund</span>
-        </span>
-      )
-    }
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
-        <span>Tukar Unit</span>
-      </span>
-    )
+    if (activeReturn.status === 'PENDING')
+      return renderStatusDot('Telaah Unit', 'amber')
+    if (activeReturn.type === 'REFUND')
+      return renderStatusDot('Retur/Refund', 'purple')
+    return renderStatusDot('Tukar Unit', 'violet')
   }
 
-  if (order.status === 'COMPLETED') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 dark:text-orange-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-        <span>Selesai</span>
-      </span>
-    )
-  }
   const cancelReq = parseCancelRequest(order.notes)
   if (cancelReq?.status === 'PENDING' && order.status !== 'CANCELLED') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-400">
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-slate-700" />
-        <span>Pengajuan Batal</span>
-      </span>
-    )
+    return renderStatusDot('Pengajuan Batal', 'rose', true)
   }
-  if (order.status === 'PAID') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
-        <span>Perlu Diproses</span>
-      </span>
-    )
-  }
-  if (order.status === 'IN_PROGRESS') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
-        <span>Diproses</span>
-      </span>
-    )
-  }
-  if (order.status === 'SHIPPED') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 dark:text-orange-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-        <span>Sedang Dikirim</span>
-      </span>
-    )
-  }
-  if (order.status === 'PENDING_PAYMENT') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 dark:text-orange-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-        <span>Belum Bayar</span>
-      </span>
-    )
-  }
-  if (order.status === 'CANCELLED') {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
-        <span>Dibatalkan</span>
-      </span>
-    )
-  }
+  const label = ORDER_STATUS_LABEL[order.status]
+  if (label) return renderStatusDot(label, ORDER_STATUS_TONE[order.status])
 
-  return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
-      <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
-      <span>{order.status}</span>
-    </span>
-  )
+  return renderStatusDot(order.status, 'slate')
 }
 
 const STATUS_OPTIONS = [
@@ -394,6 +402,7 @@ const STATUS_OPTIONS = [
   { id: 'SHIPPED', label: 'Sedang Dikirim' },
   { id: 'COMPLETED', label: 'Selesai' },
   { id: 'CANCELLED', label: 'Dibatalkan' },
+  { id: 'RETURNED', label: 'Dikembalikan' },
   { id: 'CHECK_RESI', label: 'Cek Resi' },
 ] as const
 
