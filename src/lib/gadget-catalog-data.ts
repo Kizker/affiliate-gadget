@@ -1,4 +1,5 @@
 import prisma from '@/lib/db'
+import { getCompletedSalesByProductIds } from '@/lib/product-sales'
 import { getEtalases, getPublicGadgetsCacheVersion } from '@/lib/etalase-db'
 import { LIVE_STREAM_DISCONNECT_TIMEOUT_MS } from '@/lib/live-stream-auto-end'
 import type { HeroSlideData } from '@/components/ads/mobile-top-hero-banner'
@@ -327,7 +328,7 @@ async function buildCatalogCache(): Promise<CatalogCacheEntry> {
 
   const productsMap = new Map<string, any>()
   if (productIds.length > 0) {
-    const [prods, salesGroup] = await Promise.all([
+    const [prods, salesMap] = await Promise.all([
       prisma.product
         .findMany({
           where: { id: { in: productIds } },
@@ -344,24 +345,10 @@ async function buildCatalogCache(): Promise<CatalogCacheEntry> {
           },
         })
         .catch(() => []),
-      prisma.orderItem
-        .groupBy({
-          by: ['productId'],
-          where: {
-            productId: { in: productIds },
-            order: { status: { not: 'CANCELLED' } },
-          },
-          _sum: { quantity: true },
-        })
-        .catch(() => []),
+      getCompletedSalesByProductIds(productIds).catch(
+        () => new Map<string, number>()
+      ),
     ])
-
-    const salesMap = new Map<string, number>()
-    salesGroup.forEach((s) => {
-      if (s.productId) {
-        salesMap.set(s.productId, s._sum.quantity || 0)
-      }
-    })
 
     prods.forEach((p) => {
       productsMap.set(p.id, {

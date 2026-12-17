@@ -59,6 +59,9 @@ export function assembleCatalogGridItems(
         } else if (remainingInRow === 4 && rowIndex > 0) {
           // Fits at beginning of row (for subsequent rows): banner (span 2) + 2 products (span 2) = 4
           adToInsert = adsQueue.shift()!
+        } else if (prodQueue.length === 0) {
+          // Tidak ada produk lagi: iklan sisa tetap ditampilkan agar tidak hilang
+          adToInsert = adsQueue.shift()!
         }
       } else {
         // Product Ad (1 column):
@@ -103,11 +106,14 @@ export function assembleCatalogGridItems(
  * Aturan Desktop: Maksimal 1 pagination memuat 1 iklan saja sebelum berpindah ke halaman berikutnya.
  */
 export function buildPaginatedCatalogGrid(
-  allProducts: any[],
+  rawProducts: any[],
   ads: InFeedAdData[] = [],
   page: number = 1,
   targetSpanPerPage: number = 12
 ): { items: CatalogGridItem[]; totalPages: number } {
+  // Produk yang sedang diiklankan hanya tampil sebagai iklan, tidak ganda di grid.
+  const allProducts = excludePromotedProducts(rawProducts, ads)
+
   if (allProducts.length === 0) {
     if (ads.length > 0 && ads[0]) {
       const isProduct = isProductAdData(ads[0])
@@ -142,6 +148,15 @@ export function buildPaginatedCatalogGrid(
     pages.push(pageItems)
   }
 
+  // Katalog hanya satu halaman: aturan 1 iklan per halaman diabaikan,
+  // semua iklan yang aktif tampil di halaman ini.
+  if (pages.length === 1 && ads.length > 1) {
+    return {
+      items: assembleCatalogGridItems(allProducts, ads, { columnsPerRow: 4 }),
+      totalPages: 1,
+    }
+  }
+
   const totalPages = Math.max(1, pages.length)
   const safePage = Math.min(Math.max(1, page), totalPages)
   const items = pages[safePage - 1] || []
@@ -150,4 +165,41 @@ export function buildPaginatedCatalogGrid(
     items,
     totalPages,
   }
+}
+
+function resolveProductIdFromTarget(targetUrl?: string): string | null {
+  if (
+    !targetUrl ||
+    !targetUrl.startsWith('/gadget/') ||
+    targetUrl === '/gadget'
+  ) {
+    return null
+  }
+  return targetUrl.replace('/gadget/', '').split('?')[0] || null
+}
+
+/**
+ * ID produk yang sedang diiklankan (iklan produk aktif).
+ * Daftar iklan yang diterima di sini sudah berisi iklan yang masih aktif
+ * (server memfilter endDate), jadi saat masa iklan habis produk kembali normal.
+ */
+export function getPromotedProductIds(ads: InFeedAdData[]): Set<string> {
+  const ids = new Set<string>()
+  ads.forEach((ad) => {
+    if (!isProductAdData(ad)) return
+    const id =
+      ad.productId || ad.product?.id || resolveProductIdFromTarget(ad.targetUrl)
+    if (id) ids.add(id)
+  })
+  return ids
+}
+
+/** Buang produk yang sedang diiklankan dari daftar produk biasa. */
+export function excludePromotedProducts<T extends { id?: string }>(
+  products: T[],
+  ads: InFeedAdData[]
+): T[] {
+  const promoted = getPromotedProductIds(ads)
+  if (promoted.size === 0) return products
+  return products.filter((p) => !p.id || !promoted.has(p.id))
 }

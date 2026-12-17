@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/db'
+import { getCompletedSalesByProductIds } from '@/lib/product-sales'
 import { auth } from '@/auth'
 import { analyzeSmartQuery } from '@/lib/smart-search'
 import { getEtalases, getPublicGadgetsCacheVersion } from '@/lib/etalase-db'
@@ -246,24 +247,7 @@ export async function GET(request: Request) {
     if (salesMapCache && Date.now() - salesMapCache.timestamp < CACHE_TTL_MS) {
       salesMap = salesMapCache.map
     } else if (productIds.length > 0) {
-      const salesGroup = await prisma.orderItem.groupBy({
-        by: ['productId'],
-        where: {
-          productId: { in: productIds },
-          order: {
-            status: 'COMPLETED',
-          },
-        },
-        _sum: {
-          quantity: true,
-        },
-      })
-
-      salesGroup.forEach((s) => {
-        if (s.productId) {
-          salesMap.set(s.productId, s._sum.quantity || 0)
-        }
-      })
+      salesMap = await getCompletedSalesByProductIds(productIds)
       salesMapCache = { map: salesMap, timestamp: Date.now() }
     }
 

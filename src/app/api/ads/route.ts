@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
+import { getCompletedSalesByProductIds } from '@/lib/product-sales'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 const adsCache = new Map<string, { data: any; timestamp: number }>()
@@ -127,7 +128,7 @@ export async function GET(req: NextRequest) {
 
     const productsMap = new Map<string, any>()
     if (productIds.length > 0) {
-      const [prods, salesGroup] = await Promise.all([
+      const [prods, salesMap] = await Promise.all([
         prisma.product.findMany({
           where: { id: { in: productIds } },
           select: {
@@ -142,22 +143,8 @@ export async function GET(req: NextRequest) {
             totalReview: true,
           },
         }),
-        prisma.orderItem.groupBy({
-          by: ['productId'],
-          where: {
-            productId: { in: productIds },
-            order: { status: 'COMPLETED' },
-          },
-          _sum: { quantity: true },
-        }),
+        getCompletedSalesByProductIds(productIds),
       ])
-
-      const salesMap = new Map<string, number>()
-      salesGroup.forEach((s) => {
-        if (s.productId) {
-          salesMap.set(s.productId, s._sum.quantity || 0)
-        }
-      })
 
       prods.forEach((p) =>
         productsMap.set(p.id, {

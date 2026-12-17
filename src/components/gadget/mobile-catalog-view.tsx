@@ -34,6 +34,7 @@ import {
   HeroSlideData,
 } from '@/components/ads/mobile-top-hero-banner'
 import { SmartAnalysisResult } from '@/lib/smart-search'
+import { excludePromotedProducts } from '@/lib/catalog-grid-layout'
 import {
   LiveBannerCard,
   LiveBannerData,
@@ -161,109 +162,70 @@ export function MobileCatalogView({
     setVisibleCount(INITIAL_COUNT)
   }, [brand, search, sortBy])
 
-  const hasMore = visibleCount < gadgets.length
-  const displayedGadgets = gadgets.slice(0, visibleCount)
+  // Iklan yang tampil: iklan utama + iklan in-feed (hanya yang masih aktif, dari server)
+  const gridAds = useMemo(() => {
+    const list = [...(promotedAds || [])]
+    if (promotedAd && !list.some((a) => a.id === promotedAd.id)) {
+      list.unshift(promotedAd)
+    }
+    return list
+  }, [promotedAds, promotedAd])
 
-  // Distribute items across the 2-column masonry waterfall (Products, Ads, and Live Streams)
+  // Produk yang sedang diiklankan tampil sebagai iklan saja, tidak ganda.
+  // Saat masa iklan habis, daftar iklan berubah dan produk kembali normal.
+  const visibleGadgets = useMemo(
+    () => excludePromotedProducts(gadgets, gridAds),
+    [gadgets, gridAds]
+  )
+
+  const hasMore = visibleCount < visibleGadgets.length
+  const displayedGadgets = visibleGadgets.slice(0, visibleCount)
+
+  // Susun urutan (produk, live, iklan) lalu bagi bergantian ke kiri dan kanan,
+  // supaya kedua kolom terisi merata walau jumlah barang sedikit.
   const { leftColumnItems, rightColumnItems } = useMemo(() => {
-    const allAdsList = [...(promotedAds || [])]
-    if (promotedAd && !allAdsList.some((a) => a.id === promotedAd.id)) {
-      allAdsList.unshift(promotedAd)
-    }
-
-    const left: Array<
+    type GridEntry =
       | { type: 'product'; data: any }
       | { type: 'ad'; data: InFeedAdData }
       | { type: 'live'; data: LiveBannerData }
-    > = []
-    const right: Array<
-      | { type: 'product'; data: any }
-      | { type: 'ad'; data: InFeedAdData }
-      | { type: 'live'; data: LiveBannerData }
-    > = []
 
-    const leftProds = displayedGadgets.filter((_, idx) => idx % 2 === 0)
-    const rightProds = displayedGadgets.filter((_, idx) => idx % 2 === 1)
+    const liveList = liveStreams || []
+    const sequence: GridEntry[] = []
+    let liveIdx = 0
+    let adIdx = 0
 
-    // Partition live streams between left and right columns
-    const leftLive: LiveBannerData[] = []
-    const rightLive: LiveBannerData[] = []
-    ;(liveStreams || []).forEach((ls, i) => {
-      if (i % 2 === 0) {
-        leftLive.push(ls)
-      } else {
-        rightLive.push(ls)
+    displayedGadgets.forEach((prod, pIdx) => {
+      sequence.push({ type: 'product', data: prod })
+      // Live stream muncul di bawah lipatan pertama (setelah 3 produk)
+      if (pIdx === 2 && liveIdx < liveList.length) {
+        sequence.push({ type: 'live', data: liveList[liveIdx++] })
       }
-    })
-
-    // Partition ads between left and right columns
-    const leftAds: InFeedAdData[] = []
-    const rightAds: InFeedAdData[] = []
-
-    allAdsList.forEach((ad, i) => {
-      if (i % 2 === 0) {
-        leftAds.push(ad)
-      } else {
-        rightAds.push(ad)
-      }
-    })
-
-    // Interleave left column:
-    // Place live stream early (after first product) or ads periodically
-    let lLiveIdx = 0
-    let lAdIdx = 0
-    leftProds.forEach((prod, pIdx) => {
-      left.push({ type: 'product', data: prod })
-      // Live stream appears below initial fold (after 2 products)
-      if (pIdx === 2 && lLiveIdx < leftLive.length) {
-        left.push({ type: 'live', data: leftLive[lLiveIdx++] })
-      }
-      // In-feed ad appears below initial fold (after 3 products)
-      if (pIdx === 3 && lAdIdx < leftAds.length) {
-        left.push({ type: 'ad', data: leftAds[lAdIdx++] })
+      // Iklan in-feed muncul setelah 4 produk
+      if (pIdx === 3 && adIdx < gridAds.length) {
+        sequence.push({ type: 'ad', data: gridAds[adIdx++] })
       }
     })
     if (!hasMore) {
-      while (lLiveIdx < leftLive.length) {
-        left.push({ type: 'live', data: leftLive[lLiveIdx++] })
+      while (liveIdx < liveList.length) {
+        sequence.push({ type: 'live', data: liveList[liveIdx++] })
       }
-      while (lAdIdx < leftAds.length) {
-        left.push({ type: 'ad', data: leftAds[lAdIdx++] })
-      }
-    }
-
-    // Interleave right column:
-    let rLiveIdx = 0
-    let rAdIdx = 0
-    rightProds.forEach((prod, pIdx) => {
-      right.push({ type: 'product', data: prod })
-      // Live stream appears below initial fold
-      if (pIdx === 2 && rLiveIdx < rightLive.length) {
-        right.push({ type: 'live', data: rightLive[rLiveIdx++] })
-      }
-      // In-feed ad appears below initial fold
-      if (pIdx === 3 && rAdIdx < rightAds.length) {
-        right.push({ type: 'ad', data: rightAds[rAdIdx++] })
-      }
-    })
-    if (!hasMore) {
-      while (rLiveIdx < rightLive.length) {
-        right.push({ type: 'live', data: rightLive[rLiveIdx++] })
-      }
-      while (rAdIdx < rightAds.length) {
-        right.push({ type: 'ad', data: rightAds[rAdIdx++] })
+      while (adIdx < gridAds.length) {
+        sequence.push({ type: 'ad', data: gridAds[adIdx++] })
       }
     }
 
-    return { leftColumnItems: left, rightColumnItems: right }
-  }, [displayedGadgets, promotedAds, promotedAd, liveStreams, hasMore])
+    return {
+      leftColumnItems: sequence.filter((_, i) => i % 2 === 0),
+      rightColumnItems: sequence.filter((_, i) => i % 2 === 1),
+    }
+  }, [displayedGadgets, gridAds, liveStreams, hasMore])
 
   const loadMore = useCallback(() => {
     setVisibleCount((prev) => {
-      if (prev >= gadgets.length) return prev
-      return Math.min(prev + BATCH_SIZE, gadgets.length)
+      if (prev >= visibleGadgets.length) return prev
+      return Math.min(prev + BATCH_SIZE, visibleGadgets.length)
     })
-  }, [gadgets.length])
+  }, [visibleGadgets.length])
 
   // Proactive lazy loading jauh sebelum dasar dokumen (rootMargin 1400px + passive scroll lookahead)
   // Hanya aktif setelah user benar-benar mulai scroll (scrollY > 40) agar initial mount / pull-to-refresh iOS
@@ -653,17 +615,19 @@ export function MobileCatalogView({
                   >
                     <span>Muat Lebih Banyak</span>
                     <span className="text-[10px] text-slate-600 dark:text-slate-400">
-                      ({visibleCount} / {gadgets.length})
+                      ({visibleCount} / {visibleGadgets.length})
                     </span>
                   </button>
                 )}
               </div>
             ) : (
-              gadgets.length > INITIAL_COUNT && (
+              visibleGadgets.length > INITIAL_COUNT && (
                 <div className="py-6 text-center">
                   <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/60 bg-slate-50 px-4 py-1.5 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                    <span>Semua {gadgets.length} gadget telah ditampilkan</span>
+                    <span>
+                      Semua {visibleGadgets.length} gadget telah ditampilkan
+                    </span>
                   </div>
                 </div>
               )
